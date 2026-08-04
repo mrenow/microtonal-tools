@@ -1,0 +1,40 @@
+# Chord ratio finder
+
+Type a chord as a list of cent values and get back the just-intonation ratio chords that
+match it. Each ratio chord is free to slide in pitch, so only the intervals between your
+notes have to line up; the tool reports the slide it chose, how far each note misses, and
+the frequency the chord's fundamental lands on.
+
+Two plots share the results. The pitch map places every note on an absolute cents axis, so
+you can see the chord's shape. The deviation chart gives each chord its own row on a much
+narrower cents axis, where the misses are large enough to read. Hovering any dot names the
+frequency it lands on.
+
+Every chord plays. Press play on a results row, on a chord in the strip above the plots, or on
+your typed chord; the sound holds until you stop it, and starting another chord swaps straight
+to it, so the mistuning can be flipped in and out. Volume, waveform, and decay are adjustable.
+
+## Controls
+
+- **Chord in cents** — comma- or space-separated. Repeated values count once, and order
+  does not matter.
+- **Integer limit** — the largest integer a ratio chord may use. Closely spaced notes need
+  a high limit: a 50-cent gap has no integer pair below about 34.
+- **Tolerance** — how far a note may miss before its ratio chord is rejected.
+- **0 cents = Hz** — the pitch that 0 cents means, used only to report each chord's
+  fundamental frequency.
+
+Click any row to draw it; up to six chords share the plot at once. Every card keeps a fixed
+height, so pinning a chord or running a new search never moves the page.
+
+## Running it
+
+```sh
+pnpm install
+pnpm dev      # http://localhost:5173
+pnpm test     # unit tests for the search and the input parsing
+pnpm build
+```
+
+Cents and ratio conversions come from the [xenpaper](https://github.com/dxinteractive/xenpaper)
+`mosc` package.

@@ -1,0 +1,105 @@
+import { chordFrequencies } from '../lib/chordPlayer';
+import type { Candidate } from '../lib/findChordRatios';
+import { laneColor } from '../lib/laneColors';
+import { PlayButton } from './PlayButton';
+
+export type SortColumn = 'rms' | 'largestInteger';
+
+type CandidateTableProps = {
+    candidates: Candidate[];
+    sortColumn: SortColumn;
+    onSortColumnChange: (column: SortColumn) => void;
+    /** Pin order of each shown chord, or -1 when it is not on the plot. */
+    pinSlots: number[];
+    onToggle: (index: number) => void;
+    soundingChord: string | null;
+    onPlay: (chord: string, frequencies: number[]) => void;
+};
+
+const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
+
+export function CandidateTable({
+    candidates,
+    sortColumn,
+    onSortColumnChange,
+    pinSlots,
+    onToggle,
+    soundingChord,
+    onPlay,
+}: CandidateTableProps) {
+    return (
+        <div className="table-scroll">
+            <table data-testid="candidate-table">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <span className="visually-hidden">Play</span>
+                        </th>
+                        <th scope="col">Ratio chord</th>
+                        <th scope="col">
+                            <button
+                                type="button"
+                                aria-sort={sortColumn === 'rms' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('rms')}
+                            >
+                                RMS (cents)
+                            </button>
+                        </th>
+                        <th scope="col">Offset (cents)</th>
+                        <th scope="col">
+                            <button
+                                type="button"
+                                aria-sort={sortColumn === 'largestInteger' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('largestInteger')}
+                            >
+                                Largest integer
+                            </button>
+                        </th>
+                        <th scope="col">Fundamental (Hz)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {candidates.map((candidate, index) => {
+                        const chord = candidate.integers.join(':');
+                        const slot = pinSlots[index];
+                        const pinned = slot >= 0;
+                        return (
+                            <tr
+                                key={chord}
+                                className={pinned ? 'is-pinned' : undefined}
+                                // The play cell is not part of the pin target, including the
+                                // padding around the button.
+                                onClick={(event) => {
+                                    if ((event.target as HTMLElement).closest('.play-cell')) return;
+                                    onToggle(index);
+                                }}
+                                aria-selected={pinned}
+                            >
+                                <td className="play-cell">
+                                    <PlayButton
+                                        chord={chord}
+                                        sounding={soundingChord === chord}
+                                        onToggle={() => onPlay(chord, chordFrequencies(candidate))}
+                                    />
+                                </td>
+                                <td>
+                                    <span className="chord-cell">
+                                        <span
+                                            className="chord-cell__key"
+                                            style={pinned ? { background: laneColor(slot) } : undefined}
+                                        />
+                                        {chord}
+                                    </span>
+                                </td>
+                                <td>{candidate.rmsCents.toFixed(2)}</td>
+                                <td>{signed(candidate.offsetCents)}</td>
+                                <td>{candidate.largestInteger}</td>
+                                <td>{candidate.fundamentalHz.toFixed(2)}</td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}

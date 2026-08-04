@@ -1,0 +1,417 @@
+.app {
+  /* Reserved heights, so pinning a chord or a new search never moves the page. */
+  --notice-slot-height: 40px;
+  --strip-height: 60px;
+  --table-window-height: 420px;
+
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.app__intro {
+  color: var(--text-secondary);
+  max-width: 62ch;
+}
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+/* Controls */
+
+.controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--gridline);
+}
+
+.field--slider input[type='range'] {
+  width: 130px;
+  /* Matched to the select's height so every control label sits on one line. */
+  height: 35px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+.field select {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+
+.notice-slot {
+  height: var(--notice-slot-height);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field--chord {
+  flex: 1 1 320px;
+}
+
+.field__label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.field input {
+  font: inherit;
+  font-family: var(--mono);
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 7px 9px;
+  width: 100%;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.field--number input {
+  width: 9ch;
+}
+
+.field--reference input {
+  width: 12ch;
+}
+
+.notice {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.notice--error {
+  color: var(--critical);
+}
+
+/* Candidate table */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.results__caption {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.table-scroll {
+  height: var(--table-window-height);
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: right;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--gridline);
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 0.8rem;
+  border-bottom: 1px solid var(--baseline);
+}
+
+.play-cell {
+  width: 1%;
+  padding-right: 0;
+}
+
+thead th button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+thead th button[aria-sort='ascending'] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover,
+tbody tr.is-pinned {
+  background: var(--wash);
+}
+
+.chord-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+}
+
+.chord-cell__key {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--baseline);
+}
+
+/* Plot */
+
+.plot {
+  position: relative;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.panel-slot {
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.plot__hint {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* The strip names every chord on the plot and plays it. */
+
+.strip {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  height: var(--strip-height);
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px 20px;
+  font-size: 0.85rem;
+}
+
+.strip__item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  color: var(--text-primary);
+}
+
+.strip__key {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.strip__key--yours {
+  background: var(--text-primary);
+  width: 3px;
+  height: 13px;
+}
+
+.strip__note {
+  font-family: var(--sans);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Play buttons */
+
+.play-button {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  background: var(--page-plane);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.play-button svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.play-button:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.play-button[aria-pressed='true'] {
+  color: var(--surface-1);
+  background: var(--series-1);
+  border-color: var(--series-1);
+}
+
+.play-button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plot .gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.plot .reference-line {
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.plot .row-rule {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.plot .input-tick {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.plot .dot {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.plot .hit-target {
+  fill: transparent;
+  cursor: default;
+}
+
+.plot .hit-target:focus-visible {
+  outline: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+}
+
+.plot .axis-tick,
+.plot .lane-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot .lane-label {
+  fill: var(--text-secondary);
+  font-family: var(--mono);
+}
+
+.plot .axis-title {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.tooltip__value {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tooltip__row {
+  color: var(--text-secondary);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tooltip__key {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}

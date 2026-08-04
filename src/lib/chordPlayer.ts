@@ -1,0 +1,131 @@
+import { centsToHz } from './cents';
+import type { Candidate } from './findChordRatios';
+
+export type Waveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
+
+export type PlayerSettings = {
+    /** 0 to 1, tracking loudness rather than amplitude. */
+    volume: number;
+    waveform: Waveform;
+    /** Seconds a chord takes to fade to silence once stopped. */
+    decaySeconds: number;
+};
+
+/** Frequencies a ratio chord sounds at, one per note. */
+export const chordFrequencies = (candidate: Candidate): number[] =>
+    candidate.integers.map((integer) => candidate.fundamentalHz * integer);
+
+/** Frequencies the typed chord sounds at, one per note. */
+export const noteFrequencies = (noteCents: number[], referenceHz: number): number[] =>
+    noteCents.map((cents) => centsToHz(cents, referenceHz));
+
+const LOWEST_AUDIBLE_HZ = 20;
+const HIGHEST_AUDIBLE_HZ = 20000;
+
+export const audibleOnly = (frequencies: number[]): number[] =>
+    frequencies.filter(
+        (hz) => Number.isFinite(hz) && hz >= LOWEST_AUDIBLE_HZ && hz <= HIGHEST_AUDIBLE_HZ,
+    );
+
+/** Seconds a chord takes to reach full volume, short enough to feel instant. */
+const ATTACK_SECONDS = 0.015;
+
+type Voices = {
+    oscillators: OscillatorNode[];
+    gain: GainNode;
+};
+
+/**
+ * Sounds one chord at a time through the Web Audio output.
+ *
+ * Starting a chord replaces whatever was sounding, fading the old one out over the decay time so
+ * the two overlap; gain changes always ramp, since a step in gain is an audible click.
+ */
+export class ChordPlayer {
+    private context: AudioContext | null = null;
+    private master: GainNode | null = null;
+    private voices: Voices | null = null;
+    private settings: PlayerSettings;
+
+    constructor(settings: PlayerSettings) {
+        this.settings = settings;
+    }
+
+    /** Sounds these frequencies. False when none of them are within hearing. */
+    play(frequencies: number[]): boolean {
+        const audible = audibleOnly(frequencies);
+        if (audible.length === 0) return false;
+
+        const context = this.wake();
+        this.releaseVoices();
+
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, context.currentTime);
+        gain.gain.linearRampToValueAtTime(1 / audible.length, context.currentTime + ATTACK_SECONDS);
+        gain.connect(this.master!);
+
+        const oscillators = audible.map((hz) => {
+            const oscillator = context.createOscillator();
+            oscillator.type = this.settings.waveform;
+            oscillator.frequency.setValueAtTime(hz, context.currentTime);
+            oscillator.connect(gain);
+            oscillator.start();
+            return oscillator;
+        });
+
+        this.voices = { oscillators, gain };
+        return true;
+    }
+
+    stop(): void {
+        this.releaseVoices();
+    }
+
+    update(settings: PlayerSettings): void {
+        this.settings = settings;
+        if (this.master && this.context) {
+            this.master.gain.setTargetAtTime(this.masterGain(), this.context.currentTime, 0.01);
+        }
+        for (const oscillator of this.voices?.oscillators ?? []) {
+            oscillator.type = settings.waveform;
+        }
+    }
+
+    dispose(): void {
+        this.releaseVoices();
+        void this.context?.close();
+        this.context = null;
+        this.master = null;
+    }
+
+    /** Squaring the slider position makes it track loudness instead of amplitude. */
+    private masterGain(): number {
+        return this.settings.volume * this.settings.volume;
+    }
+
+    /** The audio context cannot exist before a gesture, so it is built on first use. */
+    private wake(): AudioContext {
+        if (!this.context) {
+            this.context = new AudioContext();
+            this.master = this.context.createGain();
+            this.master.gain.setValueAtTime(this.masterGain(), this.context.currentTime);
+            this.master.connect(this.context.destination);
+        }
+        if (this.context.state === 'suspended') void this.context.resume();
+        return this.context;
+    }
+
+    private releaseVoices(): void {
+        const { voices, context } = this;
+        if (!voices || !context) return;
+        this.voices = null;
+
+        const silentAt = context.currentTime + Math.max(this.settings.decaySeconds, 0.01);
+        voices.gain.gain.cancelScheduledValues(context.currentTime);
+        voices.gain.gain.setValueAtTime(voices.gain.gain.value, context.currentTime);
+        voices.gain.gain.linearRampToValueAtTime(0, silentAt);
+
+        for (const oscillator of voices.oscillators) oscillator.stop(silentAt);
+        voices.oscillators[0]?.addEventListener('ended', () => voices.gain.disconnect());
+    }
+}
