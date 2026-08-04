@@ -7,6 +7,7 @@ import { PlayerControls } from './components/PlayerControls';
 import { findChordRatios } from './lib/findChordRatios';
 import { MAX_PINNED } from './lib/laneColors';
 import { parseChordInput } from './lib/parseChordInput';
+import { parseReferencePitch } from './lib/parseReferencePitch';
 import { usePlayer } from './lib/usePlayer';
 
 const MAX_RESULTS = 40;
@@ -15,7 +16,7 @@ const INITIAL_SETTINGS: SearchSettings = {
     chordText: '100, 150, 500, 1200',
     integerLimit: 64,
     toleranceCents: 25,
-    referenceHz: 261.6256,
+    referenceText: 'C4',
 };
 
 /** One pin slot per plot colour; a chord holds its slot until it is unpinned. */
@@ -30,16 +31,20 @@ export default function App() {
     const player = usePlayer();
 
     const parsed = useMemo(() => parseChordInput(settings.chordText), [settings.chordText]);
+    const reference = useMemo(
+        () => parseReferencePitch(settings.referenceText),
+        [settings.referenceText],
+    );
 
     const result = useMemo(() => {
-        if (!parsed.notes) return null;
+        if (!parsed.notes || reference.hz === null) return null;
         return findChordRatios(parsed.notes, {
             integerLimit: settings.integerLimit,
             toleranceCents: settings.toleranceCents,
-            referenceHz: settings.referenceHz,
+            referenceHz: reference.hz,
             maxResults: MAX_RESULTS,
         });
-    }, [parsed.notes, settings.integerLimit, settings.toleranceCents, settings.referenceHz]);
+    }, [parsed.notes, settings.integerLimit, settings.toleranceCents, reference.hz]);
 
     const candidates = useMemo(() => result?.candidates ?? [], [result]);
 
@@ -88,6 +93,10 @@ export default function App() {
         <span className="notice notice--error" data-testid="input-error">
             {parsed.error}
         </span>
+    ) : reference.error ? (
+        <span className="notice notice--error" data-testid="reference-error">
+            {reference.error}
+        </span>
     ) : result?.truncated ? (
         <span className="notice" data-testid="truncation-warning">
             The search hit its work limit, so some ratio chords were never examined. Lower the integer
@@ -112,7 +121,11 @@ export default function App() {
 
             <section>
                 <div className="card controls-card">
-                    <ChordInput settings={settings} onChange={setSettings} />
+                    <ChordInput
+                        settings={settings}
+                        referenceHz={reference.hz}
+                        onChange={setSettings}
+                    />
                     <PlayerControls settings={player.settings} onChange={player.changeSettings} />
                 </div>
                 <div className="notice-slot">{notice}</div>
@@ -120,16 +133,16 @@ export default function App() {
 
             <section className="card">
                 <h2>{pinned.length > 0 ? 'Your chord against the pinned ratio chords' : 'Your chord'}</h2>
-                {parsed.notes ? (
+                {parsed.notes && reference.hz !== null ? (
                     <CentsPlot
                         noteCents={parsed.notes}
                         pinned={pinned}
-                        referenceHz={settings.referenceHz}
+                        referenceHz={reference.hz}
                         soundingChord={player.sounding}
                         onPlay={player.toggle}
                     />
                 ) : (
-                    <PlotPlaceholder message="Nothing to draw until the chord reads as cent values." />
+                    <PlotPlaceholder message="Nothing to draw until the chord and the reference pitch both read." />
                 )}
             </section>
 

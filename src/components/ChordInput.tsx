@@ -2,15 +2,18 @@ export type SearchSettings = {
     chordText: string;
     integerLimit: number;
     toleranceCents: number;
-    referenceHz: number;
+    /** Frequency of 0 cents, as a note name or a number of hertz. */
+    referenceText: string;
 };
 
 type ChordInputProps = {
     settings: SearchSettings;
+    /** Hertz the reference reads as, or null while it cannot be read. */
+    referenceHz: number | null;
     onChange: (settings: SearchSettings) => void;
 };
 
-export function ChordInput({ settings, onChange }: ChordInputProps) {
+export function ChordInput({ settings, referenceHz, onChange }: ChordInputProps) {
     const update = (patch: Partial<SearchSettings>) => onChange({ ...settings, ...patch });
 
     return (
@@ -54,14 +57,21 @@ export function ChordInput({ settings, onChange }: ChordInputProps) {
             </label>
 
             <label className="field field--reference">
-                <span className="field__label">0 cents = Hz</span>
+                <span className="field__label">
+                    0 cents ={' '}
+                    {referenceHz !== null && (
+                        <span className="field__reading" data-testid="reference-reading">
+                            {referenceHz.toFixed(2)} Hz
+                        </span>
+                    )}
+                </span>
                 <input
-                    type="number"
-                    min={1}
-                    step="any"
-                    value={settings.referenceHz}
-                    onChange={(event) => update({ referenceHz: Number(event.target.value) })}
-                    data-testid="reference-hz"
+                    value={settings.referenceText}
+                    onChange={(event) => update({ referenceText: event.target.value })}
+                    placeholder="C4 or 261.63"
+                    spellCheck={false}
+                    autoComplete="off"
+                    data-testid="reference-pitch"
                 />
             </label>
         </div>

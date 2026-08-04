@@ -21,8 +21,10 @@ to it, so the mistuning can be flipped in and out. Volume, waveform, and decay a
 - **Integer limit** — the largest integer a ratio chord may use. Closely spaced notes need
   a high limit: a 50-cent gap has no integer pair below about 34.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected.
-- **0 cents = Hz** — the pitch that 0 cents means, used only to report each chord's
-  fundamental frequency.
+- **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name.
+  Note names are scientific pitch notation and accept sharps and flats: `C4`, `A6`, `F#3`, `Bb5`,
+  `C-1`. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets
+  where the chord sounds and what each chord's fundamental frequency comes out as.
 
 Click any row to draw it; up to six chords share the plot at once. Every card keeps a fixed
 height, so pinning a chord or running a new search never moves the page.
