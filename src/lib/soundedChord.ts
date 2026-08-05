@@ -1,9 +1,7 @@
 import { centsToHz } from './cents';
 import { chordFrequencies, noteFrequencies, YOUR_CHORD } from './chordPlayer';
 import { fitRatioChord } from './findChordRatios';
-
-/** A chord played on a scale, known by its divisions and the steps it stands on. */
-const SCALE_CHORD = /^(\d+(?:\.\d+)?)edo:(-?\d+(?:,-?\d+)*)$/;
+import { readScaleChordKey, stepsToCents } from './scaleFit';
 
 /** How far apart two frequencies may be and still count as the same note. */
 const SAME_NOTE_HZ = 0.01;
@@ -37,12 +35,11 @@ export function frequenciesOfChord(
 ): number[] | null {
     if (chord === YOUR_CHORD) return noteFrequencies(noteCents, referenceHz);
 
-    const scale = SCALE_CHORD.exec(chord);
+    const scale = readScaleChordKey(chord);
     if (scale) {
-        const divisions = Number(scale[1]);
-        const degrees = scale[2].split(',').map(Number);
-        if (!(divisions > 0) || degrees.some((degree) => !Number.isFinite(degree))) return null;
-        return degrees.map((degree) => centsToHz((degree * 1200) / divisions, referenceHz));
+        return scale.degrees.map((degree) =>
+            centsToHz(stepsToCents(degree, scale.divisions), referenceHz),
+        );
     }
 
     const integers = integersOf(chord);

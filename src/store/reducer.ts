@@ -1,4 +1,5 @@
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
+import { noteCountOfKey } from '../lib/drawnChord';
 import { MAX_PINNED } from '../lib/laneColors';
 import type { Action, AppState, ChordTab, TabId } from './types';
 
@@ -167,11 +168,11 @@ export function reducer(state: AppState, action: Action): AppState {
                 return { ...tab, pinnedChords };
             });
 
-        // A pinned chord takes one integer per note, so a chord of a different length releases it.
+        // A pinned chord carries one part per note, so a chord of a different length releases it.
         case 'releasePinsOfOtherNoteCount':
             return patchActive(state, (tab) => {
                 const pinnedChords = tab.pinnedChords.map((chord) =>
-                    chord && chord.split(':').length === action.noteCount ? chord : null,
+                    chord && noteCountOfKey(chord) === action.noteCount ? chord : null,
                 );
                 return pinnedChords.some((chord, index) => chord !== tab.pinnedChords[index])
                     ? { ...tab, pinnedChords }

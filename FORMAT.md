@@ -50,8 +50,8 @@ The name is read back from an entry in storage, so the page knows which project 
 - `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
 - `chord.referencePitch` — the pitch 0 cents means, as typed.
 - `search` — how wide a net the ratio search casts, how many divisions of the octave the scale the chord is played on has, and which column the results are ranked by.
-- `plot.pinnedChords` — one entry per plot colour, each a ratio chord written `4:5:6` or `null` for a colour nothing holds. The length is the number of colours the plot has.
-- `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a ratio chord's own `4:5:6`. `null` before the tab has sounded anything.
+- `plot.pinnedChords` — one entry per plot colour, or `null` for a colour nothing holds. An entry is a ratio chord written `4:5:6`, or a chord played on a scale written `19edo:0,6,11` — the divisions, then the steps it stands on. The length is the number of colours the plot has.
+- `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a chord written the way a pinned one is. `null` before the tab has sounded anything.
 - `history.entries` and `history.at` — the chords recorded in this tab, oldest first, and which one the field is showing.
 
 **Shared by every tab**

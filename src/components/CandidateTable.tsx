@@ -11,6 +11,9 @@ type CandidateTableProps = {
     candidates: Candidate[];
     /** How the chord is played on the scale, at the top of the table, best first. */
     scaleFits: ScaleFit[];
+    /** Pin order of each realization, or -1 when it is not on the plot. */
+    scalePinSlots: number[];
+    onToggleScale: (index: number) => void;
     /** Puts a realization's own steps into the chord field. */
     onLoadScale: (index: number) => void;
     sortColumn: SortColumn;
@@ -31,6 +34,8 @@ const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).
 export function CandidateTable({
     candidates,
     scaleFits,
+    scalePinSlots,
+    onToggleScale,
     onLoadScale,
     sortColumn,
     onSortColumnChange,
@@ -79,8 +84,18 @@ export function CandidateTable({
                     {scaleFits.map((fit, index) => {
                         const chord = scaleChordKey(fit);
                         const steps = fit.degrees.join(', ');
+                        const slot = scalePinSlots[index];
+                        const pinned = slot >= 0;
                         return (
-                            <tr key={chord} className="scale-row">
+                            <tr
+                                key={chord}
+                                className={`scale-row${pinned ? ' is-pinned' : ''}`}
+                                onClick={(event) => {
+                                    if ((event.target as HTMLElement).closest('.row-actions')) return;
+                                    onToggleScale(index);
+                                }}
+                                aria-selected={pinned}
+                            >
                                 <td className="row-actions">
                                     <PlayButton
                                         chord={`${fit.divisions}-EDO ${steps}`}
@@ -90,6 +105,10 @@ export function CandidateTable({
                                 </td>
                                 <td>
                                     <span className="chord-cell">
+                                        <span
+                                            className="chord-cell__key"
+                                            style={pinned ? { background: laneColor(slot) } : undefined}
+                                        />
                                         <span className="chord-cell__scale">{fit.divisions}-EDO</span>
                                         {steps}
                                     </span>

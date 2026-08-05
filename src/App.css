@@ -915,7 +915,6 @@ tbody tr.is-pinned {
 /* How the chord is played on the scale, above the ratio chords it is compared with. */
 
 tbody tr.scale-row {
-  cursor: default;
   background: var(--wash);
 }
 

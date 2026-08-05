@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { chordFrequencies, noteFrequencies } from '../lib/chordPlayer';
-import type { Candidate } from '../lib/findChordRatios';
+import { noteFrequencies } from '../lib/chordPlayer';
+import type { DrawnChord } from '../lib/drawnChord';
 import { laneColor, MAX_PINNED } from '../lib/laneColors';
 import { YOUR_CHORD } from '../lib/usePlayer';
 import { PlayButton } from './PlayButton';
 
 export type PinnedChord = {
-    candidate: Candidate;
+    chord: DrawnChord;
     /** Position in pin order, fixing the chord's colour. */
     slot: number;
 };
@@ -51,7 +51,6 @@ const PITCH_MAP_ASPECT = VIEW_WIDTH / PITCH_MAP_HEIGHT;
 const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
 
 const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
-const chordOf = (candidate: Candidate) => candidate.integers.join(':');
 
 /** Tick spacing that keeps the axis under roughly nine labels. */
 function tickStep(span: number): number {
@@ -101,30 +100,27 @@ export function CentsPlot({
                     <span className="strip__key strip__key--yours" />
                     {YOUR_CHORD}
                 </li>
-                {pinned.map(({ candidate, slot }) => {
-                    const chord = chordOf(candidate);
-                    return (
-                        <li className="strip__item" key={chord}>
-                            <PlayButton
-                                chord={chord}
-                                sounding={soundingChord === chord}
-                                onToggle={() => onPlay(chord, chordFrequencies(candidate))}
-                            />
-                            <span className="strip__key" style={{ background: laneColor(slot) }} />
-                            {chord}
-                            <span className="strip__note">RMS {candidate.rmsCents.toFixed(2)} c</span>
-                            <button
-                                type="button"
-                                className="strip__unpin"
-                                aria-label={`Take ${chord} off the plot`}
-                                title={`Take ${chord} off the plot`}
-                                onClick={() => onUnpin(chord)}
-                            >
-                                ×
-                            </button>
-                        </li>
-                    );
-                })}
+                {pinned.map(({ chord, slot }) => (
+                    <li className="strip__item" key={chord.key}>
+                        <PlayButton
+                            chord={chord.name}
+                            sounding={soundingChord === chord.key}
+                            onToggle={() => onPlay(chord.key, chord.frequencies)}
+                        />
+                        <span className="strip__key" style={{ background: laneColor(slot) }} />
+                        {chord.name}
+                        <span className="strip__note">RMS {chord.rmsCents.toFixed(2)} c</span>
+                        <button
+                            type="button"
+                            className="strip__unpin"
+                            aria-label={`Take ${chord.name} off the plot`}
+                            title={`Take ${chord.name} off the plot`}
+                            onClick={() => onUnpin(chord.key)}
+                        >
+                            ×
+                        </button>
+                    </li>
+                ))}
             </ul>
 
             <PitchMap
@@ -221,20 +217,19 @@ function HitTarget({
     );
 }
 
-/** The readout for one note of a ratio chord, shared by both panels. */
+/** The readout for one note of a pinned chord. */
 function noteReadout(
-    candidate: Candidate,
+    chord: DrawnChord,
     noteIndex: number,
     noteCent: number,
     yourHz: number,
     color: string,
 ): { value: string; rows: HoverRow[] } {
-    const integer = candidate.integers[noteIndex];
-    const deviation = -candidate.residualsCents[noteIndex];
+    const deviation = chord.centsPerNote[noteIndex] - noteCent;
     return {
-        value: `${(candidate.fundamentalHz * integer).toFixed(1)} Hz`,
+        value: `${chord.frequencies[noteIndex].toFixed(1)} Hz`,
         rows: [
-            { color, text: `${chordOf(candidate)} — integer ${integer}` },
+            { color, text: `${chord.name} — ${chord.partPerNote[noteIndex]}` },
             { text: `your note ${yourHz.toFixed(1)} Hz (${noteCent} c)` },
             { text: `${signed(deviation)} c` },
         ],
@@ -315,19 +310,18 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
                 </text>
             )}
 
-            {pinned.map(({ candidate, slot }, lane) => {
+            {pinned.map(({ chord, slot }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
                 const color = laneColor(slot);
-                const chord = chordOf(candidate);
                 return (
-                    <g key={chord}>
+                    <g key={chord.key}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
-                            {chord}
+                            {chord.name}
                         </text>
                         {noteCents.map((noteCent, index) => {
-                            const fitted = noteCent - candidate.residualsCents[index];
+                            const at = chord.centsPerNote[index];
                             const readout = noteReadout(
-                                candidate,
+                                chord,
                                 index,
                                 noteCent,
                                 yourFrequencies[index],
@@ -335,12 +329,12 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
                             );
                             return (
                                 <g key={noteCent}>
-                                    <circle cx={toX(fitted)} cy={y} r={4.5} fill={color} className="dot" />
+                                    <circle cx={toX(at)} cy={y} r={4.5} fill={color} className="dot" />
                                     <HitTarget
-                                        cx={toX(fitted)}
+                                        cx={toX(at)}
                                         cy={y}
                                         {...readout}
-                                        hz={candidate.fundamentalHz * candidate.integers[index]}
+                                        hz={chord.frequencies[index]}
                                         onHover={onHover}
                                         onSoundNote={onSoundNote}
                                     />

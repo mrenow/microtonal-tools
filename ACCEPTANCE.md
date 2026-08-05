@@ -139,6 +139,12 @@ above the plot lists your chord and each pinned ratio chord.
   lowest note sounds at. **[browser]**
 - A realization plays, and its control puts it back in the chord field as its own steps, which then
   matches itself with no error. **[test]** **[browser]**
+- A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the
+  same colours. **[test]** **[browser]**
+- A drawn realization is labelled by its scale and steps, and the readout on one of its notes names
+  the step it stands on rather than an integer. **[browser]**
+- A drawn realization holds its steps whatever the divisions beside the results are changed to; it is
+  let go only when the chord in the field takes another count of notes. **[test]** **[browser]**
 - A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
 - A scale of nineteen places a just third closer than a scale of twelve, which is the point of
   looking. **[test]**
@@ -183,6 +189,8 @@ above the plot lists your chord and each pinned ratio chord.
 - A pinned chord is let go only when the chord in the field takes a different count of notes, since
   it carries one integer per note. **[test]** **[browser]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
+- A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the
+  plot knowing only that a chord lands on a pitch per note. **[test]**
 
 ## Hearing a chord
 

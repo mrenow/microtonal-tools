@@ -8,7 +8,8 @@ the frequency the chord's fundamental lands on.
 The table of chords that fit opens with the chord as your scale plays it — a grid of pitches standing
 on the reference pitch and repeating every octave, set by the divisions of the octave beside the
 results. Each note takes the step nearest it, so the realization does not slide; when a note sits
-exactly halfway between two steps, every equally near realization is listed. The ratio chords follow.
+exactly halfway between two steps, every equally near realization is listed. The ratio chords follow,
+and either kind can be drawn on the plot beside the other.
 
 The pitch map places every note on an absolute cents axis, one row per pinned chord, so you can
 see the chord's shape against your own. Deviations are far smaller than the span between notes
@@ -134,7 +135,8 @@ binding by adding an entry and handling its action.
   against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental
   frequency comes out as.
 
-Click any row to draw it; up to six chords share the plot at once. Every card keeps a fixed
+Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords
+share the plot at once. Every card keeps a fixed
 height, so pinning a chord or running a new search never moves the page.
 
 ## Running it
