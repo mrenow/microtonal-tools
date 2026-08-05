@@ -7,26 +7,53 @@ const HISTORY_LIMIT = 40;
 
 const emptyPins = (): (string | null)[] => Array.from({ length: MAX_PINNED }, () => null);
 
-let nextTabNumber = 0;
-const freshTabId = (): TabId => `tab-${++nextTabNumber}`;
+let fallbackTabNumber = 0;
 
-const newTab = (from?: ChordTab): ChordTab => ({
+/** Ids are drawn at random so that tabs restored from a previous visit cannot collide with new ones. */
+const freshTabId = (): TabId =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `tab-${Date.now()}-${++fallbackTabNumber}`;
+
+/** Colours keep advancing past the tabs already open, cycling once they run out. */
+const freshColorSlot = (existing: ChordTab[]): number =>
+    existing.reduce((highest, tab) => Math.max(highest, tab.colorSlot), -1) + 1;
+
+const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]): ChordTab => ({
     id: freshTabId(),
-    // A new tab starts from the chord in front of you, since the next chord of a progression is
-    // usually an edit of the last rather than a blank field.
-    chordText: from?.chordText ?? '100, 150, 500, 1200',
-    integerLimit: from?.integerLimit ?? 64,
-    toleranceCents: from?.toleranceCents ?? 25,
-    referenceText: from?.referenceText ?? 'C4',
+    chordText,
+    ...settings,
     pinnedChords: emptyPins(),
-    sortColumn: from?.sortColumn ?? 'rms',
     history: [],
     historyIndex: -1,
-    colorSlot: nextTabNumber - 1,
+    colorSlot: freshColorSlot(existing),
 });
 
+/** What a tab carries over to the next one: how to search, and against which pitch. */
+type TabSettings = Pick<
+    ChordTab,
+    'integerLimit' | 'toleranceCents' | 'referenceText' | 'sortColumn'
+>;
+
+const DEFAULT_SETTINGS: TabSettings = {
+    integerLimit: 64,
+    toleranceCents: 25,
+    referenceText: 'C4',
+    sortColumn: 'rms',
+};
+
+const settingsOf = (tab: ChordTab): TabSettings => ({
+    integerLimit: tab.integerLimit,
+    toleranceCents: tab.toleranceCents,
+    referenceText: tab.referenceText,
+    sortColumn: tab.sortColumn,
+});
+
+/** The chord a first visit opens on, there to show what the field takes. */
+const EXAMPLE_CHORD = '100, 150, 500, 1200';
+
 export function initialState(): AppState {
-    const first = newTab();
+    const first = newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []);
     return {
         tabs: [first],
         activeTabId: first.id,
@@ -44,7 +71,8 @@ const wrap = (index: number, length: number): number => ((index % length) + leng
 export function reducer(state: AppState, action: Action): AppState {
     switch (action.type) {
         case 'addTab': {
-            const added = newTab(activeTabOf(state));
+            // An added tab opens on an empty field, carrying over only how to search.
+            const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
             return { ...state, tabs: [...state.tabs, added], activeTabId: added.id };
         }
 

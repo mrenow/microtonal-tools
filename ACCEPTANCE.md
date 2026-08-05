@@ -56,8 +56,9 @@ above the plot lists your chord and each pinned ratio chord.
 - A tab with no readable chord says so in place of a name. **[browser]**
 - Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there
   are more tabs than colours. **[test]** **[browser]**
-- A new tab starts from the chord in front of you and its other settings, with an empty history of
-  its own, and comes to the front. **[test]**
+- A new tab opens on an empty chord field and comes to the front, carrying over how to search —
+  integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
+- The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
 - Shortcuts move to the next and previous tab; the buttons at either end of the strip do the
   same. **[browser]**
@@ -133,6 +134,20 @@ above the plot lists your chord and each pinned ratio chord.
 - Typing a new chord after undoing drops the chords that were ahead. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
 - This record belongs to its tab and is not carried into a new one. **[test]**
+
+## Coming back to where you left off
+
+- Every tab and everything in it comes back on the next visit: the chords, how each tab searches,
+  its pinned ratio chords, its recorded chords and where in them you were, which tab was in front,
+  the output settings, and the play-on-arrival setting. **[test]** **[browser]**
+- Saving waits for a pause in typing, so a chord is not written letter by letter, and a page
+  closing during that pause still saves what was typed. **[browser]**
+- A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
+- A saved entry that cannot be read — not JSON, written under another shape, or missing or
+  mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
+- A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
+- A saved position in the recorded chords is pulled back within the chords actually held. **[test]**
+- A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 
 ## Reaching the shortcuts
 
@@ -212,7 +227,11 @@ single reducer, and the whole page is drawn from it. A control that needs to rem
 adds a field and an action there rather than keeping its own copy, which is what lets the tab strip
 and the page always agree.
 
-The store is not written to disk, so a reload starts fresh with one tab.
+The store is saved to the browser's own storage under one key and read back on the next visit.
+Anything read back is checked field by field before it is trusted, since the entry may have been
+written by an older version of the app or edited by hand; a stored shape that no longer matches is
+discarded rather than migrated, costing the reader one visit's work instead of risking a broken
+page. Changing what a tab holds means changing the checks and raising the stored shape's number.
 
 ## Confirm the browser criteria in the running app
 

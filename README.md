@@ -21,7 +21,13 @@ both ends, others move the tab itself, and a tab can be dragged to a new positio
 the chord on moving tab** beside the title to hear each chord as you arrive at it. A tab is closed
 by the red control in the corner of its chord card; the last tab stays open.
 
+A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance,
+and reference pitch you were using.
+
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
+
+Everything is kept in the browser between visits: the tabs, their chords and settings, what is
+pinned, and the output settings. A first visit opens one tab holding an example chord.
 
 ## Stepping back through chords
 

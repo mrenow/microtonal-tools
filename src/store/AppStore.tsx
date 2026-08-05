@@ -1,9 +1,32 @@
-import { useMemo, useReducer, type ReactNode } from 'react';
+import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { StoreContext } from './context';
+import { loadState, saveState } from './persistence';
 import { initialState, reducer } from './reducer';
 
+/** Quiet time after a change before the state is written, so typing does not save on every letter. */
+const SAVE_PAUSE_MS = 400;
+
 export function AppStore({ children }: { children: ReactNode }) {
-    const [state, dispatch] = useReducer(reducer, undefined, initialState);
+    const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? initialState());
     const store = useMemo(() => ({ state, dispatch }), [state]);
+
+    const latestState = useRef(state);
+    latestState.current = state;
+
+    useEffect(() => {
+        const timer = setTimeout(() => saveState(state), SAVE_PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [state]);
+
+    // A page closing mid-pause would otherwise lose the last few edits.
+    useEffect(() => {
+        const flush = () => saveState(latestState.current);
+        window.addEventListener('pagehide', flush);
+        return () => {
+            window.removeEventListener('pagehide', flush);
+            flush();
+        };
+    }, []);
+
     return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

@@ -26,17 +26,22 @@ describe('tabs', () => {
         expect(activeIndex(state)).toBe(1);
     });
 
-    it('starts a new tab from the chord in front, with its own empty history', () => {
+    it('opens a new tab on an empty field, keeping how to search', () => {
         const typed = apply(initialState(), {
             type: 'patchActiveTab',
-            patch: { chordText: '0, 386, 702', integerLimit: 96 },
+            patch: { chordText: '0, 386, 702', integerLimit: 96, referenceText: 'A4' },
         });
         const added = apply(typed, { type: 'recordHistory', chordText: '0, 386, 702' }, { type: 'addTab' });
 
-        expect(activeTabOf(added).chordText).toBe('0, 386, 702');
+        expect(activeTabOf(added).chordText).toBe('');
         expect(activeTabOf(added).integerLimit).toBe(96);
+        expect(activeTabOf(added).referenceText).toBe('A4');
         expect(activeTabOf(added).history).toEqual([]);
         expect(added.tabs[0].history).toEqual(['0, 386, 702']);
+    });
+
+    it('opens the first tab of a first visit on an example chord', () => {
+        expect(activeTabOf(initialState()).chordText).toBe('100, 150, 500, 1200');
     });
 
     it('gives each tab its own colour', () => {
