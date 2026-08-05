@@ -14,6 +14,8 @@ type CandidateTableProps = {
     onToggle: (index: number) => void;
     soundingChord: string | null;
     onPlay: (chord: string, frequencies: number[]) => void;
+    /** Puts a ratio chord's own cent values into the chord field. */
+    onLoad: (index: number) => void;
 };
 
 const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
@@ -26,6 +28,7 @@ export function CandidateTable({
     onToggle,
     soundingChord,
     onPlay,
+    onLoad,
 }: CandidateTableProps) {
     return (
         <div className="table-scroll">
@@ -56,6 +59,9 @@ export function CandidateTable({
                             </button>
                         </th>
                         <th scope="col">Fundamental (Hz)</th>
+                        <th scope="col">
+                            <span className="visually-hidden">Put in the chord field</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -67,15 +73,15 @@ export function CandidateTable({
                             <tr
                                 key={chord}
                                 className={pinned ? 'is-pinned' : undefined}
-                                // The play cell is not part of the pin target, including the
-                                // padding around the button.
+                                // The button cell is not part of the pin target, including the
+                                // padding around the buttons.
                                 onClick={(event) => {
-                                    if ((event.target as HTMLElement).closest('.play-cell')) return;
+                                    if ((event.target as HTMLElement).closest('.row-actions')) return;
                                     onToggle(index);
                                 }}
                                 aria-selected={pinned}
                             >
-                                <td className="play-cell">
+                                <td className="row-actions">
                                     <PlayButton
                                         chord={chord}
                                         sounding={soundingChord === chord}
@@ -95,6 +101,20 @@ export function CandidateTable({
                                 <td>{signed(candidate.offsetCents)}</td>
                                 <td>{candidate.largestInteger}</td>
                                 <td>{candidate.fundamentalHz.toFixed(2)}</td>
+                                <td className="row-actions">
+                                    <button
+                                        type="button"
+                                        className="load-button"
+                                        aria-label={`Put ${chord} in the chord field`}
+                                        title={`Put ${chord} in the chord field as its own cent values`}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            onLoad(index);
+                                        }}
+                                    >
+                                        ↦
+                                    </button>
+                                </td>
                             </tr>
                         );
                     })}

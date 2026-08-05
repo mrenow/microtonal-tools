@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { laneColor } from '../lib/laneColors';
+import { useAppState, useDispatch } from '../store/context';
+
+type TabStripProps = {
+    /** Name each tab shows, keyed by tab id. */
+    namesById: Record<string, string>;
+};
+
+export function TabStrip({ namesById }: TabStripProps) {
+    const { tabs, activeTabId } = useAppState();
+    const dispatch = useDispatch();
+    const [draggingId, setDraggingId] = useState<string | null>(null);
+
+    return (
+        <div className="tab-strip" data-testid="tab-strip">
+            <button
+                type="button"
+                className="tab-step"
+                onClick={() => dispatch({ type: 'stepTab', by: -1 })}
+                aria-label="Previous chord tab"
+                title="Previous chord tab (Alt+,)"
+            >
+                ‹
+            </button>
+
+            <ul className="tab-list" role="tablist">
+                {tabs.map((tab, index) => (
+                    <li key={tab.id} role="presentation">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab.id === activeTabId}
+                            className={`tab${tab.id === activeTabId ? ' tab--active' : ''}${
+                                draggingId === tab.id ? ' tab--dragging' : ''
+                            }`}
+                            style={{ '--tab-color': laneColor(tab.colorSlot) } as React.CSSProperties}
+                            onClick={() => dispatch({ type: 'selectTab', id: tab.id })}
+                            draggable
+                            onDragStart={(event) => {
+                                setDraggingId(tab.id);
+                                event.dataTransfer.setData('text/plain', tab.id);
+                                event.dataTransfer.effectAllowed = 'move';
+                            }}
+                            onDragEnd={() => setDraggingId(null)}
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={(event) => {
+                                event.preventDefault();
+                                const moved = event.dataTransfer.getData('text/plain');
+                                if (moved) dispatch({ type: 'moveTab', id: moved, toIndex: index });
+                                setDraggingId(null);
+                            }}
+                        >
+                            <span className="tab__key" />
+                            {namesById[tab.id] ?? '—'}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+
+            <button
+                type="button"
+                className="tab-step"
+                onClick={() => dispatch({ type: 'stepTab', by: 1 })}
+                aria-label="Next chord tab"
+                title="Next chord tab (Alt+.)"
+            >
+                ›
+            </button>
+
+            <button
+                type="button"
+                className="tab-add"
+                onClick={() => dispatch({ type: 'addTab' })}
+                aria-label="Add a chord tab"
+                title="Add a chord tab, starting from this one"
+            >
+                +
+            </button>
+        </div>
+    );
+}

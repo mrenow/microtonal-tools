@@ -1,0 +1,120 @@
+/**
+ * Note names on a 24-step octave, so a pitch landing between semitones still has a name.
+ *
+ * Quarter tones are written with the Stein-Zimmermann half-sharp and half-flat symbols, and every
+ * name carries exactly one accidental — three-halves spellings are always expressible as a half
+ * step from the neighbouring letter.
+ */
+
+export const SHARP = '♯';
+export const FLAT = '♭';
+export const HALF_SHARP = '\u{1D132}';
+export const HALF_FLAT = '\u{1D133}';
+
+/** Semitones each accidental adds, keyed by every character that means it. */
+export const ACCIDENTAL_SEMITONES: Record<string, number> = {
+    '#': 1,
+    [SHARP]: 1,
+    s: 1,
+    b: -1,
+    [FLAT]: -1,
+    z: 0.5,
+    [HALF_SHARP]: 0.5,
+    d: -0.5,
+    [HALF_FLAT]: -0.5,
+};
+
+/** Semitones above C for each letter. */
+export const LETTER_SEMITONES: Record<string, number> = {
+    C: 0,
+    D: 2,
+    E: 4,
+    F: 5,
+    G: 7,
+    A: 9,
+    B: 11,
+};
+
+/**
+ * How a name is spelled out.
+ *
+ * `symbol` uses the real accidental characters; `typed` uses the letters you would type, for
+ * fonts that cannot draw the quarter-tone symbols.
+ */
+export type AccidentalStyle = 'symbol' | 'typed';
+
+/** Sharp and flat signs sit in a block every system font carries, so both styles use them. */
+const HALF_SHARP_BY_STYLE: Record<AccidentalStyle, string> = { symbol: HALF_SHARP, typed: 'z' };
+const HALF_FLAT_BY_STYLE: Record<AccidentalStyle, string> = { symbol: HALF_FLAT, typed: 'd' };
+
+type QuarterStep = { letter: string; accidental: 'none' | 'sharp' | 'flat' | 'halfSharp' | 'halfFlat' };
+
+const OCTAVE_STEPS: QuarterStep[] = [
+    { letter: 'C', accidental: 'none' },
+    { letter: 'C', accidental: 'halfSharp' },
+    { letter: 'C', accidental: 'sharp' },
+    { letter: 'D', accidental: 'halfFlat' },
+    { letter: 'D', accidental: 'none' },
+    { letter: 'D', accidental: 'halfSharp' },
+    { letter: 'D', accidental: 'sharp' },
+    { letter: 'E', accidental: 'halfFlat' },
+    { letter: 'E', accidental: 'none' },
+    { letter: 'E', accidental: 'halfSharp' },
+    { letter: 'F', accidental: 'none' },
+    { letter: 'F', accidental: 'halfSharp' },
+    { letter: 'F', accidental: 'sharp' },
+    { letter: 'G', accidental: 'halfFlat' },
+    { letter: 'G', accidental: 'none' },
+    { letter: 'G', accidental: 'halfSharp' },
+    { letter: 'G', accidental: 'sharp' },
+    { letter: 'A', accidental: 'halfFlat' },
+    { letter: 'A', accidental: 'none' },
+    { letter: 'A', accidental: 'halfSharp' },
+    { letter: 'A', accidental: 'sharp' },
+    { letter: 'B', accidental: 'halfFlat' },
+    { letter: 'B', accidental: 'none' },
+    { letter: 'B', accidental: 'halfSharp' },
+];
+
+const accidentalGlyph = (step: QuarterStep, style: AccidentalStyle): string => {
+    switch (step.accidental) {
+        case 'none':
+            return '';
+        case 'sharp':
+            return SHARP;
+        case 'flat':
+            return FLAT;
+        case 'halfSharp':
+            return HALF_SHARP_BY_STYLE[style];
+        case 'halfFlat':
+            return HALF_FLAT_BY_STYLE[style];
+    }
+};
+
+const QUARTER_STEPS_PER_OCTAVE = 24;
+
+const A4_HZ = 440;
+const A4_MIDI = 69;
+
+/** Semitones above the note that A4 names, fractional between semitones. */
+export const hzToMidi = (hz: number): number => A4_MIDI + 12 * Math.log2(hz / A4_HZ);
+
+export const midiToHz = (midi: number): number => A4_HZ * Math.pow(2, (midi - A4_MIDI) / 12);
+
+/**
+ * Names the quarter tone nearest a frequency, as in `C4`, `A♯3`, `D𝄳4`.
+ *
+ * Returns null for a frequency no note names, which a caller reads as having no name to show.
+ */
+export function formatPitchName(hz: number, style: AccidentalStyle = 'symbol'): string | null {
+    if (!Number.isFinite(hz) || hz <= 0) return null;
+
+    const quarterSteps = Math.round(hzToMidi(hz) * 2);
+    const withinOctave =
+        ((quarterSteps % QUARTER_STEPS_PER_OCTAVE) + QUARTER_STEPS_PER_OCTAVE) %
+        QUARTER_STEPS_PER_OCTAVE;
+    const octave = Math.floor(quarterSteps / QUARTER_STEPS_PER_OCTAVE) - 1;
+
+    const step = OCTAVE_STEPS[withinOctave];
+    return `${step.letter}${accidentalGlyph(step, style)}${octave}`;
+}

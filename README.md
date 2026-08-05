@@ -9,9 +9,27 @@ The pitch map places every note on an absolute cents axis, one row per pinned ch
 see the chord's shape against your own. Deviations are far smaller than the span between notes
 and so do not read off the axis; hovering a note gives its frequency and how far it misses.
 
-Every chord plays. Press play on a results row, on a chord in the strip above the plots, or on
+Every chord plays. Press play on a results row, on a chord in the strip above the plot, or on
 your typed chord; the sound holds until you stop it, and starting another chord swaps straight
 to it, so the mistuning can be flipped in and out. Volume, waveform, and decay are adjustable.
+
+## Tabs
+
+Each tab holds one chord and everything you set up around it, and is named after the note that
+chord is built on. Add tabs to work through a progression: `Alt+.` and `Alt+,` step between them
+and loop at both ends, `Alt+Shift+.` and `Alt+Shift+,` move the tab itself, and a tab can be
+dragged to a new position. Turn on **Play the chord on moving tab** beside the title to hear each
+chord as you arrive at it. A tab is closed by the red control in the corner of its chord card; the
+last tab stays open.
+
+Names cover quarter tones, so a root halfway between semitones still reads as a note.
+
+## Chords you have tried
+
+Each tab records the chords you type, once typing settles and only when they read as cent values.
+Select one to put it back in the chord field. The control at the end of a results row does the same
+for a ratio chord, replacing the field with the cent values that chord's notes land on — search
+again and it matches itself.
 
 ## Controls
 
@@ -21,9 +39,11 @@ to it, so the mistuning can be flipped in and out. Volume, waveform, and decay a
   a high limit: a 50-cent gap has no integer pair below about 34.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected.
 - **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name.
-  Note names are scientific pitch notation and accept sharps and flats: `C4`, `A6`, `F#3`, `Bb5`,
-  `C-1`. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets
-  where the chord sounds and what each chord's fundamental frequency comes out as.
+  Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`, `C-1`. Quarter tones are
+  typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three
+  quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament
+  against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental
+  frequency comes out as.
 
 Click any row to draw it; up to six chords share the plot at once. Every card keeps a fixed
 height, so pinning a chord or running a new search never moves the page.

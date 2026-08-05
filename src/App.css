@@ -3,6 +3,8 @@
   --notice-slot-height: 40px;
   --strip-height: 60px;
   --table-window-height: 420px;
+  --tab-strip-height: 44px;
+  --history-window-height: 132px;
 
   max-width: 1040px;
   margin: 0 auto;
@@ -11,9 +13,31 @@
   gap: 24px;
 }
 
+.app__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
 .app__intro {
   color: var(--text-secondary);
   max-width: 62ch;
+}
+
+.app__setting {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.app__setting input {
+  accent-color: var(--series-1);
 }
 
 .card {
@@ -23,12 +47,181 @@
   padding: 16px 18px;
 }
 
+/* Tabs */
+
+.tab-strip {
+  height: var(--tab-strip-height);
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.tab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  align-items: stretch;
+}
+
+.tab {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font: inherit;
+  font-family: var(--mono);
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.tab__key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--tab-color);
+}
+
+.tab:hover {
+  color: var(--text-primary);
+}
+
+.tab--active {
+  color: var(--text-primary);
+  border-bottom-color: var(--tab-color);
+  font-weight: 600;
+}
+
+.tab--dragging {
+  opacity: 0.4;
+}
+
+.tab:focus-visible,
+.tab-step:focus-visible,
+.tab-add:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.tab-step,
+.tab-add {
+  flex: none;
+  width: 32px;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tab-step:hover,
+.tab-add:hover {
+  color: var(--text-primary);
+}
+
+.close-tab {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--critical);
+  cursor: pointer;
+}
+
+.close-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.close-tab:hover:enabled {
+  background: var(--wash);
+  border-color: var(--critical);
+}
+
+.close-tab:focus-visible {
+  outline: 2px solid var(--critical);
+  outline-offset: 1px;
+}
+
+.close-tab:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* History */
+
+.history {
+  height: var(--history-window-height);
+  overflow-y: auto;
+}
+
+.history__empty {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history__entry {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.history__entry:hover {
+  color: var(--text-primary);
+  background: var(--wash);
+}
+
+.history__entry--current {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 /* Controls */
 
 .controls-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Room for the close control in the corner. */
+  padding-right: 52px;
 }
 
 .controls {
@@ -176,9 +369,52 @@ thead th {
   border-bottom: 1px solid var(--baseline);
 }
 
-.play-cell {
+.row-actions {
   width: 1%;
+  white-space: nowrap;
+}
+
+td.row-actions:first-child {
   padding-right: 0;
+}
+
+.load-button {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  background: var(--page-plane);
+  color: var(--text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.load-button:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.load-button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.field--check .check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.field--check input {
+  width: auto;
+  accent-color: var(--series-1);
 }
 
 thead th button {
@@ -291,8 +527,9 @@ tbody tr.is-pinned {
   width: 22px;
   height: 22px;
   flex: none;
-  display: grid;
+  display: inline-grid;
   place-items: center;
+  vertical-align: middle;
   padding: 0;
   border: 1px solid var(--baseline);
   border-radius: 5px;

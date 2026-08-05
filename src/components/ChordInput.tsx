@@ -1,28 +1,24 @@
-export type SearchSettings = {
-    chordText: string;
-    integerLimit: number;
-    toleranceCents: number;
-    /** Frequency of 0 cents, as a note name or a number of hertz. */
-    referenceText: string;
-};
+import { useActiveTab, useDispatch } from '../store/context';
+import type { ChordTab } from '../store/types';
 
 type ChordInputProps = {
-    settings: SearchSettings;
     /** Hertz the reference reads as, or null while it cannot be read. */
     referenceHz: number | null;
-    onChange: (settings: SearchSettings) => void;
 };
 
-export function ChordInput({ settings, referenceHz, onChange }: ChordInputProps) {
-    const update = (patch: Partial<SearchSettings>) => onChange({ ...settings, ...patch });
+export function ChordInput({ referenceHz }: ChordInputProps) {
+    const tab = useActiveTab();
+    const dispatch = useDispatch();
+    const patch = (change: Partial<Omit<ChordTab, 'id' | 'colorSlot'>>) =>
+        dispatch({ type: 'patchActiveTab', patch: change });
 
     return (
         <div className="controls">
             <label className="field field--chord">
                 <span className="field__label">Chord in cents</span>
                 <input
-                    value={settings.chordText}
-                    onChange={(event) => update({ chordText: event.target.value })}
+                    value={tab.chordText}
+                    onChange={(event) => patch({ chordText: event.target.value })}
                     placeholder="100, 150, 500, 1200"
                     spellCheck={false}
                     autoComplete="off"
@@ -37,8 +33,8 @@ export function ChordInput({ settings, referenceHz, onChange }: ChordInputProps)
                     min={1}
                     max={512}
                     step={1}
-                    value={settings.integerLimit}
-                    onChange={(event) => update({ integerLimit: Number(event.target.value) })}
+                    value={tab.integerLimit}
+                    onChange={(event) => patch({ integerLimit: Number(event.target.value) })}
                     data-testid="integer-limit"
                 />
             </label>
@@ -50,8 +46,8 @@ export function ChordInput({ settings, referenceHz, onChange }: ChordInputProps)
                     min={0}
                     max={100}
                     step={1}
-                    value={settings.toleranceCents}
-                    onChange={(event) => update({ toleranceCents: Number(event.target.value) })}
+                    value={tab.toleranceCents}
+                    onChange={(event) => patch({ toleranceCents: Number(event.target.value) })}
                     data-testid="tolerance"
                 />
             </label>
@@ -66,8 +62,8 @@ export function ChordInput({ settings, referenceHz, onChange }: ChordInputProps)
                     )}
                 </span>
                 <input
-                    value={settings.referenceText}
-                    onChange={(event) => update({ referenceText: event.target.value })}
+                    value={tab.referenceText}
+                    onChange={(event) => patch({ referenceText: event.target.value })}
                     placeholder="C4 or 261.63"
                     spellCheck={false}
                     autoComplete="off"

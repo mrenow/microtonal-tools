@@ -7,7 +7,8 @@ driving the running app.
 Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate
 answer, written `4:5:6`; the **offset** is how far a ratio chord slides to fit; the **deviation**
 of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency
-that 0 cents means.
+that 0 cents means; a **tab** holds one chord and everything you set up around it; the **strip**
+above the plot lists your chord and each pinned ratio chord.
 
 ## Reading the chord
 
@@ -29,6 +30,46 @@ that 0 cents means.
 - The field shows the frequency the entry reads as. **[browser]**
 - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
 - A frequency at or below zero is turned down. **[test]**
+
+## Naming pitches between the semitones
+
+- `z` raises a note by a quarter tone and `d` lowers it by one. **[test]**
+- Accidentals add up, so `#z` is three quarter tones up whichever order the two are typed in, and
+  `db` is three quarter tones down. **[test]**
+- The accidental symbols the app displays are also accepted as input. **[test]**
+- A letter that also names an accidental is still read as the note when it comes first, so `D4`,
+  `Db4`, and `B4` all keep their usual meaning. **[test]**
+- Every one of the 24 quarter tones in an octave has a name carrying exactly one accidental. **[test]**
+- Octaves are numbered from C, so B3 and C4 are neighbours. **[test]**
+- A pitch falling between two quarter tones takes the name of the nearer one. **[test]**
+- Names round-trip: reading back a displayed name gives the pitch it came from. **[test]**
+- Sharps and flats always show as their own signs. Quarter tones show as the proper symbols where
+  the font can draw them, and fall back to the letters you would type where it cannot, so a name
+  never renders as an empty box. **[test]** **[browser]**
+
+## Working in tabs
+
+- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords,
+  sort order, and history. Editing one tab changes nothing in another. **[test]** **[browser]**
+- A tab is named after the note its chord is built on — its reference pitch shifted by its lowest
+  cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
+- A tab with no readable chord says so in place of a name. **[browser]**
+- Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there
+  are more tabs than colours. **[test]** **[browser]**
+- A new tab starts from the chord in front of you and its other settings, with an empty history of
+  its own, and comes to the front. **[test]**
+- Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
+- `Alt+.` and `Alt+,` move to the next and previous tab; the buttons at either end of the strip do
+  the same. **[browser]**
+- `Alt+Shift+.` and `Alt+Shift+,` move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
+- A tab dragged onto another position takes it. **[test]** **[browser]**
+- Closing happens from the red control in the corner of the chord card, never from the strip. **[browser]**
+- Closing the tab in front puts a neighbour there. **[test]** **[browser]**
+- The last tab stays open, and its close control says so rather than doing nothing silently. **[test]** **[browser]**
+- With the setting near the title turned on, arriving at a tab sounds that tab's chord; editing a
+  chord you have already arrived at does not replay it. **[browser]**
+- With that setting off, moving between tabs makes no sound. **[browser]**
+- Volume, waveform, and decay are shared by every tab. **[test]**
 
 ## Finding ratio chords
 
@@ -79,6 +120,28 @@ that 0 cents means.
   to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
 
+## Returning to a chord you tried
+
+- A chord is recorded once typing settles, so the partial entries typed on the way to it are not
+  kept. **[browser]**
+- An entry that cannot be read as cent values is never recorded. **[browser]**
+- The same chord is not recorded twice running, though a chord returned to after another is
+  recorded again. **[test]** **[browser]**
+- Entries are listed newest first, and the one matching the field is marked. **[browser]**
+- Selecting an entry puts it back in the chord field. **[browser]**
+- The oldest entries drop off past forty. **[test]**
+- History belongs to its tab and is not carried into a new one. **[test]**
+
+## Putting a ratio chord in the chord field
+
+- Every results row carries a control at its end that replaces the chord field with that ratio
+  chord's own cent values. **[browser]**
+- Those values are the pitches the ratio chord's notes land on. **[test]**
+- Searching them again finds the same ratio chord with almost no error. **[test]**
+- Cent values are written to at most two decimals, with no decimal point on whole numbers and no
+  signed zero. **[test]**
+- Using that control does not also pin the row. **[browser]**
+
 ## Keeping the page still
 
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
@@ -88,6 +151,10 @@ that 0 cents means.
 - All messages share one slot, so none of them shifts the page by appearing. **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
+- The page is the same height however many tabs exist; the strip scrolls sideways rather than
+  wrapping. **[browser]**
+- The page is the same height however many chords the history holds; it scrolls inside a fixed
+  window. **[browser]**
 
 ## Looking right
 
@@ -123,6 +190,15 @@ pnpm exec oxlint # lint
 ```
 
 All four are expected to pass with no output beyond their own summaries.
+
+## Every piece of state lives in one store
+
+Tabs, which tab is in front, the play-on-arrival setting, and the output settings are held in a
+single reducer, and the whole page is drawn from it. A control that needs to remember something
+adds a field and an action there rather than keeping its own copy, which is what lets the tab strip
+and the page always agree.
+
+The store is not written to disk, so a reload starts fresh with one tab.
 
 ## Confirm the browser criteria in the running app
 
