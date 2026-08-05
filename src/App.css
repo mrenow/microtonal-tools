@@ -177,6 +177,34 @@
   gap: 8px;
 }
 
+.project__aside {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.project-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.project-text:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.modal__actions .modal__note {
+  margin-right: auto;
+}
+
 .project-list {
   list-style: none;
   margin: 0;

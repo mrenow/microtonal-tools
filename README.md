@@ -49,7 +49,10 @@ The **Project** menu beside the title holds the rest:
 - **Save project as…** carries the work on under a new name. What the old name holds stays where it is.
 - **Open project…** lists every project kept in this browser, newest first, with when it was last saved. A project can be opened from there or thrown away.
 - **Save to a file** downloads the project, its name carried into the file's name.
-- **Open a file…** reads one back. The name inside the file is ignored — you are asked what to keep it under, and told if that name is already taken and would be replaced.
+- **Open a file…** reads one back. A project file can also be dropped anywhere on the page.
+- **Copy project as text** and **Open from text…** do the same job without a file at all, for a browser that is set up to refuse file pickers or downloads. Some managed Chrome installs are: `chrome://policy` shows `FileSelectionDialogsAllowed` or `DownloadRestrictions` when they are.
+
+A project that arrives from outside — a file, a drop, or pasted text — brings no name with it. You are asked what to keep it under, and told if that name is already taken and would be replaced.
 
 A named project follows the page: while it is open, the work is kept under that name as it changes, so there is nothing to remember to press. A file that is not a project of this app, or one written by a later version, is refused rather than half-read.
 

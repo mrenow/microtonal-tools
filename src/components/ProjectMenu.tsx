@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
 import { useAppState, useDispatch } from '../store/context';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
@@ -6,6 +6,7 @@ import { readSavedProject, saveProject } from '../store/projectLibrary';
 import type { AppState } from '../store/types';
 import { NameProjectDialog } from './NameProjectDialog';
 import { OpenProjectDialog } from './OpenProjectDialog';
+import { CopyProjectDialog, PasteProjectDialog } from './ProjectTextDialog';
 
 export type ProjectSaying = { text: string; problem: boolean };
 
@@ -17,7 +18,10 @@ type ProjectMenuProps = {
 /** What the reader is being asked to name, and what happens once they have. */
 type Naming =
     | { what: 'the work on the page'; suggested: string }
-    | { what: 'a project from a file'; suggested: string; opened: AppState };
+    | { what: 'the project you brought'; suggested: string; opened: AppState };
+
+/** Which window over the page is open, if any. */
+type Window_ = 'projects' | 'copy' | 'paste' | null;
 
 const UNNAMED = 'Unsaved project';
 
@@ -39,7 +43,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
     const dispatch = useDispatch();
 
     const [open, setOpen] = useState(false);
-    const [choosing, setChoosing] = useState(false);
+    const [window_, setWindow] = useState<Window_>(null);
     const [naming, setNaming] = useState<Naming | null>(null);
 
     const closeMenu = () => setOpen(false);
@@ -64,7 +68,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
 
     const openKept = (name: string) => {
         const opened = readSavedProject(name);
-        setChoosing(false);
+        setWindow(null);
         if (!opened) {
             onSay({ text: `"${name}" could not be read back.`, problem: true });
             return;
@@ -73,11 +77,11 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
         onSay({ text: `"${name}" is on the page.`, problem: false });
     };
 
-    const openFromFile = (name: string, opened: AppState) => {
+    const openBrought = (name: string, opened: AppState) => {
         keepAs(name, opened);
         dispatch({ type: 'replaceState', state: { ...opened, projectName: name } });
         setNaming(null);
-        onSay({ text: `The file is on the page, kept as "${name}".`, problem: false });
+        onSay({ text: `It is on the page, kept as "${name}".`, problem: false });
     };
 
     const download = () => {
@@ -102,8 +106,35 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
             return;
         }
         // A file carries no name of its own into the browser: the reader says what to keep it under.
-        setNaming({ what: 'a project from a file', suggested: nameFromFile(file.name), opened });
+        setNaming({ what: 'the project you brought', suggested: nameFromFile(file.name), opened });
     };
+
+    // A file dropped anywhere on the page opens the same way, which is a route to a project for a
+    // browser that will not open a file picker at all.
+    const onDropped = useRef(readFile);
+    onDropped.current = readFile;
+
+    useEffect(() => {
+        const carriesFile = (event: DragEvent) =>
+            Array.from(event.dataTransfer?.types ?? []).includes('Files');
+
+        const onDragOver = (event: DragEvent) => {
+            if (carriesFile(event)) event.preventDefault();
+        };
+        const onDrop = (event: DragEvent) => {
+            const file = event.dataTransfer?.files?.[0];
+            if (!file) return;
+            event.preventDefault();
+            void onDropped.current(file);
+        };
+
+        window.addEventListener('dragover', onDragOver);
+        window.addEventListener('drop', onDrop);
+        return () => {
+            window.removeEventListener('dragover', onDragOver);
+            window.removeEventListener('drop', onDrop);
+        };
+    }, []);
 
     return (
         <div className="project">
@@ -157,7 +188,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                                 type="button"
                                 onClick={() => {
                                     closeMenu();
-                                    setChoosing(true);
+                                    setWindow('projects');
                                 }}
                                 data-testid="open-project-dialog"
                             >
@@ -185,8 +216,32 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                                 htmlFor={FILE_FIELD}
                                 data-testid="import-project"
                             >
-                                Open a file…
+                                Open a file… <span className="project__aside">or drop one here</span>
                             </label>
+                        </li>
+                        <li>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    closeMenu();
+                                    setWindow('copy');
+                                }}
+                                data-testid="copy-project"
+                            >
+                                Copy project as text
+                            </button>
+                        </li>
+                        <li>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    closeMenu();
+                                    setWindow('paste');
+                                }}
+                                data-testid="paste-project"
+                            >
+                                Open from text…
+                            </button>
                         </li>
                     </ul>
                 )}
@@ -209,11 +264,25 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                 data-testid="project-file"
             />
 
-            {choosing && (
+            {window_ === 'projects' && (
                 <OpenProjectDialog
                     openName={state.projectName}
                     onOpen={openKept}
-                    onClose={() => setChoosing(false)}
+                    onClose={() => setWindow(null)}
+                />
+            )}
+
+            {window_ === 'copy' && (
+                <CopyProjectDialog text={writeProjectText(state)} onClose={() => setWindow(null)} />
+            )}
+
+            {window_ === 'paste' && (
+                <PasteProjectDialog
+                    onOpened={(opened) => {
+                        setWindow(null);
+                        setNaming({ what: 'the project you brought', suggested: '', opened });
+                    }}
+                    onClose={() => setWindow(null)}
                 />
             )}
 
@@ -225,7 +294,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                     // A file arrives under no name, so nothing is being carried on from.
                     keptAs={'opened' in naming ? null : state.projectName}
                     onConfirm={(name) =>
-                        'opened' in naming ? openFromFile(name, naming.opened) : save(name)
+                        'opened' in naming ? openBrought(name, naming.opened) : save(name)
                     }
                     onClose={() => setNaming(null)}
                 />

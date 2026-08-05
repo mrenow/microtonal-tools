@@ -240,6 +240,13 @@ above the plot lists your chord and each pinned ratio chord.
 - Opening a project file replaces everything on the page with what the file holds. **[test]** **[browser]**
 - A file brings no name with it: the reader is asked what to keep it under, warned when that name is
   already taken, and the name written in the file is ignored. **[test]** **[browser]**
+- A project file dropped anywhere on the page opens the same way a picked one does. **[browser]**
+- The picker is opened by a press on the file field's own label rather than by script, since a
+  picker asked for by script can be turned down without a word. **[browser]**
+- A project can be copied out as text and opened again from text, so a browser that refuses file
+  pickers or downloads can still carry a project in and out. **[browser]**
+- Text that is not a project says so in the window it was pasted into, leaving the page as it
+  was. **[browser]**
 - A downloaded project opened again gives back exactly what was saved. **[test]**
 - The file names the format and the version it was written under, and stamps when it was
   written. **[test]**
