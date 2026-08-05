@@ -51,17 +51,27 @@ export function clearState(storage: Storage | null = browserStorage()): void {
     }
 }
 
-/** What a project written today is named when it is downloaded. */
-export const projectFileName = (): string => 'chord-ratio-finder-project.json';
+/** What a project is called when it is downloaded, its own name carried into the file's. */
+export function projectFileName(projectName: string | null): string {
+    const stem = (projectName ?? 'project').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+    return `chord-ratio-finder-${stem || 'project'}.json`;
+}
 
 /** The project as the text of a file, laid out to be read and edited by hand. */
 export const writeProjectText = (state: AppState): string =>
     `${JSON.stringify(writeProject(state), null, 2)}\n`;
 
-/** Reads a project out of file text, or null when the text is not a project this build can read. */
+/**
+ * Reads a project out of file text, or null when the text is not a project this build can read.
+ *
+ * The name the file was written under does not come with it: a file opened here is kept under
+ * whatever name the reader gives it, so opening one never quietly replaces a project of the same
+ * name.
+ */
 export function readProjectText(text: string): AppState | null {
     try {
-        return readProject(asProject(JSON.parse(text)));
+        const opened = readProject(asProject(JSON.parse(text)));
+        return opened && { ...opened, projectName: null };
     } catch {
         return null;
     }

@@ -58,6 +58,7 @@ export function initialState(): AppState {
     return {
         tabs: [first],
         activeTabId: first.id,
+        projectName: null,
         playOnTabChange: false,
         player: DEFAULT_PLAYER_SETTINGS,
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
@@ -171,6 +172,9 @@ export function reducer(state: AppState, action: Action): AppState {
                     ? { ...tab, pinnedChords }
                     : tab;
             });
+
+        case 'setProjectName':
+            return { ...state, projectName: action.projectName };
 
         case 'setPlayOnTabChange':
             return { ...state, playOnTabChange: action.playOnTabChange };

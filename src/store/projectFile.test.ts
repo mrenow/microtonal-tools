@@ -41,6 +41,11 @@ describe('writing a project', () => {
         expect(String(written().savedAt)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     });
 
+    it('carries the name the project is kept under, beside the project itself', () => {
+        expect(written().name).toBeNull();
+        expect(written({ ...workedOn(), projectName: 'just triad' }).name).toBe('just triad');
+    });
+
     it('holds each tab, what it searches with, its plot and its record', () => {
         const [tab] = (written().project as Document).tabs as Document[];
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
@@ -66,6 +71,15 @@ describe('reading a project back', () => {
     it('gives back the project that was written', () => {
         const state = workedOn();
         expect(readProject(writeProject(state))).toEqual(state);
+    });
+
+    it('gives back the name it was written under', () => {
+        const state = { ...workedOn(), projectName: 'just triad' };
+        expect(readProject(writeProject(state))?.projectName).toBe('just triad');
+    });
+
+    it('refuses a name that is not text', () => {
+        expect(readProject({ ...written(), name: 42 })).toBeNull();
     });
 
     it('turns down anything that is not a project of this app', () => {
@@ -139,6 +153,18 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 2 grouped the tab fields as they are grouped now, and held no name. */
+    const versionTwo = (state: AppState): Document => {
+        const document = written(state);
+        const { name: _ignored, ...withoutName } = document;
+        return { ...withoutName, version: 2 };
+    };
+
+    it('reads a version 2 project as the same work, under no name', () => {
+        const state = { ...workedOn(), projectName: null };
+        expect(readProject(versionTwo(state))).toEqual(state);
+    });
+
     /** Version 1 held every tab field flat, under the names the app's own state used. */
     const versionOne = (state: AppState): Document => ({
         format: PROJECT_FORMAT,

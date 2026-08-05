@@ -1,10 +1,23 @@
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { StoreContext } from './context';
 import { loadState, saveState } from './persistence';
+import { saveProject } from './projectLibrary';
 import { initialState, reducer } from './reducer';
+import type { AppState } from './types';
 
 /** Quiet time after a change before the state is written, so typing does not save on every letter. */
 const SAVE_PAUSE_MS = 400;
+
+/**
+ * Writes the work on the page, and writes it into its project as well once it has a name.
+ *
+ * The work on the page is kept whether or not it has been named, so nothing is lost by reloading;
+ * naming it means the same work is also kept where it can be opened again after other projects.
+ */
+function keep(state: AppState): void {
+    saveState(state);
+    if (state.projectName) saveProject(state.projectName, state);
+}
 
 export function AppStore({ children }: { children: ReactNode }) {
     const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? initialState());
@@ -14,13 +27,13 @@ export function AppStore({ children }: { children: ReactNode }) {
     latestState.current = state;
 
     useEffect(() => {
-        const timer = setTimeout(() => saveState(state), SAVE_PAUSE_MS);
+        const timer = setTimeout(() => keep(state), SAVE_PAUSE_MS);
         return () => clearTimeout(timer);
     }, [state]);
 
     // A page closing mid-pause would otherwise lose the last few edits.
     useEffect(() => {
-        const flush = () => saveState(latestState.current);
+        const flush = () => keep(latestState.current);
         window.addEventListener('pagehide', flush);
         return () => {
             window.removeEventListener('pagehide', flush);

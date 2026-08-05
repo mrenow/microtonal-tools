@@ -31,6 +31,8 @@ export type ChordTab = {
 export type AppState = {
     tabs: ChordTab[];
     activeTabId: TabId;
+    /** Name the work on the page is kept under, or null while it is kept under none. */
+    projectName: string | null;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** Output settings, shared by every tab. */
@@ -54,6 +56,7 @@ export type Action =
     | { type: 'goToHistory'; index: number }
     | { type: 'togglePinned'; chord: string }
     | { type: 'releasePinsOfOtherNoteCount'; noteCount: number }
+    | { type: 'setProjectName'; projectName: string | null }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
     | { type: 'setPlayerSettings'; player: PlayerSettings }
     | { type: 'setWaveformWindowSeconds'; seconds: number };

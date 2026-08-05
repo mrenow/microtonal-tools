@@ -16,7 +16,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 type Document = Record<string, unknown>;
 
@@ -28,6 +28,8 @@ const MIGRATIONS: Record<number, (document: Document) => Document> = {
         version: 2,
         project: fromFlatProject(asRecord(document.project) ?? {}),
     }),
+    // Version 2 held no name, projects not being kept by name until version 3.
+    2: (document) => ({ ...document, version: 3, name: null }),
 };
 
 /** The project as it is written out, ready for storage or a file. */
@@ -36,6 +38,7 @@ export function writeProject(state: AppState): Document {
         format: PROJECT_FORMAT,
         version: FORMAT_VERSION,
         savedAt: new Date().toISOString(),
+        name: state.projectName,
         project: {
             activeTabId: state.activeTabId,
             tabs: state.tabs.map(writeTab),
@@ -70,7 +73,16 @@ export function readProject(value: unknown): AppState | null {
         carried = step(carried);
     }
 
-    return readState(carried.project);
+    if (carried.name !== null && typeof carried.name !== 'string') return null;
+
+    const state = readState(carried.project);
+    return state && { ...state, projectName: carried.name };
+}
+
+/** The name a project was saved under, or null for one saved under none. */
+export function readProjectName(value: unknown): string | null {
+    const document = asRecord(value);
+    return document && typeof document.name === 'string' ? document.name : null;
 }
 
 function writeTab(tab: ChordTab) {
@@ -173,6 +185,8 @@ function readState(value: unknown): AppState | null {
     return {
         tabs,
         activeTabId,
+        // The name belongs to the document, not to the project inside it.
+        projectName: null,
         playOnTabChange: playback.playOnTabChange,
         player: {
             volume: playback.volume,

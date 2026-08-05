@@ -209,11 +209,34 @@ above the plot lists your chord and each pinned ratio chord.
 - A saved position in the recorded chords is pulled back within the chords actually held. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 
+## Keeping projects by name
+
+- Every way of keeping or opening a project sits in one menu beside the title, which also shows the
+  name the work on the page is kept under, or that it has none. **[browser]**
+- Saving the work asks for a name the first time, and keeps it under that name from then on. **[browser]**
+- Saving under a name already kept says so before it replaces what that name holds. **[browser]**
+- Saving under a new name carries the work on under it; what the old name holds stays where it
+  is. **[browser]**
+- While a project is open its work is kept under that name as it changes, so nothing has to be
+  pressed to keep it. **[test]** **[browser]**
+- Each project is kept on its own, so saving one leaves the others as they were. **[test]**
+- Opening a project puts everything it holds on the page: its tabs, their chords, what each searches
+  with, what is pinned, and the settings shared between them. **[test]** **[browser]**
+- The list of projects gives every one kept in this browser with when it was last saved, the newest
+  first, and marks the one on the page. **[test]** **[browser]**
+- A project is thrown away only after the asking is answered, and throwing one away leaves the others
+  alone. **[test]** **[browser]**
+- A project the browser holds nothing readable under, or that it refuses to keep, is said to be
+  unreadable or unkept rather than passed over in silence. **[test]** **[browser]**
+
 ## Keeping a project as a file
 
-- The whole project downloads as one file from the control beside the title, laid out to be read and
-  edited by hand. **[test]** **[browser]**
+- The whole project downloads as one file from the menu, laid out to be read and edited by
+  hand. **[test]** **[browser]**
+- The file's own name carries the project's, cut down to what a file name can hold. **[test]**
 - Opening a project file replaces everything on the page with what the file holds. **[test]** **[browser]**
+- A file brings no name with it: the reader is asked what to keep it under, warned when that name is
+  already taken, and the name written in the file is ignored. **[test]** **[browser]**
 - A downloaded project opened again gives back exactly what was saved. **[test]**
 - The file names the format and the version it was written under, and stamps when it was
   written. **[test]**
@@ -227,6 +250,11 @@ above the plot lists your chord and each pinned ratio chord.
   earlier releases still opens. **[test]**
 - The same project is written to the browser and to a file, so a file opened in another browser
   brings the whole page with it. **[test]**
+- Word of a project being saved, opened, or refused shares the message slot with the messages about
+  the chord, and word of something that went well clears itself so it cannot sit over
+  them. **[browser]**
+- A window over the page — the list of projects, or the asking for a name — moves nothing
+  underneath. **[browser]**
 
 ## Reaching the shortcuts
 

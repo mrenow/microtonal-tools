@@ -2,13 +2,22 @@
 
 A project holds everything on the page: the tabs, what each one is working on, and the settings shared between them. The same document is written to the browser's own storage as the work goes on and downloaded when a copy is asked for, so a file opened in another browser brings the whole page back with it.
 
+## Where projects are kept
+
+Three places, all holding the same document:
+
+- **The work on the page**, under `microtonal-tools/chord-ratio-finder`. Written as the work changes, whether or not it has been named, and read back on the next visit. This is what keeps work from being lost by closing the page.
+- **A project kept by name**, under `microtonal-tools/projects/<name>` — one entry per project, so saving one leaves the others untouched and the name is read straight off the key. A project that is open on the page is written as the work changes, so it follows the page until another project is opened or the work is saved under a new name.
+- **A file** on the reader's own device, written when one is asked for and read back when one is opened.
+
 ## The document
 
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 2,
+  "version": 3,
   "savedAt": "2026-08-06T09:41:12.418Z",
+  "name": "7-limit study",
   "project": {
     "activeTabId": "5c0f…",
     "tabs": [
@@ -28,7 +37,9 @@ A project holds everything on the page: the tabs, what each one is working on, a
 }
 ```
 
-`format` names the app, so a JSON file from somewhere else is turned down rather than read as a project. `version` says which shape the rest is in. `savedAt` records when it was written and is read by nobody — it is there for a person looking through their files.
+`format` names the app, so a JSON file from somewhere else is turned down rather than read as a project. `version` says which shape the rest is in. `savedAt` records when it was written, and is shown beside each project in the list of what is kept. `name` is what the project was saved under, or `null` for work that has not been named.
+
+The name is read back from an entry in storage, so the page knows which project it is showing. It is **not** read back from a file: a file is kept under whatever name the reader gives it when they open it, so opening one never quietly replaces a project of the same name. Where an entry's key and its `name` disagree, the key wins.
 
 ## What each field holds
 
@@ -52,7 +63,7 @@ A project holds everything on the page: the tabs, what each one is working on, a
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

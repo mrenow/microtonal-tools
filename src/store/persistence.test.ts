@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
     clearState,
     loadState,
+    projectFileName,
     readProjectText,
     saveState,
     writeProjectText,
@@ -149,5 +150,23 @@ describe('a project as a file', () => {
     it('turns down a file that is not a project', () => {
         expect(readProjectText('not json at all')).toBeNull();
         expect(readProjectText('{"format":"something else","version":1}')).toBeNull();
+    });
+
+    it('leaves the name behind, so the reader says what to keep an opened file under', () => {
+        const text = writeProjectText({ ...workedOn(), projectName: 'kept over there' });
+        expect(text).toContain('kept over there');
+        expect(readProjectText(text)?.projectName).toBeNull();
+    });
+
+    it('carries the project name into the file name', () => {
+        expect(projectFileName('just triad')).toBe('chord-ratio-finder-just-triad.json');
+        expect(projectFileName(null)).toBe('chord-ratio-finder-project.json');
+    });
+
+    it('keeps a file name to the characters a file name can hold', () => {
+        expect(projectFileName('7-limit: "wide" voicings/2')).toBe(
+            'chord-ratio-finder-7-limit-wide-voicings-2.json',
+        );
+        expect(projectFileName('///')).toBe('chord-ratio-finder-project.json');
     });
 });

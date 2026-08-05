@@ -5,7 +5,7 @@ import { CentsPlot, PlotPlaceholder, type PinnedChord } from './components/Cents
 import { ChordInput } from './components/ChordInput';
 import { CloseTabButton } from './components/CloseTabButton';
 import { PlayerControls } from './components/PlayerControls';
-import { ProjectControls } from './components/ProjectControls';
+import { ProjectMenu, type ProjectSaying } from './components/ProjectMenu';
 import { ShortcutList } from './components/ShortcutList';
 import { TabStrip } from './components/TabStrip';
 import { WaveformCircle } from './components/WaveformCircle';
@@ -34,6 +34,9 @@ const MAX_RESULTS = 40;
 /** Quiet time after typing before a chord is recorded, in milliseconds. */
 const HISTORY_PAUSE_MS = 1000;
 
+/** How long word of a project being saved or opened stays on the page. */
+const SAYING_SECONDS = 6;
+
 export default function App() {
     const state = useAppState();
     const tab = useActiveTab();
@@ -41,7 +44,15 @@ export default function App() {
     const player = usePlayer(state.player);
 
     const [accidentalStyle] = useState(supportedAccidentalStyle);
-    const [fileProblem, setFileProblem] = useState<string | null>(null);
+    const [saying, setSaying] = useState<ProjectSaying | null>(null);
+
+    // What became of the last project action clears itself once read, so it cannot sit over a message
+    // about the chord in the field.
+    useEffect(() => {
+        if (!saying || saying.problem) return;
+        const timer = setTimeout(() => setSaying(null), SAYING_SECONDS * 1000);
+        return () => clearTimeout(timer);
+    }, [saying]);
 
     const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
     const parsed = useMemo(
@@ -173,9 +184,12 @@ export default function App() {
     );
     const plotFull = tab.pinnedChords.every((chord) => chord !== null);
 
-    const notice = fileProblem ? (
-        <span className="notice notice--error" data-testid="file-error">
-            {fileProblem}
+    const notice = saying ? (
+        <span
+            className={`notice${saying.problem ? ' notice--error' : ''}`}
+            data-testid="project-saying"
+        >
+            {saying.text}
         </span>
     ) : parsed.error ? (
         <span className="notice notice--error" data-testid="input-error">
@@ -230,7 +244,7 @@ export default function App() {
                         />
                         Play the chord on moving tab
                     </label>
-                    <ProjectControls onProblem={setFileProblem} />
+                    <ProjectMenu onSay={setSaying} />
                 </div>
             </header>
 

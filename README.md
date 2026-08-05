@@ -39,11 +39,21 @@ Two kinds of term are read against the note before them, so a chord can be typed
 
 Two terms landing on the same pitch count as one note, and the order they are typed in does not matter.
 
-## Saving your work
+## Projects
 
-Everything is saved in the browser as you work — the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings — and comes back on the next visit. **Save to a file** beside the title downloads the whole project, and **Open a file** reads one back, replacing what is on the page. A file that is not a project, or one written by a later version, is refused rather than half-read.
+Everything on the page is one project: the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings. It is saved in the browser as you work, named or not, and comes back on the next visit.
 
-[FORMAT.md](FORMAT.md) states the saved shape field by field, how a project written under an older version is carried forward, and the steps to follow when the shape changes.
+The **Project** menu beside the title holds the rest:
+
+- **Save project** keeps the work under its name, asking for one the first time.
+- **Save project as…** carries the work on under a new name. What the old name holds stays where it is.
+- **Open project…** lists every project kept in this browser, newest first, with when it was last saved. A project can be opened from there or thrown away.
+- **Save to a file** downloads the project, its name carried into the file's name.
+- **Open a file…** reads one back. The name inside the file is ignored — you are asked what to keep it under, and told if that name is already taken and would be replaced.
+
+A named project follows the page: while it is open, the work is kept under that name as it changes, so there is nothing to remember to press. A file that is not a project of this app, or one written by a later version, is refused rather than half-read.
+
+[FORMAT.md](FORMAT.md) states the saved shape field by field, where projects are kept, how one written under an older version is carried forward, and the steps to follow when the shape changes.
 
 ## Tabs
 
