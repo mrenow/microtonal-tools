@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
+import { initialState, reducer } from './reducer';
+import type { Action, AppState } from './types';
+
+const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
+
+const workedOn = (): AppState =>
+    apply(
+        initialState(),
+        { type: 'patchActiveTab', patch: { chordText: '4:5:6@440Hz' } },
+        { type: 'togglePinned', chord: '4:5:6' },
+        { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+        { type: 'recordHistory', chordText: '4:5:6@440Hz' },
+    );
+
+type Document = Record<string, unknown>;
+
+const written = (state = workedOn()): Document => writeProject(state) as Document;
+
+/** The written project with one part swapped, as a file edited by hand might arrive. */
+const withProject = (change: (project: Document) => Document): Document => {
+    const document = written();
+    return { ...document, project: change(document.project as Document) };
+};
+
+const withFirstTab = (patch: Document): Document =>
+    withProject((project) => {
+        const tabs = project.tabs as Document[];
+        return { ...project, tabs: [{ ...tabs[0], ...patch }] };
+    });
+
+describe('writing a project', () => {
+    it('names the format and the version it was written under', () => {
+        const document = written();
+        expect(document.format).toBe(PROJECT_FORMAT);
+        expect(document.version).toBe(FORMAT_VERSION);
+    });
+
+    it('stamps when it was written', () => {
+        expect(String(written().savedAt)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    });
+
+    it('holds each tab, what it searches with, its plot and its record', () => {
+        const [tab] = (written().project as Document).tabs as Document[];
+        expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
+        expect(tab.search).toEqual({ integerLimit: 64, toleranceCents: 25, sortColumn: 'rms' });
+        expect((tab.plot as Document).pinnedChords).toContain('4:5:6');
+        expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
+        expect(tab.history).toEqual({ entries: ['4:5:6@440Hz'], at: 0 });
+    });
+
+    it('holds the settings shared by every tab', () => {
+        const project = written().project as Document;
+        expect(project.playback).toEqual({
+            volume: 0.6,
+            waveform: 'triangle',
+            decaySeconds: 0.35,
+            playOnTabChange: false,
+        });
+        expect(project.soundView).toEqual({ windowSeconds: 0.1 });
+    });
+});
+
+describe('reading a project back', () => {
+    it('gives back the project that was written', () => {
+        const state = workedOn();
+        expect(readProject(writeProject(state))).toEqual(state);
+    });
+
+    it('turns down anything that is not a project of this app', () => {
+        expect(readProject(null)).toBeNull();
+        expect(readProject('a project')).toBeNull();
+        expect(readProject([])).toBeNull();
+        expect(readProject({ version: FORMAT_VERSION, project: {} })).toBeNull();
+        expect(readProject({ ...written(), format: 'some other tool' })).toBeNull();
+    });
+
+    it('leaves a project written under a later version alone', () => {
+        expect(readProject({ ...written(), version: FORMAT_VERSION + 1 })).toBeNull();
+    });
+
+    it('turns down a version no release ever wrote', () => {
+        expect(readProject({ ...written(), version: 0 })).toBeNull();
+        expect(readProject({ ...written(), version: 1.5 })).toBeNull();
+    });
+
+    it('refuses a project with no tabs', () => {
+        expect(readProject(withProject((project) => ({ ...project, tabs: [] })))).toBeNull();
+    });
+
+    it.each([
+        ['no chord', { chord: undefined }],
+        ['a chord that is not text', { chord: { text: 42, referencePitch: 'C4' } }],
+        ['no reference pitch', { chord: { text: '0' } }],
+        ['an integer limit that is not a number', { search: { integerLimit: 'lots' } }],
+        ['an unknown sort column', { search: { integerLimit: 64, toleranceCents: 25, sortColumn: 'fundamental' } }],
+        ['a record that is not a list of chords', { history: { entries: [1, 2], at: 0 } }],
+        ['the wrong number of plot colours', { plot: { pinnedChords: [null, null] } }],
+        ['a colour slot below zero', { colorSlot: -1 }],
+        ['a chord to sound that is not text', { playback: { chordToSound: 7 } }],
+    ])('refuses a tab with %s', (_reason, patch) => {
+        expect(readProject(withFirstTab(patch as Document))).toBeNull();
+    });
+
+    it.each([
+        ['a volume outside its range', { volume: 4 }],
+        ['an unknown waveform', { waveform: 'trumpet' }],
+        ['a decay that is not a number', { decaySeconds: null }],
+        ['no setting for playing on arrival', { playOnTabChange: undefined }],
+    ])('refuses shared settings with %s', (_reason, patch) => {
+        const document = withProject((project) => ({
+            ...project,
+            playback: { ...(project.playback as Document), ...patch },
+        }));
+        expect(readProject(document)).toBeNull();
+    });
+
+    it.each([
+        ['longer than can be drawn', 9],
+        ['shorter than anything', 0],
+        ['not a number', 'a moment'],
+    ])('refuses a stretch of sound %s', (_reason, windowSeconds) => {
+        expect(
+            readProject(withProject((project) => ({ ...project, soundView: { windowSeconds } }))),
+        ).toBeNull();
+    });
+
+    it('puts the first tab in front when the saved one is gone', () => {
+        const document = withProject((project) => ({ ...project, activeTabId: 'a tab that closed' }));
+        const tabs = (document.project as Document).tabs as Document[];
+        expect(readProject(document)?.activeTabId).toBe(tabs[0].id);
+    });
+
+    it('pulls a saved step position back within the chords it holds', () => {
+        const document = withFirstTab({ history: { entries: ['a', 'b'], at: 9 } });
+        expect(readProject(document)?.tabs[0].historyIndex).toBe(1);
+    });
+});
+
+describe('carrying an older project forward', () => {
+    /** Version 1 held every tab field flat, under the names the app's own state used. */
+    const versionOne = (state: AppState): Document => ({
+        format: PROJECT_FORMAT,
+        version: 1,
+        project: {
+            tabs: state.tabs.map((tab) => ({ ...tab })),
+            activeTabId: state.activeTabId,
+            playOnTabChange: state.playOnTabChange,
+            player: state.player,
+            waveformWindowSeconds: state.waveformWindowSeconds,
+        },
+    });
+
+    it('reads a version 1 project as the same work', () => {
+        const state = workedOn();
+        expect(readProject(versionOne(state))).toEqual(state);
+    });
+
+    it('keeps what each tab searches with, its plot, and its record', () => {
+        const state = workedOn();
+        const carried = readProject(versionOne(state));
+        expect(carried?.tabs[0].integerLimit).toBe(state.tabs[0].integerLimit);
+        expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
+        expect(carried?.tabs[0].history).toEqual(state.tabs[0].history);
+        expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);
+    });
+});

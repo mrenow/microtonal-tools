@@ -12,12 +12,25 @@ above the plot lists your chord and each pinned ratio chord.
 
 ## Reading the chord
 
-- Cent values separated by commas, spaces, or both are all accepted. **[test]**
-- Values may be negative and may carry decimals. **[test]**
-- The order values are typed in does not change the result. **[test]**
-- A cent value repeated in the input counts as one note. **[test]**
-- A fragment that is not a number stops the search and is named back to you. **[test]**
-- An empty input asks for cent values rather than reporting an error. **[test]**
+- Terms separated by commas, spaces, or both are all accepted, and a term carries no spaces of its
+  own. **[test]**
+- A cent value may be negative and may carry decimals. **[test]**
+- A note name is read as its distance from the reference pitch, including the quarter-tone
+  accidentals, so `Gz3`, `G#z3`, and `Gdb3` all place a note. **[test]** **[browser]**
+- A frequency such as `440Hz` is read as its distance from the reference pitch, in either case of the
+  unit. **[test]**
+- An interval written as a ratio of whole numbers, such as `5/4`, places one note. **[test]**
+- A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0
+  cents. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
+- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency —
+  keeping its intervals wherever it sits. **[test]**
+- Notations mix freely in one chord. **[test]**
+- The order terms are typed in does not change the result. **[test]**
+- Two terms landing on the same pitch count as one note. **[test]**
+- Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency
+  asks for one that reads. **[test]**
+- A term that is none of these stops the search and is named back to you. **[test]**
+- An empty input asks for a chord rather than reporting an error. **[test]**
 
 ## Setting the reference pitch
 
@@ -162,18 +175,39 @@ above the plot lists your chord and each pinned ratio chord.
 
 ## Coming back to where you left off
 
-- Every tab and everything in it comes back on the next visit: the chords, how each tab searches,
-  its pinned ratio chords, the chord each sounded last, its recorded chords and where in them you
-  were, which tab was in front,
-  the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how
+  each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords and
+  where in them you were, which tab was in front, the output settings, the play-on-arrival setting,
+  and how much sound the circle plot draws. **[test]** **[browser]**
+- A chord is saved as the text that was typed, so a chord written as whole numbers comes back written
+  that way. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page
   closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
-- A saved entry that cannot be read — not JSON, written under another shape, or missing or
-  mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
+- A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is
+  treated as a first visit rather than loaded in part. **[test]** **[browser]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
 - A saved position in the recorded chords is pulled back within the chords actually held. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
+
+## Keeping a project as a file
+
+- The whole project downloads as one file from the control beside the title, laid out to be read and
+  edited by hand. **[test]** **[browser]**
+- Opening a project file replaces everything on the page with what the file holds. **[test]** **[browser]**
+- A downloaded project opened again gives back exactly what was saved. **[test]**
+- The file names the format and the version it was written under, and stamps when it was
+  written. **[test]**
+- A file that is not this app's project, or one written under a later version, is refused with a
+  message rather than read in part. **[test]** **[browser]**
+- A project written under an earlier version is carried forward one version at a time, so no step has
+  to know about more than the shape before it. **[test]**
+- A field the earlier version had no answer for takes a value that loses nothing rather than a
+  guess. **[test]**
+- Entries written before the format carried its name are read as its first version, so work saved by
+  earlier releases still opens. **[test]**
+- The same project is written to the browser and to a file, so a file opened in another browser
+  brings the whole page with it. **[test]**
 
 ## Reaching the shortcuts
 
@@ -192,11 +226,11 @@ above the plot lists your chord and each pinned ratio chord.
 ## Putting a ratio chord in the chord field
 
 - Every results row carries a control at its end that replaces the chord field with that ratio
-  chord's own cent values. **[browser]**
-- Those values are the pitches the ratio chord's notes land on. **[test]**
-- Searching them again finds the same ratio chord with almost no error. **[test]**
-- Cent values are written to at most two decimals, with no decimal point on whole numbers and no
-  signed zero. **[test]**
+  chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded
+  off. **[test]** **[browser]**
+- The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
+- Searching it again finds the same ratio chord with no error, since whole numbers keep the chord
+  exact. **[test]**
 - Using that control does not also pin the row. **[browser]**
 
 ## Seeing the sound itself
@@ -289,11 +323,12 @@ single reducer, and the whole page is drawn from it. A control that needs to rem
 adds a field and an action there rather than keeping its own copy, which is what lets the tab strip
 and the page always agree.
 
-The store is saved to the browser's own storage under one key and read back on the next visit.
-Anything read back is checked field by field before it is trusted, since the entry may have been
-written by an older version of the app or edited by hand; a stored shape that no longer matches is
-discarded rather than migrated, costing the reader one visit's work instead of risking a broken
-page. Changing what a tab holds means changing the checks and raising the stored shape's number.
+The store is written as a versioned project — to the browser's own storage under one key as the work
+goes on, and to a file when one is asked for. Anything read back is checked field by field before it
+is trusted, since it may have been written by an older release or edited by hand, and a project that
+fails any check is treated as though nothing were saved. An older version is carried forward one step
+at a time rather than discarded. [FORMAT.md](FORMAT.md) states the shape, the steps, and what to do
+when the shape changes; changing what a tab holds means following those steps.
 
 ## Confirm the browser criteria in the running app
 

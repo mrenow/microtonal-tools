@@ -25,7 +25,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                 a click on either must not be forwarded to the field. */}
             <div className="field field--chord">
                 <label className="field__label" htmlFor="chord-in-cents">
-                    Chord in cents
+                    Chord in cents, notes, or whole numbers
                 </label>
                 <span className="chord-field">
                     <PlayButton
@@ -38,7 +38,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         id="chord-in-cents"
                         value={tab.chordText}
                         onChange={(event) => patch({ chordText: event.target.value })}
-                        placeholder="100, 150, 500, 1200"
+                        placeholder="100, 150, 500, 1200 · C4, E4, G4 · 4:5:6"
                         spellCheck={false}
                         autoComplete="off"
                         data-testid="chord-input"

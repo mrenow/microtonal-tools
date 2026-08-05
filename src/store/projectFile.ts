@@ -1,0 +1,238 @@
+import { MAX_PINNED } from '../lib/laneColors';
+import type { Waveform } from '../lib/chordPlayer';
+import { LONGEST_WAVEFORM_WINDOW_SECONDS, SHORTEST_WAVEFORM_WINDOW_SECONDS } from './reducer';
+import type { AppState, ChordTab } from './types';
+
+/**
+ * Name every saved project carries, so a file from somewhere else is turned down rather than read
+ * as a project.
+ */
+export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
+
+/**
+ * Shape the app writes today.
+ *
+ * A saved project written under an earlier number is carried forward one step at a time; a project
+ * written under a later number is left alone, since only the version that wrote it knows its shape.
+ * FORMAT.md states the shape of every version and what each step does.
+ */
+export const FORMAT_VERSION = 2;
+
+type Document = Record<string, unknown>;
+
+/** Turns a project of one version into the next, keyed by the version it reads. */
+const MIGRATIONS: Record<number, (document: Document) => Document> = {
+    // Version 1 held the tab fields flat, under the names the app's own state used.
+    1: (document) => ({
+        ...document,
+        version: 2,
+        project: fromFlatProject(asRecord(document.project) ?? {}),
+    }),
+};
+
+/** The project as it is written out, ready for storage or a file. */
+export function writeProject(state: AppState): Document {
+    return {
+        format: PROJECT_FORMAT,
+        version: FORMAT_VERSION,
+        savedAt: new Date().toISOString(),
+        project: {
+            activeTabId: state.activeTabId,
+            tabs: state.tabs.map(writeTab),
+            playback: {
+                volume: state.player.volume,
+                waveform: state.player.waveform,
+                decaySeconds: state.player.decaySeconds,
+                playOnTabChange: state.playOnTabChange,
+            },
+            soundView: { windowSeconds: state.waveformWindowSeconds },
+        },
+    };
+}
+
+/**
+ * Reads a saved project back, whatever version it was written under.
+ *
+ * Null when the text is not a project of this app, when it was written under a version this build
+ * does not know, or when any field is missing or of another type — a project is read whole or not at
+ * all, so a half-read project can never replace the work in front of the reader.
+ */
+export function readProject(value: unknown): AppState | null {
+    const document = asRecord(value);
+    if (!document || document.format !== PROJECT_FORMAT) return null;
+    if (typeof document.version !== 'number' || !Number.isInteger(document.version)) return null;
+    if (document.version < 1 || document.version > FORMAT_VERSION) return null;
+
+    let carried = document;
+    while ((carried.version as number) < FORMAT_VERSION) {
+        const step = MIGRATIONS[carried.version as number];
+        if (!step) return null;
+        carried = step(carried);
+    }
+
+    return readState(carried.project);
+}
+
+function writeTab(tab: ChordTab) {
+    return {
+        id: tab.id,
+        colorSlot: tab.colorSlot,
+        chord: { text: tab.chordText, referencePitch: tab.referenceText },
+        search: {
+            integerLimit: tab.integerLimit,
+            toleranceCents: tab.toleranceCents,
+            sortColumn: tab.sortColumn,
+        },
+        plot: { pinnedChords: tab.pinnedChords },
+        playback: { chordToSound: tab.lastPlayed },
+        history: { entries: tab.history, at: tab.historyIndex },
+    };
+}
+
+/** The version 1 project, whose tab fields sat flat under the app's own field names. */
+function fromFlatProject(project: Document): Document {
+    const tabs = Array.isArray(project.tabs) ? project.tabs : [];
+    return {
+        activeTabId: project.activeTabId,
+        tabs: tabs.map((entry) => {
+            const tab = asRecord(entry) ?? {};
+            return {
+                id: tab.id,
+                colorSlot: tab.colorSlot,
+                chord: { text: tab.chordText, referencePitch: tab.referenceText },
+                search: {
+                    integerLimit: tab.integerLimit,
+                    toleranceCents: tab.toleranceCents,
+                    sortColumn: tab.sortColumn,
+                },
+                plot: { pinnedChords: tab.pinnedChords },
+                // Version 1 had no chord to sound on arrival, so a migrated tab sounds its own chord.
+                playback: { chordToSound: tab.lastPlayed ?? null },
+                history: { entries: tab.history, at: tab.historyIndex },
+            };
+        }),
+        playback: {
+            volume: asRecord(project.player)?.volume,
+            waveform: asRecord(project.player)?.waveform,
+            decaySeconds: asRecord(project.player)?.decaySeconds,
+            playOnTabChange: project.playOnTabChange,
+        },
+        soundView: { windowSeconds: project.waveformWindowSeconds },
+    };
+}
+
+const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
+
+const asRecord = (value: unknown): Document | null =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Document)
+        : null;
+
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value);
+
+const isStringArray = (value: unknown): value is string[] =>
+    Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+
+function readState(value: unknown): AppState | null {
+    const project = asRecord(value);
+    if (!project) return null;
+
+    if (!Array.isArray(project.tabs)) return null;
+    const tabs: ChordTab[] = [];
+    for (const entry of project.tabs) {
+        const tab = readTab(entry);
+        if (!tab) return null;
+        tabs.push(tab);
+    }
+    if (tabs.length === 0) return null;
+
+    const playback = asRecord(project.playback);
+    if (!playback) return null;
+    if (!isFiniteNumber(playback.volume) || playback.volume < 0 || playback.volume > 1) return null;
+    if (!isFiniteNumber(playback.decaySeconds) || playback.decaySeconds < 0) return null;
+    if (!WAVEFORMS.includes(playback.waveform as Waveform)) return null;
+    if (typeof playback.playOnTabChange !== 'boolean') return null;
+
+    const soundView = asRecord(project.soundView);
+    if (
+        !soundView ||
+        !isFiniteNumber(soundView.windowSeconds) ||
+        soundView.windowSeconds < SHORTEST_WAVEFORM_WINDOW_SECONDS ||
+        soundView.windowSeconds > LONGEST_WAVEFORM_WINDOW_SECONDS
+    ) {
+        return null;
+    }
+
+    // A tab in front that is no longer among the tabs is repaired rather than thrown away.
+    const activeTabId =
+        typeof project.activeTabId === 'string' && tabs.some((tab) => tab.id === project.activeTabId)
+            ? project.activeTabId
+            : tabs[0].id;
+
+    return {
+        tabs,
+        activeTabId,
+        playOnTabChange: playback.playOnTabChange,
+        player: {
+            volume: playback.volume,
+            waveform: playback.waveform as Waveform,
+            decaySeconds: playback.decaySeconds,
+        },
+        waveformWindowSeconds: soundView.windowSeconds,
+    };
+}
+
+function readTab(value: unknown): ChordTab | null {
+    const tab = asRecord(value);
+    if (!tab) return null;
+    if (typeof tab.id !== 'string' || tab.id.length === 0) return null;
+    if (!isFiniteNumber(tab.colorSlot) || tab.colorSlot < 0) return null;
+
+    const chord = asRecord(tab.chord);
+    if (!chord || typeof chord.text !== 'string' || typeof chord.referencePitch !== 'string') {
+        return null;
+    }
+
+    const search = asRecord(tab.search);
+    if (!search || !isFiniteNumber(search.integerLimit) || !isFiniteNumber(search.toleranceCents)) {
+        return null;
+    }
+    if (search.sortColumn !== 'rms' && search.sortColumn !== 'largestInteger') return null;
+
+    const plot = asRecord(tab.plot);
+    if (
+        !plot ||
+        !Array.isArray(plot.pinnedChords) ||
+        plot.pinnedChords.length !== MAX_PINNED ||
+        !plot.pinnedChords.every((chordKey) => chordKey === null || typeof chordKey === 'string')
+    ) {
+        return null;
+    }
+
+    const playback = asRecord(tab.playback);
+    if (
+        !playback ||
+        (playback.chordToSound !== null && typeof playback.chordToSound !== 'string')
+    ) {
+        return null;
+    }
+
+    const history = asRecord(tab.history);
+    if (!history || !isStringArray(history.entries) || !isFiniteNumber(history.at)) return null;
+
+    return {
+        id: tab.id,
+        chordText: chord.text,
+        referenceText: chord.referencePitch,
+        integerLimit: search.integerLimit,
+        toleranceCents: search.toleranceCents,
+        sortColumn: search.sortColumn,
+        pinnedChords: plot.pinnedChords as (string | null)[],
+        lastPlayed: playback.chordToSound,
+        history: history.entries,
+        // Stepping through chords needs a position the list actually holds.
+        historyIndex: Math.max(-1, Math.min(history.at, history.entries.length - 1)),
+        colorSlot: tab.colorSlot,
+    };
+}

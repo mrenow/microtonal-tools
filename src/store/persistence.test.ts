@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearState, loadState, saveState } from './persistence';
+import {
+    clearState,
+    loadState,
+    readProjectText,
+    saveState,
+    writeProjectText,
+} from './persistence';
 import { initialState, reducer } from './reducer';
 import type { Action, AppState } from './types';
 
@@ -33,6 +39,20 @@ class MemoryStorage implements Storage {
 
 const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 
+const workedOn = (): AppState =>
+    apply(
+        initialState(),
+        { type: 'patchActiveTab', patch: { chordText: '4:5:6', integerLimit: 96 } },
+        { type: 'recordHistory', chordText: '4:5:6' },
+        { type: 'togglePinned', chord: '4:5:6' },
+        { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+        { type: 'addTab' },
+        { type: 'patchActiveTab', patch: { chordText: '700, 1100', referenceText: 'A4' } },
+        { type: 'setPlayOnTabChange', playOnTabChange: true },
+        { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
+        { type: 'setWaveformWindowSeconds', seconds: 0.2 },
+    );
+
 let storage: MemoryStorage;
 
 beforeEach(() => {
@@ -41,17 +61,7 @@ beforeEach(() => {
 
 describe('saving and reading back', () => {
     it('reads back everything a visit set up', () => {
-        const state = apply(
-            initialState(),
-            { type: 'patchActiveTab', patch: { chordText: '0, 386, 702', integerLimit: 96 } },
-            { type: 'recordHistory', chordText: '0, 386, 702' },
-            { type: 'togglePinned', chord: '4:5:6' },
-            { type: 'addTab' },
-            { type: 'patchActiveTab', patch: { chordText: '700, 1100', referenceText: 'A4' } },
-            { type: 'setPlayOnTabChange', playOnTabChange: true },
-            { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
-        );
-
+        const state = workedOn();
         saveState(state, storage);
         expect(loadState(storage)).toEqual(state);
     });
@@ -60,7 +70,7 @@ describe('saving and reading back', () => {
         expect(loadState(storage)).toBeNull();
     });
 
-    it('reports a first visit once the saved state is cleared', () => {
+    it('reports a first visit once the saved project is cleared', () => {
         saveState(initialState(), storage);
         clearState(storage);
         expect(loadState(storage)).toBeNull();
@@ -79,96 +89,65 @@ describe('saving and reading back', () => {
         };
         expect(() => saveState(initialState(), refusing)).not.toThrow();
     });
-});
-
-describe('reading something unexpected', () => {
-    const storedAs = (payload: unknown): AppState | null => {
-        saveState(initialState(), storage);
-        storage.setItem(storage.onlyKey(), JSON.stringify(payload));
-        return loadState(storage);
-    };
-
-    const savedState = (): Record<string, unknown> => {
-        saveState(initialState(), storage);
-        return JSON.parse(storage.getItem(storage.onlyKey())!) as Record<string, unknown>;
-    };
 
     it('treats text that is not JSON as a first visit', () => {
         saveState(initialState(), storage);
         storage.setItem(storage.onlyKey(), 'not json');
         expect(loadState(storage)).toBeNull();
     });
+});
 
-    it('treats a state written under another shape as a first visit', () => {
-        const saved = savedState();
-        expect(storedAs({ ...saved, version: 999 })).toBeNull();
+describe('a project written before the format carried its name', () => {
+    /** How the app wrote its state before the project format existed. */
+    const legacyEntry = (state: AppState, version: number) => ({
+        version,
+        state: {
+            tabs: state.tabs.map((tab) => ({ ...tab })),
+            activeTabId: state.activeTabId,
+            playOnTabChange: state.playOnTabChange,
+            player: state.player,
+            waveformWindowSeconds: state.waveformWindowSeconds,
+        },
     });
 
-    it('refuses a state with no tabs', () => {
-        const saved = savedState();
-        expect(storedAs({ ...saved, state: { ...(saved.state as object), tabs: [] } })).toBeNull();
+    it.each([1, 2, 3])('reads an entry written under version %s', (version) => {
+        const state = workedOn();
+        saveState(state, storage);
+        storage.setItem(storage.onlyKey(), JSON.stringify(legacyEntry(state, version)));
+        expect(loadState(storage)).toEqual(state);
     });
 
-    it.each([
-        ['a missing chord', { chordText: undefined }],
-        ['a chord that is not text', { chordText: 42 }],
-        ['an integer limit that is not a number', { integerLimit: 'lots' }],
-        ['an unknown sort column', { sortColumn: 'fundamental' }],
-        ['a history that is not a list of chords', { history: [1, 2] }],
-        ['the wrong number of plot colours', { pinnedChords: [null, null] }],
-        ['a colour slot below zero', { colorSlot: -1 }],
-    ])('refuses a tab with %s', (_reason, patch) => {
-        const saved = savedState();
-        const state = saved.state as { tabs: Record<string, unknown>[] };
-        expect(
-            storedAs({
-                ...saved,
-                state: { ...state, tabs: [{ ...state.tabs[0], ...patch }] },
-            }),
-        ).toBeNull();
+    it('gives a tab that recorded no chord to sound none', () => {
+        const state = workedOn();
+        const entry = legacyEntry(state, 3);
+        for (const tab of entry.state.tabs) delete (tab as { lastPlayed?: unknown }).lastPlayed;
+
+        saveState(state, storage);
+        storage.setItem(storage.onlyKey(), JSON.stringify(entry));
+        expect(loadState(storage)?.tabs.every((tab) => tab.lastPlayed === null)).toBe(true);
     });
 
-    it.each([
-        ['a stretch of sound longer than can be drawn', 9],
-        ['a stretch of sound shorter than anything', 0],
-        ['a stretch that is not a number', 'a moment'],
-    ])('refuses %s for the circle plot', (_reason, waveformWindowSeconds) => {
-        const saved = savedState();
-        expect(
-            storedAs({
-                ...saved,
-                state: { ...(saved.state as object), waveformWindowSeconds },
-            }),
-        ).toBeNull();
+    it('treats an entry written under a number no version ever used as a first visit', () => {
+        saveState(initialState(), storage);
+        storage.setItem(storage.onlyKey(), JSON.stringify({ version: 99, state: {} }));
+        expect(loadState(storage)).toBeNull();
+    });
+});
+
+describe('a project as a file', () => {
+    it('reads back everything the project holds', () => {
+        const state = workedOn();
+        expect(readProjectText(writeProjectText(state))).toEqual(state);
     });
 
-    it.each([
-        ['a volume outside its range', { volume: 4 }],
-        ['an unknown waveform', { waveform: 'trumpet' }],
-        ['a decay that is not a number', { decaySeconds: null }],
-    ])('refuses output settings with %s', (_reason, patch) => {
-        const saved = savedState();
-        const state = saved.state as { player: Record<string, unknown> };
-        expect(storedAs({ ...saved, state: { ...state, player: { ...state.player, ...patch } } })).toBeNull();
+    it('writes the file laid out to be read, ending in a newline', () => {
+        const text = writeProjectText(initialState());
+        expect(text).toContain('\n  "version"');
+        expect(text.endsWith('\n')).toBe(true);
     });
 
-    it('puts the first tab in front when the saved one is gone', () => {
-        const saved = savedState();
-        const state = saved.state as { tabs: { id: string }[] };
-        const restored = storedAs({ ...saved, state: { ...state, activeTabId: 'a tab that closed' } });
-        expect(restored?.activeTabId).toBe(state.tabs[0].id);
-    });
-
-    it('pulls a saved step position back within the chords it holds', () => {
-        const saved = savedState();
-        const state = saved.state as { tabs: Record<string, unknown>[] };
-        const restored = storedAs({
-            ...saved,
-            state: {
-                ...state,
-                tabs: [{ ...state.tabs[0], history: ['a', 'b'], historyIndex: 9 }],
-            },
-        });
-        expect(restored?.tabs[0].historyIndex).toBe(1);
+    it('turns down a file that is not a project', () => {
+        expect(readProjectText('not json at all')).toBeNull();
+        expect(readProjectText('{"format":"something else","version":1}')).toBeNull();
     });
 });

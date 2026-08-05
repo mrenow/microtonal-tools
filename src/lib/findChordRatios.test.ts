@@ -63,8 +63,8 @@ describe('findChordRatios', () => {
     });
 
     it('gives the same answer whatever order the notes are typed in', () => {
-        const typed = parseChordInput('1200, 100, 500');
-        const sorted = parseChordInput('100, 500, 1200');
+        const typed = parseChordInput('1200, 100, 500', REFERENCE_HZ);
+        const sorted = parseChordInput('100, 500, 1200', REFERENCE_HZ);
         expect(typed.notes).toEqual(sorted.notes);
 
         const fromTyped = search(typed.notes!).candidates.map((c) => chordOf(c.integers));
@@ -73,7 +73,7 @@ describe('findChordRatios', () => {
     });
 
     it('treats a repeated cent value as one note', () => {
-        const repeated = parseChordInput('0, 702, 702');
+        const repeated = parseChordInput('0, 702, 702', REFERENCE_HZ);
         expect(repeated.notes).toEqual([0, 702]);
 
         const fromRepeated = search(repeated.notes!).candidates.map((c) => chordOf(c.integers));
@@ -119,18 +119,3 @@ describe('findChordRatios', () => {
     });
 });
 
-describe('parseChordInput', () => {
-    it('names the fragment it could not read', () => {
-        const { notes, error } = parseChordInput('100, abc');
-        expect(notes).toBeNull();
-        expect(error).toContain('abc');
-    });
-
-    it('accepts commas, spaces, signs and decimals', () => {
-        expect(parseChordInput('-50 386.3, 702').notes).toEqual([-50, 386.3, 702]);
-    });
-
-    it('asks for values when given nothing', () => {
-        expect(parseChordInput('   ').notes).toBeNull();
-    });
-});

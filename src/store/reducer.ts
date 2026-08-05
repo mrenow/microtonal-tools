@@ -76,6 +76,10 @@ const wrap = (index: number, length: number): number => ((index % length) + leng
 
 export function reducer(state: AppState, action: Action): AppState {
     switch (action.type) {
+        // An opened project takes the place of everything on the page, tabs and settings alike.
+        case 'replaceState':
+            return action.state;
+
         case 'addTab': {
             // An added tab opens on an empty field, carrying over only how to search, and takes the
             // place ahead of the tab it was added from.

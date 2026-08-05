@@ -40,6 +40,7 @@ export type AppState = {
 };
 
 export type Action =
+    | { type: 'replaceState'; state: AppState }
     | { type: 'addTab' }
     | { type: 'closeActiveTab' }
     | { type: 'selectTab'; id: TabId }

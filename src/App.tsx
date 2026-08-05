@@ -5,6 +5,7 @@ import { CentsPlot, PlotPlaceholder, type PinnedChord } from './components/Cents
 import { ChordInput } from './components/ChordInput';
 import { CloseTabButton } from './components/CloseTabButton';
 import { PlayerControls } from './components/PlayerControls';
+import { ProjectControls } from './components/ProjectControls';
 import { ShortcutList } from './components/ShortcutList';
 import { TabStrip } from './components/TabStrip';
 import { WaveformCircle } from './components/WaveformCircle';
@@ -40,9 +41,13 @@ export default function App() {
     const player = usePlayer(state.player);
 
     const [accidentalStyle] = useState(supportedAccidentalStyle);
+    const [fileProblem, setFileProblem] = useState<string | null>(null);
 
-    const parsed = useMemo(() => parseChordInput(tab.chordText), [tab.chordText]);
     const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
+    const parsed = useMemo(
+        () => parseChordInput(tab.chordText, reference.hz),
+        [tab.chordText, reference.hz],
+    );
 
     const result = useMemo(() => {
         if (!parsed.notes || reference.hz === null) return null;
@@ -94,8 +99,8 @@ export default function App() {
     const namesById = useMemo(() => {
         const names: Record<string, string> = {};
         for (const each of state.tabs) {
-            const notes = parseChordInput(each.chordText).notes;
             const hz = parseReferencePitch(each.referenceText).hz;
+            const notes = parseChordInput(each.chordText, hz).notes;
             names[each.id] =
                 (notes && hz !== null && formatPitchName(centsToHz(notes[0], hz), accidentalStyle)) ||
                 'no chord';
@@ -168,7 +173,11 @@ export default function App() {
     );
     const plotFull = tab.pinnedChords.every((chord) => chord !== null);
 
-    const notice = parsed.error ? (
+    const notice = fileProblem ? (
+        <span className="notice notice--error" data-testid="file-error">
+            {fileProblem}
+        </span>
+    ) : parsed.error ? (
         <span className="notice notice--error" data-testid="input-error">
             {parsed.error}
         </span>
@@ -203,22 +212,26 @@ export default function App() {
                 <div>
                     <h1>Chord ratio finder</h1>
                     <p className="app__intro">
-                        Type a chord as cent values. Every just-intonation ratio chord that fits, slid to
-                        whatever pitch matches your notes best, ranked by how far it misses. Each tab
-                        holds its own chord, named after the note it is built on.
+                        Type a chord as cent values, note names, or whole numbers — <code>0, 386.3, 702</code>,{' '}
+                        <code>C4, E4, G4</code>, <code>4:5:6</code>. Every just-intonation ratio chord that
+                        fits, slid to whatever pitch matches your notes best, ranked by how far it misses.
+                        Each tab holds its own chord, named after the note it is built on.
                     </p>
                 </div>
-                <label className="app__setting">
-                    <input
-                        type="checkbox"
-                        checked={state.playOnTabChange}
-                        onChange={(event) =>
-                            dispatch({ type: 'setPlayOnTabChange', playOnTabChange: event.target.checked })
-                        }
-                        data-testid="play-on-tab-change"
-                    />
-                    Play the chord on moving tab
-                </label>
+                <div className="app__settings">
+                    <label className="app__setting">
+                        <input
+                            type="checkbox"
+                            checked={state.playOnTabChange}
+                            onChange={(event) =>
+                                dispatch({ type: 'setPlayOnTabChange', playOnTabChange: event.target.checked })
+                            }
+                            data-testid="play-on-tab-change"
+                        />
+                        Play the chord on moving tab
+                    </label>
+                    <ProjectControls onProblem={setFileProblem} />
+                </div>
             </header>
 
             <TabStrip namesById={namesById} />
@@ -338,10 +351,9 @@ export default function App() {
                     soundingChord={player.sounding}
                     onPlay={playChord}
                     onLoad={(index) =>
-                        parsed.notes &&
                         dispatch({
                             type: 'patchActiveTab',
-                            patch: { chordText: candidateChordText(shown[index], parsed.notes) },
+                            patch: { chordText: candidateChordText(shown[index]) },
                         })
                     }
                     emptyMessage={emptyMessage}

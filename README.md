@@ -1,7 +1,7 @@
 # Chord ratio finder
 
-Type a chord as a list of cent values and get back the just-intonation ratio chords that
-match it. Each ratio chord is free to slide in pitch, so only the intervals between your
+Type a chord as cent values, note names, or whole numbers and get back the just-intonation ratio
+chords that match it. Each ratio chord is free to slide in pitch, so only the intervals between your
 notes have to line up; the tool reports the slide it chose, how far each note misses, and
 the frequency the chord's fundamental lands on.
 
@@ -19,6 +19,24 @@ already sounding. Volume, waveform, and decay are adjustable.
 A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or
 the tolerance past it leaves it on the plot; it lets go only when the field takes a different count
 of notes. Each entry in the strip carries a control to take it off the plot.
+
+## Writing the chord
+
+Terms are separated by commas or spaces, and a term carries no spaces of its own. Any mixture of these works in one chord:
+
+- **Cents** — `100`, `-50.5`, `0`, against the reference pitch.
+- **Note names** — `C4`, `G#z3`, `Gdb3`, `Bb5`, `C-1`. Quarter tones are `z` for a half sharp and `d` for a half flat, and accidentals add up, so `G#z3` is three quarter tones above G3 and `Gdb3` three below.
+- **Frequencies** — `440Hz`.
+- **Intervals as ratios** — `5/4`, whole numbers only.
+- **A whole chord of whole numbers** — `4:5:6`, of any length. Its lowest note sits at 0 cents unless a pitch is named after an `@`: `4:5:6@700`, `4:5:6@G4`, `4:5:6@261.6Hz` all put the lowest note there. Written this way the chord is exact, which is how the control at the end of a results row writes a ratio chord into the field — `34:35:43:64@277.182631Hz` rather than cent values rounded off.
+
+Two terms landing on the same pitch count as one note, and the order they are typed in does not matter.
+
+## Saving your work
+
+Everything is saved in the browser as you work — the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings — and comes back on the next visit. **Save to a file** beside the title downloads the whole project, and **Open a file** reads one back, replacing what is on the page. A file that is not a project, or one written by a later version, is refused rather than half-read.
+
+[FORMAT.md](FORMAT.md) states the saved shape field by field, how a project written under an older version is carried forward, and the steps to follow when the shape changes.
 
 ## Tabs
 
@@ -69,8 +87,7 @@ binding by adding an entry and handling its action.
 
 ## Controls
 
-- **Chord in cents** — comma- or space-separated. Repeated values count once, and order
-  does not matter.
+- **Chord** — comma- or space-separated terms, as described above.
 - **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely
   spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the

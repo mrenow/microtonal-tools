@@ -1,0 +1,72 @@
+# The saved project
+
+A project holds everything on the page: the tabs, what each one is working on, and the settings shared between them. The same document is written to the browser's own storage as the work goes on and downloaded when a copy is asked for, so a file opened in another browser brings the whole page back with it.
+
+## The document
+
+```json
+{
+  "format": "microtonal-tools/chord-ratio-finder",
+  "version": 2,
+  "savedAt": "2026-08-06T09:41:12.418Z",
+  "project": {
+    "activeTabId": "5c0f…",
+    "tabs": [
+      {
+        "id": "5c0f…",
+        "colorSlot": 0,
+        "chord": { "text": "4:5:6@440Hz", "referencePitch": "C4" },
+        "search": { "integerLimit": 64, "toleranceCents": 25, "sortColumn": "rms" },
+        "plot": { "pinnedChords": ["4:5:6", null, null, null, null, null] },
+        "playback": { "chordToSound": "4:5:6" },
+        "history": { "entries": ["0, 400, 700", "4:5:6@440Hz"], "at": 1 }
+      }
+    ],
+    "playback": { "volume": 0.6, "waveform": "triangle", "decaySeconds": 0.35, "playOnTabChange": false },
+    "soundView": { "windowSeconds": 0.1 }
+  }
+}
+```
+
+`format` names the app, so a JSON file from somewhere else is turned down rather than read as a project. `version` says which shape the rest is in. `savedAt` records when it was written and is read by nobody — it is there for a person looking through their files.
+
+## What each field holds
+
+**Per tab**
+
+- `id` — tells the tabs apart, and says which one `activeTabId` means. Drawn at random, so ids from two projects never collide.
+- `colorSlot` — fixes the tab's colour for as long as it exists.
+- `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
+- `chord.referencePitch` — the pitch 0 cents means, as typed.
+- `search` — how wide a net the ratio search casts, and which column the results are ranked by.
+- `plot.pinnedChords` — one entry per plot colour, each a ratio chord written `4:5:6` or `null` for a colour nothing holds. The length is the number of colours the plot has.
+- `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a ratio chord's own `4:5:6`. `null` before the tab has sounded anything.
+- `history.entries` and `history.at` — the chords recorded in this tab, oldest first, and which one the field is showing.
+
+**Shared by every tab**
+
+- `playback` — volume, waveform, decay, and whether arriving at a tab sounds its chord. These belong to the page, not to a tab: one chord sounds at a time, through one output.
+- `soundView.windowSeconds` — how much sound the circle plot draws.
+
+## Reading a project written under another version
+
+A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
+
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it.
+- **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
+- **A version no release ever wrote** is refused.
+
+## Adding a version
+
+Do this whenever a field is added, renamed, removed, or given a new meaning.
+
+1. Raise `FORMAT_VERSION` by one in `src/store/projectFile.ts`.
+2. Write the new shape out: change what `writeProject` produces and what the readers accept.
+3. Add one step to `MIGRATIONS`, keyed by the version it reads, returning the document as the next version — including its new `version`. The step works on plain data, never on the app's own state, so it keeps working after the app's state changes shape again.
+4. Give a field that the older version had no answer for a value that loses nothing: a setting takes its default, and something the reader chose is left empty rather than guessed at.
+5. Add the version to the walk-forward test, which writes a project of every past version and reads each one back.
+6. Rewrite the shape above, and the field list, to match what is written today.
+
+## Entries written before the format had a name
+
+Earlier releases wrote the state straight to storage as `{ "version": 1 | 2 | 3, "state": … }`, with no `format` and with every tab field flat. Such an entry is read as version 1 of this format, so work saved by those releases still opens. Version 1 knew nothing of the chord a tab sounded last, so a tab carried forward from it sounds its own typed chord on arrival.

@@ -13,49 +13,44 @@ const search = (notes: number[], integerLimit = 96) =>
         maxResults: 5,
     });
 
+const EXACT_FIT = {
+    integers: [4, 5, 6],
+    offsetCents: 0,
+    residualsCents: [0, 0, 0],
+    rmsCents: 0,
+    largestInteger: 6,
+    fundamentalHz: 100,
+};
+
 describe('candidateChordText', () => {
-    it('writes a ratio chord as the cent values its notes land on', () => {
+    it('writes the chord as its own whole numbers, on the pitch its lowest note sounds', () => {
+        expect(candidateChordText(EXACT_FIT)).toBe('4:5:6@400Hz');
+    });
+
+    it('holds a fundamental that is not a whole number to six decimals', () => {
+        expect(candidateChordText({ ...EXACT_FIT, fundamentalHz: 6.2212345678 })).toBe(
+            '4:5:6@24.884938Hz',
+        );
+    });
+
+    it('reads back as the same chord at the same pitch', () => {
         const notes = [100, 150, 500, 1200];
         const best = search(notes).candidates[0];
-        const text = candidateChordText(best, notes);
 
-        const values = parseChordInput(text).notes!;
-        expect(values).toHaveLength(notes.length);
-        values.forEach((value, index) => {
-            expect(value).toBeCloseTo(notes[index] - best.residualsCents[index], 2);
+        const readBack = parseChordInput(candidateChordText(best), REFERENCE_HZ).notes!;
+        expect(readBack).toHaveLength(notes.length);
+        readBack.forEach((cents, index) => {
+            expect(cents).toBeCloseTo(notes[index] - best.residualsCents[index], 4);
         });
     });
 
-    it('matches with almost no error when fed back in', () => {
+    it('matches itself with no error when fed back in', () => {
         const notes = [100, 150, 500, 1200];
         const best = search(notes).candidates[0];
 
-        const reanalysed = search(parseChordInput(candidateChordText(best, notes)).notes!);
+        const readBack = parseChordInput(candidateChordText(best), REFERENCE_HZ).notes!;
+        const reanalysed = search(readBack);
         expect(reanalysed.candidates[0].integers).toEqual(best.integers);
-        expect(reanalysed.candidates[0].rmsCents).toBeLessThan(0.01);
-    });
-
-    it('leaves whole cent values without a decimal point', () => {
-        const exactFit = {
-            integers: [4, 5, 6],
-            offsetCents: 0,
-            residualsCents: [0, 0, 0],
-            rmsCents: 0,
-            largestInteger: 6,
-            fundamentalHz: 100,
-        };
-        expect(candidateChordText(exactFit, [0, 400, 700])).toBe('0, 400, 700');
-    });
-
-    it('writes a note landing dead on as plain zero', () => {
-        const justUnder = {
-            integers: [4, 5, 6],
-            offsetCents: 0,
-            residualsCents: [1e-13, 0, 0],
-            rmsCents: 0,
-            largestInteger: 6,
-            fundamentalHz: 100,
-        };
-        expect(candidateChordText(justUnder, [0, 400, 700])).toBe('0, 400, 700');
+        expect(reanalysed.candidates[0].rmsCents).toBeLessThan(1e-9);
     });
 });
