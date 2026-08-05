@@ -1,0 +1,80 @@
+/**
+ * Every keyboard shortcut the app answers to.
+ *
+ * This list is the only place a shortcut is declared: the handler that listens for keys and the
+ * list shown to the reader both read it, so a shortcut cannot work without being documented or be
+ * documented without working.
+ */
+
+export type HotkeyAction =
+    | 'previousTab'
+    | 'nextTab'
+    | 'moveTabEarlier'
+    | 'moveTabLater'
+    | 'undoChord'
+    | 'redoChord';
+
+export type Hotkey = {
+    action: HotkeyAction;
+    /** Keys that trigger it, matched without regard to case or keyboard layout shifts. */
+    keys: string[];
+    alt?: boolean;
+    shift?: boolean;
+    /** Control on any platform, or Command on a Mac. */
+    mod?: boolean;
+    /** What the shortcut does, in the reader's words. */
+    description: string;
+};
+
+export const HOTKEYS: Hotkey[] = [
+    { action: 'previousTab', keys: [',', '<'], alt: true, description: 'Previous tab' },
+    { action: 'nextTab', keys: ['.', '>'], alt: true, description: 'Next tab' },
+    {
+        action: 'moveTabEarlier',
+        keys: [',', '<'],
+        alt: true,
+        shift: true,
+        description: 'Move this tab earlier',
+    },
+    {
+        action: 'moveTabLater',
+        keys: ['.', '>'],
+        alt: true,
+        shift: true,
+        description: 'Move this tab later',
+    },
+    { action: 'undoChord', keys: ['z'], mod: true, description: 'Back to the previous chord' },
+    {
+        action: 'redoChord',
+        keys: ['z'],
+        mod: true,
+        shift: true,
+        description: 'Forward to the chord undone',
+    },
+];
+
+const pressesMod = (event: KeyboardEvent): boolean => event.ctrlKey || event.metaKey;
+
+const matches = (hotkey: Hotkey, event: KeyboardEvent): boolean =>
+    hotkey.keys.some((key) => key.toLowerCase() === event.key.toLowerCase()) &&
+    Boolean(hotkey.alt) === event.altKey &&
+    Boolean(hotkey.shift) === event.shiftKey &&
+    Boolean(hotkey.mod) === pressesMod(event);
+
+/** What a keypress asks for, or null when it asks for nothing. */
+export const hotkeyActionOf = (event: KeyboardEvent): HotkeyAction | null =>
+    HOTKEYS.find((hotkey) => matches(hotkey, event))?.action ?? null;
+
+const onAppleKeyboard = (): boolean =>
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+/** How a shortcut is written for the reader, using the symbols their keyboard carries. */
+export function writeHotkey(hotkey: Hotkey): string {
+    const apple = onAppleKeyboard();
+    const parts: string[] = [];
+    if (hotkey.mod) parts.push(apple ? '⌘' : 'Ctrl');
+    if (hotkey.alt) parts.push(apple ? '⌥' : 'Alt');
+    if (hotkey.shift) parts.push(apple ? '⇧' : 'Shift');
+    parts.push(hotkey.keys[0].toUpperCase());
+    return parts.join(apple ? '' : '+');
+}

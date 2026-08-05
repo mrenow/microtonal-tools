@@ -112,32 +112,61 @@ describe('tabs', () => {
 });
 
 describe('history', () => {
-    it('keeps entries oldest first', () => {
-        const state = apply(
+    const recorded = (...chords: string[]) =>
+        apply(
             initialState(),
-            { type: 'recordHistory', chordText: 'first' },
-            { type: 'recordHistory', chordText: 'second' },
+            ...chords.map((chordText) => ({ type: 'recordHistory', chordText }) as Action),
         );
+
+    it('keeps entries oldest first', () => {
+        const state = recorded('first', 'second');
         expect(activeTabOf(state).history).toEqual(['first', 'second']);
+        expect(activeTabOf(state).historyIndex).toBe(1);
     });
 
     it('does not record the same chord twice running', () => {
-        const state = apply(
-            initialState(),
-            { type: 'recordHistory', chordText: 'same' },
-            { type: 'recordHistory', chordText: 'same' },
-        );
-        expect(activeTabOf(state).history).toEqual(['same']);
+        expect(activeTabOf(recorded('same', 'same')).history).toEqual(['same']);
     });
 
     it('records a chord returned to after another', () => {
-        const state = apply(
-            initialState(),
-            { type: 'recordHistory', chordText: 'a' },
-            { type: 'recordHistory', chordText: 'b' },
-            { type: 'recordHistory', chordText: 'a' },
-        );
-        expect(activeTabOf(state).history).toEqual(['a', 'b', 'a']);
+        expect(activeTabOf(recorded('a', 'b', 'a')).history).toEqual(['a', 'b', 'a']);
+    });
+
+    it('steps back to the previous chord and forward again', () => {
+        const state = recorded('a', 'b', 'c');
+
+        const undone = apply(state, { type: 'stepHistory', by: -1 });
+        expect(activeTabOf(undone).chordText).toBe('b');
+
+        const twice = apply(undone, { type: 'stepHistory', by: -1 });
+        expect(activeTabOf(twice).chordText).toBe('a');
+
+        const redone = apply(twice, { type: 'stepHistory', by: 1 });
+        expect(activeTabOf(redone).chordText).toBe('b');
+    });
+
+    it('stays put at either end', () => {
+        const state = recorded('only');
+        expect(apply(state, { type: 'stepHistory', by: -1 })).toBe(state);
+        expect(apply(state, { type: 'stepHistory', by: 1 })).toBe(state);
+    });
+
+    it('records nothing for the chord arrived at by stepping back', () => {
+        const stepped = apply(recorded('a', 'b'), { type: 'stepHistory', by: -1 });
+        const settled = apply(stepped, { type: 'recordHistory', chordText: 'a' });
+
+        expect(activeTabOf(settled).history).toEqual(['a', 'b']);
+        expect(activeTabOf(settled).historyIndex).toBe(0);
+    });
+
+    it('drops the chords ahead once a new one is typed after stepping back', () => {
+        const stepped = apply(recorded('a', 'b', 'c'), { type: 'stepHistory', by: -1 });
+        const edited = apply(stepped, { type: 'recordHistory', chordText: 'd' });
+
+        expect(activeTabOf(edited).history).toEqual(['a', 'b', 'd']);
+        expect(activeTabOf(edited).historyIndex).toBe(2);
+        // With 'c' dropped there is nothing ahead to step forward to.
+        expect(apply(edited, { type: 'stepHistory', by: 1 })).toBe(edited);
     });
 
     it('drops the oldest entries past its limit', () => {

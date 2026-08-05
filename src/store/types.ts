@@ -15,6 +15,8 @@ export type ChordTab = {
     sortColumn: SortColumn;
     /** Chord entries that read as cent values, oldest first. */
     history: string[];
+    /** Which entry the chord field is showing, moved by undo and redo. */
+    historyIndex: number;
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;
 };
@@ -37,6 +39,7 @@ export type Action =
     | { type: 'moveTab'; id: TabId; toIndex: number }
     | { type: 'patchActiveTab'; patch: Partial<Omit<ChordTab, 'id' | 'colorSlot'>> }
     | { type: 'recordHistory'; chordText: string }
+    | { type: 'stepHistory'; by: number }
     | { type: 'togglePinned'; chord: string }
     | { type: 'releaseMissingPins'; available: string[] }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }

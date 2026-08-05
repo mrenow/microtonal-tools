@@ -16,20 +16,27 @@ to it, so the mistuning can be flipped in and out. Volume, waveform, and decay a
 ## Tabs
 
 Each tab holds one chord and everything you set up around it, and is named after the note that
-chord is built on. Add tabs to work through a progression: `Alt+.` and `Alt+,` step between them
-and loop at both ends, `Alt+Shift+.` and `Alt+Shift+,` move the tab itself, and a tab can be
-dragged to a new position. Turn on **Play the chord on moving tab** beside the title to hear each
-chord as you arrive at it. A tab is closed by the red control in the corner of its chord card; the
-last tab stays open.
+chord is built on. Add tabs to work through a progression: shortcuts step between them and loop at
+both ends, others move the tab itself, and a tab can be dragged to a new position. Turn on **Play
+the chord on moving tab** beside the title to hear each chord as you arrive at it. A tab is closed
+by the red control in the corner of its chord card; the last tab stays open.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 
-## Chords you have tried
+## Stepping back through chords
 
 Each tab records the chords you type, once typing settles and only when they read as cent values.
-Select one to put it back in the chord field. The control at the end of a results row does the same
-for a ratio chord, replacing the field with the cent values that chord's notes land on — search
-again and it matches itself.
+Undo steps back through them and redo returns; typing a new chord after undoing drops what was
+ahead, as undo stacks usually do.
+
+The control at the end of a results row replaces the field with a ratio chord's own cent values —
+search again and it matches itself.
+
+## Shortcuts
+
+Every shortcut is declared in one list, `src/lib/hotkeys.ts`. The key handler and the list shown at
+the bottom of the page both read it, so a shortcut cannot work without appearing there. Add a
+binding by adding an entry and handling its action.
 
 ## Controls
 

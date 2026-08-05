@@ -59,9 +59,9 @@ above the plot lists your chord and each pinned ratio chord.
 - A new tab starts from the chord in front of you and its other settings, with an empty history of
   its own, and comes to the front. **[test]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
-- `Alt+.` and `Alt+,` move to the next and previous tab; the buttons at either end of the strip do
-  the same. **[browser]**
-- `Alt+Shift+.` and `Alt+Shift+,` move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
+- Shortcuts move to the next and previous tab; the buttons at either end of the strip do the
+  same. **[browser]**
+- Shortcuts move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
 - A tab dragged onto another position takes it. **[test]** **[browser]**
 - Closing happens from the red control in the corner of the chord card, never from the strip. **[browser]**
 - Closing the tab in front puts a neighbour there. **[test]** **[browser]**
@@ -120,17 +120,31 @@ above the plot lists your chord and each pinned ratio chord.
   to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
 
-## Returning to a chord you tried
+## Stepping back through chords
 
 - A chord is recorded once typing settles, so the partial entries typed on the way to it are not
   kept. **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
 - The same chord is not recorded twice running, though a chord returned to after another is
   recorded again. **[test]** **[browser]**
-- Entries are listed newest first, and the one matching the field is marked. **[browser]**
-- Selecting an entry puts it back in the chord field. **[browser]**
+- Undo puts the previous chord back in the field, and redo returns to the one undone. **[test]** **[browser]**
+- Undo and redo hold at either end rather than wrapping. **[test]** **[browser]**
+- A chord arrived at by undoing records nothing, so what lies ahead stays available to redo. **[test]** **[browser]**
+- Typing a new chord after undoing drops the chords that were ahead. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
-- History belongs to its tab and is not carried into a new one. **[test]**
+- This record belongs to its tab and is not carried into a new one. **[test]**
+
+## Reaching the shortcuts
+
+- Every shortcut is declared once, in one list. The handler that listens for keys and the list
+  shown on the page both read it, so a shortcut cannot work undocumented or be documented without
+  working. **[test]** **[browser]**
+- No two shortcuts claim the same action. **[test]**
+- Undo answers to Control or Command alike, so one binding suits either keyboard. **[test]** **[browser]**
+- A key pressed without its modifiers, or with extra ones, does nothing. **[test]**
+- Shortcuts are written with the symbols the reader's own keyboard carries. **[test]** **[browser]**
+- Shortcuts work while a field has focus, since each one acts on the chord in front of the reader
+  rather than on the field's text. **[browser]**
 
 ## Putting a ratio chord in the chord field
 
@@ -153,8 +167,8 @@ above the plot lists your chord and each pinned ratio chord.
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than
   wrapping. **[browser]**
-- The page is the same height however many chords the history holds; it scrolls inside a fixed
-  window. **[browser]**
+- The page is the same height however many chords have been recorded, since stepping through them
+  replaces the field's contents rather than adding to the page. **[browser]**
 
 ## Looking right
 

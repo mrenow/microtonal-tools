@@ -21,6 +21,7 @@ const newTab = (from?: ChordTab): ChordTab => ({
     pinnedChords: emptyPins(),
     sortColumn: from?.sortColumn ?? 'rms',
     history: [],
+    historyIndex: -1,
     colorSlot: nextTabNumber - 1,
 });
 
@@ -79,11 +80,23 @@ export function reducer(state: AppState, action: Action): AppState {
             return patchActive(state, (tab) => ({ ...tab, ...action.patch }));
 
         case 'recordHistory':
-            return patchActive(state, (tab) =>
-                tab.history[tab.history.length - 1] === action.chordText
-                    ? tab
-                    : { ...tab, history: [...tab.history, action.chordText].slice(-HISTORY_LIMIT) },
-            );
+            return patchActive(state, (tab) => {
+                // Arriving at a chord by undoing is not a new edit, so it records nothing and the
+                // chords ahead stay available to redo.
+                if (tab.history[tab.historyIndex] === action.chordText) return tab;
+
+                // A fresh edit made after undoing drops the chords that were ahead.
+                const kept = tab.history.slice(0, tab.historyIndex + 1);
+                const history = [...kept, action.chordText].slice(-HISTORY_LIMIT);
+                return { ...tab, history, historyIndex: history.length - 1 };
+            });
+
+        case 'stepHistory':
+            return patchActive(state, (tab) => {
+                const to = tab.historyIndex + action.by;
+                if (to < 0 || to >= tab.history.length) return tab;
+                return { ...tab, historyIndex: to, chordText: tab.history[to] };
+            });
 
         case 'togglePinned':
             return patchActive(state, (tab) => {

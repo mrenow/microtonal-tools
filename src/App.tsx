@@ -4,8 +4,8 @@ import { CandidateTable } from './components/CandidateTable';
 import { CentsPlot, PlotPlaceholder, type PinnedChord } from './components/CentsPlot';
 import { ChordInput } from './components/ChordInput';
 import { CloseTabButton } from './components/CloseTabButton';
-import { HistoryList } from './components/HistoryList';
 import { PlayerControls } from './components/PlayerControls';
+import { ShortcutList } from './components/ShortcutList';
 import { TabStrip } from './components/TabStrip';
 import { candidateChordText } from './lib/candidateChordText';
 import { noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
@@ -15,6 +15,7 @@ import { MAX_PINNED } from './lib/laneColors';
 import { parseChordInput } from './lib/parseChordInput';
 import { parseReferencePitch } from './lib/parseReferencePitch';
 import { formatPitchName } from './lib/pitchNames';
+import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
 import { useActiveTab, useAppState, useDispatch } from './store/context';
 import { centsToHz } from './lib/cents';
@@ -102,17 +103,14 @@ export default function App() {
         arrived.player.play(YOUR_CHORD, noteFrequencies(arrived.notes, arrived.referenceHz));
     }, [state.activeTabId]);
 
-    useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (!event.altKey || event.ctrlKey || event.metaKey) return;
-            const step = event.key === ',' || event.key === '<' ? -1 : event.key === '.' || event.key === '>' ? 1 : 0;
-            if (step === 0) return;
-            event.preventDefault();
-            dispatch(event.shiftKey ? { type: 'moveActiveTab', by: step } : { type: 'stepTab', by: step });
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [dispatch]);
+    useHotkeys({
+        previousTab: () => dispatch({ type: 'stepTab', by: -1 }),
+        nextTab: () => dispatch({ type: 'stepTab', by: 1 }),
+        moveTabEarlier: () => dispatch({ type: 'moveActiveTab', by: -1 }),
+        moveTabLater: () => dispatch({ type: 'moveActiveTab', by: 1 }),
+        undoChord: () => dispatch({ type: 'stepHistory', by: -1 }),
+        redoChord: () => dispatch({ type: 'stepHistory', by: 1 }),
+    });
 
     const pinned: PinnedChord[] = tab.pinnedChords.flatMap((chord, slot) => {
         const candidate = chord && candidates.find((each) => each.integers.join(':') === chord);
@@ -236,14 +234,10 @@ export default function App() {
                 />
             </section>
 
-            <section className="card">
-                <h2>Chords you have tried in this tab</h2>
-                <HistoryList
-                    history={tab.history}
-                    currentChordText={tab.chordText}
-                    onLoad={(chordText) => dispatch({ type: 'patchActiveTab', patch: { chordText } })}
-                />
-            </section>
+            <footer className="card">
+                <h2>Shortcuts</h2>
+                <ShortcutList />
+            </footer>
         </div>
     );
 }
