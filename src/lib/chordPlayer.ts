@@ -49,8 +49,10 @@ export type WaveformWindow = {
     /** Amplitudes, oldest first, each between -1 and 1. */
     samples: Float32Array;
     sampleRate: number;
-    /** Output time of the newest sample, so a moment of sound can be placed in absolute time. */
+    /** Output time of the newest sample, so a moment of sound can be placed in time. */
     endTime: number;
+    /** Output time the sounding chord began, which the drawing measures its angles from. */
+    startedAt: number;
 };
 
 /**
@@ -74,6 +76,8 @@ export class ChordPlayer {
     private readback = new Float32Array(ANALYSER_SIZE);
     private voices: Voices | null = null;
     private settings: PlayerSettings;
+    /** Output time the chord now sounding began, so every play is drawn from the same place. */
+    private startedAt = 0;
 
     constructor(settings: PlayerSettings) {
         this.settings = settings;
@@ -86,6 +90,7 @@ export class ChordPlayer {
 
         const context = this.wake();
         this.releaseVoices();
+        this.startedAt = context.currentTime;
 
         const gain = context.createGain();
         gain.gain.setValueAtTime(0, context.currentTime);
@@ -125,6 +130,7 @@ export class ChordPlayer {
             samples: this.readback.subarray(this.readback.length - count),
             sampleRate: context.sampleRate,
             endTime: context.currentTime,
+            startedAt: this.startedAt,
         };
     }
 

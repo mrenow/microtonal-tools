@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    angleAtTime,
+    angleSincePlay,
     peakSquared,
     radiusFraction,
     sampleTime,
@@ -11,31 +11,35 @@ import {
 const TURN = Math.PI * 2;
 const SAMPLE_RATE = 48000;
 
-describe('angleAtTime', () => {
+describe('angleSincePlay', () => {
+    it('starts every play at the top of the circle', () => {
+        for (const baseHz of [100, 261.6256, 440]) expect(angleSincePlay(0, baseHz)).toBe(0);
+    });
+
     it('completes exactly one turn over one cycle of the base note', () => {
-        expect(angleAtTime(0, 100)).toBe(0);
-        expect(angleAtTime(0.0025, 100)).toBeCloseTo(TURN * 0.25, 9);
-        expect(angleAtTime(0.005, 100)).toBeCloseTo(TURN * 0.5, 9);
-        expect(angleAtTime(0.0075, 100)).toBeCloseTo(TURN * 0.75, 9);
+        expect(angleSincePlay(0, 100)).toBe(0);
+        expect(angleSincePlay(0.0025, 100)).toBeCloseTo(TURN * 0.25, 9);
+        expect(angleSincePlay(0.005, 100)).toBeCloseTo(TURN * 0.5, 9);
+        expect(angleSincePlay(0.0075, 100)).toBeCloseTo(TURN * 0.75, 9);
     });
 
     it('brings moments a whole cycle apart back to the same angle', () => {
         for (const cycles of [1, 2, 17, 2600]) {
-            expect(angleAtTime(cycles / 100, 100)).toBeCloseTo(0, 8);
-            expect(angleAtTime((cycles + 0.25) / 100, 100)).toBeCloseTo(TURN * 0.25, 8);
+            expect(angleSincePlay(cycles / 100, 100)).toBeCloseTo(0, 8);
+            expect(angleSincePlay((cycles + 0.25) / 100, 100)).toBeCloseTo(TURN * 0.25, 8);
         }
     });
 
     it('stays within one turn however long the sound has played', () => {
         for (let seconds = 0; seconds < 60; seconds += 0.37) {
-            const angle = angleAtTime(seconds, 261.6256);
+            const angle = angleSincePlay(seconds, 261.6256);
             expect(angle).toBeGreaterThanOrEqual(0);
             expect(angle).toBeLessThan(TURN);
         }
     });
 
     it('turns faster for a higher base note', () => {
-        expect(angleAtTime(0.0025, 200)).toBeCloseTo(TURN * 0.5, 9);
+        expect(angleSincePlay(0.0025, 200)).toBeCloseTo(TURN * 0.5, 9);
     });
 });
 
@@ -58,29 +62,24 @@ describe('trailAlpha', () => {
         expect(trailAlpha(0.1, 0.1)).toBeCloseTo(0, 9);
     });
 
-    it('holds full strength until the trail begins, then falls off evenly', () => {
-        // A tenth of a second on screen with a 50 ms trail is solid for the first 50 ms of age.
+    it('holds the newer half in full, then falls off evenly across the older half', () => {
         expect(trailAlpha(0.04, 0.1)).toBe(1);
         expect(trailAlpha(0.05, 0.1)).toBeCloseTo(1, 9);
         expect(trailAlpha(0.075, 0.1)).toBeCloseTo(0.5, 9);
         expect(trailAlpha(0.0875, 0.1)).toBeCloseTo(0.25, 9);
     });
 
-    it('fades across the whole stretch when it is shorter than the trail', () => {
-        expect(trailAlpha(0, 0.02)).toBe(1);
-        expect(trailAlpha(0.01, 0.02)).toBeCloseTo(0.5, 9);
-        expect(trailAlpha(0.02, 0.02)).toBeCloseTo(0, 9);
+    it('keeps the trail in proportion however much sound is on screen', () => {
+        for (const windowSeconds of [0.01, 0.1, 0.5]) {
+            expect(trailAlpha(windowSeconds * 0.5, windowSeconds)).toBeCloseTo(1, 9);
+            expect(trailAlpha(windowSeconds * 0.75, windowSeconds)).toBeCloseTo(0.5, 9);
+            expect(trailAlpha(windowSeconds, windowSeconds)).toBeCloseTo(0, 9);
+        }
     });
 
     it('never reports more or less than can be drawn', () => {
         expect(trailAlpha(-1, 0.1)).toBe(1);
         expect(trailAlpha(99, 0.1)).toBe(0);
-    });
-
-    it('keeps a long stretch mostly solid, fading only its trail', () => {
-        expect(trailAlpha(0.2, 0.5)).toBe(1);
-        expect(trailAlpha(0.45, 0.5)).toBeCloseTo(1, 9);
-        expect(trailAlpha(0.475, 0.5)).toBeCloseTo(0.5, 9);
     });
 });
 

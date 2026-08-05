@@ -178,11 +178,14 @@ above the plot lists your chord and each pinned ratio chord.
   sounding. **[test]** **[browser]**
 - Samples a whole number of base-note cycles apart land on the same angle, so a partial that is a
   whole multiple of the base note holds still while anything else drifts round. **[test]** **[browser]**
-- Angles come from when the sound played, not from a sample's place in the stretch on screen. The
-  stretch slides forward continuously, so measuring from its start would turn the whole figure a
-  little every frame — a chord that should hold still would appear to drift. **[test]** **[browser]**
-- The newest sound is drawn at full strength and the oldest 50 ms fades evenly away, giving the
-  figure a trail. A stretch shorter than the trail fades across the whole of itself. **[test]** **[browser]**
+- Angles are measured from the moment the chord began playing, so the sound starts at the top of the
+  circle and the same chord is drawn in the same place every time it is played. **[test]** **[browser]**
+- Angles do not come from a sample's place in the stretch on screen. That stretch slides forward
+  continuously, so measuring from its start would turn the whole figure a little every frame — a
+  chord that should hold still would appear to drift. **[test]** **[browser]**
+- The newer half of the stretch is drawn at full strength and the older half fades evenly away,
+  giving the figure a trail. The trail is a share of the stretch rather than a fixed length, so it
+  stays in proportion however much sound is drawn. **[test]** **[browser]**
 - Distance from the inner edge is squared amplitude, so a sample half as loud sits a quarter of the
   way out, and a swing either way reads the same. **[test]**
 - The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the

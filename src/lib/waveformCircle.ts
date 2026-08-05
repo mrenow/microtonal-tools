@@ -13,13 +13,14 @@ export const turnsOver = (seconds: number, baseHz: number): number => seconds * 
 /**
  * Angle a moment of sound is drawn at, in radians from the top going clockwise.
  *
- * The angle comes from when the sound actually played, not from its place in the stretch on screen.
- * The stretch on screen slides forward continuously, so measuring from its start would turn the
- * whole figure a little every frame; measuring from output time holds a repeating sound still.
+ * Measured from when the chord began playing, so the sound starts at the top every time and a
+ * repeating sound holds still. The stretch on screen slides forward continuously, so measuring
+ * from that stretch's own start would instead turn the whole figure a little every frame.
  */
-export function angleAtTime(seconds: number, baseHz: number): number {
-    const cycles = seconds * baseHz;
-    return (cycles - Math.floor(cycles)) * TURN;
+export function angleSincePlay(secondsSinceStart: number, baseHz: number): number {
+    const cycles = secondsSinceStart * baseHz;
+    const turns = cycles - Math.floor(cycles);
+    return turns * TURN;
 }
 
 /** When a sample in a stretch played, given when the newest one did. */
@@ -30,21 +31,25 @@ export const sampleTime = (
     endTime: number,
 ): number => endTime - (count - 1 - index) / sampleRate;
 
-/** Seconds of trail that fade away, so the sound just played leads the older turns behind it. */
-export const TRAIL_FADE_SECONDS = 0.05;
+/**
+ * Share of the stretch on screen given over to the fading trail.
+ *
+ * A share rather than a fixed length, so the trail stays in proportion however much sound is drawn.
+ */
+export const TRAIL_FADE_FRACTION = 0.5;
 
 /**
  * How visible a moment of sound is, by how long ago it played.
  *
- * The newest sound is drawn in full and the oldest fades out, over a trail no longer than the
- * stretch on screen.
+ * The newer part of the stretch is drawn in full and the older part fades evenly away to nothing,
+ * leaving a trail behind the sound just played.
  */
 export function trailAlpha(
     ageSeconds: number,
     windowSeconds: number,
-    fadeSeconds: number = TRAIL_FADE_SECONDS,
+    fadeFraction: number = TRAIL_FADE_FRACTION,
 ): number {
-    const fade = Math.min(fadeSeconds, windowSeconds);
+    const fade = windowSeconds * fadeFraction;
     if (fade <= 0) return 1;
 
     const solidFor = windowSeconds - fade;

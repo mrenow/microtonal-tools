@@ -42,8 +42,10 @@ search again and it matches itself.
 
 The last stretch of what reached the output is wrapped around a circle that turns once per cycle of
 the lowest note sounding, with distance from the inner edge showing squared amplitude against the
-loudest sample on screen. Adjust how much sound is drawn from 5 ms to half a second. The oldest
-50 ms fades away, so the figure carries a trail behind the sound just played.
+loudest sample on screen. Adjust how much sound is drawn from 5 ms to half a second. The older half
+of it fades away, so the figure carries a trail behind the sound just played.
+
+Every play starts at the top of the circle, so the same chord is drawn in the same place each time.
 
 A chord whose frequencies are whole multiples of one cycle closes into a still figure — a just 4:5:6
 takes four turns to close, which is why it draws four loops. A tempered chord shares no cycle, so
