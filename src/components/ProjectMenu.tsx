@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useDismiss } from '../lib/useDismiss';
 import { useAppState, useDispatch } from '../store/context';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
 import { readSavedProject, saveProject } from '../store/projectLibrary';
@@ -20,6 +21,9 @@ type Naming =
 
 const UNNAMED = 'Unsaved project';
 
+/** How long the file stays reachable after the download is asked for. */
+const LET_GO_OF_FILE_MS = 60_000;
+
 /**
  * Everything to do with the project as a whole: keeping it by name, opening another, and files.
  *
@@ -37,6 +41,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
     const [naming, setNaming] = useState<Naming | null>(null);
 
     const closeMenu = () => setOpen(false);
+    const menu = useDismiss<HTMLDivElement>(open, closeMenu);
 
     const keepAs = (name: string, project: AppState) => {
         const kept = saveProject(name, project);
@@ -79,8 +84,12 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
         const link = document.createElement('a');
         link.href = address;
         link.download = projectFileName(state.projectName);
+        // In the page and given a moment before the address is let go: some browsers read the file
+        // out only after the press has been handled, and drop the download if either is skipped.
+        document.body.append(link);
         link.click();
-        URL.revokeObjectURL(address);
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(address), LET_GO_OF_FILE_MS);
         onSay({ text: `Saved to ${link.download}.`, problem: false });
     };
 
@@ -100,15 +109,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                 {state.projectName ?? UNNAMED}
             </span>
 
-            <div
-                className="project__menu"
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape') closeMenu();
-                }}
-                onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu();
-                }}
-            >
+            <div className="project__menu" ref={menu}>
                 <button
                     type="button"
                     className="project__button"
@@ -177,8 +178,10 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                             <button
                                 type="button"
                                 onClick={() => {
-                                    closeMenu();
+                                    // Asked for while the press is still the reader's own doing, which
+                                    // is the only time a browser will open the file picker.
                                     fileField.current?.click();
+                                    closeMenu();
                                 }}
                                 data-testid="import-project"
                             >

@@ -103,13 +103,19 @@ describe('findChordRatios', () => {
         expect(candidates[0].rmsCents).toBeCloseTo(0, 6);
     });
 
-    it('reports truncation rather than searching forever', () => {
-        const { truncated } = search([0, 200, 400, 600, 800, 1000], {
-            integerLimit: 300,
-            toleranceCents: 100,
-        });
-        expect(truncated).toBe(true);
-    });
+    // Reaching the work limit means examining two million ratio chords, which takes seconds of real
+    // work on a busy machine.
+    it(
+        'reports truncation rather than searching forever',
+        () => {
+            const { truncated } = search([0, 200, 400, 600, 800, 1000], {
+                integerLimit: 300,
+                toleranceCents: 100,
+            });
+            expect(truncated).toBe(true);
+        },
+        30_000,
+    );
 
     it('offers no chord that would put two notes at the same pitch', () => {
         const { candidates } = search([0, 10]);

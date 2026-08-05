@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDismiss } from '../lib/useDismiss';
 import { useActiveTab, useDispatch } from '../store/context';
 
 /**
@@ -11,20 +12,12 @@ export function ChordHistoryMenu() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
+    const menu = useDismiss<HTMLDivElement>(open, () => setOpen(false));
 
     const entries = tab.history.map((chordText, index) => ({ chordText, index })).reverse();
 
     return (
-        <div
-            className="history-menu"
-            onKeyDown={(event) => {
-                if (event.key === 'Escape') setOpen(false);
-            }}
-            // Leaving the menu altogether closes it, while moving between its own entries does not.
-            onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
-            }}
-        >
+        <div className="history-menu" ref={menu}>
             <button
                 type="button"
                 className="history-menu__button"

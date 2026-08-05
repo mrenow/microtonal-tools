@@ -213,6 +213,9 @@ above the plot lists your chord and each pinned ratio chord.
 
 - Every way of keeping or opening a project sits in one menu beside the title, which also shows the
   name the work on the page is kept under, or that it has none. **[browser]**
+- A menu closes on a press outside it or on Escape, and stays open under a press on its own items.
+  Focus leaving does not close it, since a press on a control does not give it focus on every
+  browser and the item would be taken out from under the press. **[browser]**
 - Saving the work asks for a name the first time, and keeps it under that name from then on. **[browser]**
 - Saving under a name already kept says so before it replaces what that name holds. **[browser]**
 - Saving under a new name carries the work on under it; what the old name holds stays where it
