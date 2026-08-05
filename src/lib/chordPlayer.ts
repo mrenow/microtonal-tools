@@ -44,6 +44,23 @@ type Voices = {
     gain: GainNode;
 };
 
+/** The most recent stretch of what reached the output. */
+export type WaveformWindow = {
+    /** Amplitudes, oldest first, each between -1 and 1. */
+    samples: Float32Array;
+    sampleRate: number;
+    /** Output time of the newest sample, so a moment of sound can be placed in absolute time. */
+    endTime: number;
+};
+
+/**
+ * Samples held for reading back, a power of two as the Web Audio analyser requires.
+ *
+ * 32768 covers two thirds of a second at any usual sample rate, which is longer than the plot
+ * asks for.
+ */
+const ANALYSER_SIZE = 32768;
+
 /**
  * Sounds one chord at a time through the Web Audio output.
  *
@@ -53,6 +70,8 @@ type Voices = {
 export class ChordPlayer {
     private context: AudioContext | null = null;
     private master: GainNode | null = null;
+    private analyser: AnalyserNode | null = null;
+    private readback = new Float32Array(ANALYSER_SIZE);
     private voices: Voices | null = null;
     private settings: PlayerSettings;
 
@@ -60,10 +79,10 @@ export class ChordPlayer {
         this.settings = settings;
     }
 
-    /** Sounds these frequencies. False when none of them are within hearing. */
-    play(frequencies: number[]): boolean {
+    /** Sounds these frequencies and reports the ones within hearing, or null when none are. */
+    play(frequencies: number[]): number[] | null {
         const audible = audibleOnly(frequencies);
-        if (audible.length === 0) return false;
+        if (audible.length === 0) return null;
 
         const context = this.wake();
         this.releaseVoices();
@@ -83,11 +102,30 @@ export class ChordPlayer {
         });
 
         this.voices = { oscillators, gain };
-        return true;
+        return audible;
     }
 
     stop(): void {
         this.releaseVoices();
+    }
+
+    /**
+     * The most recent stretch of output, up to the seconds asked for.
+     *
+     * Null until something has played, since the audio output only exists from the first sound on.
+     */
+    readWaveform(seconds: number): WaveformWindow | null {
+        const { analyser, context } = this;
+        if (!analyser || !context) return null;
+
+        analyser.getFloatTimeDomainData(this.readback);
+        const wanted = Math.round(seconds * context.sampleRate);
+        const count = Math.max(2, Math.min(wanted, this.readback.length));
+        return {
+            samples: this.readback.subarray(this.readback.length - count),
+            sampleRate: context.sampleRate,
+            endTime: context.currentTime,
+        };
     }
 
     update(settings: PlayerSettings): void {
@@ -105,6 +143,7 @@ export class ChordPlayer {
         void this.context?.close();
         this.context = null;
         this.master = null;
+        this.analyser = null;
     }
 
     /** Squaring the slider position makes it track loudness instead of amplitude. */
@@ -118,7 +157,11 @@ export class ChordPlayer {
             this.context = new AudioContext();
             this.master = this.context.createGain();
             this.master.gain.setValueAtTime(this.masterGain(), this.context.currentTime);
-            this.master.connect(this.context.destination);
+            // Everything passes through the analyser on its way out, so the plot draws what is heard.
+            this.analyser = this.context.createAnalyser();
+            this.analyser.fftSize = ANALYSER_SIZE;
+            this.master.connect(this.analyser);
+            this.analyser.connect(this.context.destination);
         }
         if (this.context.state === 'suspended') void this.context.resume();
         return this.context;

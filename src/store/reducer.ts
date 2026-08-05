@@ -59,8 +59,13 @@ export function initialState(): AppState {
         activeTabId: first.id,
         playOnTabChange: false,
         player: DEFAULT_PLAYER_SETTINGS,
+        waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
     };
 }
+
+export const DEFAULT_WAVEFORM_WINDOW_SECONDS = 0.1;
+export const SHORTEST_WAVEFORM_WINDOW_SECONDS = 0.005;
+export const LONGEST_WAVEFORM_WINDOW_SECONDS = 0.5;
 
 export const activeTabOf = (state: AppState): ChordTab =>
     state.tabs.find((tab) => tab.id === state.activeTabId) ?? state.tabs[0];
@@ -156,6 +161,15 @@ export function reducer(state: AppState, action: Action): AppState {
 
         case 'setPlayerSettings':
             return { ...state, player: action.player };
+
+        case 'setWaveformWindowSeconds':
+            return {
+                ...state,
+                waveformWindowSeconds: Math.max(
+                    SHORTEST_WAVEFORM_WINDOW_SECONDS,
+                    Math.min(action.seconds, LONGEST_WAVEFORM_WINDOW_SECONDS),
+                ),
+            };
     }
 }
 

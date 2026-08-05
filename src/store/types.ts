@@ -28,6 +28,8 @@ export type AppState = {
     playOnTabChange: boolean;
     /** Output settings, shared by every tab. */
     player: PlayerSettings;
+    /** Seconds of sound the circle plot draws. */
+    waveformWindowSeconds: number;
 };
 
 export type Action =
@@ -43,4 +45,5 @@ export type Action =
     | { type: 'togglePinned'; chord: string }
     | { type: 'releaseMissingPins'; available: string[] }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
-    | { type: 'setPlayerSettings'; player: PlayerSettings };
+    | { type: 'setPlayerSettings'; player: PlayerSettings }
+    | { type: 'setWaveformWindowSeconds'; seconds: number };

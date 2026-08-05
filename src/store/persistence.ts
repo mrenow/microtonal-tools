@@ -1,5 +1,9 @@
 import { MAX_PINNED } from '../lib/laneColors';
 import type { Waveform } from '../lib/chordPlayer';
+import {
+    LONGEST_WAVEFORM_WINDOW_SECONDS,
+    SHORTEST_WAVEFORM_WINDOW_SECONDS,
+} from './reducer';
 import type { AppState, ChordTab } from './types';
 
 const STORAGE_KEY = 'microtonal-tools/chord-ratio-finder';
@@ -10,7 +14,7 @@ const STORAGE_KEY = 'microtonal-tools/chord-ratio-finder';
  * A stored entry written under a different number is discarded rather than migrated, so a changed
  * shape costs the reader one visit's work instead of risking a broken page.
  */
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
@@ -89,13 +93,27 @@ function readState(value: unknown): AppState | null {
 
     if (typeof value.playOnTabChange !== 'boolean') return null;
 
+    if (
+        !isFiniteNumber(value.waveformWindowSeconds) ||
+        value.waveformWindowSeconds < SHORTEST_WAVEFORM_WINDOW_SECONDS ||
+        value.waveformWindowSeconds > LONGEST_WAVEFORM_WINDOW_SECONDS
+    ) {
+        return null;
+    }
+
     // A tab in front that is no longer among the tabs is repaired rather than thrown away.
     const activeTabId =
         typeof value.activeTabId === 'string' && tabs.some((tab) => tab.id === value.activeTabId)
             ? value.activeTabId
             : tabs[0].id;
 
-    return { tabs, activeTabId, playOnTabChange: value.playOnTabChange, player };
+    return {
+        tabs,
+        activeTabId,
+        playOnTabChange: value.playOnTabChange,
+        player,
+        waveformWindowSeconds: value.waveformWindowSeconds,
+    };
 }
 
 function readTab(value: unknown): ChordTab | null {

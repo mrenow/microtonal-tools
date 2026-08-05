@@ -129,6 +129,20 @@ describe('reading something unexpected', () => {
     });
 
     it.each([
+        ['a stretch of sound longer than can be drawn', 9],
+        ['a stretch of sound shorter than anything', 0],
+        ['a stretch that is not a number', 'a moment'],
+    ])('refuses %s for the circle plot', (_reason, waveformWindowSeconds) => {
+        const saved = savedState();
+        expect(
+            storedAs({
+                ...saved,
+                state: { ...(saved.state as object), waveformWindowSeconds },
+            }),
+        ).toBeNull();
+    });
+
+    it.each([
         ['a volume outside its range', { volume: 4 }],
         ['an unknown waveform', { waveform: 'trumpet' }],
         ['a decay that is not a number', { decaySeconds: null }],

@@ -139,7 +139,7 @@ above the plot lists your chord and each pinned ratio chord.
 
 - Every tab and everything in it comes back on the next visit: the chords, how each tab searches,
   its pinned ratio chords, its recorded chords and where in them you were, which tab was in front,
-  the output settings, and the play-on-arrival setting. **[test]** **[browser]**
+  the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page
   closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
@@ -171,6 +171,33 @@ above the plot lists your chord and each pinned ratio chord.
   signed zero. **[test]**
 - Using that control does not also pin the row. **[browser]**
 
+## Seeing the sound itself
+
+- The plot draws the sound that reached the output, tapped on its way there. **[browser]**
+- The last stretch of it is wrapped around a circle that turns once per cycle of the lowest note
+  sounding. **[test]** **[browser]**
+- Samples a whole number of base-note cycles apart land on the same angle, so a partial that is a
+  whole multiple of the base note holds still while anything else drifts round. **[test]** **[browser]**
+- Angles come from when the sound played, not from a sample's place in the stretch on screen. The
+  stretch slides forward continuously, so measuring from its start would turn the whole figure a
+  little every frame — a chord that should hold still would appear to drift. **[test]** **[browser]**
+- The newest sound is drawn at full strength and the oldest 50 ms fades evenly away, giving the
+  figure a trail. A stretch shorter than the trail fades across the whole of itself. **[test]** **[browser]**
+- Distance from the inner edge is squared amplitude, so a sample half as loud sits a quarter of the
+  way out, and a swing either way reads the same. **[test]**
+- The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the
+  inner edge is silence. **[test]** **[browser]**
+- How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the
+  caption states both the stretch and how many turns it makes. **[test]** **[browser]**
+- A single note draws one still figure of two lobes, since squared amplitude repeats twice per
+  cycle. **[test]** **[browser]**
+- A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops
+  appear. Its partials are whole multiples of a cycle four times longer than the base note's. **[test]** **[browser]**
+- The same chord tempered turns instead of closing, since its partials share no cycle. This is the
+  point of drawing it this way. **[test]** **[browser]**
+- With nothing sounding the circle is empty and the caption says to play a chord. **[browser]**
+- The trace takes its colours from the page, so light and dark both come out right. **[browser]**
+
 ## Keeping the page still
 
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
@@ -182,6 +209,7 @@ above the plot lists your chord and each pinned ratio chord.
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than
   wrapping. **[browser]**
+- The circle plot keeps one height whether or not anything is sounding. **[browser]**
 - The page is the same height however many chords have been recorded, since stepping through them
   replaces the field's contents rather than adding to the page. **[browser]**
 

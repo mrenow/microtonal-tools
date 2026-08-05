@@ -38,6 +38,18 @@ ahead, as undo stacks usually do.
 The control at the end of a results row replaces the field with a ratio chord's own cent values —
 search again and it matches itself.
 
+## The sound itself
+
+The last stretch of what reached the output is wrapped around a circle that turns once per cycle of
+the lowest note sounding, with distance from the inner edge showing squared amplitude against the
+loudest sample on screen. Adjust how much sound is drawn from 5 ms to half a second. The oldest
+50 ms fades away, so the figure carries a trail behind the sound just played.
+
+A chord whose frequencies are whole multiples of one cycle closes into a still figure — a just 4:5:6
+takes four turns to close, which is why it draws four loops. A tempered chord shares no cycle, so
+its figure turns instead of closing. A single note draws two lobes, since squared amplitude repeats
+twice per cycle.
+
 ## Shortcuts
 
 Every shortcut is declared in one list, `src/lib/hotkeys.ts`. The key handler and the list shown at

@@ -242,4 +242,23 @@ describe('output settings', () => {
         expect(state.playOnTabChange).toBe(true);
         expect(state.player.waveform).toBe('square');
     });
+
+    it('holds how much sound the circle plot draws', () => {
+        expect(initialState().waveformWindowSeconds).toBe(0.1);
+        expect(
+            apply(initialState(), { type: 'setWaveformWindowSeconds', seconds: 0.25 })
+                .waveformWindowSeconds,
+        ).toBe(0.25);
+    });
+
+    it('keeps that stretch within what can be drawn', () => {
+        expect(
+            apply(initialState(), { type: 'setWaveformWindowSeconds', seconds: 99 })
+                .waveformWindowSeconds,
+        ).toBe(0.5);
+        expect(
+            apply(initialState(), { type: 'setWaveformWindowSeconds', seconds: -1 })
+                .waveformWindowSeconds,
+        ).toBe(0.005);
+    });
 });

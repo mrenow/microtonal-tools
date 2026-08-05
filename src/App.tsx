@@ -7,6 +7,8 @@ import { CloseTabButton } from './components/CloseTabButton';
 import { PlayerControls } from './components/PlayerControls';
 import { ShortcutList } from './components/ShortcutList';
 import { TabStrip } from './components/TabStrip';
+import { WaveformCircle } from './components/WaveformCircle';
+import { turnsOver } from './lib/waveformCircle';
 import { candidateChordText } from './lib/candidateChordText';
 import { noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
 import { findChordRatios } from './lib/findChordRatios';
@@ -18,6 +20,10 @@ import { formatPitchName } from './lib/pitchNames';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
 import { useActiveTab, useAppState, useDispatch } from './store/context';
+import {
+    LONGEST_WAVEFORM_WINDOW_SECONDS,
+    SHORTEST_WAVEFORM_WINDOW_SECONDS,
+} from './store/reducer';
 import { centsToHz } from './lib/cents';
 
 const MAX_RESULTS = 40;
@@ -116,6 +122,9 @@ export default function App() {
         const candidate = chord && candidates.find((each) => each.integers.join(':') === chord);
         return candidate ? [{ candidate, slot }] : [];
     });
+
+    // The circle turns at the lowest note sounding, whichever chord that came from.
+    const baseHz = player.soundingFrequencies[0] ?? null;
 
     const slotOfShown = shown.map((candidate) =>
         tab.pinnedChords.indexOf(candidate.integers.join(':')),
@@ -231,6 +240,41 @@ export default function App() {
                             patch: { chordText: candidateChordText(shown[index], parsed.notes) },
                         })
                     }
+                />
+            </section>
+
+            <section className="card waveform">
+                <div className="waveform__head">
+                    <h2>The sound itself</h2>
+                    <label className="field field--slider">
+                        <span className="field__label">
+                            Last {(state.waveformWindowSeconds * 1000).toFixed(0)} ms
+                        </span>
+                        <input
+                            type="range"
+                            min={SHORTEST_WAVEFORM_WINDOW_SECONDS}
+                            max={LONGEST_WAVEFORM_WINDOW_SECONDS}
+                            step={0.005}
+                            value={state.waveformWindowSeconds}
+                            onChange={(event) =>
+                                dispatch({
+                                    type: 'setWaveformWindowSeconds',
+                                    seconds: Number(event.target.value),
+                                })
+                            }
+                            data-testid="waveform-window"
+                        />
+                    </label>
+                </div>
+                <p className="results__caption">
+                    {baseHz
+                        ? `Wrapped around a circle turning once per cycle of the lowest note sounding, ${baseHz.toFixed(1)} Hz — ${turnsOver(state.waveformWindowSeconds, baseHz).toFixed(1)} turns. Distance from the inner edge is squared amplitude, against the loudest sample on screen.`
+                        : 'Play a chord to see it. The circle turns once per cycle of the lowest note sounding, and distance from the inner edge is squared amplitude.'}
+                </p>
+                <WaveformCircle
+                    readWaveform={player.readWaveform}
+                    baseHz={baseHz}
+                    windowSeconds={state.waveformWindowSeconds}
                 />
             </section>
 

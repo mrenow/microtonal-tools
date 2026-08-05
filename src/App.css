@@ -4,6 +4,7 @@
   --strip-height: 60px;
   --table-window-height: 420px;
   --tab-strip-height: 44px;
+  --waveform-height: 320px;
 
   max-width: 1040px;
   margin: 0 auto;
@@ -166,6 +167,47 @@
 .close-tab:disabled {
   color: var(--text-muted);
   cursor: default;
+}
+
+/* Waveform circle */
+
+.waveform {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waveform__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.waveform__head h2 {
+  margin: 0;
+}
+
+.waveform__head .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.waveform__head .field__label {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.waveform__head input[type='range'] {
+  height: 20px;
+}
+
+.waveform__canvas {
+  display: block;
+  width: 100%;
+  height: var(--waveform-height);
 }
 
 /* Shortcuts */
