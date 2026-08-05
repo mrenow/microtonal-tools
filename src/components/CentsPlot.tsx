@@ -36,18 +36,13 @@ const LANE_TOP = 66;
 const PITCH_MAP_BOTTOM = LANE_TOP + RESERVED_ROWS * LANE_HEIGHT;
 const PITCH_MAP_HEIGHT = PITCH_MAP_BOTTOM + 10;
 
-const ROW_HEIGHT = 32;
-const ROWS_TOP = PLOT_TOP + 6;
-const DEVIATION_BOTTOM = ROWS_TOP + RESERVED_ROWS * ROW_HEIGHT;
-const DEVIATION_HEIGHT = DEVIATION_BOTTOM + 10;
-
 /**
- * Width-to-height ratio of each panel, in drawing order.
+ * Width-to-height ratio of the pitch map.
  *
- * Panels scale with the container, so an empty plot reserves its space with these ratios rather
- * than a pixel height that would only hold at one width.
+ * It scales with the container, so an empty plot reserves its space with this ratio rather than a
+ * pixel height that would only hold at one width.
  */
-const PANEL_ASPECTS = [VIEW_WIDTH / PITCH_MAP_HEIGHT, VIEW_WIDTH / DEVIATION_HEIGHT];
+const PITCH_MAP_ASPECT = VIEW_WIDTH / PITCH_MAP_HEIGHT;
 
 const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
 
@@ -128,12 +123,6 @@ export function CentsPlot({
                 yourFrequencies={yourFrequencies}
                 onHover={setHover}
             />
-            <DeviationChart
-                noteCents={noteCents}
-                pinned={pinned}
-                yourFrequencies={yourFrequencies}
-                onHover={setHover}
-            />
 
             {hover && (
                 <div className="tooltip" style={{ left: hover.left, top: hover.top }} role="status">
@@ -155,11 +144,9 @@ export function PlotPlaceholder({ message }: { message: string }) {
     return (
         <div className="plot">
             <ul className="strip" />
-            {PANEL_ASPECTS.map((aspect, panel) => (
-                <div className="panel-slot" style={{ aspectRatio: aspect }} key={aspect}>
-                    {panel === 0 && <p className="plot__hint">{message}</p>}
-                </div>
-            ))}
+            <div className="panel-slot" style={{ aspectRatio: PITCH_MAP_ASPECT }}>
+                <p className="plot__hint">{message}</p>
+            </div>
         </div>
     );
 }
@@ -289,6 +276,13 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
                 </g>
             ))}
 
+            {pinned.length === 0 && (
+                <text x={GUTTER} y={LANE_TOP + 24} className="axis-title">
+                    Pick a ratio chord below to draw it against your notes. Hover a note for its
+                    frequency and how far it misses.
+                </text>
+            )}
+
             {pinned.map(({ candidate, slot }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
                 const color = laneColor(slot);
@@ -311,79 +305,6 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
                                 <g key={noteCent}>
                                     <circle cx={toX(fitted)} cy={y} r={4.5} fill={color} className="dot" />
                                     <HitTarget cx={toX(fitted)} cy={y} {...readout} onHover={onHover} />
-                                </g>
-                            );
-                        })}
-                    </g>
-                );
-            })}
-        </svg>
-    );
-}
-
-/** How far each note misses, one row per ratio chord, at a scale the deviations set. */
-function DeviationChart({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
-    const rowsTop = ROWS_TOP;
-    const plotBottom = DEVIATION_BOTTOM;
-    const height = DEVIATION_HEIGHT;
-
-    const widest = Math.max(
-        ...pinned.flatMap(({ candidate }) => candidate.residualsCents.map(Math.abs)),
-        1,
-    );
-    const extent = widest * 1.3;
-    const toX = (cents: number) => GUTTER + ((cents + extent) / (2 * extent)) * PLOT_WIDTH;
-
-    return (
-        <svg
-            viewBox={`0 0 ${VIEW_WIDTH} ${height}`}
-            role="img"
-            aria-label="Deviation of each fitted note, in cents"
-        >
-            <text x={GUTTER - 12} y={AXIS_BASELINE} className="axis-title" textAnchor="end">
-                deviation (cents)
-            </text>
-
-            {ticksAcross(-extent, extent).map((tick) => (
-                <g key={tick}>
-                    <line x1={toX(tick)} x2={toX(tick)} y1={PLOT_TOP} y2={plotBottom} className="gridline" />
-                    <text x={toX(tick)} y={AXIS_BASELINE} className="axis-tick" textAnchor="middle">
-                        {tick}
-                    </text>
-                </g>
-            ))}
-
-            <line x1={toX(0)} x2={toX(0)} y1={PLOT_TOP} y2={plotBottom} className="reference-line" />
-
-            {pinned.length === 0 && (
-                <text x={GUTTER} y={rowsTop + 24} className="axis-title">
-                    Pick a ratio chord below to see how far each note misses.
-                </text>
-            )}
-
-            {pinned.map(({ candidate, slot }, row) => {
-                const y = rowsTop + row * ROW_HEIGHT + ROW_HEIGHT / 2;
-                const color = laneColor(slot);
-                const chord = chordOf(candidate);
-                return (
-                    <g key={chord}>
-                        <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
-                            {chord}
-                        </text>
-                        <line x1={GUTTER} x2={GUTTER + PLOT_WIDTH} y1={y} y2={y} className="row-rule" />
-                        {noteCents.map((noteCent, index) => {
-                            const deviation = -candidate.residualsCents[index];
-                            const readout = noteReadout(
-                                candidate,
-                                index,
-                                noteCent,
-                                yourFrequencies[index],
-                                color,
-                            );
-                            return (
-                                <g key={noteCent}>
-                                    <circle cx={toX(deviation)} cy={y} r={5} fill={color} className="dot" />
-                                    <HitTarget cx={toX(deviation)} cy={y} {...readout} onHover={onHover} />
                                 </g>
                             );
                         })}

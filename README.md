@@ -5,10 +5,9 @@ match it. Each ratio chord is free to slide in pitch, so only the intervals betw
 notes have to line up; the tool reports the slide it chose, how far each note misses, and
 the frequency the chord's fundamental lands on.
 
-Two plots share the results. The pitch map places every note on an absolute cents axis, so
-you can see the chord's shape. The deviation chart gives each chord its own row on a much
-narrower cents axis, where the misses are large enough to read. Hovering any dot names the
-frequency it lands on.
+The pitch map places every note on an absolute cents axis, one row per pinned chord, so you can
+see the chord's shape against your own. Deviations are far smaller than the span between notes
+and so do not read off the axis; hovering a note gives its frequency and how far it misses.
 
 Every chord plays. Press play on a results row, on a chord in the strip above the plots, or on
 your typed chord; the sound holds until you stop it, and starting another chord swaps straight

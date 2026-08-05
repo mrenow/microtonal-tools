@@ -342,11 +342,6 @@ tbody tr.is-pinned {
   stroke-width: 1;
 }
 
-.plot .row-rule {
-  stroke: var(--gridline);
-  stroke-width: 1;
-}
-
 .plot .input-tick {
   stroke: var(--text-primary);
   stroke-width: 2;
