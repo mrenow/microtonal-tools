@@ -5,6 +5,9 @@ import type { Action, AppState, ChordTab, TabId } from './types';
 /** Chord entries one tab keeps before the oldest drop off. */
 const HISTORY_LIMIT = 40;
 
+/** Steps the octave is divided into for a tab that has not said otherwise. */
+export const DEFAULT_DIVISIONS = 12;
+
 const emptyPins = (): (string | null)[] => Array.from({ length: MAX_PINNED }, () => null);
 
 let fallbackTabNumber = 0;
@@ -33,12 +36,13 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
 /** What a tab carries over to the next one: how to search, and against which pitch. */
 type TabSettings = Pick<
     ChordTab,
-    'integerLimit' | 'toleranceCents' | 'referenceText' | 'sortColumn'
+    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'sortColumn'
 >;
 
 const DEFAULT_SETTINGS: TabSettings = {
     integerLimit: 64,
     toleranceCents: 25,
+    divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
     sortColumn: 'rms',
 };
@@ -46,6 +50,7 @@ const DEFAULT_SETTINGS: TabSettings = {
 const settingsOf = (tab: ChordTab): TabSettings => ({
     integerLimit: tab.integerLimit,
     toleranceCents: tab.toleranceCents,
+    divisions: tab.divisions,
     referenceText: tab.referenceText,
     sortColumn: tab.sortColumn,
 });

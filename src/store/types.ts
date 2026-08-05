@@ -9,6 +9,8 @@ export type ChordTab = {
     chordText: string;
     integerLimit: number;
     toleranceCents: number;
+    /** Steps the octave is divided into for the scale the chord is played on. */
+    divisions: number;
     referenceText: string;
     /**
      * One entry per plot colour; a ratio chord holds its entry until unpinned.

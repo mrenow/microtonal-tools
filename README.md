@@ -5,6 +5,11 @@ chords that match it. Each ratio chord is free to slide in pitch, so only the in
 notes have to line up; the tool reports the slide it chose, how far each note misses, and
 the frequency the chord's fundamental lands on.
 
+The table of chords that fit opens with the chord as your scale plays it — a grid of pitches standing
+on the reference pitch and repeating every octave, set by the divisions of the octave beside the
+results. Each note takes the step nearest it, so the realization does not slide; when a note sits
+exactly halfway between two steps, every equally near realization is listed. The ratio chords follow.
+
 The pitch map places every note on an absolute cents axis, one row per pinned chord, so you can
 see the chord's shape against your own. Deviations are far smaller than the span between notes
 and so do not read off the axis; hovering a note gives its frequency and how far it misses.
@@ -29,6 +34,13 @@ Terms are separated by commas or spaces, and a term carries no spaces of its own
 - **Frequencies** — `440Hz`.
 - **Intervals as ratios** — `5/4`, whole numbers only.
 - **A whole chord of whole numbers** — `4:5:6`, of any length. Its lowest note sits at 0 cents unless a pitch is named after an `@`: `4:5:6@700`, `4:5:6@G4`, `4:5:6@261.6Hz` all put the lowest note there. Written this way the chord is exact, which is how the control at the end of a results row writes a ratio chord into the field — `34:35:43:64@277.182631Hz` rather than cent values rounded off.
+
+A bracketed group hands its terms a scale and a pitch to count from: `19@G3(0, 4, 9, +13, G3, +-30hz, 20)` reads its plain numbers as steps of nineteen to the octave counted from G3. Anything a term can be elsewhere it can be inside a group, and a step past the octave keeps counting — `20` is an octave and one step up. Plain cent values are the same thing with the scale left as it starts, so `100, 150` and `1200@C4(100, 150)` are one and the same when the reference pitch is C4.
+
+Two things a group changes, and only for the terms inside it:
+
+- **What a plain number means** — a step of the scale the group names, 1200 to the octave outside any group, which is what makes a plain number a cent value by default.
+- **Where those numbers are counted from** — the pitch after the `@`, the reference pitch outside any group. A term that has nothing before it to be measured from measures from there.
 
 Any pitch can be tweaked by hanging an offset on its end, in cents or in hertz of that pitch: `G#z3+40` is 40 cents above G♯z3, `Fb-3.0hz` is 3 Hz below F♭, and `4:5:6@C4+40` puts the whole chord 40 cents above C4. Offsets can follow one another — `C4+40-15` is 25 cents above C4.
 
@@ -109,6 +121,8 @@ binding by adding an entry and handling its action.
 ## Controls
 
 - **Chord** — comma- or space-separated terms, as described above.
+- **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at
+  the top of the table are the chord as that scale plays it.
 - **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely
   spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the

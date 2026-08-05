@@ -49,7 +49,12 @@ describe('writing a project', () => {
     it('holds each tab, what it searches with, its plot and its record', () => {
         const [tab] = (written().project as Document).tabs as Document[];
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
-        expect(tab.search).toEqual({ integerLimit: 64, toleranceCents: 25, sortColumn: 'rms' });
+        expect(tab.search).toEqual({
+            integerLimit: 64,
+            toleranceCents: 25,
+            divisions: 12,
+            sortColumn: 'rms',
+        });
         expect((tab.plot as Document).pinnedChords).toContain('4:5:6');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
         expect(tab.history).toEqual({ entries: ['4:5:6@440Hz'], at: 0 });
@@ -108,7 +113,14 @@ describe('reading a project back', () => {
         ['a chord that is not text', { chord: { text: 42, referencePitch: 'C4' } }],
         ['no reference pitch', { chord: { text: '0' } }],
         ['an integer limit that is not a number', { search: { integerLimit: 'lots' } }],
-        ['an unknown sort column', { search: { integerLimit: 64, toleranceCents: 25, sortColumn: 'fundamental' } }],
+        [
+            'an unknown sort column',
+            { search: { integerLimit: 64, toleranceCents: 25, divisions: 12, sortColumn: 'fundamental' } },
+        ],
+        [
+            'a scale of no divisions',
+            { search: { integerLimit: 64, toleranceCents: 25, divisions: 0, sortColumn: 'rms' } },
+        ],
         ['a record that is not a list of chords', { history: { entries: [1, 2], at: 0 } }],
         ['the wrong number of plot colours', { plot: { pinnedChords: [null, null] } }],
         ['a colour slot below zero', { colorSlot: -1 }],
@@ -153,16 +165,45 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 3 held everything today's does but the scale each tab is played on. */
+    const versionThree = (state: AppState): Document => {
+        const document = written(state);
+        return {
+            ...document,
+            version: 3,
+            project: withoutDivisions(document.project as Document),
+        };
+    };
+
     /** Version 2 grouped the tab fields as they are grouped now, and held no name. */
     const versionTwo = (state: AppState): Document => {
-        const document = written(state);
-        const { name: _ignored, ...withoutName } = document;
+        const { name: _ignored, ...withoutName } = versionThree(state);
         return { ...withoutName, version: 2 };
     };
 
+    const withoutDivisions = (project: Document): Document => ({
+        ...project,
+        tabs: (project.tabs as Document[]).map((tab) => {
+            const { divisions: _dropped, ...search } = tab.search as Document;
+            return { ...tab, search };
+        }),
+    });
+
+    it('reads a version 3 project, giving each tab the usual twelve divisions', () => {
+        const state = workedOn();
+        const carried = readProject(versionThree(state));
+        expect(carried).toEqual({
+            ...state,
+            tabs: state.tabs.map((tab) => ({ ...tab, divisions: 12 })),
+        });
+    });
+
     it('reads a version 2 project as the same work, under no name', () => {
         const state = { ...workedOn(), projectName: null };
-        expect(readProject(versionTwo(state))).toEqual(state);
+        expect(readProject(versionTwo(state))).toEqual({
+            ...state,
+            tabs: state.tabs.map((tab) => ({ ...tab, divisions: 12 })),
+        });
     });
 
     /** Version 1 held every tab field flat, under the names the app's own state used. */

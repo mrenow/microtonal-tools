@@ -912,6 +912,27 @@ tbody tr.is-pinned {
   font-family: var(--mono);
 }
 
+/* How the chord is played on the scale, above the ratio chords it is compared with. */
+
+tbody tr.scale-row {
+  cursor: default;
+  background: var(--wash);
+}
+
+tbody tr.scale-row:last-of-type td {
+  border-bottom: 1px solid var(--baseline);
+}
+
+.chord-cell__scale {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  border: 1px solid var(--gridline);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
 .chord-cell__key {
   width: 14px;
   height: 3px;

@@ -26,6 +26,24 @@ export function SearchSettings() {
             </label>
 
             <label className="field field--number">
+                <span className="field__label">Divisions of the octave</span>
+                <input
+                    type="number"
+                    min={1}
+                    max={1200}
+                    step={1}
+                    value={tab.divisions}
+                    onChange={(event) =>
+                        dispatch({
+                            type: 'patchActiveTab',
+                            patch: { divisions: Number(event.target.value) },
+                        })
+                    }
+                    data-testid="divisions"
+                />
+            </label>
+
+            <label className="field field--number">
                 <span className="field__label">Tolerance (cents)</span>
                 <input
                     type="number"

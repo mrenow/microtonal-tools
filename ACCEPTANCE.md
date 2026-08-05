@@ -45,6 +45,21 @@ above the plot lists your chord and each pinned ratio chord.
 - Two terms landing on the same pitch count as one note. **[test]**
 - Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency
   asks for one that reads. **[test]**
+- A bracketed group reads its terms on a scale and from a pitch of its own: `19@G3(0, 4, 9)` counts
+  steps of nineteen to the octave from G3. **[test]** **[browser]**
+- Naming no scale leaves the group on the scale around it; naming no pitch leaves it counting from
+  the pitch around it. **[test]**
+- A plain list of cent values is that same thing with nothing changed, so `1200@C4(100, 150)` and
+  `100, 150` agree when the reference pitch is C4. **[test]**
+- A step number carries past the octave and below the pitch it counts from. **[test]**
+- Every other kind of term keeps its meaning inside a group: names, frequencies and ratios are the
+  pitches they always were, and a step in hertz is still hertz. **[test]**
+- A step, and an offset hung on a pitch, are counted in the steps of the group they sit in. **[test]**
+- A group may sit inside a group, each on its own scale, and terms after a group go back to the scale
+  around it. **[test]**
+- A term after a group is measured from the last note of the group. **[test]**
+- A group of no divisions, a group holding nothing, and brackets that do not match are all turned
+  down. **[test]**
 - A term that is none of these stops the search and is named back to you. **[test]**
 - An empty input asks for a chord rather than reporting an error. **[test]**
 
@@ -109,6 +124,24 @@ above the plot lists your chord and each pinned ratio chord.
   the typed chord on arrival. **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, waveform, and decay are shared by every tab. **[test]**
+
+## Playing the chord on a scale
+
+- The table of chords that fit opens with the chord as the scale plays it, above the ratio
+  chords. **[browser]**
+- The scale is set by the divisions of the octave beside the results, and stands on the reference
+  pitch, repeating every octave. **[test]** **[browser]**
+- Each note takes the step nearest it: the realization does not slide, since the scale is fixed
+  against the reference pitch. **[test]**
+- A note sitting exactly halfway between two steps is as near to both, so every equally near
+  realization is listed. **[test]** **[browser]**
+- Each realization states the steps it stands on, how far it misses in RMS, and the frequency its
+  lowest note sounds at. **[browser]**
+- A realization plays, and its control puts it back in the chord field as its own steps, which then
+  matches itself with no error. **[test]** **[browser]**
+- A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
+- A scale of nineteen places a just third closer than a scale of twelve, which is the point of
+  looking. **[test]**
 
 ## Finding ratio chords
 

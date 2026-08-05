@@ -158,6 +158,105 @@ describe('a step from the note before it', () => {
     });
 });
 
+describe('a group carrying a scale of its own', () => {
+    const step19 = 1200 / 19;
+
+    it('reads plain numbers as steps of the scale the group names', () => {
+        const notes = notesOf('19@C4(0, 4, 9)') ?? [];
+        expect(notes[0]).toBeCloseTo(0, 9);
+        expect(notes[1]).toBeCloseTo(4 * step19, 9);
+        expect(notes[2]).toBeCloseTo(9 * step19, 9);
+    });
+
+    it('counts the steps from the pitch behind the at sign', () => {
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        expect(notesOf('19@G3(0, 4)')?.[0]).toBeCloseTo(g3, 9);
+        expect(notesOf('19@G3(0, 4)')?.[1]).toBeCloseTo(g3 + 4 * step19, 9);
+    });
+
+    it('counts from the reference pitch when the group names no pitch', () => {
+        expect(notesOf('19(0, 19)')?.[1]).toBeCloseTo(1200, 9);
+    });
+
+    it('reads cent values as the same thing written out', () => {
+        expect(notesOf('1200@C4(100, 150, 500)')).toEqual(notesOf('100, 150, 500'));
+        expect(notesOf('1200(0, 700)')).toEqual(notesOf('0, 700'));
+    });
+
+    it('carries steps past the octave', () => {
+        expect(notesOf('19@C4(20)')?.[0]).toBeCloseTo(1200 + step19, 9);
+    });
+
+    it('steps from the note before it in the scale of the group', () => {
+        const notes = notesOf('19@C4(0, 4, +13)') ?? [];
+        expect(notes[2]).toBeCloseTo((4 + 13) * step19, 9);
+    });
+
+    it('measures the first step of a group from the pitch the group counts from', () => {
+        expect(notesOf('19@C4(+4)')?.[0]).toBeCloseTo(4 * step19, 9);
+    });
+
+    it('leaves notes, frequencies and ratios alone inside a group', () => {
+        const inside = notesOf('19@C4(0, G3, 440Hz)') ?? [];
+        expect(inside).toContain(notesOf('G3')?.[0]);
+        expect(inside).toContain(notesOf('440Hz')?.[0]);
+    });
+
+    it('reads a step in hertz inside a group as hertz', () => {
+        // The group counts from the reference pitch, so its first step sounds at 1000 Hz.
+        const [lowest, next] = notesOf('19(0, +-300hz)', 1000) ?? [];
+        expect(next).toBe(0);
+        expect(lowest).toBeCloseTo(ratioToCents(700 / 1000), 9);
+    });
+
+    it('reads the whole example, one term of each kind', () => {
+        expect(notesOf('19@C4(0, 4, 9, +13, G3, +-30hz, 20)')).toHaveLength(7);
+    });
+
+    it('hangs an offset on a pitch in the steps of the group', () => {
+        expect(notesOf('19@C4(C4+1)')?.[0]).toBeCloseTo(step19, 9);
+        expect(notesOf('19@C4(0+2)')?.[0]).toBeCloseTo(2 * step19, 9);
+    });
+
+    it('sits a ratio chord on the pitch the group counts from', () => {
+        const notes = notesOf('19@G3(4:5:6)') ?? [];
+        expect(notes[0]).toBeCloseTo(notesOf('G3')?.[0] ?? 0, 9);
+    });
+
+    it('mixes a group with terms outside it', () => {
+        expect(notesOf('0, 19@C4(4, 9), 1200')).toHaveLength(4);
+    });
+
+    it('goes back to cent values after the group closes', () => {
+        const notes = notesOf('19@C4(4), 700') ?? [];
+        expect(notes).toContain(700);
+    });
+
+    it('measures a step after a group from the last note of the group', () => {
+        const notes = notesOf('19@C4(0, 4), +100') ?? [];
+        expect(notes[2]).toBeCloseTo(4 * step19 + 100, 9);
+    });
+
+    it('reads a group inside a group, each on its own scale', () => {
+        const notes = notesOf('19@C4(0, 12@C4(3))') ?? [];
+        expect(notes).toContain(0);
+        expect(notes[1]).toBeCloseTo(300, 9);
+    });
+
+    it('turns down a scale of no divisions', () => {
+        expect(notesOf('0@C4(1)')).toBeNull();
+    });
+
+    it('turns down a group holding nothing', () => {
+        expect(notesOf('19@C4()')).toBeNull();
+    });
+
+    it('turns down brackets that do not match', () => {
+        expect(errorOf('19@C4(0, 4')).toContain('never closes');
+        expect(errorOf('0, 4)')).toContain('closes before');
+    });
+});
+
 describe('a pitch tweaked by an offset on its end', () => {
     it('moves a named note by an offset in cents', () => {
         const [plain] = notesOf('G#z3') ?? [];

@@ -1,6 +1,10 @@
 import { MAX_PINNED } from '../lib/laneColors';
 import type { Waveform } from '../lib/chordPlayer';
-import { LONGEST_WAVEFORM_WINDOW_SECONDS, SHORTEST_WAVEFORM_WINDOW_SECONDS } from './reducer';
+import {
+    DEFAULT_DIVISIONS,
+    LONGEST_WAVEFORM_WINDOW_SECONDS,
+    SHORTEST_WAVEFORM_WINDOW_SECONDS,
+} from './reducer';
 import type { AppState, ChordTab } from './types';
 
 /**
@@ -16,7 +20,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 type Document = Record<string, unknown>;
 
@@ -30,6 +34,15 @@ const MIGRATIONS: Record<number, (document: Document) => Document> = {
     }),
     // Version 2 held no name, projects not being kept by name until version 3.
     2: (document) => ({ ...document, version: 3, name: null }),
+    // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
+    3: (document) => ({
+        ...document,
+        version: 4,
+        project: withEachTab(document.project, (tab) => ({
+            ...tab,
+            search: { ...(asRecord(tab.search) ?? {}), divisions: DEFAULT_DIVISIONS },
+        })),
+    }),
 };
 
 /** The project as it is written out, ready for storage or a file. */
@@ -93,12 +106,20 @@ function writeTab(tab: ChordTab) {
         search: {
             integerLimit: tab.integerLimit,
             toleranceCents: tab.toleranceCents,
+            divisions: tab.divisions,
             sortColumn: tab.sortColumn,
         },
         plot: { pinnedChords: tab.pinnedChords },
         playback: { chordToSound: tab.lastPlayed },
         history: { entries: tab.history, at: tab.historyIndex },
     };
+}
+
+/** Puts every tab of a project through one change, for a step that touches each of them. */
+function withEachTab(project: unknown, change: (tab: Document) => Document): Document {
+    const held = asRecord(project) ?? {};
+    const tabs = Array.isArray(held.tabs) ? held.tabs : [];
+    return { ...held, tabs: tabs.map((tab) => change(asRecord(tab) ?? {})) };
 }
 
 /** The version 1 project, whose tab fields sat flat under the app's own field names. */
@@ -212,6 +233,7 @@ function readTab(value: unknown): ChordTab | null {
     if (!search || !isFiniteNumber(search.integerLimit) || !isFiniteNumber(search.toleranceCents)) {
         return null;
     }
+    if (!isFiniteNumber(search.divisions) || search.divisions <= 0) return null;
     if (search.sortColumn !== 'rms' && search.sortColumn !== 'largestInteger') return null;
 
     const plot = asRecord(tab.plot);
@@ -241,6 +263,7 @@ function readTab(value: unknown): ChordTab | null {
         referenceText: chord.referencePitch,
         integerLimit: search.integerLimit,
         toleranceCents: search.toleranceCents,
+        divisions: search.divisions,
         sortColumn: search.sortColumn,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,

@@ -15,7 +15,7 @@ Three places, all holding the same document:
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 3,
+  "version": 4,
   "savedAt": "2026-08-06T09:41:12.418Z",
   "name": "7-limit study",
   "project": {
@@ -25,7 +25,7 @@ Three places, all holding the same document:
         "id": "5c0f…",
         "colorSlot": 0,
         "chord": { "text": "4:5:6@440Hz", "referencePitch": "C4" },
-        "search": { "integerLimit": 64, "toleranceCents": 25, "sortColumn": "rms" },
+        "search": { "integerLimit": 64, "toleranceCents": 25, "divisions": 19, "sortColumn": "rms" },
         "plot": { "pinnedChords": ["4:5:6", null, null, null, null, null] },
         "playback": { "chordToSound": "4:5:6" },
         "history": { "entries": ["0, 400, 700", "4:5:6@440Hz"], "at": 1 }
@@ -49,7 +49,7 @@ The name is read back from an entry in storage, so the page knows which project 
 - `colorSlot` — fixes the tab's colour for as long as it exists.
 - `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
 - `chord.referencePitch` — the pitch 0 cents means, as typed.
-- `search` — how wide a net the ratio search casts, and which column the results are ranked by.
+- `search` — how wide a net the ratio search casts, how many divisions of the octave the scale the chord is played on has, and which column the results are ranked by.
 - `plot.pinnedChords` — one entry per plot colour, each a ratio chord written `4:5:6` or `null` for a colour nothing holds. The length is the number of colours the plot has.
 - `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a ratio chord's own `4:5:6`. `null` before the tab has sounded anything.
 - `history.entries` and `history.at` — the chords recorded in this tab, oldest first, and which one the field is showing.
@@ -63,7 +63,7 @@ The name is read back from an entry in storage, so the page knows which project 
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

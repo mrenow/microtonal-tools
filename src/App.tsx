@@ -14,6 +14,7 @@ import { candidateChordText } from './lib/candidateChordText';
 import { audibleOnly, noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
 import { findChordRatios, fitRatioChord } from './lib/findChordRatios';
 import { frequenciesOfChord, integersOf, sameFrequencies } from './lib/soundedChord';
+import { fitChordInScale, scaleChordText } from './lib/scaleFit';
 import { SearchSettings } from './components/SearchSettings';
 import { supportedAccidentalStyle } from './lib/glyphSupport';
 import { MAX_PINNED } from './lib/laneColors';
@@ -71,6 +72,16 @@ export default function App() {
     }, [parsed.notes, tab.integerLimit, tab.toleranceCents, reference.hz]);
 
     const candidates = useMemo(() => result?.candidates ?? [], [result]);
+
+    // How the chord is played on the scale, which stands above the ratio chords as the answer for
+    // someone playing on an instrument tuned to it.
+    const scaleFits = useMemo(
+        () =>
+            parsed.notes && reference.hz !== null
+                ? fitChordInScale(parsed.notes, tab.divisions, reference.hz)
+                : [],
+        [parsed.notes, tab.divisions, reference.hz],
+    );
 
     const shown = useMemo(() => {
         const ordered = [...candidates];
@@ -340,20 +351,34 @@ export default function App() {
 
             <section className="card results">
                 <div className="results__head">
-                    <h2>Ratio chords that fit</h2>
+                    <h2>Chords that fit</h2>
                     <SearchSettings />
                 </div>
                 <p className="results__caption">
+                    {scaleFits.length > 0 &&
+                        `${
+                            scaleFits.length > 1
+                                ? `${scaleFits.length} ways of playing it`
+                                : 'How it is played'
+                        } on ${tab.divisions} divisions of the octave, then `}
                     {result && result.totalFound > 0
-                        ? `${result.totalFound} found${
+                        ? `${result.totalFound} ratio chord${result.totalFound === 1 ? '' : 's'} found${
                               result.totalFound > shown.length ? `, closest ${shown.length} shown` : ''
-                          }. Click a row to draw it.${
+                          }. Click a ratio chord to draw it.${
                               plotFull ? ` The plot holds ${MAX_PINNED}; unpin one to add another.` : ''
                           }`
-                        : 'Nothing yet.'}
+                        : 'no ratio chord fits.'}
                 </p>
                 <CandidateTable
                     candidates={shown}
+                    scaleFits={scaleFits}
+                    onLoadScale={(index) =>
+                        reference.hz !== null &&
+                        dispatch({
+                            type: 'patchActiveTab',
+                            patch: { chordText: scaleChordText(scaleFits[index], reference.hz) },
+                        })
+                    }
                     sortColumn={tab.sortColumn}
                     onSortColumnChange={(sortColumn) =>
                         dispatch({ type: 'patchActiveTab', patch: { sortColumn } })

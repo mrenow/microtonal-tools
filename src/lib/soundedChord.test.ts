@@ -36,6 +36,20 @@ describe('frequenciesOfChord', () => {
     it('sounds nothing for a ratio chord of another count of notes', () => {
         expect(frequenciesOfChord('4:5:6', [0, 1200], 440)).toBeNull();
     });
+
+    it('sounds a chord played on a scale at the pitches its steps stand on', () => {
+        const frequencies = frequenciesOfChord('12edo:0,12', [0, 400], 440);
+        expect(frequencies?.[0]).toBeCloseTo(440, 9);
+        expect(frequencies?.[1]).toBeCloseTo(880, 9);
+    });
+
+    it('sounds a step below the reference pitch', () => {
+        expect(frequenciesOfChord('12edo:-12', [0], 440)?.[0]).toBeCloseTo(220, 9);
+    });
+
+    it('sounds a chord on a scale whatever the chord in the field holds', () => {
+        expect(frequenciesOfChord('19edo:0,6,11', [0], 440)).toHaveLength(3);
+    });
 });
 
 describe('sameFrequencies', () => {
