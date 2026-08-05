@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
 import { useAppState, useDispatch } from '../store/context';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
@@ -24,6 +24,9 @@ const UNNAMED = 'Unsaved project';
 /** How long the file stays reachable after the download is asked for. */
 const LET_GO_OF_FILE_MS = 60_000;
 
+/** Ties the menu's own label to the field that opens the file picker. */
+const FILE_FIELD = 'project-file-to-open';
+
 /**
  * Everything to do with the project as a whole: keeping it by name, opening another, and files.
  *
@@ -34,7 +37,6 @@ const LET_GO_OF_FILE_MS = 60_000;
 export function ProjectMenu({ onSay }: ProjectMenuProps) {
     const state = useAppState();
     const dispatch = useDispatch();
-    const fileField = useRef<HTMLInputElement | null>(null);
 
     const [open, setOpen] = useState(false);
     const [choosing, setChoosing] = useState(false);
@@ -175,25 +177,24 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                             </button>
                         </li>
                         <li>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    // Asked for while the press is still the reader's own doing, which
-                                    // is the only time a browser will open the file picker.
-                                    fileField.current?.click();
-                                    closeMenu();
-                                }}
+                            {/* A label over the field itself, rather than a button that asks the
+                                field to open: a browser opens the file picker for a press on the
+                                field's own label, and may turn down a picker asked for by script. */}
+                            <label
+                                className="project__option"
+                                htmlFor={FILE_FIELD}
                                 data-testid="import-project"
                             >
                                 Open a file…
-                            </button>
+                            </label>
                         </li>
                     </ul>
                 )}
             </div>
 
+            {/* Outside the menu, so the field the picker belongs to stays put while the menu closes. */}
             <input
-                ref={fileField}
+                id={FILE_FIELD}
                 className="visually-hidden"
                 type="file"
                 accept="application/json,.json"
@@ -202,6 +203,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                     const file = event.target.files?.[0];
                     // The same file picked twice still counts as a change.
                     event.target.value = '';
+                    closeMenu();
                     if (file) void readFile(file);
                 }}
                 data-testid="project-file"

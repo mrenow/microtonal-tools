@@ -78,7 +78,8 @@
   text-align: left;
 }
 
-.project__options button {
+.project__options button,
+.project__option {
   display: block;
   width: 100%;
   text-align: left;
@@ -93,11 +94,14 @@
   white-space: nowrap;
 }
 
-.project__options button:hover {
+.project__options button:hover,
+.project__option:hover {
   color: var(--text-primary);
   background: var(--wash);
 }
 
+/* The field itself is out of sight, so its label carries the ring when it is reached by keyboard. */
+.project:has(#project-file-to-open:focus-visible) .project__option,
 .project__options button:focus-visible,
 .modal__close:focus-visible {
   outline: 2px solid var(--series-1);
