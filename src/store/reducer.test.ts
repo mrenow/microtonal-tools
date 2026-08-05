@@ -37,6 +37,19 @@ describe('tabs', () => {
         expect(names(state).slice(2)).toEqual([order[1], order[2]]);
     });
 
+    it('adds a tab at the end when the end is asked for', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'addTab', where: 'end' },
+        );
+
+        expect(activeIndex(state)).toBe(3);
+        expect(names(state).slice(0, 3)).toEqual(order);
+    });
+
     it('opens a new tab on an empty field, keeping how to search', () => {
         const typed = apply(initialState(), {
             type: 'patchActiveTab',

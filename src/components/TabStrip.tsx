@@ -64,6 +64,18 @@ export function TabStrip({ namesById }: TabStripProps) {
                         </button>
                     </li>
                 ))}
+                <li role="presentation">
+                    <button
+                        type="button"
+                        className="tab-add tab-add--at-end"
+                        onClick={() => dispatch({ type: 'addTab', where: 'end' })}
+                        aria-label="Add a chord tab at the end"
+                        title="Add a chord tab at the end, keeping how this one searches"
+                        data-testid="add-tab-at-end"
+                    >
+                        +
+                    </button>
+                </li>
             </ul>
 
             <button
@@ -80,8 +92,9 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-add"
                 onClick={() => dispatch({ type: 'addTab' })}
-                aria-label="Add a chord tab"
-                title="Add a chord tab ahead of this one, keeping how it searches"
+                aria-label="Add a chord tab beside this one"
+                title="Add a chord tab just after this one, keeping how it searches"
+                data-testid="add-tab-beside"
             >
                 +
             </button>

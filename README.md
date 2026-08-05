@@ -54,8 +54,9 @@ the chord on moving tab** beside the title to hear each chord as you arrive at i
 the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab
 is closed by the red control in the corner of its chord card; the last tab stays open.
 
-A new tab opens on an empty field just after the tab you added it from, carrying over only how to
-search — the integer limit, tolerance, and reference pitch you were using.
+A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance,
+and reference pitch you were using. There are two ways to add one: the plus behind the last tab puts
+it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 

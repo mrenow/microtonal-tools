@@ -175,6 +175,13 @@
   color: var(--text-primary);
 }
 
+/* Sits with the tabs and scrolls with them, so it stays behind the last one. */
+.tab-add--at-end {
+  height: 100%;
+  border-style: dashed;
+  border-radius: 8px 8px 0 0;
+}
+
 .close-tab {
   position: absolute;
   top: 12px;

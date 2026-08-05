@@ -88,8 +88,11 @@ above the plot lists your chord and each pinned ratio chord.
   are more tabs than colours. **[test]** **[browser]**
 - A new tab opens on an empty chord field and comes to the front, carrying over how to search —
   integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
-- A new tab takes the place just after the tab it was added from, and the strip scrolls it into
-  sight. **[test]** **[browser]**
+- A tab added from the control at the end of the strip takes its place after the last tab; that
+  control sits behind the last tab and scrolls with them. **[test]** **[browser]**
+- A tab added from the control beside the strip takes the place just after the tab it was added
+  from. **[test]** **[browser]**
+- Either way the strip scrolls the new tab into sight. **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
 - Shortcuts move to the next and previous tab; the buttons at either end of the strip do the

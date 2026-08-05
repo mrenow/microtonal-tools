@@ -41,7 +41,8 @@ export type AppState = {
 
 export type Action =
     | { type: 'replaceState'; state: AppState }
-    | { type: 'addTab' }
+    /** Opens a tab beside the one in front, or at the end of the strip. */
+    | { type: 'addTab'; where?: 'afterActive' | 'end' }
     | { type: 'closeActiveTab' }
     | { type: 'selectTab'; id: TabId }
     | { type: 'stepTab'; by: number }
