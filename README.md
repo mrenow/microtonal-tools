@@ -33,9 +33,20 @@ height, so pinning a chord or running a new search never moves the page.
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173
-pnpm test     # unit tests for the search and the input parsing
-pnpm build
+pnpm test     # unit tests for the search, the frequency maths, and the parsers
+pnpm build    # type check and production build
+pnpm exec oxlint
 ```
+
+## What it is expected to do
+
+[ACCEPTANCE.md](ACCEPTANCE.md) states every expected behaviour as a checkable criterion, marked by
+whether an automated test or a run of the app confirms it.
+
+Keeping it current is part of changing the app, not a follow-up: behaviour you add adds criteria,
+behaviour you change rewrites the criteria it touches, and behaviour you remove takes its criteria
+with it. That file also holds the maintenance steps — the gates to run, how the browser-only
+criteria get confirmed, and what still needs a person's ears.
 
 Cents and ratio conversions come from the [xenpaper](https://github.com/dxinteractive/xenpaper)
 `mosc` package.
