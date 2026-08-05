@@ -39,6 +39,12 @@ export const audibleOnly = (frequencies: number[]): number[] =>
 /** Seconds a chord takes to reach full volume, short enough to feel instant. */
 const ATTACK_SECONDS = 0.015;
 
+/** Seconds a note sounded on its own rings for. */
+const SINGLE_NOTE_SECONDS = 0.9;
+
+/** Loudness of a note sounded on its own, matching one voice of a two-note chord. */
+const SINGLE_NOTE_GAIN = 0.5;
+
 type Voices = {
     oscillators: OscillatorNode[];
     gain: GainNode;
@@ -112,6 +118,33 @@ export class ChordPlayer {
 
     stop(): void {
         this.releaseVoices();
+    }
+
+    /**
+     * Rings one note briefly, leaving the chord that is sounding untouched.
+     *
+     * False when the note lies outside hearing. It carries its own fade, so nothing has to stop it.
+     */
+    soundNote(hz: number): boolean {
+        if (audibleOnly([hz]).length === 0) return false;
+
+        const context = this.wake();
+        const now = context.currentTime;
+
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(SINGLE_NOTE_GAIN, now + ATTACK_SECONDS);
+        gain.gain.linearRampToValueAtTime(0, now + SINGLE_NOTE_SECONDS);
+        gain.connect(this.master!);
+
+        const oscillator = context.createOscillator();
+        oscillator.type = this.settings.waveform;
+        oscillator.frequency.setValueAtTime(hz, now);
+        oscillator.connect(gain);
+        oscillator.start();
+        oscillator.stop(now + SINGLE_NOTE_SECONDS);
+        oscillator.addEventListener('ended', () => gain.disconnect());
+        return true;
     }
 
     /**

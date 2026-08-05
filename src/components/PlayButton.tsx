@@ -2,17 +2,23 @@ type PlayButtonProps = {
     /** Chord this button sounds, named in the accessible label. */
     chord: string;
     sounding: boolean;
+    /** True while the sound is no longer the chord this button would play. */
+    stale?: boolean;
     onToggle: () => void;
 };
 
-export function PlayButton({ chord, sounding, onToggle }: PlayButtonProps) {
+export function PlayButton({ chord, sounding, stale = false, onToggle }: PlayButtonProps) {
+    const label = sounding ? (stale ? 'Stop the sound' : `Stop ${chord}`) : `Play ${chord}`;
+    const title = sounding && stale ? 'Stop the sound, which is no longer this chord' : label;
+
     return (
         <button
             type="button"
-            className="play-button"
+            className={`play-button${sounding && stale ? ' play-button--stale' : ''}`}
             aria-pressed={sounding}
-            aria-label={`${sounding ? 'Stop' : 'Play'} ${chord}`}
-            title={`${sounding ? 'Stop' : 'Play'} ${chord}`}
+            aria-label={label}
+            title={title}
+            data-stale={sounding && stale ? 'true' : undefined}
             // A play button inside a results row must not also pin the row.
             onClick={(event) => {
                 event.stopPropagation();

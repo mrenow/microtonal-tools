@@ -1,12 +1,19 @@
 import { useActiveTab, useDispatch } from '../store/context';
 import type { ChordTab } from '../store/types';
+import { ChordHistoryMenu } from './ChordHistoryMenu';
+import { PlayButton } from './PlayButton';
 
 type ChordInputProps = {
     /** Hertz the reference reads as, or null while it cannot be read. */
     referenceHz: number | null;
+    /** True while the typed chord is the one making sound. */
+    sounding: boolean;
+    /** True while the sound no longer matches what the field now holds. */
+    stale: boolean;
+    onPlay: () => void;
 };
 
-export function ChordInput({ referenceHz }: ChordInputProps) {
+export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputProps) {
     const tab = useActiveTab();
     const dispatch = useDispatch();
     const patch = (change: Partial<Omit<ChordTab, 'id' | 'colorSlot'>>) =>
@@ -14,43 +21,31 @@ export function ChordInput({ referenceHz }: ChordInputProps) {
 
     return (
         <div className="controls">
-            <label className="field field--chord">
-                <span className="field__label">Chord in cents</span>
-                <input
-                    value={tab.chordText}
-                    onChange={(event) => patch({ chordText: event.target.value })}
-                    placeholder="100, 150, 500, 1200"
-                    spellCheck={false}
-                    autoComplete="off"
-                    data-testid="chord-input"
-                />
-            </label>
-
-            <label className="field field--number">
-                <span className="field__label">Integer limit</span>
-                <input
-                    type="number"
-                    min={1}
-                    max={512}
-                    step={1}
-                    value={tab.integerLimit}
-                    onChange={(event) => patch({ integerLimit: Number(event.target.value) })}
-                    data-testid="integer-limit"
-                />
-            </label>
-
-            <label className="field field--number">
-                <span className="field__label">Tolerance (cents)</span>
-                <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={tab.toleranceCents}
-                    onChange={(event) => patch({ toleranceCents: Number(event.target.value) })}
-                    data-testid="tolerance"
-                />
-            </label>
+            {/* Not a label around its input: the play and history controls sit in the same row, and
+                a click on either must not be forwarded to the field. */}
+            <div className="field field--chord">
+                <label className="field__label" htmlFor="chord-in-cents">
+                    Chord in cents
+                </label>
+                <span className="chord-field">
+                    <PlayButton
+                        chord="your chord"
+                        sounding={sounding}
+                        stale={stale}
+                        onToggle={onPlay}
+                    />
+                    <input
+                        id="chord-in-cents"
+                        value={tab.chordText}
+                        onChange={(event) => patch({ chordText: event.target.value })}
+                        placeholder="100, 150, 500, 1200"
+                        spellCheck={false}
+                        autoComplete="off"
+                        data-testid="chord-input"
+                    />
+                    <ChordHistoryMenu />
+                </span>
+            </div>
 
             <label className="field field--reference">
                 <span className="field__label">

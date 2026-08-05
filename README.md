@@ -9,20 +9,28 @@ The pitch map places every note on an absolute cents axis, one row per pinned ch
 see the chord's shape against your own. Deviations are far smaller than the span between notes
 and so do not read off the axis; hovering a note gives its frequency and how far it misses.
 
-Every chord plays. Press play on a results row, on a chord in the strip above the plot, or on
-your typed chord; the sound holds until you stop it, and starting another chord swaps straight
-to it, so the mistuning can be flipped in and out. Volume, waveform, and decay are adjustable.
+Every chord plays. The square control beside the chord field plays what you typed; each results row
+and each pinned chord in the strip plays its own ratio chord. The sound holds until you stop it, and
+starting another chord swaps straight to it, so the mistuning can be flipped in and out. While the
+sound is something other than the chord now in the field, that control turns grey and stops the
+sound instead of starting one. Clicking a note on the plot rings it on its own, over whatever is
+already sounding. Volume, waveform, and decay are adjustable.
+
+A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or
+the tolerance past it leaves it on the plot; it lets go only when the field takes a different count
+of notes. Each entry in the strip carries a control to take it off the plot.
 
 ## Tabs
 
 Each tab holds one chord and everything you set up around it, and is named after the note that
 chord is built on. Add tabs to work through a progression: shortcuts step between them and loop at
 both ends, others move the tab itself, and a tab can be dragged to a new position. Turn on **Play
-the chord on moving tab** beside the title to hear each chord as you arrive at it. A tab is closed
-by the red control in the corner of its chord card; the last tab stays open.
+the chord on moving tab** beside the title to hear each chord as you arrive at it — each tab sounds
+the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab
+is closed by the red control in the corner of its chord card; the last tab stays open.
 
-A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance,
-and reference pitch you were using.
+A new tab opens on an empty field ahead of the tab you added it from, carrying over only how to
+search — the integer limit, tolerance, and reference pitch you were using.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 
@@ -33,7 +41,8 @@ pinned, and the output settings. A first visit opens one tab holding an example 
 
 Each tab records the chords you type, once typing settles and only when they read as cent values.
 Undo steps back through them and redo returns; typing a new chord after undoing drops what was
-ahead, as undo stacks usually do.
+ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first,
+and picking one puts it in the field and carries on stepping from there.
 
 The control at the end of a results row replaces the field with a ratio chord's own cent values —
 search again and it matches itself.
@@ -62,9 +71,10 @@ binding by adding an entry and handling its action.
 
 - **Chord in cents** — comma- or space-separated. Repeated values count once, and order
   does not matter.
-- **Integer limit** — the largest integer a ratio chord may use. Closely spaced notes need
-  a high limit: a 50-cent gap has no integer pair below about 34.
-- **Tolerance** — how far a note may miss before its ratio chord is rejected.
+- **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely
+  spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
+- **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the
+  results.
 - **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name.
   Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`, `C-1`. Quarter tones are
   typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three

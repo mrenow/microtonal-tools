@@ -27,19 +27,20 @@ export type Hotkey = {
 };
 
 export const HOTKEYS: Hotkey[] = [
-    { action: 'previousTab', keys: [',', '<'], alt: true, description: 'Previous tab' },
-    { action: 'nextTab', keys: ['.', '>'], alt: true, description: 'Next tab' },
+    { action: 'previousTab', keys: ['[', '{'], mod: true, description: 'Previous tab' },
+    { action: 'nextTab', keys: [']', '}'], mod: true, description: 'Next tab' },
     {
         action: 'moveTabEarlier',
-        keys: [',', '<'],
-        alt: true,
+        // Holding shift on these keys produces the brace, which is the same physical key.
+        keys: ['[', '{'],
+        mod: true,
         shift: true,
         description: 'Move this tab earlier',
     },
     {
         action: 'moveTabLater',
-        keys: ['.', '>'],
-        alt: true,
+        keys: [']', '}'],
+        mod: true,
         shift: true,
         description: 'Move this tab later',
     },
@@ -77,4 +78,10 @@ export function writeHotkey(hotkey: Hotkey): string {
     if (hotkey.shift) parts.push(apple ? '⇧' : 'Shift');
     parts.push(hotkey.keys[0].toUpperCase());
     return parts.join(apple ? '' : '+');
+}
+
+/** How one action's shortcut is written, for a control that does the same thing. */
+export function hotkeyTextFor(action: HotkeyAction): string {
+    const hotkey = HOTKEYS.find((each) => each.action === action);
+    return hotkey ? writeHotkey(hotkey) : '';
 }

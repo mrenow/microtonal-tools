@@ -12,6 +12,10 @@ export type Player = {
     toggle: (key: string, frequencies: number[]) => void;
     /** Sounds these frequencies whatever is already sounding. */
     play: (key: string, frequencies: number[]) => void;
+    /** Silences whatever chord is sounding. */
+    stop: () => void;
+    /** Rings one note alongside whatever is sounding. */
+    soundNote: (hz: number) => void;
     /** The most recent stretch of output, for drawing. */
     readWaveform: (seconds: number) => WaveformWindow | null;
 };
@@ -41,26 +45,31 @@ export function usePlayer(settings: PlayerSettings): Player {
         setSoundingFrequencies(sounded ? [...sounded].sort((a, b) => a - b) : []);
     }, []);
 
+    const stop = useCallback(() => {
+        playerRef.current?.stop();
+        setSounding(null);
+        setSoundingFrequencies([]);
+    }, []);
+
     const toggle = useCallback(
         (key: string, frequencies: number[]) => {
-            const player = playerRef.current;
-            if (!player) return;
-
             if (sounding === key) {
-                player.stop();
-                setSounding(null);
-                setSoundingFrequencies([]);
+                stop();
                 return;
             }
             play(key, frequencies);
         },
-        [sounding, play],
+        [sounding, play, stop],
     );
+
+    const soundNote = useCallback((hz: number) => {
+        playerRef.current?.soundNote(hz);
+    }, []);
 
     const readWaveform = useCallback(
         (seconds: number) => playerRef.current?.readWaveform(seconds) ?? null,
         [],
     );
 
-    return { sounding, soundingFrequencies, toggle, play, readWaveform };
+    return { sounding, soundingFrequencies, toggle, play, stop, soundNote, readWaveform };
 }

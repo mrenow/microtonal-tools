@@ -24,6 +24,7 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
     chordText,
     ...settings,
     pinnedChords: emptyPins(),
+    lastPlayed: null,
     history: [],
     historyIndex: -1,
     colorSlot: freshColorSlot(existing),
@@ -76,9 +77,13 @@ const wrap = (index: number, length: number): number => ((index % length) + leng
 export function reducer(state: AppState, action: Action): AppState {
     switch (action.type) {
         case 'addTab': {
-            // An added tab opens on an empty field, carrying over only how to search.
+            // An added tab opens on an empty field, carrying over only how to search, and takes the
+            // place ahead of the tab it was added from.
             const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
-            return { ...state, tabs: [...state.tabs, added], activeTabId: added.id };
+            const at = Math.max(0, state.tabs.findIndex((tab) => tab.id === state.activeTabId));
+            const tabs = [...state.tabs];
+            tabs.splice(at, 0, added);
+            return { ...state, tabs, activeTabId: added.id };
         }
 
         case 'closeActiveTab': {
@@ -131,6 +136,12 @@ export function reducer(state: AppState, action: Action): AppState {
                 return { ...tab, historyIndex: to, chordText: tab.history[to] };
             });
 
+        case 'goToHistory':
+            return patchActive(state, (tab) => {
+                if (action.index < 0 || action.index >= tab.history.length) return tab;
+                return { ...tab, historyIndex: action.index, chordText: tab.history[action.index] };
+            });
+
         case 'togglePinned':
             return patchActive(state, (tab) => {
                 const held = tab.pinnedChords.indexOf(action.chord);
@@ -145,11 +156,11 @@ export function reducer(state: AppState, action: Action): AppState {
                 return { ...tab, pinnedChords };
             });
 
-        case 'releaseMissingPins':
+        // A pinned chord takes one integer per note, so a chord of a different length releases it.
+        case 'releasePinsOfOtherNoteCount':
             return patchActive(state, (tab) => {
-                const available = new Set(action.available);
                 const pinnedChords = tab.pinnedChords.map((chord) =>
-                    chord && available.has(chord) ? chord : null,
+                    chord && chord.split(':').length === action.noteCount ? chord : null,
                 );
                 return pinnedChords.some((chord, index) => chord !== tab.pinnedChords[index])
                     ? { ...tab, pinnedChords }

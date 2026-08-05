@@ -5,6 +5,8 @@
   --table-window-height: 420px;
   --tab-strip-height: 44px;
   --waveform-side: 300px;
+  /* One height for the chord field and the square controls beside it. */
+  --field-height: 38px;
 
   max-width: 1040px;
   margin: 0 auto;
@@ -324,8 +326,137 @@ kbd {
 }
 
 .field--chord {
-  /* Narrow enough that the search settings stay on one row beside it. */
-  flex: 1 1 200px;
+  /* Narrow enough that the reference pitch stays on the same row beside it. */
+  flex: 1 1 240px;
+}
+
+/* The chord field, its transport, and the chords entered before it, in one row. */
+
+.chord-field {
+  display: flex;
+  /* The transport and the history control stand as tall as the field itself. */
+  align-items: stretch;
+  gap: 6px;
+}
+
+.chord-field input {
+  min-width: 0;
+  height: var(--field-height);
+}
+
+/* Square, and as tall as the field beside them. */
+.chord-field .play-button,
+.history-menu__button {
+  width: var(--field-height);
+  height: var(--field-height);
+  flex: none;
+}
+
+.chord-field .play-button svg,
+.history-menu__button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.history-menu {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.history-menu__button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--text-secondary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.history-menu__button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.history-menu__button:hover:enabled {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.history-menu__button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.history-menu__button:focus-visible,
+.history-menu__entry:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.history-menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 15ch;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.history-menu__entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.history-menu__entry:hover {
+  color: var(--text-primary);
+  background: var(--wash);
+}
+
+.history-menu__entry[aria-current='true'] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Search settings, beside the results they widen or narrow. */
+
+.results__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.search-settings {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
 }
 
 .field__label {
@@ -387,6 +518,12 @@ kbd {
 .table-scroll {
   height: var(--table-window-height);
   overflow: auto;
+}
+
+.table-empty {
+  padding: 20px 10px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
 table {
@@ -572,6 +709,31 @@ tbody tr.is-pinned {
   font-variant-numeric: tabular-nums;
 }
 
+.strip__unpin {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.strip__unpin:hover {
+  color: var(--critical);
+  border-color: var(--critical);
+}
+
+.strip__unpin:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
 /* Play buttons */
 
 .play-button {
@@ -604,6 +766,13 @@ tbody tr.is-pinned {
   color: var(--surface-1);
   background: var(--series-1);
   border-color: var(--series-1);
+}
+
+/* Grey, not the sounding colour: the sound is no longer the chord this button plays. */
+.play-button--stale[aria-pressed='true'] {
+  color: var(--surface-1);
+  background: var(--text-muted);
+  border-color: var(--text-muted);
 }
 
 .play-button:focus-visible {
@@ -643,7 +812,7 @@ tbody tr.is-pinned {
 
 .plot .hit-target {
   fill: transparent;
-  cursor: default;
+  cursor: pointer;
 }
 
 .plot .hit-target:focus-visible {

@@ -20,10 +20,12 @@ describe('tabs', () => {
         expect(activeTabOf(state)).toBe(state.tabs[0]);
     });
 
-    it('adds a tab after the others and moves to it', () => {
-        const state = apply(initialState(), { type: 'addTab' });
+    it('adds a tab ahead of the one it was added from and moves to it', () => {
+        const start = initialState();
+        const state = apply(start, { type: 'addTab' });
         expect(state.tabs).toHaveLength(2);
-        expect(activeIndex(state)).toBe(1);
+        expect(activeIndex(state)).toBe(0);
+        expect(state.tabs[1].id).toBe(start.tabs[0].id);
     });
 
     it('opens a new tab on an empty field, keeping how to search', () => {
@@ -37,7 +39,7 @@ describe('tabs', () => {
         expect(activeTabOf(added).integerLimit).toBe(96);
         expect(activeTabOf(added).referenceText).toBe('A4');
         expect(activeTabOf(added).history).toEqual([]);
-        expect(added.tabs[0].history).toEqual(['0, 386, 702']);
+        expect(added.tabs[1].history).toEqual(['0, 386, 702']);
     });
 
     it('opens the first tab of a first visit on an example chord', () => {
@@ -53,42 +55,42 @@ describe('tabs', () => {
         const two = withTabs(2);
         const state = apply(
             two,
-            { type: 'patchActiveTab', patch: { chordText: 'second' } },
-            { type: 'selectTab', id: two.tabs[0].id },
-            { type: 'patchActiveTab', patch: { chordText: 'first' } },
+            { type: 'patchActiveTab', patch: { chordText: 'in front' } },
+            { type: 'selectTab', id: two.tabs[1].id },
+            { type: 'patchActiveTab', patch: { chordText: 'behind' } },
         );
-        expect(state.tabs[0].chordText).toBe('first');
-        expect(state.tabs[1].chordText).toBe('second');
+        expect(state.tabs[0].chordText).toBe('in front');
+        expect(state.tabs[1].chordText).toBe('behind');
     });
 
     it('steps forward and back, looping at both ends', () => {
         let state = withTabs(3);
-        expect(activeIndex(state)).toBe(2);
-
-        state = apply(state, { type: 'stepTab', by: 1 });
         expect(activeIndex(state)).toBe(0);
 
         state = apply(state, { type: 'stepTab', by: -1 });
         expect(activeIndex(state)).toBe(2);
+
+        state = apply(state, { type: 'stepTab', by: 1 });
+        expect(activeIndex(state)).toBe(0);
     });
 
     it('reorders tabs by moving the one in front', () => {
         const start = withTabs(3);
         const order = names(start);
 
-        const moved = apply(start, { type: 'moveActiveTab', by: -1 });
-        expect(names(moved)).toEqual([order[0], order[2], order[1]]);
+        const moved = apply(start, { type: 'moveActiveTab', by: 1 });
+        expect(names(moved)).toEqual([order[1], order[0], order[2]]);
         // The moved tab stays in front.
-        expect(moved.activeTabId).toBe(order[2]);
+        expect(moved.activeTabId).toBe(order[0]);
     });
 
-    it('wraps a tab moved past the end round to the start', () => {
+    it('wraps a tab moved past either end round to the other', () => {
         const start = withTabs(3);
         const order = names(start);
-        expect(names(apply(start, { type: 'moveActiveTab', by: 1 }))).toEqual([
+        expect(names(apply(start, { type: 'moveActiveTab', by: -1 }))).toEqual([
+            order[1],
             order[2],
             order[0],
-            order[1],
         ]);
     });
 
@@ -106,7 +108,7 @@ describe('tabs', () => {
         const start = withTabs(3);
         const order = names(start);
         const closed = apply(start, { type: 'closeActiveTab' });
-        expect(names(closed)).toEqual([order[0], order[1]]);
+        expect(names(closed)).toEqual([order[1], order[2]]);
         expect(closed.activeTabId).toBe(order[1]);
     });
 
@@ -220,15 +222,66 @@ describe('pinned ratio chords', () => {
         expect(activeTabOf(refused).pinnedChords).not.toContain('one too many');
     });
 
-    it('releases a pinned chord that is no longer among the results', () => {
+    it('keeps a pinned chord the search settings no longer reach', () => {
         const state = apply(
             initialState(),
-            { type: 'togglePinned', chord: 'gone' },
-            { type: 'togglePinned', chord: 'kept' },
-            { type: 'releaseMissingPins', available: ['kept'] },
+            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'patchActiveTab', patch: { integerLimit: 4, toleranceCents: 0 } },
+            { type: 'releasePinsOfOtherNoteCount', noteCount: 3 },
+        );
+        expect(activeTabOf(state).pinnedChords[0]).toBe('4:5:6');
+    });
+
+    it('releases a pinned chord once the chord in the field takes another count of notes', () => {
+        const state = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'togglePinned', chord: '4:5:6:8' },
+            { type: 'releasePinsOfOtherNoteCount', noteCount: 4 },
         );
         expect(activeTabOf(state).pinnedChords[0]).toBeNull();
-        expect(activeTabOf(state).pinnedChords[1]).toBe('kept');
+        expect(activeTabOf(state).pinnedChords[1]).toBe('4:5:6:8');
+    });
+});
+
+describe('picking a chord out of the history', () => {
+    it('puts that chord in the field and steps on from there', () => {
+        const recorded = apply(
+            initialState(),
+            { type: 'recordHistory', chordText: 'a' },
+            { type: 'recordHistory', chordText: 'b' },
+            { type: 'recordHistory', chordText: 'c' },
+        );
+        const picked = apply(recorded, { type: 'goToHistory', index: 0 });
+        expect(activeTabOf(picked).chordText).toBe('a');
+
+        const forward = apply(picked, { type: 'stepHistory', by: 1 });
+        expect(activeTabOf(forward).chordText).toBe('b');
+    });
+
+    it('stays put on an entry the history does not hold', () => {
+        const state = apply(initialState(), { type: 'recordHistory', chordText: 'only' });
+        expect(apply(state, { type: 'goToHistory', index: 3 })).toBe(state);
+        expect(apply(state, { type: 'goToHistory', index: -1 })).toBe(state);
+    });
+});
+
+describe('the chord a tab last sounded', () => {
+    it('is remembered per tab', () => {
+        const two = withTabs(2);
+        const state = apply(
+            two,
+            { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+            { type: 'selectTab', id: two.tabs[1].id },
+            { type: 'patchActiveTab', patch: { lastPlayed: 'your chord' } },
+        );
+        expect(state.tabs[0].lastPlayed).toBe('4:5:6');
+        expect(state.tabs[1].lastPlayed).toBe('your chord');
+    });
+
+    it('starts empty on a new tab', () => {
+        expect(activeTabOf(initialState()).lastPlayed).toBeNull();
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).lastPlayed).toBeNull();
     });
 });
 

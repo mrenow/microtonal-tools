@@ -14,7 +14,7 @@ const STORAGE_KEY = 'microtonal-tools/chord-ratio-finder';
  * A stored entry written under a different number is discarded rather than migrated, so a changed
  * shape costs the reader one visit's work instead of risking a broken page.
  */
-const STORAGE_VERSION = 2;
+const STORAGE_VERSION = 3;
 
 const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
@@ -132,6 +132,7 @@ function readTab(value: unknown): ChordTab | null {
     ) {
         return null;
     }
+    if (value.lastPlayed !== null && typeof value.lastPlayed !== 'string') return null;
 
     return {
         id: value.id,
@@ -140,6 +141,7 @@ function readTab(value: unknown): ChordTab | null {
         toleranceCents: value.toleranceCents,
         referenceText: value.referenceText,
         pinnedChords: value.pinnedChords as (string | null)[],
+        lastPlayed: value.lastPlayed,
         sortColumn: value.sortColumn,
         history: value.history,
         // Stepping through chords needs a position the list actually holds.

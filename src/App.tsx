@@ -10,8 +10,10 @@ import { TabStrip } from './components/TabStrip';
 import { WaveformCircle } from './components/WaveformCircle';
 import { turnsOver } from './lib/waveformCircle';
 import { candidateChordText } from './lib/candidateChordText';
-import { noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
-import { findChordRatios } from './lib/findChordRatios';
+import { audibleOnly, noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
+import { findChordRatios, fitRatioChord } from './lib/findChordRatios';
+import { frequenciesOfChord, integersOf, sameFrequencies } from './lib/soundedChord';
+import { SearchSettings } from './components/SearchSettings';
 import { supportedAccidentalStyle } from './lib/glyphSupport';
 import { MAX_PINNED } from './lib/laneColors';
 import { parseChordInput } from './lib/parseChordInput';
@@ -62,13 +64,31 @@ export default function App() {
         return ordered;
     }, [candidates, tab.sortColumn]);
 
-    // A ratio chord that falls out of the results releases its plot colour.
+    // A pinned chord stays on the plot through any change of search settings, and lets go only when
+    // the chord in the field takes a different count of notes.
     useEffect(() => {
-        dispatch({
-            type: 'releaseMissingPins',
-            available: candidates.map((candidate) => candidate.integers.join(':')),
-        });
-    }, [candidates, dispatch]);
+        if (!parsed.notes) return;
+        dispatch({ type: 'releasePinsOfOtherNoteCount', noteCount: parsed.notes.length });
+    }, [parsed.notes, dispatch]);
+
+    const yourFrequencies = useMemo(
+        () =>
+            parsed.notes && reference.hz !== null ? noteFrequencies(parsed.notes, reference.hz) : [],
+        [parsed.notes, reference.hz],
+    );
+
+    // The button beside the field is the transport for the sound: it plays the chord typed there,
+    // and stops whatever is sounding once that is something else.
+    const soundIsYourChord =
+        player.sounding === YOUR_CHORD &&
+        sameFrequencies(audibleOnly(yourFrequencies), player.soundingFrequencies);
+
+    const playChord = (chord: string, frequencies: number[]) => {
+        player.toggle(chord, frequencies);
+        if (chord !== tab.lastPlayed) {
+            dispatch({ type: 'patchActiveTab', patch: { lastPlayed: chord } });
+        }
+    };
 
     // Each tab is named after the note its chord is built on, so the strip reads as a progression.
     const namesById = useMemo(() => {
@@ -94,20 +114,30 @@ export default function App() {
         return () => clearTimeout(timer);
     }, [tab.chordText, parsed.notes, dispatch]);
 
-    // Moving to a tab sounds its chord, when that setting is on. Read through a ref so arriving at
-    // the tab is the only trigger — editing the chord you have arrived at does not replay it.
-    const onArrival = useRef({ notes: parsed.notes, referenceHz: reference.hz, player, state });
-    onArrival.current = { notes: parsed.notes, referenceHz: reference.hz, player, state };
+    // Moving to a tab sounds the chord it last sounded, when that setting is on. Read through a ref
+    // so arriving at the tab is the only trigger — editing the chord you arrived at does not replay
+    // it.
+    const onArrival = useRef({ notes: parsed.notes, referenceHz: reference.hz, player, state, tab });
+    onArrival.current = { notes: parsed.notes, referenceHz: reference.hz, player, state, tab };
 
-    const lastPlayedTab = useRef(state.activeTabId);
+    const tabPlayedFrom = useRef(state.activeTabId);
     useEffect(() => {
-        if (lastPlayedTab.current === state.activeTabId) return;
-        lastPlayedTab.current = state.activeTabId;
+        if (tabPlayedFrom.current === state.activeTabId) return;
+        tabPlayedFrom.current = state.activeTabId;
 
         const arrived = onArrival.current;
-        if (!arrived.state.playOnTabChange || !arrived.notes || arrived.referenceHz === null) return;
-        arrived.player.play(YOUR_CHORD, noteFrequencies(arrived.notes, arrived.referenceHz));
-    }, [state.activeTabId]);
+        const { notes, referenceHz } = arrived;
+        if (!arrived.state.playOnTabChange || !notes || referenceHz === null) return;
+
+        const wanted = arrived.tab.lastPlayed ?? YOUR_CHORD;
+        const frequencies = frequenciesOfChord(wanted, notes, referenceHz);
+        const chord = frequencies ? wanted : YOUR_CHORD;
+
+        arrived.player.play(chord, frequencies ?? noteFrequencies(notes, referenceHz));
+        if (chord !== arrived.tab.lastPlayed) {
+            dispatch({ type: 'patchActiveTab', patch: { lastPlayed: chord } });
+        }
+    }, [state.activeTabId, dispatch]);
 
     useHotkeys({
         previousTab: () => dispatch({ type: 'stepTab', by: -1 }),
@@ -118,10 +148,17 @@ export default function App() {
         redoChord: () => dispatch({ type: 'stepHistory', by: 1 }),
     });
 
-    const pinned: PinnedChord[] = tab.pinnedChords.flatMap((chord, slot) => {
-        const candidate = chord && candidates.find((each) => each.integers.join(':') === chord);
-        return candidate ? [{ candidate, slot }] : [];
-    });
+    // Each pinned chord is laid over the notes on its own, so it is drawn from its integers whether
+    // or not the current search still reaches it.
+    const pinned: PinnedChord[] = useMemo(() => {
+        const notes = parsed.notes;
+        const hz = reference.hz;
+        if (!notes || hz === null) return [];
+        return tab.pinnedChords.flatMap((chord, slot) => {
+            const candidate = chord ? fitRatioChord(notes, integersOf(chord), hz) : null;
+            return candidate ? [{ candidate, slot }] : [];
+        });
+    }, [tab.pinnedChords, parsed.notes, reference.hz]);
 
     // The circle turns at the lowest note sounding, whichever chord that came from.
     const baseHz = player.soundingFrequencies[0] ?? null;
@@ -144,12 +181,21 @@ export default function App() {
             The search hit its work limit, so some ratio chords were never examined. Lower the integer
             limit or the tolerance to cover the whole range.
         </span>
-    ) : result?.totalFound === 0 ? (
-        <span className="notice" data-testid="no-results">
-            No ratio chord fits within {tab.toleranceCents} cents using integers up to{' '}
-            {tab.integerLimit}. Raise either one.
-        </span>
     ) : null;
+
+    // The table window carries its own empty state, so the reason nothing is listed sits where the
+    // list would be.
+    const emptyMessage =
+        !parsed.notes || reference.hz === null ? (
+            <span data-testid="nothing-to-search">
+                Type a chord in cents, against a reference pitch that reads, to search.
+            </span>
+        ) : (
+            <span data-testid="no-results">
+                No ratio chord fits within {tab.toleranceCents} cents using integers up to{' '}
+                {tab.integerLimit}. Raise either one.
+            </span>
+        );
 
     return (
         <div className="app">
@@ -185,7 +231,18 @@ export default function App() {
                             canClose={state.tabs.length > 1}
                             onClose={() => dispatch({ type: 'closeActiveTab' })}
                         />
-                        <ChordInput referenceHz={reference.hz} />
+                        <ChordInput
+                            referenceHz={reference.hz}
+                            sounding={player.sounding !== null}
+                            stale={player.sounding !== null && !soundIsYourChord}
+                            onPlay={() => {
+                                if (player.sounding !== null) {
+                                    player.stop();
+                                    return;
+                                }
+                                if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
+                            }}
+                        />
                         <PlayerControls
                             settings={state.player}
                             onChange={(settings) =>
@@ -245,7 +302,9 @@ export default function App() {
                         pinned={pinned}
                         referenceHz={reference.hz}
                         soundingChord={player.sounding}
-                        onPlay={player.toggle}
+                        onPlay={playChord}
+                        onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
+                        onSoundNote={player.soundNote}
                     />
                 ) : (
                     <PlotPlaceholder message="Nothing to draw until the chord and the reference pitch both read." />
@@ -253,7 +312,10 @@ export default function App() {
             </section>
 
             <section className="card results">
-                <h2>Ratio chords that fit</h2>
+                <div className="results__head">
+                    <h2>Ratio chords that fit</h2>
+                    <SearchSettings />
+                </div>
                 <p className="results__caption">
                     {result && result.totalFound > 0
                         ? `${result.totalFound} found${
@@ -274,7 +336,7 @@ export default function App() {
                         dispatch({ type: 'togglePinned', chord: shown[index].integers.join(':') })
                     }
                     soundingChord={player.sounding}
-                    onPlay={player.toggle}
+                    onPlay={playChord}
                     onLoad={(index) =>
                         parsed.notes &&
                         dispatch({
@@ -282,6 +344,7 @@ export default function App() {
                             patch: { chordText: candidateChordText(shown[index], parsed.notes) },
                         })
                     }
+                    emptyMessage={emptyMessage}
                 />
             </section>
 

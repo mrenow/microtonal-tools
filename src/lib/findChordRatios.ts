@@ -105,6 +105,21 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
 }
 
 /**
+ * Slides a ratio chord given by its integers onto the notes, however far it misses.
+ *
+ * Null when the chord does not carry one integer per note. The fit stands on its own, so a chord
+ * kept from an earlier search is still drawable once the search settings no longer reach it.
+ */
+export const fitRatioChord = (
+    noteCents: number[],
+    integers: number[],
+    referenceHz: number,
+): Candidate | null =>
+    integers.length === noteCents.length && integers.length > 0
+        ? fitCandidate(noteCents, integers, Number.POSITIVE_INFINITY, referenceHz)
+        : null;
+
+/**
  * Integers each note could take once the lowest note is pinned to a given integer.
  *
  * Returns null when some note has no integer within the window, meaning the pinned

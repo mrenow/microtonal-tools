@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { HOTKEYS, hotkeyActionOf, writeHotkey, type HotkeyAction } from './hotkeys';
+import {
+    HOTKEYS,
+    hotkeyActionOf,
+    hotkeyTextFor,
+    writeHotkey,
+    type HotkeyAction,
+} from './hotkeys';
 
 type Press = {
     key: string;
@@ -19,19 +25,21 @@ const press = (event: Press): HotkeyAction | null =>
     } as KeyboardEvent);
 
 describe('hotkeys', () => {
-    it('steps tabs on the comma and full stop with Alt', () => {
-        expect(press({ key: ',', altKey: true })).toBe('previousTab');
-        expect(press({ key: '.', altKey: true })).toBe('nextTab');
-    });
-
-    it('reads the shifted punctuation those keys produce on some layouts', () => {
-        expect(press({ key: '<', altKey: true, shiftKey: true })).toBe('moveTabEarlier');
-        expect(press({ key: '>', altKey: true, shiftKey: true })).toBe('moveTabLater');
+    it('steps tabs on the brackets, under Control or Command alike', () => {
+        expect(press({ key: '[', ctrlKey: true })).toBe('previousTab');
+        expect(press({ key: ']', ctrlKey: true })).toBe('nextTab');
+        expect(press({ key: '[', metaKey: true })).toBe('previousTab');
+        expect(press({ key: ']', metaKey: true })).toBe('nextTab');
     });
 
     it('moves the tab when Shift is held as well', () => {
-        expect(press({ key: ',', altKey: true, shiftKey: true })).toBe('moveTabEarlier');
-        expect(press({ key: '.', altKey: true, shiftKey: true })).toBe('moveTabLater');
+        expect(press({ key: '[', ctrlKey: true, shiftKey: true })).toBe('moveTabEarlier');
+        expect(press({ key: ']', ctrlKey: true, shiftKey: true })).toBe('moveTabLater');
+    });
+
+    it('reads the braces those keys produce while Shift is down', () => {
+        expect(press({ key: '{', ctrlKey: true, shiftKey: true })).toBe('moveTabEarlier');
+        expect(press({ key: '}', ctrlKey: true, shiftKey: true })).toBe('moveTabLater');
     });
 
     it('undoes and redoes the chord on Z, under Control or Command alike', () => {
@@ -43,14 +51,15 @@ describe('hotkeys', () => {
 
     it('ignores a key pressed without its modifiers', () => {
         expect(press({ key: 'z' })).toBeNull();
-        expect(press({ key: ',' })).toBeNull();
-        expect(press({ key: '.', ctrlKey: true })).toBeNull();
+        expect(press({ key: '[' })).toBeNull();
+        expect(press({ key: ']' })).toBeNull();
         expect(press({ key: 'a', ctrlKey: true })).toBeNull();
     });
 
     it('keeps the modifier combinations apart', () => {
         expect(press({ key: 'z', ctrlKey: true, altKey: true })).toBeNull();
-        expect(press({ key: ',', altKey: true, ctrlKey: true })).toBeNull();
+        expect(press({ key: '[', altKey: true, ctrlKey: true })).toBeNull();
+        expect(press({ key: '[', altKey: true })).toBeNull();
     });
 
     it('declares every action once', () => {
@@ -60,8 +69,13 @@ describe('hotkeys', () => {
 
     it('writes each shortcut for the reader', () => {
         for (const hotkey of HOTKEYS) {
-            expect(writeHotkey(hotkey)).toMatch(/Z|,|\./);
+            expect(writeHotkey(hotkey)).toMatch(/Z|\[|\]/);
             expect(hotkey.description.length).toBeGreaterThan(0);
         }
+    });
+
+    it('names the shortcut a control shares its job with', () => {
+        expect(hotkeyTextFor('nextTab')).toMatch(/\]/);
+        expect(hotkeyTextFor('previousTab')).toMatch(/\[/);
     });
 });

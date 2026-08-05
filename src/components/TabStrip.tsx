@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { hotkeyTextFor } from '../lib/hotkeys';
 import { laneColor } from '../lib/laneColors';
 import { useAppState, useDispatch } from '../store/context';
 
@@ -11,6 +12,12 @@ export function TabStrip({ namesById }: TabStripProps) {
     const { tabs, activeTabId } = useAppState();
     const dispatch = useDispatch();
     const [draggingId, setDraggingId] = useState<string | null>(null);
+    const activeRef = useRef<HTMLButtonElement | null>(null);
+
+    // The strip scrolls, so the tab in front is brought within sight however it was reached.
+    useEffect(() => {
+        activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }, [activeTabId, tabs.length]);
 
     return (
         <div className="tab-strip" data-testid="tab-strip">
@@ -19,7 +26,7 @@ export function TabStrip({ namesById }: TabStripProps) {
                 className="tab-step"
                 onClick={() => dispatch({ type: 'stepTab', by: -1 })}
                 aria-label="Previous chord tab"
-                title="Previous chord tab (Alt+,)"
+                title={`Previous chord tab (${hotkeyTextFor('previousTab')})`}
             >
                 ‹
             </button>
@@ -30,6 +37,7 @@ export function TabStrip({ namesById }: TabStripProps) {
                         <button
                             type="button"
                             role="tab"
+                            ref={tab.id === activeTabId ? activeRef : undefined}
                             aria-selected={tab.id === activeTabId}
                             className={`tab${tab.id === activeTabId ? ' tab--active' : ''}${
                                 draggingId === tab.id ? ' tab--dragging' : ''
@@ -63,7 +71,7 @@ export function TabStrip({ namesById }: TabStripProps) {
                 className="tab-step"
                 onClick={() => dispatch({ type: 'stepTab', by: 1 })}
                 aria-label="Next chord tab"
-                title="Next chord tab (Alt+.)"
+                title={`Next chord tab (${hotkeyTextFor('nextTab')})`}
             >
                 ›
             </button>
@@ -73,7 +81,7 @@ export function TabStrip({ namesById }: TabStripProps) {
                 className="tab-add"
                 onClick={() => dispatch({ type: 'addTab' })}
                 aria-label="Add a chord tab"
-                title="Add a chord tab, starting from this one"
+                title="Add a chord tab ahead of this one, keeping how it searches"
             >
                 +
             </button>

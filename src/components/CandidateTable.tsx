@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { chordFrequencies } from '../lib/chordPlayer';
 import type { Candidate } from '../lib/findChordRatios';
 import { laneColor } from '../lib/laneColors';
@@ -16,6 +17,8 @@ type CandidateTableProps = {
     onPlay: (chord: string, frequencies: number[]) => void;
     /** Puts a ratio chord's own cent values into the chord field. */
     onLoad: (index: number) => void;
+    /** What the table window shows while no ratio chord is listed. */
+    emptyMessage: ReactNode;
 };
 
 const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
@@ -29,6 +32,7 @@ export function CandidateTable({
     soundingChord,
     onPlay,
     onLoad,
+    emptyMessage,
 }: CandidateTableProps) {
     return (
         <div className="table-scroll">
@@ -120,6 +124,7 @@ export function CandidateTable({
                     })}
                 </tbody>
             </table>
+            {candidates.length === 0 && <div className="table-empty">{emptyMessage}</div>}
         </div>
     );
 }

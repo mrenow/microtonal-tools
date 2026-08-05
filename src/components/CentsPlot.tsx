@@ -17,6 +17,10 @@ type CentsPlotProps = {
     referenceHz: number;
     soundingChord: string | null;
     onPlay: (chord: string, frequencies: number[]) => void;
+    /** Takes a ratio chord off the plot. */
+    onUnpin: (chord: string) => void;
+    /** Rings one note, alongside whatever chord is already sounding. */
+    onSoundNote: (hz: number) => void;
 };
 
 const VIEW_WIDTH = 960;
@@ -83,6 +87,8 @@ export function CentsPlot({
     referenceHz,
     soundingChord,
     onPlay,
+    onUnpin,
+    onSoundNote,
 }: CentsPlotProps) {
     const [hover, setHover] = useState<Hover | null>(null);
 
@@ -92,11 +98,6 @@ export function CentsPlot({
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
             <ul className="strip">
                 <li className="strip__item">
-                    <PlayButton
-                        chord={YOUR_CHORD}
-                        sounding={soundingChord === YOUR_CHORD}
-                        onToggle={() => onPlay(YOUR_CHORD, yourFrequencies)}
-                    />
                     <span className="strip__key strip__key--yours" />
                     {YOUR_CHORD}
                 </li>
@@ -112,6 +113,15 @@ export function CentsPlot({
                             <span className="strip__key" style={{ background: laneColor(slot) }} />
                             {chord}
                             <span className="strip__note">RMS {candidate.rmsCents.toFixed(2)} c</span>
+                            <button
+                                type="button"
+                                className="strip__unpin"
+                                aria-label={`Take ${chord} off the plot`}
+                                title={`Take ${chord} off the plot`}
+                                onClick={() => onUnpin(chord)}
+                            >
+                                ×
+                            </button>
                         </li>
                     );
                 })}
@@ -122,6 +132,7 @@ export function CentsPlot({
                 pinned={pinned}
                 yourFrequencies={yourFrequencies}
                 onHover={setHover}
+                onSoundNote={onSoundNote}
             />
 
             {hover && (
@@ -156,21 +167,31 @@ type PanelProps = {
     pinned: PinnedChord[];
     yourFrequencies: number[];
     onHover: (hover: Hover | null) => void;
+    onSoundNote: (hz: number) => void;
 };
 
-/** A hit area wider than its mark, reporting the same readout on hover and on focus. */
+/**
+ * A hit area wider than its mark, reporting the same readout on hover and on focus.
+ *
+ * Pressing it rings the note it stands for, which sounds alongside any chord already playing.
+ */
 function HitTarget({
     cx,
     cy,
     value,
     rows,
+    hz,
     onHover,
+    onSoundNote,
 }: {
     cx: number;
     cy: number;
     value: string;
     rows: HoverRow[];
+    /** Frequency this note sounds at. */
+    hz: number;
     onHover: (hover: Hover | null) => void;
+    onSoundNote: (hz: number) => void;
 }) {
     const show = (mark: SVGElement) => {
         const anchor = anchorWithinPlot(mark);
@@ -184,9 +205,18 @@ function HitTarget({
             r={13}
             className="hit-target"
             tabIndex={0}
+            role="button"
+            aria-label={`Sound ${value}`}
             onPointerEnter={(event) => show(event.currentTarget)}
             onFocus={(event) => show(event.currentTarget)}
             onBlur={() => onHover(null)}
+            onClick={() => onSoundNote(hz)}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onSoundNote(hz);
+                }
+            }}
         />
     );
 }
@@ -217,7 +247,7 @@ function noteReadout(
  * Deviations are far smaller than the span between notes, so this panel carries the chord's shape
  * while the deviation chart carries the size of each miss.
  */
-function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
+function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: PanelProps) {
     const plotBottom = PITCH_MAP_BOTTOM;
     const height = PITCH_MAP_HEIGHT;
 
@@ -271,7 +301,9 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
                         cy={INPUT_ROW_Y}
                         value={`${yourFrequencies[index].toFixed(1)} Hz`}
                         rows={[{ text: `${YOUR_CHORD} — ${cents} c` }]}
+                        hz={yourFrequencies[index]}
                         onHover={onHover}
+                        onSoundNote={onSoundNote}
                     />
                 </g>
             ))}
@@ -279,7 +311,7 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
             {pinned.length === 0 && (
                 <text x={GUTTER} y={LANE_TOP + 24} className="axis-title">
                     Pick a ratio chord below to draw it against your notes. Hover a note for its
-                    frequency and how far it misses.
+                    frequency and how far it misses, and click it to hear it on its own.
                 </text>
             )}
 
@@ -304,7 +336,14 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover }: PanelProps) {
                             return (
                                 <g key={noteCent}>
                                     <circle cx={toX(fitted)} cy={y} r={4.5} fill={color} className="dot" />
-                                    <HitTarget cx={toX(fitted)} cy={y} {...readout} onHover={onHover} />
+                                    <HitTarget
+                                        cx={toX(fitted)}
+                                        cy={y}
+                                        {...readout}
+                                        hz={candidate.fundamentalHz * candidate.integers[index]}
+                                        onHover={onHover}
+                                        onSoundNote={onSoundNote}
+                                    />
                                 </g>
                             );
                         })}

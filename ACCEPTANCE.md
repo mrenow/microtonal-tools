@@ -50,7 +50,8 @@ above the plot lists your chord and each pinned ratio chord.
 ## Working in tabs
 
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords,
-  sort order, and history. Editing one tab changes nothing in another. **[test]** **[browser]**
+  sort order, history, and the chord it sounded last. Editing one tab changes nothing in
+  another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest
   cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
@@ -58,6 +59,8 @@ above the plot lists your chord and each pinned ratio chord.
   are more tabs than colours. **[test]** **[browser]**
 - A new tab opens on an empty chord field and comes to the front, carrying over how to search —
   integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
+- A new tab takes the place ahead of the tab it was added from, and the strip scrolls it into
+  sight. **[test]** **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
 - Shortcuts move to the next and previous tab; the buttons at either end of the strip do the
@@ -67,8 +70,11 @@ above the plot lists your chord and each pinned ratio chord.
 - Closing happens from the red control in the corner of the chord card, never from the strip. **[browser]**
 - Closing the tab in front puts a neighbour there. **[test]** **[browser]**
 - The last tab stays open, and its close control says so rather than doing nothing silently. **[test]** **[browser]**
-- With the setting near the title turned on, arriving at a tab sounds that tab's chord; editing a
-  chord you have already arrived at does not replay it. **[browser]**
+- With the setting near the title turned on, arriving at a tab sounds the chord that tab sounded
+  last, whether that was your typed chord or one of its pinned ratio chords; editing a chord you
+  have already arrived at does not replay it. **[test]** **[browser]**
+- A tab that has sounded nothing, or whose last chord no longer fits the notes in its field, sounds
+  the typed chord on arrival. **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, waveform, and decay are shared by every tab. **[test]**
 
@@ -83,6 +89,9 @@ above the plot lists your chord and each pinned ratio chord.
   arithmetic says. **[test]**
 - Notes closer together than any pair of integers under the limit can span produce no results, and
   the message says to raise the limit. **[test]**
+- The integer limit and the tolerance are set beside the results they widen or narrow. **[browser]**
+- With nothing listed, the table window itself carries the reason — the tolerance and limit that
+  found nothing, or that a chord and reference pitch are still needed. **[browser]**
 - Results are ranked by rising RMS, and can be re-ranked by largest integer. **[test]** **[browser]**
 - The closest 40 are shown, with the total found stated alongside. **[browser]**
 - A search that reaches its work limit of two million ratio chords says so rather than truncating
@@ -104,11 +113,22 @@ above the plot lists your chord and each pinned ratio chord.
   replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint
   the others. **[browser]**
+- A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit
+  or the tolerance past it leaves it on the plot. **[test]** **[browser]**
+- A pinned chord is let go only when the chord in the field takes a different count of notes, since
+  it carries one integer per note. **[test]** **[browser]**
+- Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 
 ## Hearing a chord
 
-- Every ratio chord in the results table plays, as does every chord in the strip and your own
-  typed chord. **[browser]**
+- Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
+- Your typed chord plays from the square control beside the chord field, which is the only place the
+  typed chord is played from. **[browser]**
+- That control shows a stop while anything is sounding. It is grey rather than the sounding colour
+  once the sound is no longer the chord the field holds — a chord edited since it started, or a
+  ratio chord — and pressing it then silences the sound. **[browser]**
+- Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding
+  untouched. **[browser]**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
 - The pitches sounded match the cents drawn. **[test]**
@@ -134,11 +154,17 @@ above the plot lists your chord and each pinned ratio chord.
 - Typing a new chord after undoing drops the chords that were ahead. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
 - This record belongs to its tab and is not carried into a new one. **[test]**
+- A control beside the chord field opens the tab's recorded chords, newest first, marking the one
+  the field is showing. **[browser]**
+- Picking one puts it in the field and moves undo and redo to that point, so stepping carries on
+  from the pick. **[test]** **[browser]**
+- That control is unavailable while the tab has recorded nothing. **[browser]**
 
 ## Coming back to where you left off
 
 - Every tab and everything in it comes back on the next visit: the chords, how each tab searches,
-  its pinned ratio chords, its recorded chords and where in them you were, which tab was in front,
+  its pinned ratio chords, the chord each sounded last, its recorded chords and where in them you
+  were, which tab was in front,
   the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page
   closing during that pause still saves what was typed. **[browser]**
@@ -156,6 +182,8 @@ above the plot lists your chord and each pinned ratio chord.
   working. **[test]** **[browser]**
 - No two shortcuts claim the same action. **[test]**
 - Undo answers to Control or Command alike, so one binding suits either keyboard. **[test]** **[browser]**
+- The tabs are stepped through with the bracket keys under Control or Command, and the tab itself is
+  moved by holding shift as well. The braces those keys produce under shift are read the same. **[test]** **[browser]**
 - A key pressed without its modifiers, or with extra ones, does nothing. **[test]**
 - Shortcuts are written with the symbols the reader's own keyboard carries. **[test]** **[browser]**
 - Shortcuts work while a field has focus, since each one acts on the chord in front of the reader
@@ -209,7 +237,8 @@ above the plot lists your chord and each pinned ratio chord.
 - The page is the same height for one result, forty results, and no results. **[browser]**
 - The page is the same height when the chord or the reference pitch cannot be read; the cards keep
   their frames and hold the message inside. **[browser]**
-- All messages share one slot, so none of them shifts the page by appearing. **[browser]**
+- Parse messages and the work-limit message share one slot, so none of them shifts the page by
+  appearing, and the reason nothing is listed sits inside the fixed table window. **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than

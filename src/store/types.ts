@@ -10,8 +10,15 @@ export type ChordTab = {
     integerLimit: number;
     toleranceCents: number;
     referenceText: string;
-    /** One entry per plot colour; a ratio chord holds its entry until unpinned. */
+    /**
+     * One entry per plot colour; a ratio chord holds its entry until unpinned.
+     *
+     * A pinned chord is drawn from its integers against the chord in the field, so it stays on the
+     * plot whatever the search settings are narrowed to.
+     */
     pinnedChords: (string | null)[];
+    /** Chord this tab sounded most recently, played again on returning to the tab. */
+    lastPlayed: string | null;
     sortColumn: SortColumn;
     /** Chord entries that read as cent values, oldest first. */
     history: string[];
@@ -42,8 +49,9 @@ export type Action =
     | { type: 'patchActiveTab'; patch: Partial<Omit<ChordTab, 'id' | 'colorSlot'>> }
     | { type: 'recordHistory'; chordText: string }
     | { type: 'stepHistory'; by: number }
+    | { type: 'goToHistory'; index: number }
     | { type: 'togglePinned'; chord: string }
-    | { type: 'releaseMissingPins'; available: string[] }
+    | { type: 'releasePinsOfOtherNoteCount'; noteCount: number }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
     | { type: 'setPlayerSettings'; player: PlayerSettings }
     | { type: 'setWaveformWindowSeconds'; seconds: number };
