@@ -6,8 +6,21 @@ export type ChordInputParse = { notes: number[]; error: null } | { notes: null; 
 /** A term carrying a frequency in hertz, as in `440Hz`. */
 const HERTZ = /^(\d+(?:\.\d+)?)hz$/i;
 
-/** A term measured from the note before it, as in `+34.23` or `-12Hz`. */
-const FROM_PREVIOUS = /^([+-]\d+(?:\.\d+)?)(hz)?$/i;
+/**
+ * A term measured from the note before it, as in `+34.23`, `+-400`, or `+-12Hz`.
+ *
+ * The leading plus says the value is a step from that note. A step downwards carries its own minus
+ * behind that plus, since a plain `-50` names the pitch 50 cents below the reference instead.
+ */
+const FROM_PREVIOUS = /^\+([+-]?\d+(?:\.\d+)?)(hz)?$/i;
+
+/**
+ * A pitch with an offset hung on the end, as in `G#z3+40` or `Fb-3.0hz`.
+ *
+ * The pitch is taken as long as possible, so only the last offset is split off here and a pitch
+ * carrying several is read one offset at a time.
+ */
+const TWEAKED = /^(.+)([+-]\d+(?:\.\d+)?)(hz)?$/i;
 
 /** A term carrying one interval as a ratio of whole numbers, as in `5/4`. */
 const RATIO = /^(\d+)\/(\d+)$/;
@@ -26,13 +39,14 @@ const A_HAIR = 1e-9;
  *
  * A term is a cent value, a note name, a frequency in hertz, an interval as a ratio, or a whole
  * chord of whole numbers separated by colons. A ratio chord carries several notes and may name the
- * pitch its lowest note sits on after an `@`; without one that note sits at 0 cents.
+ * pitch its lowest note sits on after an `@`; without one that note sits at 0 cents. Any pitch may
+ * carry an offset in cents or hertz on its end, as `G#z3+40` and `Fb-3.0hz` do.
  *
  * Two kinds of term are read against the note before them, or against the reference pitch when they
- * come first: a signed value in cents or hertz is measured from it, and a note name carrying no
- * octave takes the first note of that name above it. Terms are separated by commas or spaces and
- * carry no spaces of their own. Notes at the same pitch collapse to one, so the note count may be
- * lower than the number of terms typed.
+ * come first: an offset behind a plus, as `+40` and `+-3hz` are, is measured from it, and a note name
+ * carrying no octave takes the first note of that name above it. Terms are separated by commas or
+ * spaces and carry no spaces of their own. Notes at the same pitch collapse to one, so the note count
+ * may be lower than the number of terms typed.
  */
 export function parseChordInput(text: string, referenceHz: number | null): ChordInputParse {
     const terms = text.split(/[,\s]+/).filter((term) => term.length > 0);
@@ -88,15 +102,7 @@ function readPitch(
     const from = previous ?? 0;
 
     const signed = FROM_PREVIOUS.exec(term);
-    if (signed) {
-        const value = Number(signed[1]);
-        if (!signed[2]) return from + value;
-
-        if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
-        const hz = centsToHz(from, referenceHz) + value;
-        if (hz <= 0) return `"${term}" lands below any pitch`;
-        return ratioToCents(hz / referenceHz);
-    }
+    if (signed) return shiftedFrom(from, Number(signed[1]), Boolean(signed[2]), term, referenceHz);
 
     const asCents = Number(term);
     if (Number.isFinite(asCents)) return asCents;
@@ -129,7 +135,31 @@ function readPitch(
         return centsOfNoteAbove(semitones, previous, referenceHz);
     }
 
+    // A pitch with an offset hung on the end, read as that pitch and then the offset.
+    const tweaked = TWEAKED.exec(term);
+    if (tweaked) {
+        const base = readPitch(tweaked[1], referenceHz, previous);
+        if (typeof base === 'string') return base;
+        return shiftedFrom(base, Number(tweaked[2]), Boolean(tweaked[3]), term, referenceHz);
+    }
+
     return `"${term}" is not a cent value, a note, a frequency, or a ratio`;
+}
+
+/** A pitch moved by an offset given in cents, or in hertz of the pitch it moves from. */
+function shiftedFrom(
+    cents: number,
+    offset: number,
+    inHertz: boolean,
+    term: string,
+    referenceHz: number | null,
+): number | string {
+    if (!inHertz) return cents + offset;
+
+    if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
+    const hz = centsToHz(cents, referenceHz) + offset;
+    if (hz <= 0) return `"${term}" lands below any pitch`;
+    return ratioToCents(hz / referenceHz);
 }
 
 /**

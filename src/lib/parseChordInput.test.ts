@@ -110,25 +110,32 @@ describe('a note name carrying no octave', () => {
     });
 });
 
-describe('a value measured from the note before it', () => {
-    it('adds a signed cent value to the note before it', () => {
+describe('a step from the note before it', () => {
+    it('steps up by a value behind a plus', () => {
         expect(notesOf('100, +50')).toEqual([100, 150]);
         expect(notesOf('100, +50, +50')).toEqual([100, 150, 200]);
     });
 
-    it('subtracts a negative one', () => {
-        expect(notesOf('100, -30')).toEqual([70, 100]);
+    it('steps down when the value behind the plus is negative', () => {
+        expect(notesOf('100, +-30')).toEqual([70, 100]);
     });
 
-    it('measures a signed frequency from the frequency of the note before it', () => {
+    it('reads a plain negative value as the pitch it names rather than a step down', () => {
+        expect(notesOf('100, -30')).toEqual([-30, 100]);
+        expect(notesOf('-50 386.3, 702')).toEqual([-50, 386.3, 702]);
+    });
+
+    it('steps by a frequency measured from the frequency of the note before it', () => {
         const [lowest, next] = notesOf('0, +34.23Hz', 100) ?? [];
         expect(lowest).toBe(0);
         expect(next).toBeCloseTo(ratioToCents(134.23 / 100), 9);
+
+        const [down] = notesOf('0, +-34.23Hz', 100) ?? [];
+        expect(down).toBeCloseTo(ratioToCents(65.77 / 100), 9);
     });
 
     it('measures the first term from the reference pitch, there being no note before it', () => {
         expect(notesOf('+34.23, 700')).toEqual([34.23, 700]);
-        expect(notesOf('-50 386.3, 702')).toEqual([-50, 386.3, 702]);
         expect(notesOf('+100Hz', 100)?.[0]).toBeCloseTo(ratioToCents(2), 9);
     });
 
@@ -138,16 +145,63 @@ describe('a value measured from the note before it', () => {
         expect(notes[3]).toBeCloseTo(ratioToCents(1.5) + 100, 9);
     });
 
-    it('places a ratio chord on a pitch measured from the note before it', () => {
+    it('places a ratio chord on a pitch stepped from the note before it', () => {
         expect(notesOf('0, 4:5:6@+1200')?.map(Math.round)).toEqual([0, 1200, 1586, 1902]);
     });
 
     it('turns down a step that lands below any pitch', () => {
-        expect(notesOf('0, -500Hz', 100)).toBeNull();
+        expect(notesOf('0, +-500Hz', 100)).toBeNull();
     });
 
     it('leaves an unsigned value as the pitch it names', () => {
         expect(notesOf('100, 50')).toEqual([50, 100]);
+    });
+});
+
+describe('a pitch tweaked by an offset on its end', () => {
+    it('moves a named note by an offset in cents', () => {
+        const [plain] = notesOf('G#z3') ?? [];
+        expect(notesOf('G#z3+40')?.[0]).toBeCloseTo(plain + 40, 9);
+        expect(notesOf('G#z3-40')?.[0]).toBeCloseTo(plain - 40, 9);
+    });
+
+    it('moves a named note by an offset in hertz', () => {
+        // F♭ is E, whose first note above C4 is E4.
+        const [plain] = notesOf('Fb') ?? [];
+        const plainHz = 329.6275569128699;
+        expect(notesOf('Fb')?.[0]).toBeCloseTo(ratioToCents(plainHz / C4), 6);
+        expect(notesOf('Fb-3.0hz')?.[0]).toBeCloseTo(ratioToCents((plainHz - 3) / C4), 6);
+        expect(notesOf('Fb-3.0hz')?.[0]).toBeLessThan(plain);
+    });
+
+    it('takes an octave with the name it is written on', () => {
+        expect(notesOf('C4+40')?.[0]).toBeCloseTo(40, 9);
+        expect(notesOf('C-1')?.[0]).toBeCloseTo(-6000, 6);
+        expect(notesOf('C-1+40')?.[0]).toBeCloseTo(-5960, 6);
+    });
+
+    it('tweaks a pitch given in any other notation', () => {
+        expect(notesOf('440Hz+1200', 440)?.[0]).toBeCloseTo(1200, 9);
+        expect(notesOf('100+40')?.[0]).toBeCloseTo(140, 9);
+        expect(notesOf('3/2-1.955')?.[0]).toBeCloseTo(700, 3);
+    });
+
+    it('reads a pitch carrying several offsets one after another', () => {
+        expect(notesOf('C4+40-15')?.[0]).toBeCloseTo(25, 9);
+    });
+
+    it('tweaks each note of a ratio chord through the pitch it sits on', () => {
+        const notes = notesOf('4:5:6@C4+40') ?? [];
+        expect(notes[0]).toBeCloseTo(40, 9);
+        expect(notes[2]).toBeCloseTo(40 + ratioToCents(1.5), 9);
+    });
+
+    it('holds the note the offset rises from for the term that follows', () => {
+        expect(notesOf('C4+40, +100')?.map((cents) => Math.round(cents))).toEqual([40, 140]);
+    });
+
+    it('names a pitch it cannot read under the offset', () => {
+        expect(errorOf('Q4+40')).toContain('Q4');
     });
 });
 

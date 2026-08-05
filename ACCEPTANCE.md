@@ -27,11 +27,20 @@ above the plot lists your chord and each pinned ratio chord.
 - Notations mix freely in one chord. **[test]**
 - A note name carrying no octave takes the first note of that name above the note before it, so a
   name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
-- A signed value in cents or in hertz is measured from the note before it, so a chord can be typed as
-  a stack of steps. **[test]** **[browser]**
+- An offset behind a plus is a step from the note before it, in cents or in hertz of that note, so a
+  chord can be typed as a stack of steps. A step downwards carries its own minus behind the
+  plus. **[test]** **[browser]**
+- A value carrying one sign names a pitch of its own, so `-50` is the pitch 50 cents below the
+  reference rather than a step down. **[test]**
 - A term read against the note before it is read against the reference pitch when it comes first, so
-  a leading `-50` still names the pitch 50 cents below the reference and a leading name may sit on it. **[test]**
-- A step that would land below any pitch is turned down. **[test]**
+  a leading name may sit on the reference. **[test]**
+- Any pitch may carry an offset on its end, in cents or in hertz of that pitch, as `G#z3+40` and
+  `Fb-3.0hz` do. Offsets may follow one another, and a name keeps the octave written on
+  it. **[test]** **[browser]**
+- A ratio chord's own pitch may be tweaked the same way, moving the whole chord. **[test]**
+- The note an offset lands on is what the term after it is read against. **[test]**
+- A step or an offset that would land below any pitch is turned down. **[test]**
+- A pitch that cannot be read under an offset is named back to you. **[test]**
 - The order terms are typed in does not change the result. **[test]**
 - Two terms landing on the same pitch count as one note. **[test]**
 - Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency
