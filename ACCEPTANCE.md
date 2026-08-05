@@ -190,8 +190,10 @@ above the plot lists your chord and each pinned ratio chord.
   way out, and a swing either way reads the same. **[test]**
 - The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the
   inner edge is silence. **[test]** **[browser]**
+- The plot sits in a square panel beside the chord fields, so the sound and the numbers describing
+  it are read together. **[browser]**
 - How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the
-  caption states both the stretch and how many turns it makes. **[test]** **[browser]**
+  panel states the stretch in milliseconds alongside the base note and how many turns it makes. **[test]** **[browser]**
 - A single note draws one still figure of two lobes, since squared amplitude repeats twice per
   cycle. **[test]** **[browser]**
 - A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops

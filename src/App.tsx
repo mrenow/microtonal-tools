@@ -178,19 +178,61 @@ export default function App() {
             <TabStrip namesById={namesById} />
 
             <section>
-                <div className="card controls-card">
-                    <CloseTabButton
-                        tabName={namesById[tab.id] ?? 'current'}
-                        canClose={state.tabs.length > 1}
-                        onClose={() => dispatch({ type: 'closeActiveTab' })}
-                    />
-                    <ChordInput referenceHz={reference.hz} />
-                    <PlayerControls
-                        settings={state.player}
-                        onChange={(settings) =>
-                            dispatch({ type: 'setPlayerSettings', player: settings })
-                        }
-                    />
+                <div className="input-row">
+                    <div className="card controls-card">
+                        <CloseTabButton
+                            tabName={namesById[tab.id] ?? 'current'}
+                            canClose={state.tabs.length > 1}
+                            onClose={() => dispatch({ type: 'closeActiveTab' })}
+                        />
+                        <ChordInput referenceHz={reference.hz} />
+                        <PlayerControls
+                            settings={state.player}
+                            onChange={(settings) =>
+                                dispatch({ type: 'setPlayerSettings', player: settings })
+                            }
+                        />
+                    </div>
+
+                    <div className="card waveform">
+                        <h2 className="waveform__title">The sound itself</h2>
+                        <WaveformCircle
+                            readWaveform={player.readWaveform}
+                            baseHz={baseHz}
+                            windowSeconds={state.waveformWindowSeconds}
+                        />
+                        <div className="waveform__foot">
+                            <span className="waveform__reading">
+                                {baseHz
+                                    ? `${baseHz.toFixed(1)} Hz · ${turnsOver(
+                                          state.waveformWindowSeconds,
+                                          baseHz,
+                                      ).toFixed(1)} turns`
+                                    : 'Play a chord to see it'}
+                            </span>
+                            <label className="waveform__window">
+                                <span className="visually-hidden">Sound drawn, in seconds</span>
+                                <input
+                                    type="range"
+                                    min={SHORTEST_WAVEFORM_WINDOW_SECONDS}
+                                    max={LONGEST_WAVEFORM_WINDOW_SECONDS}
+                                    step={0.005}
+                                    value={state.waveformWindowSeconds}
+                                    onChange={(event) =>
+                                        dispatch({
+                                            type: 'setWaveformWindowSeconds',
+                                            seconds: Number(event.target.value),
+                                        })
+                                    }
+                                    title={`Drawing the last ${(state.waveformWindowSeconds * 1000).toFixed(0)} ms`}
+                                    data-testid="waveform-window"
+                                />
+                                <span className="waveform__reading">
+                                    {(state.waveformWindowSeconds * 1000).toFixed(0)} ms
+                                </span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
                 <div className="notice-slot">{notice}</div>
             </section>
@@ -240,41 +282,6 @@ export default function App() {
                             patch: { chordText: candidateChordText(shown[index], parsed.notes) },
                         })
                     }
-                />
-            </section>
-
-            <section className="card waveform">
-                <div className="waveform__head">
-                    <h2>The sound itself</h2>
-                    <label className="field field--slider">
-                        <span className="field__label">
-                            Last {(state.waveformWindowSeconds * 1000).toFixed(0)} ms
-                        </span>
-                        <input
-                            type="range"
-                            min={SHORTEST_WAVEFORM_WINDOW_SECONDS}
-                            max={LONGEST_WAVEFORM_WINDOW_SECONDS}
-                            step={0.005}
-                            value={state.waveformWindowSeconds}
-                            onChange={(event) =>
-                                dispatch({
-                                    type: 'setWaveformWindowSeconds',
-                                    seconds: Number(event.target.value),
-                                })
-                            }
-                            data-testid="waveform-window"
-                        />
-                    </label>
-                </div>
-                <p className="results__caption">
-                    {baseHz
-                        ? `Wrapped around a circle turning once per cycle of the lowest note sounding, ${baseHz.toFixed(1)} Hz — ${turnsOver(state.waveformWindowSeconds, baseHz).toFixed(1)} turns. Distance from the inner edge is squared amplitude, against the loudest sample on screen.`
-                        : 'Play a chord to see it. The circle turns once per cycle of the lowest note sounding, and distance from the inner edge is squared amplitude.'}
-                </p>
-                <WaveformCircle
-                    readWaveform={player.readWaveform}
-                    baseHz={baseHz}
-                    windowSeconds={state.waveformWindowSeconds}
                 />
             </section>
 
