@@ -20,12 +20,21 @@ describe('tabs', () => {
         expect(activeTabOf(state)).toBe(state.tabs[0]);
     });
 
-    it('adds a tab ahead of the one it was added from and moves to it', () => {
+    it('adds a tab just after the one it was added from and moves to it', () => {
         const start = initialState();
         const state = apply(start, { type: 'addTab' });
         expect(state.tabs).toHaveLength(2);
-        expect(activeIndex(state)).toBe(0);
-        expect(state.tabs[1].id).toBe(start.tabs[0].id);
+        expect(activeIndex(state)).toBe(1);
+        expect(state.tabs[0].id).toBe(start.tabs[0].id);
+    });
+
+    it('adds a tab beside the one in front rather than at the end', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(three, { type: 'selectTab', id: order[0] }, { type: 'addTab' });
+
+        expect(activeIndex(state)).toBe(1);
+        expect(names(state).slice(2)).toEqual([order[1], order[2]]);
     });
 
     it('opens a new tab on an empty field, keeping how to search', () => {
@@ -39,7 +48,7 @@ describe('tabs', () => {
         expect(activeTabOf(added).integerLimit).toBe(96);
         expect(activeTabOf(added).referenceText).toBe('A4');
         expect(activeTabOf(added).history).toEqual([]);
-        expect(added.tabs[1].history).toEqual(['0, 386, 702']);
+        expect(added.tabs[0].history).toEqual(['0, 386, 702']);
     });
 
     it('opens the first tab of a first visit on an example chord', () => {
@@ -55,42 +64,42 @@ describe('tabs', () => {
         const two = withTabs(2);
         const state = apply(
             two,
-            { type: 'patchActiveTab', patch: { chordText: 'in front' } },
-            { type: 'selectTab', id: two.tabs[1].id },
-            { type: 'patchActiveTab', patch: { chordText: 'behind' } },
+            { type: 'patchActiveTab', patch: { chordText: 'second' } },
+            { type: 'selectTab', id: two.tabs[0].id },
+            { type: 'patchActiveTab', patch: { chordText: 'first' } },
         );
-        expect(state.tabs[0].chordText).toBe('in front');
-        expect(state.tabs[1].chordText).toBe('behind');
+        expect(state.tabs[0].chordText).toBe('first');
+        expect(state.tabs[1].chordText).toBe('second');
     });
 
     it('steps forward and back, looping at both ends', () => {
         let state = withTabs(3);
-        expect(activeIndex(state)).toBe(0);
-
-        state = apply(state, { type: 'stepTab', by: -1 });
         expect(activeIndex(state)).toBe(2);
 
         state = apply(state, { type: 'stepTab', by: 1 });
         expect(activeIndex(state)).toBe(0);
+
+        state = apply(state, { type: 'stepTab', by: -1 });
+        expect(activeIndex(state)).toBe(2);
     });
 
     it('reorders tabs by moving the one in front', () => {
         const start = withTabs(3);
         const order = names(start);
 
-        const moved = apply(start, { type: 'moveActiveTab', by: 1 });
-        expect(names(moved)).toEqual([order[1], order[0], order[2]]);
+        const moved = apply(start, { type: 'moveActiveTab', by: -1 });
+        expect(names(moved)).toEqual([order[0], order[2], order[1]]);
         // The moved tab stays in front.
-        expect(moved.activeTabId).toBe(order[0]);
+        expect(moved.activeTabId).toBe(order[2]);
     });
 
     it('wraps a tab moved past either end round to the other', () => {
         const start = withTabs(3);
         const order = names(start);
-        expect(names(apply(start, { type: 'moveActiveTab', by: -1 }))).toEqual([
-            order[1],
+        expect(names(apply(start, { type: 'moveActiveTab', by: 1 }))).toEqual([
             order[2],
             order[0],
+            order[1],
         ]);
     });
 
@@ -108,7 +117,7 @@ describe('tabs', () => {
         const start = withTabs(3);
         const order = names(start);
         const closed = apply(start, { type: 'closeActiveTab' });
-        expect(names(closed)).toEqual([order[1], order[2]]);
+        expect(names(closed)).toEqual([order[0], order[1]]);
         expect(closed.activeTabId).toBe(order[1]);
     });
 
@@ -272,11 +281,11 @@ describe('the chord a tab last sounded', () => {
         const state = apply(
             two,
             { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
-            { type: 'selectTab', id: two.tabs[1].id },
+            { type: 'selectTab', id: two.tabs[0].id },
             { type: 'patchActiveTab', patch: { lastPlayed: 'your chord' } },
         );
-        expect(state.tabs[0].lastPlayed).toBe('4:5:6');
-        expect(state.tabs[1].lastPlayed).toBe('your chord');
+        expect(state.tabs[0].lastPlayed).toBe('your chord');
+        expect(state.tabs[1].lastPlayed).toBe('4:5:6');
     });
 
     it('starts empty on a new tab', () => {

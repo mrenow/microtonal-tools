@@ -73,6 +73,84 @@ describe('note names', () => {
     });
 });
 
+describe('a note name carrying no octave', () => {
+    it('takes the first note of that name above the note before it', () => {
+        // C4 is the reference pitch, so its own name sits at 0 and F♯ lands half an octave up.
+        expect(notesOf('C, F#')?.map(Math.round)).toEqual([0, 600]);
+    });
+
+    it('sits on the reference pitch itself when it comes first', () => {
+        expect(notesOf('C')?.[0]).toBeCloseTo(0, 9);
+        expect(notesOf('A', 440)?.[0]).toBeCloseTo(0, 9);
+    });
+
+    it('climbs an octave rather than standing still on a name repeated', () => {
+        expect(notesOf('C, C, C')?.map(Math.round)).toEqual([0, 1200, 2400]);
+    });
+
+    it('climbs past the note before it whenever that note is higher', () => {
+        // E is below G within an octave, so E has to rise into the next one.
+        expect(notesOf('C, G, E')?.map(Math.round)).toEqual([0, 700, 1600]);
+    });
+
+    it('reads the accidentals a named octave reads', () => {
+        expect(notesOf('C, Gz')?.map(Math.round)).toEqual([0, 750]);
+        expect(notesOf('C, G#z')?.map(Math.round)).toEqual([0, 850]);
+        expect(notesOf('C, Gdb')?.map(Math.round)).toEqual([0, 550]);
+        expect(notesOf('C, Bb')?.map(Math.round)).toEqual([0, 1000]);
+    });
+
+    it('rises from a note given in any other notation', () => {
+        expect(notesOf('700, C')?.map(Math.round)).toEqual([700, 1200]);
+        expect(notesOf('4:5:6, C')?.map(Math.round)).toEqual([0, 386, 702, 1200]);
+    });
+
+    it('asks for a reference pitch it cannot be placed without', () => {
+        expect(errorOf('C, F#', null)).toContain('reference pitch');
+    });
+});
+
+describe('a value measured from the note before it', () => {
+    it('adds a signed cent value to the note before it', () => {
+        expect(notesOf('100, +50')).toEqual([100, 150]);
+        expect(notesOf('100, +50, +50')).toEqual([100, 150, 200]);
+    });
+
+    it('subtracts a negative one', () => {
+        expect(notesOf('100, -30')).toEqual([70, 100]);
+    });
+
+    it('measures a signed frequency from the frequency of the note before it', () => {
+        const [lowest, next] = notesOf('0, +34.23Hz', 100) ?? [];
+        expect(lowest).toBe(0);
+        expect(next).toBeCloseTo(ratioToCents(134.23 / 100), 9);
+    });
+
+    it('measures the first term from the reference pitch, there being no note before it', () => {
+        expect(notesOf('+34.23, 700')).toEqual([34.23, 700]);
+        expect(notesOf('-50 386.3, 702')).toEqual([-50, 386.3, 702]);
+        expect(notesOf('+100Hz', 100)?.[0]).toBeCloseTo(ratioToCents(2), 9);
+    });
+
+    it('measures from the highest note of a ratio chord before it', () => {
+        const notes = notesOf('4:5:6, +100') ?? [];
+        expect(notes).toHaveLength(4);
+        expect(notes[3]).toBeCloseTo(ratioToCents(1.5) + 100, 9);
+    });
+
+    it('places a ratio chord on a pitch measured from the note before it', () => {
+        expect(notesOf('0, 4:5:6@+1200')?.map(Math.round)).toEqual([0, 1200, 1586, 1902]);
+    });
+
+    it('turns down a step that lands below any pitch', () => {
+        expect(notesOf('0, -500Hz', 100)).toBeNull();
+    });
+
+    it('leaves an unsigned value as the pitch it names', () => {
+        expect(notesOf('100, 50')).toEqual([50, 100]);
+    });
+});
+
 describe('frequencies', () => {
     it('reads a frequency as its distance from the reference pitch', () => {
         expect(notesOf('261.6255653005986Hz')?.[0]).toBeCloseTo(0, 6);

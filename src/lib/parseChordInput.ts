@@ -1,10 +1,13 @@
-import { ratioToCents } from './cents';
-import { noteNameToHz } from './pitchNames';
+import { centsToHz, ratioToCents } from './cents';
+import { hzToMidi, midiToHz, noteNameSemitones, noteNameToHz } from './pitchNames';
 
 export type ChordInputParse = { notes: number[]; error: null } | { notes: null; error: string };
 
 /** A term carrying a frequency in hertz, as in `440Hz`. */
 const HERTZ = /^(\d+(?:\.\d+)?)hz$/i;
+
+/** A term measured from the note before it, as in `+34.23` or `-12Hz`. */
+const FROM_PREVIOUS = /^([+-]\d+(?:\.\d+)?)(hz)?$/i;
 
 /** A term carrying one interval as a ratio of whole numbers, as in `5/4`. */
 const RATIO = /^(\d+)\/(\d+)$/;
@@ -14,15 +17,22 @@ const RATIO_CHORD = /^(\d+(?::\d+)+)(?:@(.+))?$/;
 
 const NEEDS_REFERENCE = 'needs a reference pitch that reads';
 
+/** Keeps a note off the pitch it is measured up from, where equal pitches would otherwise meet. */
+const A_HAIR = 1e-9;
+
 /**
  * Reads a chord written as a list of terms into ascending notes, in cents against the reference
  * pitch.
  *
  * A term is a cent value, a note name, a frequency in hertz, an interval as a ratio, or a whole
  * chord of whole numbers separated by colons. A ratio chord carries several notes and may name the
- * pitch its lowest note sits on after an `@`; without one that note sits at 0 cents. Terms are
- * separated by commas or spaces and carry no spaces of their own. Notes at the same pitch collapse
- * to one, so the note count may be lower than the number of terms typed.
+ * pitch its lowest note sits on after an `@`; without one that note sits at 0 cents.
+ *
+ * Two kinds of term are read against the note before them, or against the reference pitch when they
+ * come first: a signed value in cents or hertz is measured from it, and a note name carrying no
+ * octave takes the first note of that name above it. Terms are separated by commas or spaces and
+ * carry no spaces of their own. Notes at the same pitch collapse to one, so the note count may be
+ * lower than the number of terms typed.
  */
 export function parseChordInput(text: string, referenceHz: number | null): ChordInputParse {
     const terms = text.split(/[,\s]+/).filter((term) => term.length > 0);
@@ -32,20 +42,28 @@ export function parseChordInput(text: string, referenceHz: number | null): Chord
     }
 
     const cents: number[] = [];
+    /** Where the term just read left off, which the next term may be measured against. */
+    let previous: number | null = null;
+
     for (const term of terms) {
-        const read = readTerm(term, referenceHz);
+        const read = readTerm(term, referenceHz, previous);
         if (typeof read === 'string') return { notes: null, error: read };
         cents.push(...read);
+        previous = read[read.length - 1] ?? previous;
     }
 
     return { notes: [...new Set(cents)].sort((a, b) => a - b), error: null };
 }
 
 /** Cents one term stands for, one value per note it carries, or the message naming what it is not. */
-function readTerm(term: string, referenceHz: number | null): number[] | string {
+function readTerm(
+    term: string,
+    referenceHz: number | null,
+    previous: number | null,
+): number[] | string {
     const chord = RATIO_CHORD.exec(term);
     if (!chord) {
-        const pitch = readPitch(term, referenceHz);
+        const pitch = readPitch(term, referenceHz, previous);
         return typeof pitch === 'string' ? pitch : [pitch];
     }
 
@@ -54,7 +72,7 @@ function readTerm(term: string, referenceHz: number | null): number[] | string {
         return `"${term}" needs whole numbers above zero`;
     }
 
-    const anchor = chord[2] === undefined ? 0 : readPitch(chord[2], referenceHz);
+    const anchor = chord[2] === undefined ? 0 : readPitch(chord[2], referenceHz, previous);
     if (typeof anchor === 'string') return anchor;
 
     const lowest = integers[0];
@@ -62,7 +80,24 @@ function readTerm(term: string, referenceHz: number | null): number[] | string {
 }
 
 /** Cents one pitch term stands for, or the message naming what it is not. */
-function readPitch(term: string, referenceHz: number | null): number | string {
+function readPitch(
+    term: string,
+    referenceHz: number | null,
+    previous: number | null,
+): number | string {
+    const from = previous ?? 0;
+
+    const signed = FROM_PREVIOUS.exec(term);
+    if (signed) {
+        const value = Number(signed[1]);
+        if (!signed[2]) return from + value;
+
+        if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
+        const hz = centsToHz(from, referenceHz) + value;
+        if (hz <= 0) return `"${term}" lands below any pitch`;
+        return ratioToCents(hz / referenceHz);
+    }
+
     const asCents = Number(term);
     if (Number.isFinite(asCents)) return asCents;
 
@@ -88,5 +123,28 @@ function readPitch(term: string, referenceHz: number | null): number | string {
         return ratioToCents(named / referenceHz);
     }
 
+    const semitones = noteNameSemitones(term);
+    if (semitones !== null) {
+        if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
+        return centsOfNoteAbove(semitones, previous, referenceHz);
+    }
+
     return `"${term}" is not a cent value, a note, a frequency, or a ratio`;
+}
+
+/**
+ * Cents of the first note of a given name above a pitch.
+ *
+ * A name that comes first in the chord may sit on the reference pitch itself; after that the note
+ * has to rise, so a name repeated climbs an octave each time rather than standing still.
+ */
+function centsOfNoteAbove(
+    semitones: number,
+    previous: number | null,
+    referenceHz: number,
+): number {
+    const from = hzToMidi(centsToHz(previous ?? 0, referenceHz));
+    const lowest = previous === null ? from - A_HAIR : from + A_HAIR;
+    const octave = Math.ceil((lowest - semitones - 12) / 12);
+    return ratioToCents(midiToHz(12 * (octave + 1) + semitones) / referenceHz);
 }

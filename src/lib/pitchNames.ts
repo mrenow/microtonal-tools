@@ -103,6 +103,24 @@ export const midiToHz = (midi: number): number => A4_HZ * Math.pow(2, (midi - A4
 
 const ACCIDENTALS = `#${SHARP}sb${FLAT}z${HALF_SHARP}d${HALF_FLAT}`;
 const NOTE_NAME = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)(-?\\d{1,2})$`, 'u');
+const NOTE_NAME_WITHOUT_OCTAVE = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)$`, 'u');
+
+const semitonesOf = (letter: string, accidentals: string): number =>
+    [...accidentals].reduce(
+        (total, accidental) => total + ACCIDENTAL_SEMITONES[accidental],
+        LETTER_SEMITONES[letter.toUpperCase()],
+    );
+
+/**
+ * Semitones above C a name carrying no octave stands for, or null for text that names no note.
+ *
+ * Fractional between semitones for a quarter-tone accidental, and outside 0 to 12 for a name whose
+ * accidentals carry it past either end of the octave it is written in, as `Cb` and `B#` do.
+ */
+export function noteNameSemitones(text: string): number | null {
+    const named = NOTE_NAME_WITHOUT_OCTAVE.exec(text.trim());
+    return named ? semitonesOf(named[1], named[2]) : null;
+}
 
 /**
  * Hertz a note name stands for, or null for text that names no note.
@@ -117,11 +135,7 @@ export function noteNameToHz(text: string): number | null {
     if (!named) return null;
 
     const [, letter, accidentals, octave] = named;
-    const semitones = [...accidentals].reduce(
-        (total, accidental) => total + ACCIDENTAL_SEMITONES[accidental],
-        LETTER_SEMITONES[letter.toUpperCase()],
-    );
-    return midiToHz((Number(octave) + 1) * 12 + semitones);
+    return midiToHz((Number(octave) + 1) * 12 + semitonesOf(letter, accidentals));
 }
 
 /**

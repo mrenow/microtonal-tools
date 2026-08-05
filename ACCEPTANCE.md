@@ -25,6 +25,13 @@ above the plot lists your chord and each pinned ratio chord.
 - A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency —
   keeping its intervals wherever it sits. **[test]**
 - Notations mix freely in one chord. **[test]**
+- A note name carrying no octave takes the first note of that name above the note before it, so a
+  name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
+- A signed value in cents or in hertz is measured from the note before it, so a chord can be typed as
+  a stack of steps. **[test]** **[browser]**
+- A term read against the note before it is read against the reference pitch when it comes first, so
+  a leading `-50` still names the pitch 50 cents below the reference and a leading name may sit on it. **[test]**
+- A step that would land below any pitch is turned down. **[test]**
 - The order terms are typed in does not change the result. **[test]**
 - Two terms landing on the same pitch count as one note. **[test]**
 - Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency
@@ -72,7 +79,7 @@ above the plot lists your chord and each pinned ratio chord.
   are more tabs than colours. **[test]** **[browser]**
 - A new tab opens on an empty chord field and comes to the front, carrying over how to search —
   integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
-- A new tab takes the place ahead of the tab it was added from, and the strip scrolls it into
+- A new tab takes the place just after the tab it was added from, and the strip scrolls it into
   sight. **[test]** **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**

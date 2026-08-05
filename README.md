@@ -30,6 +30,11 @@ Terms are separated by commas or spaces, and a term carries no spaces of its own
 - **Intervals as ratios** — `5/4`, whole numbers only.
 - **A whole chord of whole numbers** — `4:5:6`, of any length. Its lowest note sits at 0 cents unless a pitch is named after an `@`: `4:5:6@700`, `4:5:6@G4`, `4:5:6@261.6Hz` all put the lowest note there. Written this way the chord is exact, which is how the control at the end of a results row writes a ratio chord into the field — `34:35:43:64@277.182631Hz` rather than cent values rounded off.
 
+Two kinds of term are read against the note before them, so a chord can be typed as a stack of steps rather than as a list of absolute pitches. Both fall back to the reference pitch when they come first.
+
+- **A name with no octave** takes the first note of that name above the note before it: `C4, E, G` climbs a major triad, and `C, C, C` gives three octaves rather than three of the same note.
+- **A signed value in cents or hertz** is measured from the note before it: `100, +50` is a note 50 cents above the first, and `0, +34.23Hz` a note 34.23 Hz above it. A signed value that comes first is measured from the reference pitch, so `-50` still means 50 cents below it.
+
 Two terms landing on the same pitch count as one note, and the order they are typed in does not matter.
 
 ## Saving your work
@@ -47,7 +52,7 @@ the chord on moving tab** beside the title to hear each chord as you arrive at i
 the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab
 is closed by the red control in the corner of its chord card; the last tab stays open.
 
-A new tab opens on an empty field ahead of the tab you added it from, carrying over only how to
+A new tab opens on an empty field just after the tab you added it from, carrying over only how to
 search — the integer limit, tolerance, and reference pitch you were using.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.

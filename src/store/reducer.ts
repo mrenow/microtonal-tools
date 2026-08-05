@@ -82,11 +82,11 @@ export function reducer(state: AppState, action: Action): AppState {
 
         case 'addTab': {
             // An added tab opens on an empty field, carrying over only how to search, and takes the
-            // place ahead of the tab it was added from.
+            // place just after the tab it was added from.
             const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
-            const at = Math.max(0, state.tabs.findIndex((tab) => tab.id === state.activeTabId));
+            const at = state.tabs.findIndex((tab) => tab.id === state.activeTabId);
             const tabs = [...state.tabs];
-            tabs.splice(at, 0, added);
+            tabs.splice(at < 0 ? tabs.length : at + 1, 0, added);
             return { ...state, tabs, activeTabId: added.id };
         }
 
