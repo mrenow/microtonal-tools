@@ -60,7 +60,14 @@ export type Action =
     | { type: 'stepTab'; by: number }
     | { type: 'moveActiveTab'; by: number }
     | { type: 'moveTab'; id: TabId; toIndex: number }
-    | { type: 'patchActiveTab'; patch: Partial<Omit<ChordTab, 'id' | 'colorSlot'>> }
+    | { type: 'setChordText'; chordText: string }
+    | { type: 'setReferenceText'; referenceText: string }
+    | { type: 'setIntegerLimit'; integerLimit: number }
+    | { type: 'setToleranceCents'; toleranceCents: number }
+    | { type: 'setDivisions'; divisions: number }
+    | { type: 'setSortColumn'; sortColumn: SortColumn }
+    /** Remembers the chord this tab sounded, to be sounded again on returning to it. */
+    | { type: 'setLastPlayed'; chord: string }
     | { type: 'recordHistory'; entry: RecordedChord }
     | { type: 'stepHistory'; by: number }
     | { type: 'goToHistory'; index: number }

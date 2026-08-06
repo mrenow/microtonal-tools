@@ -35,7 +35,7 @@ export function useArrivalSound(notes: number[] | null, referenceHz: number | nu
 
         arrived.player.play(chord, frequencies ?? noteFrequencies(arrivedNotes, arrivedHz));
         if (chord !== arrived.tab.lastPlayed) {
-            dispatch({ type: 'patchActiveTab', patch: { lastPlayed: chord } });
+            dispatch({ type: 'setLastPlayed', chord });
         }
     }, [state.activeTabId, dispatch]);
 }

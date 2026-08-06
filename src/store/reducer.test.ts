@@ -52,10 +52,12 @@ describe('tabs', () => {
     });
 
     it('opens a new tab on an empty field, keeping how to search', () => {
-        const typed = apply(initialState(), {
-            type: 'patchActiveTab',
-            patch: { chordText: '0, 386, 702', integerLimit: 96, referenceText: 'A4' },
-        });
+        const typed = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '0, 386, 702' },
+            { type: 'setIntegerLimit', integerLimit: 96 },
+            { type: 'setReferenceText', referenceText: 'A4' },
+        );
         const added = apply(
             typed,
             { type: 'recordHistory', entry: { chordText: '0, 386, 702', referenceText: 'A4' } },
@@ -82,9 +84,9 @@ describe('tabs', () => {
         const two = withTabs(2);
         const state = apply(
             two,
-            { type: 'patchActiveTab', patch: { chordText: 'second' } },
+            { type: 'setChordText', chordText: 'second' },
             { type: 'selectTab', id: two.tabs[0].id },
-            { type: 'patchActiveTab', patch: { chordText: 'first' } },
+            { type: 'setChordText', chordText: 'first' },
         );
         expect(state.tabs[0].chordText).toBe('first');
         expect(state.tabs[1].chordText).toBe('second');
@@ -265,7 +267,8 @@ describe('pinned ratio chords', () => {
         const state = apply(
             initialState(),
             { type: 'togglePinned', chord: '4:5:6' },
-            { type: 'patchActiveTab', patch: { integerLimit: 4, toleranceCents: 0 } },
+            { type: 'setIntegerLimit', integerLimit: 4 },
+            { type: 'setToleranceCents', toleranceCents: 0 },
             { type: 'releasePinsOfOtherNoteCount', noteCount: 3 },
         );
         expect(activeTabOf(state).pinnedChords[0]).toBe('4:5:6');
@@ -354,9 +357,9 @@ describe('the chord a tab last sounded', () => {
         const two = withTabs(2);
         const state = apply(
             two,
-            { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+            { type: 'setLastPlayed', chord: '4:5:6' },
             { type: 'selectTab', id: two.tabs[0].id },
-            { type: 'patchActiveTab', patch: { lastPlayed: 'your chord' } },
+            { type: 'setLastPlayed', chord: 'your chord' },
         );
         expect(state.tabs[0].lastPlayed).toBe('your chord');
         expect(state.tabs[1].lastPlayed).toBe('4:5:6');

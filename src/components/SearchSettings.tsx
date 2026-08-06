@@ -1,6 +1,5 @@
 import { wholeNumberIn } from '../lib/settleNumber';
 import { useActiveTab, useDispatch } from '../store/context';
-import type { ChordTab } from '../store/types';
 import { CommittedInput } from './CommittedInput';
 
 /** What each field will keep, so an entry outside it puts the old value back. */
@@ -12,8 +11,6 @@ const DIVISIONS = wholeNumberIn(1, 1200);
 export function SearchSettings() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
-    const patch = (change: Partial<Omit<ChordTab, 'id' | 'colorSlot'>>) =>
-        dispatch({ type: 'patchActiveTab', patch: change });
 
     return (
         <div className="search-settings">
@@ -26,7 +23,9 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.integerLimit)}
                     settle={INTEGER_LIMIT}
-                    onCommit={(integerLimit) => patch({ integerLimit: Number(integerLimit) })}
+                    onCommit={(integerLimit) =>
+                        dispatch({ type: 'setIntegerLimit', integerLimit: Number(integerLimit) })
+                    }
                     data-testid="integer-limit"
                 />
             </label>
@@ -40,7 +39,9 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.divisions)}
                     settle={DIVISIONS}
-                    onCommit={(divisions) => patch({ divisions: Number(divisions) })}
+                    onCommit={(divisions) =>
+                        dispatch({ type: 'setDivisions', divisions: Number(divisions) })
+                    }
                     data-testid="divisions"
                 />
             </label>
@@ -54,7 +55,9 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.toleranceCents)}
                     settle={TOLERANCE}
-                    onCommit={(toleranceCents) => patch({ toleranceCents: Number(toleranceCents) })}
+                    onCommit={(toleranceCents) =>
+                        dispatch({ type: 'setToleranceCents', toleranceCents: Number(toleranceCents) })
+                    }
                     data-testid="tolerance"
                 />
             </label>

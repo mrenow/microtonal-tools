@@ -8,9 +8,9 @@ const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduc
 const workedOn = (): AppState =>
     apply(
         initialState(),
-        { type: 'patchActiveTab', patch: { chordText: '4:5:6@440Hz' } },
+        { type: 'setChordText', chordText: '4:5:6@440Hz' },
         { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+        { type: 'setLastPlayed', chord: '4:5:6' },
         { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
     );
 

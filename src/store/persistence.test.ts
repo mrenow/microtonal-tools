@@ -16,12 +16,14 @@ const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduc
 const workedOn = (): AppState =>
     apply(
         initialState(),
-        { type: 'patchActiveTab', patch: { chordText: '4:5:6', integerLimit: 96 } },
+        { type: 'setChordText', chordText: '4:5:6' },
+        { type: 'setIntegerLimit', integerLimit: 96 },
         { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
         { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
+        { type: 'setLastPlayed', chord: '4:5:6' },
         { type: 'addTab' },
-        { type: 'patchActiveTab', patch: { chordText: '700, 1100', referenceText: 'A4' } },
+        { type: 'setChordText', chordText: '700, 1100' },
+        { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setPlayOnTabChange', playOnTabChange: true },
         { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
         { type: 'setWaveformWindowSeconds', seconds: 0.2 },

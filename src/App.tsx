@@ -62,7 +62,7 @@ export default function App() {
     const playChord = (chord: string, frequencies: number[]) => {
         player.toggle(chord, frequencies);
         if (chord !== tab.lastPlayed) {
-            dispatch({ type: 'patchActiveTab', patch: { lastPlayed: chord } });
+            dispatch({ type: 'setLastPlayed', chord });
         }
     };
 
@@ -204,13 +204,13 @@ export default function App() {
                     pinSlots={pinSlots}
                     sortColumn={tab.sortColumn}
                     onSortColumnChange={(sortColumn) =>
-                        dispatch({ type: 'patchActiveTab', patch: { sortColumn } })
+                        dispatch({ type: 'setSortColumn', sortColumn })
                     }
                     soundingChord={player.sounding}
                     onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                     onPlay={playChord}
                     onPutInField={(chordText) =>
-                        dispatch({ type: 'patchActiveTab', patch: { chordText } })
+                        dispatch({ type: 'setChordText', chordText })
                     }
                     emptyMessage={emptyMessage}
                 />

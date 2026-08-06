@@ -126,8 +126,26 @@ export function reducer(state: AppState, action: Action): AppState {
             return moveTab(state, index, Math.max(0, Math.min(action.toIndex, state.tabs.length - 1)));
         }
 
-        case 'patchActiveTab':
-            return patchActive(state, (tab) => ({ ...tab, ...action.patch }));
+        case 'setChordText':
+            return patchTab(state, { chordText: action.chordText });
+
+        case 'setReferenceText':
+            return patchTab(state, { referenceText: action.referenceText });
+
+        case 'setIntegerLimit':
+            return patchTab(state, { integerLimit: action.integerLimit });
+
+        case 'setToleranceCents':
+            return patchTab(state, { toleranceCents: action.toleranceCents });
+
+        case 'setDivisions':
+            return patchTab(state, { divisions: action.divisions });
+
+        case 'setSortColumn':
+            return patchTab(state, { sortColumn: action.sortColumn });
+
+        case 'setLastPlayed':
+            return patchTab(state, { lastPlayed: action.chord });
 
         case 'recordHistory':
             return patchActive(state, (tab) => {
@@ -210,6 +228,10 @@ const heldBy = (entry: RecordedChord) => ({
     chordText: entry.chordText,
     referenceText: entry.referenceText,
 });
+
+/** Changes some fields of the tab in front, leaving every other tab alone. */
+const patchTab = (state: AppState, patch: Partial<ChordTab>): AppState =>
+    patchActive(state, (tab) => ({ ...tab, ...patch }));
 
 function patchActive(state: AppState, change: (tab: ChordTab) => ChordTab): AppState {
     let changed = false;

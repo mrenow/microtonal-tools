@@ -14,7 +14,7 @@ import type { Action, AppState } from './types';
 const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 
 const withChord = (chordText: string): AppState =>
-    apply(initialState(), { type: 'patchActiveTab', patch: { chordText } });
+    apply(initialState(), { type: 'setChordText', chordText });
 
 let storage: MemoryStorage;
 
