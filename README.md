@@ -93,7 +93,7 @@ pinned, and the output settings. A first visit opens one tab holding an example 
 
 ## Stepping back through chords
 
-Each tab records the chords you enter, as you enter them and only when they read as a chord.
+Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against — the same chord means other notes against another base note — and stepping back or picking one out of the list brings that pitch back with it.
 Undo steps back through them and redo returns; typing a new chord after undoing drops what was
 ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first,
 and picking one puts it in the field and carries on stepping from there.

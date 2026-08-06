@@ -44,7 +44,7 @@ const workedOn = (): AppState =>
     apply(
         initialState(),
         { type: 'patchActiveTab', patch: { chordText: '4:5:6', integerLimit: 96 } },
-        { type: 'recordHistory', chordText: '4:5:6' },
+        { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'C4' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
         { type: 'addTab' },
@@ -99,11 +99,14 @@ describe('saving and reading back', () => {
 });
 
 describe('a project written before the format carried its name', () => {
-    /** How the app wrote its state before the project format existed. */
+    /** How the app wrote its state before the project format existed, chords recorded as text alone. */
     const legacyEntry = (state: AppState, version: number) => ({
         version,
         state: {
-            tabs: state.tabs.map((tab) => ({ ...tab })),
+            tabs: state.tabs.map((tab) => ({
+                ...tab,
+                history: tab.history.map((entry) => entry.chord),
+            })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
             player: state.player,
@@ -115,7 +118,19 @@ describe('a project written before the format carried its name', () => {
         const state = workedOn();
         saveState(state, storage);
         storage.setItem(storage.onlyKey(), JSON.stringify(legacyEntry(state, version)));
-        expect(loadState(storage)).toEqual(state);
+
+        // Those entries knew no scale, and recorded no pitch beside a chord.
+        expect(loadState(storage)).toEqual({
+            ...state,
+            tabs: state.tabs.map((tab) => ({
+                ...tab,
+                divisions: 12,
+                history: tab.history.map((entry) => ({
+                    chord: entry.chord,
+                    referencePitch: tab.referenceText,
+                })),
+            })),
+        });
     });
 
     it('gives a tab that recorded no chord to sound none', () => {

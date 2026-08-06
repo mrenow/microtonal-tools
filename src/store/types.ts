@@ -3,6 +3,14 @@ import type { SortColumn } from '../components/CandidateTable';
 
 export type TabId = string;
 
+/** One chord as it was entered, with the pitch it was written against. */
+export type RecordedChord = {
+    /** The chord exactly as it was typed. */
+    chord: string;
+    /** What 0 cents meant at the time, as it was typed. */
+    referencePitch: string;
+};
+
 /** Everything one chord tab remembers while other tabs are in front. */
 export type ChordTab = {
     id: TabId;
@@ -22,8 +30,8 @@ export type ChordTab = {
     /** Chord this tab sounded most recently, played again on returning to the tab. */
     lastPlayed: string | null;
     sortColumn: SortColumn;
-    /** Chord entries that read as cent values, oldest first. */
-    history: string[];
+    /** Chords entered in this tab that read as a chord, oldest first. */
+    history: RecordedChord[];
     /** Which entry the chord field is showing, moved by undo and redo. */
     historyIndex: number;
     /** Fixes the tab's colour for as long as it exists. */
@@ -53,7 +61,7 @@ export type Action =
     | { type: 'moveActiveTab'; by: number }
     | { type: 'moveTab'; id: TabId; toIndex: number }
     | { type: 'patchActiveTab'; patch: Partial<Omit<ChordTab, 'id' | 'colorSlot'>> }
-    | { type: 'recordHistory'; chordText: string }
+    | { type: 'recordHistory'; entry: RecordedChord }
     | { type: 'stepHistory'; by: number }
     | { type: 'goToHistory'; index: number }
     | { type: 'togglePinned'; chord: string }

@@ -5,8 +5,8 @@ import { useActiveTab, useDispatch } from '../store/context';
 /**
  * Opens this tab's recorded chords for picking, newest first.
  *
- * Picking one puts it in the chord field and moves undo and redo to that point, so stepping
- * carries on from where the pick landed.
+ * Picking one puts it and the pitch it was written against back in the fields, and moves undo and
+ * redo to that point, so stepping carries on from where the pick landed.
  */
 export function ChordHistoryMenu() {
     const tab = useActiveTab();
@@ -14,7 +14,7 @@ export function ChordHistoryMenu() {
     const [open, setOpen] = useState(false);
     const menu = useDismiss<HTMLDivElement>(open, () => setOpen(false));
 
-    const entries = tab.history.map((chordText, index) => ({ chordText, index })).reverse();
+    const entries = tab.history.map((recorded, index) => ({ recorded, index })).reverse();
 
     return (
         <div className="history-menu" ref={menu}>
@@ -42,8 +42,8 @@ export function ChordHistoryMenu() {
 
             {open && (
                 <ul className="history-menu__list" data-testid="history-list">
-                    {entries.map(({ chordText, index }) => (
-                        <li key={`${index}:${chordText}`}>
+                    {entries.map(({ recorded, index }) => (
+                        <li key={`${index}:${recorded.chord}`}>
                             <button
                                 type="button"
                                 className="history-menu__entry"
@@ -53,7 +53,10 @@ export function ChordHistoryMenu() {
                                     setOpen(false);
                                 }}
                             >
-                                {chordText}
+                                {recorded.chord}
+                                <span className="history-menu__pitch">
+                                    0 c = {recorded.referencePitch}
+                                </span>
                             </button>
                         </li>
                     ))}

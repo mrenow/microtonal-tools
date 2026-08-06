@@ -11,7 +11,7 @@ const workedOn = (): AppState =>
         { type: 'patchActiveTab', patch: { chordText: '4:5:6@440Hz' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
-        { type: 'recordHistory', chordText: '4:5:6@440Hz' },
+        { type: 'recordHistory', entry: { chord: '4:5:6@440Hz', referencePitch: 'C4' } },
     );
 
 type Document = Record<string, unknown>;
@@ -57,7 +57,10 @@ describe('writing a project', () => {
         });
         expect((tab.plot as Document).pinnedChords).toContain('4:5:6');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
-        expect(tab.history).toEqual({ entries: ['4:5:6@440Hz'], at: 0 });
+        expect(tab.history).toEqual({
+            entries: [{ chord: '4:5:6@440Hz', referencePitch: 'C4' }],
+            at: 0,
+        });
     });
 
     it('holds the settings shared by every tab', () => {
@@ -122,6 +125,10 @@ describe('reading a project back', () => {
             { search: { integerLimit: 64, toleranceCents: 25, divisions: 0, sortColumn: 'rms' } },
         ],
         ['a record that is not a list of chords', { history: { entries: [1, 2], at: 0 } }],
+        [
+            'a recorded chord with no pitch behind it',
+            { history: { entries: [{ chord: '4:5:6' }], at: 0 } },
+        ],
         ['the wrong number of plot colours', { plot: { pinnedChords: [null, null] } }],
         ['a colour slot below zero', { colorSlot: -1 }],
         ['a chord to sound that is not text', { playback: { chordToSound: 7 } }],
@@ -159,21 +166,67 @@ describe('reading a project back', () => {
     });
 
     it('pulls a saved step position back within the chords it holds', () => {
-        const document = withFirstTab({ history: { entries: ['a', 'b'], at: 9 } });
+        const document = withFirstTab({
+            history: {
+                entries: [
+                    { chord: 'a', referencePitch: 'C4' },
+                    { chord: 'b', referencePitch: 'C4' },
+                ],
+                at: 9,
+            },
+        });
         expect(readProject(document)?.tabs[0].historyIndex).toBe(1);
     });
 });
 
 describe('carrying an older project forward', () => {
-    /** Version 3 held everything today's does but the scale each tab is played on. */
-    const versionThree = (state: AppState): Document => {
+    /** Version 4 recorded a chord as text alone, with no pitch beside it. */
+    const versionFour = (state: AppState): Document => {
         const document = written(state);
+        return { ...document, version: 4, project: withChordsAsText(document.project as Document) };
+    };
+
+    /** Version 3 held everything version 4 did but the scale each tab is played on. */
+    const versionThree = (state: AppState): Document => {
+        const document = versionFour(state);
         return {
             ...document,
             version: 3,
             project: withoutDivisions(document.project as Document),
         };
     };
+
+    const withChordsAsText = (project: Document): Document => ({
+        ...project,
+        tabs: (project.tabs as Document[]).map((tab) => {
+            const history = tab.history as { entries: { chord: string }[]; at: number };
+            return {
+                ...tab,
+                history: { ...history, entries: history.entries.map((entry) => entry.chord) },
+            };
+        }),
+    });
+
+    /** What a project of an older version comes back as, each tab given what it never held. */
+    const carriedForward = (state: AppState): AppState => ({
+        ...state,
+        tabs: state.tabs.map((tab) => ({
+            ...tab,
+            divisions: 12,
+            history: tab.history.map((entry) => ({
+                chord: entry.chord,
+                referencePitch: tab.referenceText,
+            })),
+        })),
+    });
+
+    it('reads a version 4 project, taking each chord to have been written against its own pitch', () => {
+        const state = workedOn();
+        const carried = readProject(versionFour(state));
+        expect(carried?.tabs[0].history).toEqual([
+            { chord: '4:5:6@440Hz', referencePitch: state.tabs[0].referenceText },
+        ]);
+    });
 
     /** Version 2 grouped the tab fields as they are grouped now, and held no name. */
     const versionTwo = (state: AppState): Document => {
@@ -191,19 +244,12 @@ describe('carrying an older project forward', () => {
 
     it('reads a version 3 project, giving each tab the usual twelve divisions', () => {
         const state = workedOn();
-        const carried = readProject(versionThree(state));
-        expect(carried).toEqual({
-            ...state,
-            tabs: state.tabs.map((tab) => ({ ...tab, divisions: 12 })),
-        });
+        expect(readProject(versionThree(state))).toEqual(carriedForward(state));
     });
 
     it('reads a version 2 project as the same work, under no name', () => {
         const state = { ...workedOn(), projectName: null };
-        expect(readProject(versionTwo(state))).toEqual({
-            ...state,
-            tabs: state.tabs.map((tab) => ({ ...tab, divisions: 12 })),
-        });
+        expect(readProject(versionTwo(state))).toEqual(carriedForward(state));
     });
 
     /** Version 1 held every tab field flat, under the names the app's own state used. */
@@ -211,7 +257,10 @@ describe('carrying an older project forward', () => {
         format: PROJECT_FORMAT,
         version: 1,
         project: {
-            tabs: state.tabs.map((tab) => ({ ...tab })),
+            tabs: state.tabs.map((tab) => ({
+                ...tab,
+                history: tab.history.map((entry) => entry.chord),
+            })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
             player: state.player,
@@ -221,7 +270,7 @@ describe('carrying an older project forward', () => {
 
     it('reads a version 1 project as the same work', () => {
         const state = workedOn();
-        expect(readProject(versionOne(state))).toEqual(state);
+        expect(readProject(versionOne(state))).toEqual(carriedForward(state));
     });
 
     it('keeps what each tab searches with, its plot, and its record', () => {
@@ -229,7 +278,7 @@ describe('carrying an older project forward', () => {
         const carried = readProject(versionOne(state));
         expect(carried?.tabs[0].integerLimit).toBe(state.tabs[0].integerLimit);
         expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
-        expect(carried?.tabs[0].history).toEqual(state.tabs[0].history);
+        expect(carried?.tabs[0].history).toEqual(carriedForward(state).tabs[0].history);
         expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);
     });
 });

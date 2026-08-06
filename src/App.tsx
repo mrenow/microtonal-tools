@@ -128,12 +128,16 @@ export default function App() {
         return names;
     }, [state.tabs, accidentalStyle]);
 
-    // Records a chord as it is entered. The field keeps nothing until the reader has finished with
-    // it, so what arrives here is a chord they meant rather than one on the way to it.
+    // Records a chord as it is entered, with the pitch it was written against, since the same chord
+    // means other notes against another pitch. The field keeps nothing until the reader has finished
+    // with it, so what arrives here is a chord they meant rather than one on the way to it.
     useEffect(() => {
         if (!parsed.notes) return;
-        dispatch({ type: 'recordHistory', chordText: tab.chordText });
-    }, [tab.chordText, parsed.notes, dispatch]);
+        dispatch({
+            type: 'recordHistory',
+            entry: { chord: tab.chordText, referencePitch: tab.referenceText },
+        });
+    }, [tab.chordText, tab.referenceText, parsed.notes, dispatch]);
 
     // Moving to a tab sounds the chord it last sounded, when that setting is on. Read through a ref
     // so arriving at the tab is the only trigger — editing the chord you arrived at does not replay

@@ -10,6 +10,7 @@ const withTabs = (count: number): AppState =>
     apply(initialState(), ...Array.from({ length: count - 1 }, () => ({ type: 'addTab' }) as Action));
 
 const names = (state: AppState) => state.tabs.map((tab) => tab.id);
+const chordsOf = (state: AppState) => activeTabOf(state).history.map((entry) => entry.chord);
 const activeIndex = (state: AppState) =>
     state.tabs.findIndex((tab) => tab.id === state.activeTabId);
 
@@ -55,13 +56,17 @@ describe('tabs', () => {
             type: 'patchActiveTab',
             patch: { chordText: '0, 386, 702', integerLimit: 96, referenceText: 'A4' },
         });
-        const added = apply(typed, { type: 'recordHistory', chordText: '0, 386, 702' }, { type: 'addTab' });
+        const added = apply(
+            typed,
+            { type: 'recordHistory', entry: { chord: '0, 386, 702', referencePitch: 'A4' } },
+            { type: 'addTab' },
+        );
 
         expect(activeTabOf(added).chordText).toBe('');
         expect(activeTabOf(added).integerLimit).toBe(96);
         expect(activeTabOf(added).referenceText).toBe('A4');
         expect(activeTabOf(added).history).toEqual([]);
-        expect(added.tabs[0].history).toEqual(['0, 386, 702']);
+        expect(added.tabs[0].history).toEqual([{ chord: '0, 386, 702', referencePitch: 'A4' }]);
     });
 
     it('opens the first tab of a first visit on an example chord', () => {
@@ -144,21 +149,23 @@ describe('history', () => {
     const recorded = (...chords: string[]) =>
         apply(
             initialState(),
-            ...chords.map((chordText) => ({ type: 'recordHistory', chordText }) as Action),
+            ...chords.map(
+                (chord) => ({ type: 'recordHistory', entry: { chord, referencePitch: 'C4' } }) as Action,
+            ),
         );
 
     it('keeps entries oldest first', () => {
         const state = recorded('first', 'second');
-        expect(activeTabOf(state).history).toEqual(['first', 'second']);
+        expect(chordsOf(state)).toEqual(['first', 'second']);
         expect(activeTabOf(state).historyIndex).toBe(1);
     });
 
     it('does not record the same chord twice running', () => {
-        expect(activeTabOf(recorded('same', 'same')).history).toEqual(['same']);
+        expect(chordsOf(recorded('same', 'same'))).toEqual(['same']);
     });
 
     it('records a chord returned to after another', () => {
-        expect(activeTabOf(recorded('a', 'b', 'a')).history).toEqual(['a', 'b', 'a']);
+        expect(chordsOf(recorded('a', 'b', 'a'))).toEqual(['a', 'b', 'a']);
     });
 
     it('steps back to the previous chord and forward again', () => {
@@ -182,17 +189,23 @@ describe('history', () => {
 
     it('records nothing for the chord arrived at by stepping back', () => {
         const stepped = apply(recorded('a', 'b'), { type: 'stepHistory', by: -1 });
-        const settled = apply(stepped, { type: 'recordHistory', chordText: 'a' });
+        const settled = apply(stepped, {
+            type: 'recordHistory',
+            entry: { chord: 'a', referencePitch: 'C4' },
+        });
 
-        expect(activeTabOf(settled).history).toEqual(['a', 'b']);
+        expect(chordsOf(settled)).toEqual(['a', 'b']);
         expect(activeTabOf(settled).historyIndex).toBe(0);
     });
 
     it('drops the chords ahead once a new one is typed after stepping back', () => {
         const stepped = apply(recorded('a', 'b', 'c'), { type: 'stepHistory', by: -1 });
-        const edited = apply(stepped, { type: 'recordHistory', chordText: 'd' });
+        const edited = apply(stepped, {
+            type: 'recordHistory',
+            entry: { chord: 'd', referencePitch: 'C4' },
+        });
 
-        expect(activeTabOf(edited).history).toEqual(['a', 'b', 'd']);
+        expect(chordsOf(edited)).toEqual(['a', 'b', 'd']);
         expect(activeTabOf(edited).historyIndex).toBe(2);
         // With 'c' dropped there is nothing ahead to step forward to.
         expect(apply(edited, { type: 'stepHistory', by: 1 })).toBe(edited);
@@ -203,10 +216,14 @@ describe('history', () => {
             initialState(),
             ...Array.from(
                 { length: 50 },
-                (_, index) => ({ type: 'recordHistory', chordText: `chord ${index}` }) as Action,
+                (_, index) =>
+                    ({
+                        type: 'recordHistory',
+                        entry: { chord: `chord ${index}`, referencePitch: 'C4' },
+                    }) as Action,
             ),
         );
-        const history = activeTabOf(state).history;
+        const history = chordsOf(state);
         expect(history).toHaveLength(40);
         expect(history[0]).toBe('chord 10');
         expect(history[39]).toBe('chord 49');
@@ -266,13 +283,54 @@ describe('pinned ratio chords', () => {
     });
 });
 
+describe('the pitch a chord was written against', () => {
+    it('is recorded beside the chord', () => {
+        const state = apply(initialState(), {
+            type: 'recordHistory',
+            entry: { chord: '4:5:6', referencePitch: 'A4' },
+        });
+        expect(activeTabOf(state).history).toEqual([{ chord: '4:5:6', referencePitch: 'A4' }]);
+    });
+
+    it('records the same chord again once it is written against another pitch', () => {
+        const state = apply(
+            initialState(),
+            { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'C4' } },
+            { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'A4' } },
+        );
+        expect(activeTabOf(state).history).toHaveLength(2);
+    });
+
+    it('comes back with the chord when stepping back', () => {
+        const state = apply(
+            initialState(),
+            { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'C4' } },
+            { type: 'recordHistory', entry: { chord: '0, 700', referencePitch: 'A4' } },
+            { type: 'stepHistory', by: -1 },
+        );
+        expect(activeTabOf(state).chordText).toBe('4:5:6');
+        expect(activeTabOf(state).referenceText).toBe('C4');
+    });
+
+    it('comes back with the chord when one is picked out of the record', () => {
+        const state = apply(
+            initialState(),
+            { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'G3' } },
+            { type: 'recordHistory', entry: { chord: '0, 700', referencePitch: 'A4' } },
+            { type: 'goToHistory', index: 0 },
+        );
+        expect(activeTabOf(state).chordText).toBe('4:5:6');
+        expect(activeTabOf(state).referenceText).toBe('G3');
+    });
+});
+
 describe('picking a chord out of the history', () => {
     it('puts that chord in the field and steps on from there', () => {
         const recorded = apply(
             initialState(),
-            { type: 'recordHistory', chordText: 'a' },
-            { type: 'recordHistory', chordText: 'b' },
-            { type: 'recordHistory', chordText: 'c' },
+            { type: 'recordHistory', entry: { chord: 'a', referencePitch: 'C4' } },
+            { type: 'recordHistory', entry: { chord: 'b', referencePitch: 'C4' } },
+            { type: 'recordHistory', entry: { chord: 'c', referencePitch: 'C4' } },
         );
         const picked = apply(recorded, { type: 'goToHistory', index: 0 });
         expect(activeTabOf(picked).chordText).toBe('a');
@@ -282,7 +340,10 @@ describe('picking a chord out of the history', () => {
     });
 
     it('stays put on an entry the history does not hold', () => {
-        const state = apply(initialState(), { type: 'recordHistory', chordText: 'only' });
+        const state = apply(initialState(), {
+            type: 'recordHistory',
+            entry: { chord: 'only', referencePitch: 'C4' },
+        });
         expect(apply(state, { type: 'goToHistory', index: 3 })).toBe(state);
         expect(apply(state, { type: 'goToHistory', index: -1 })).toBe(state);
     });

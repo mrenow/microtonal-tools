@@ -694,7 +694,10 @@ kbd {
 }
 
 .history-menu__entry {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
   width: 100%;
   text-align: left;
   font: inherit;
@@ -712,6 +715,13 @@ kbd {
 .history-menu__entry:hover {
   color: var(--text-primary);
   background: var(--wash);
+}
+
+.history-menu__pitch {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .history-menu__entry[aria-current='true'] {

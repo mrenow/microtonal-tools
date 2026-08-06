@@ -1,7 +1,7 @@
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/drawnChord';
 import { MAX_PINNED } from '../lib/laneColors';
-import type { Action, AppState, ChordTab, TabId } from './types';
+import type { Action, AppState, ChordTab, RecordedChord, TabId } from './types';
 
 /** Chord entries one tab keeps before the oldest drop off. */
 const HISTORY_LIMIT = 40;
@@ -133,11 +133,11 @@ export function reducer(state: AppState, action: Action): AppState {
             return patchActive(state, (tab) => {
                 // Arriving at a chord by undoing is not a new edit, so it records nothing and the
                 // chords ahead stay available to redo.
-                if (tab.history[tab.historyIndex] === action.chordText) return tab;
+                if (sameEntry(tab.history[tab.historyIndex], action.entry)) return tab;
 
                 // A fresh edit made after undoing drops the chords that were ahead.
                 const kept = tab.history.slice(0, tab.historyIndex + 1);
-                const history = [...kept, action.chordText].slice(-HISTORY_LIMIT);
+                const history = [...kept, action.entry].slice(-HISTORY_LIMIT);
                 return { ...tab, history, historyIndex: history.length - 1 };
             });
 
@@ -145,13 +145,13 @@ export function reducer(state: AppState, action: Action): AppState {
             return patchActive(state, (tab) => {
                 const to = tab.historyIndex + action.by;
                 if (to < 0 || to >= tab.history.length) return tab;
-                return { ...tab, historyIndex: to, chordText: tab.history[to] };
+                return { ...tab, historyIndex: to, ...heldBy(tab.history[to]) };
             });
 
         case 'goToHistory':
             return patchActive(state, (tab) => {
                 if (action.index < 0 || action.index >= tab.history.length) return tab;
-                return { ...tab, historyIndex: action.index, chordText: tab.history[action.index] };
+                return { ...tab, historyIndex: action.index, ...heldBy(tab.history[action.index]) };
             });
 
         case 'togglePinned':
@@ -198,6 +198,18 @@ export function reducer(state: AppState, action: Action): AppState {
             };
     }
 }
+
+/** Whether a chord was entered against the same pitch as the one recorded before it. */
+const sameEntry = (recorded: RecordedChord | undefined, entry: RecordedChord): boolean =>
+    recorded !== undefined &&
+    recorded.chord === entry.chord &&
+    recorded.referencePitch === entry.referencePitch;
+
+/** What the fields hold when a recorded chord is put back in front of the reader. */
+const heldBy = (entry: RecordedChord) => ({
+    chordText: entry.chord,
+    referenceText: entry.referencePitch,
+});
 
 function patchActive(state: AppState, change: (tab: ChordTab) => ChordTab): AppState {
     let changed = false;

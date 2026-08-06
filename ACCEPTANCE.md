@@ -231,9 +231,17 @@ above the plot lists your chord and each pinned ratio chord.
 
 - A chord is recorded as it is entered, so the partial entries typed on the way to it are not
   kept. **[browser]**
+- A chord is recorded with the pitch it was written against, since the same chord means other notes
+  against another pitch. **[test]** **[browser]**
+- The same chord entered again against another pitch is recorded again. **[test]** **[browser]**
+- Stepping back, stepping forward, and picking a chord out of the record all put its pitch back in
+  the reference field along with it. **[test]** **[browser]**
+- Each entry in the list of recorded chords states the pitch it was written against. **[browser]**
+- Chords recorded before the pitch was kept beside them are taken to have been written against the
+  pitch their own tab holds. **[test]** **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
-- The same chord is not recorded twice running, though a chord returned to after another is
-  recorded again. **[test]** **[browser]**
+- The same chord against the same pitch is not recorded twice running, though a chord returned to
+  after another is recorded again. **[test]** **[browser]**
 - Undo puts the previous chord back in the field, and redo returns to the one undone. **[test]** **[browser]**
 - Undo and redo hold at either end rather than wrapping. **[test]** **[browser]**
 - A chord arrived at by undoing records nothing, so what lies ahead stays available to redo. **[test]** **[browser]**

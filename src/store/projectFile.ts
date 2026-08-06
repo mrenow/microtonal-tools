@@ -5,7 +5,7 @@ import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
-import type { AppState, ChordTab } from './types';
+import type { AppState, ChordTab, RecordedChord } from './types';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -20,7 +20,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 
 type Document = Record<string, unknown>;
 
@@ -34,6 +34,24 @@ const MIGRATIONS: Record<number, (document: Document) => Document> = {
     }),
     // Version 2 held no name, projects not being kept by name until version 3.
     2: (document) => ({ ...document, version: 3, name: null }),
+    // Version 4 recorded chords as text alone, so each one is taken to have been written against the
+    // pitch its tab holds now.
+    4: (document) => ({
+        ...document,
+        version: 5,
+        project: withEachTab(document.project, (tab) => {
+            const history = asRecord(tab.history) ?? {};
+            const entries = Array.isArray(history.entries) ? history.entries : [];
+            const referencePitch = asRecord(tab.chord)?.referencePitch;
+            return {
+                ...tab,
+                history: {
+                    ...history,
+                    entries: entries.map((chord) => ({ chord, referencePitch })),
+                },
+            };
+        }),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -164,8 +182,16 @@ const asRecord = (value: unknown): Document | null =>
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
-const isStringArray = (value: unknown): value is string[] =>
-    Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+const isRecordedChords = (value: unknown): value is RecordedChord[] =>
+    Array.isArray(value) &&
+    value.every((entry) => {
+        const recorded = asRecord(entry);
+        return (
+            recorded !== null &&
+            typeof recorded.chord === 'string' &&
+            typeof recorded.referencePitch === 'string'
+        );
+    });
 
 function readState(value: unknown): AppState | null {
     const project = asRecord(value);
@@ -255,7 +281,7 @@ function readTab(value: unknown): ChordTab | null {
     }
 
     const history = asRecord(tab.history);
-    if (!history || !isStringArray(history.entries) || !isFiniteNumber(history.at)) return null;
+    if (!history || !isRecordedChords(history.entries) || !isFiniteNumber(history.at)) return null;
 
     return {
         id: tab.id,
