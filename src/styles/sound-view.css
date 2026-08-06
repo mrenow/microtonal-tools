@@ -10,6 +10,8 @@
 .input-row .controls-card {
   flex: 1 1 420px;
   min-width: 0;
+  /* The fields sit at the top and the space below them is the card's, not a gap between rows. */
+  justify-content: flex-start;
 }
 
 .waveform {

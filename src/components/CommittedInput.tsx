@@ -1,4 +1,4 @@
-import { useState, type InputHTMLAttributes } from 'react';
+import { useState, type InputHTMLAttributes, type Ref } from 'react';
 
 type CommittedInputProps = Omit<
     InputHTMLAttributes<HTMLInputElement>,
@@ -14,6 +14,8 @@ type CommittedInputProps = Omit<
      * what is wrong with it rather than having it taken away.
      */
     readTyped?: (typed: string) => string | null;
+    /** The field itself, for a caller that puts the cursor in it. */
+    ref?: Ref<HTMLInputElement>;
 };
 
 /**
@@ -22,7 +24,7 @@ type CommittedInputProps = Omit<
  * Escape puts back what the field held. Typing on the way to an entry changes nothing, so a chord
  * half typed neither searches nor is recorded.
  */
-export function CommittedInput({ value, onCommit, readTyped, ...rest }: CommittedInputProps) {
+export function CommittedInput({ value, onCommit, readTyped, ref, ...rest }: CommittedInputProps) {
     const [typed, setTyped] = useState(value);
     const [held, setHeld] = useState(value);
 
@@ -45,6 +47,7 @@ export function CommittedInput({ value, onCommit, readTyped, ...rest }: Committe
     return (
         <input
             {...rest}
+            ref={ref}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             onBlur={commit}

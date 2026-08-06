@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { writeBeats } from '../lib/beats';
 import { hotkeyTextFor } from '../lib/hotkeys';
-import { seriesColor } from '../lib/seriesColors';
 import { useAppState, useDispatch } from '../store/useStore';
+import { ChordTabButton } from './ChordTabButton';
 
 /** How many tabs a control acts on, in the words a label uses for them. */
 const countOfTabs = (count: number): string => `${count} tab${count === 1 ? '' : 's'}`;
@@ -16,11 +15,14 @@ export function TabStrip({ namesById }: TabStripProps) {
     const { tabs, activeTabId, selectedTabIds, copiedTabs } = useAppState();
     const dispatch = useDispatch();
     const [draggingId, setDraggingId] = useState<string | null>(null);
-    const activeRef = useRef<HTMLButtonElement | null>(null);
+
 
     // The strip scrolls, so the tab in front is brought within sight however it was reached.
+    const strip = useRef<HTMLUListElement | null>(null);
     useEffect(() => {
-        activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        strip.current
+            ?.querySelector('.tab--active')
+            ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }, [activeTabId, tabs.length]);
 
     return (
@@ -35,49 +37,18 @@ export function TabStrip({ namesById }: TabStripProps) {
                 ‹
             </button>
 
-            <ul className="tab-list" role="tablist">
+            <ul className="tab-list" role="tablist" ref={strip}>
                 {tabs.map((tab, index) => (
                     <li key={tab.id} role="presentation">
-                        <button
-                            type="button"
-                            role="tab"
-                            ref={tab.id === activeTabId ? activeRef : undefined}
-                            aria-selected={tab.id === activeTabId}
-                            className={`tab${tab.id === activeTabId ? ' tab--active' : ''}${
-                                selectedTabIds.includes(tab.id) ? ' tab--picked' : ''
-                            }${draggingId === tab.id ? ' tab--dragging' : ''}`}
-                            style={{ '--tab-color': seriesColor(tab.colorSlot) } as React.CSSProperties}
-                            onClick={(event) =>
-                                dispatch({
-                                    type: 'selectTab',
-                                    id: tab.id,
-                                    add: event.metaKey || event.ctrlKey,
-                                    through: event.shiftKey,
-                                })
-                            }
-                            draggable
-                            onDragStart={(event) => {
-                                setDraggingId(tab.id);
-                                event.dataTransfer.setData('text/plain', tab.id);
-                                event.dataTransfer.effectAllowed = 'move';
-                            }}
-                            onDragEnd={() => setDraggingId(null)}
-                            onDragOver={(event) => event.preventDefault()}
-                            onDrop={(event) => {
-                                event.preventDefault();
-                                const moved = event.dataTransfer.getData('text/plain');
-                                if (moved) dispatch({ type: 'moveTab', id: moved, toIndex: index });
-                                setDraggingId(null);
-                            }}
-                        >
-                            <span className="tab__key" />
-                            <span className="tab__lines">
-                                <span className="tab__name">{namesById[tab.id] ?? '—'}</span>
-                                <span className="tab__beats">
-                                    {writeBeats(tab.beats)} {tab.beats === 1 ? 'beat' : 'beats'}
-                                </span>
-                            </span>
-                        </button>
+                        <ChordTabButton
+                            tab={tab}
+                            name={namesById[tab.id] ?? '—'}
+                            inFront={tab.id === activeTabId}
+                            pickedOut={selectedTabIds.includes(tab.id)}
+                            dragging={draggingId === tab.id}
+                            index={index}
+                            onDragging={setDraggingId}
+                        />
                     </li>
                 ))}
                 <li role="presentation">

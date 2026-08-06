@@ -79,6 +79,15 @@ describe('a field that keeps what is typed once the reader has finished', () => 
         expect(field().value).toBe('32');
     });
 
+    it('hands the field itself to a caller that puts the cursor in it', () => {
+        let field: HTMLInputElement | null = null;
+        render(
+            <CommittedInput value="12" onCommit={() => {}} ref={(held) => { field = held; }} />,
+        );
+
+        expect(field).toBeInstanceOf(HTMLInputElement);
+    });
+
     it('puts back what it holds when what was typed is no number it will keep', () => {
         render(<Field readTyped={wholeNumberIn(1, 512)} />);
         type('9000');

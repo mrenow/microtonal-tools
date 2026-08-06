@@ -26,8 +26,11 @@ td {
   border-bottom: 1px solid var(--gridline);
 }
 
+/* The play control and the chord itself read from the left; every number reads from the right. */
 th:first-child,
-td:first-child {
+td:first-child,
+th:nth-child(2),
+td:nth-child(2) {
   text-align: left;
 }
 

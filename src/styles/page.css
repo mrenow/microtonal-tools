@@ -6,7 +6,7 @@
   --strip-height: 60px;
   --table-window-height: 420px;
   --tab-strip-height: 54px;
-  --waveform-side: 300px;
+  --waveform-side: 230px;
   /* One height for the chord field and the square controls beside it. */
   --field-height: 38px;
 
@@ -21,41 +21,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
 }
 
-.app__intro {
-  color: var(--text-secondary);
-  max-width: 62ch;
-}
-
-.app__intro code {
-  font-family: var(--mono);
-  font-size: 0.9em;
-  color: var(--text-primary);
-}
-
-.app__settings {
+.app__menus {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  flex: none;
-}
-
-.app__setting {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.app__setting input {
-  accent-color: var(--series-1);
+  gap: 8px;
 }
 
 .card {

@@ -1,15 +1,8 @@
-/* How wide a net the search casts, beside the results */
-
-.results__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  align-items: flex-end;
-  justify-content: space-between;
-}
+/* How wide a net the search casts, in the panel with the chord it narrows */
 
 .search-settings {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   align-items: flex-end;
 }

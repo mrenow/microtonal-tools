@@ -16,6 +16,7 @@ export function SoundView({ player }: { player: Player }) {
     return (
         <div className="card waveform">
             <h2 className="waveform__title">The sound itself</h2>
+
             <WaveformCircle
                 readWaveform={player.readWaveform}
                 baseHz={baseHz}

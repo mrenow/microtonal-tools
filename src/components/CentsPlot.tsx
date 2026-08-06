@@ -368,8 +368,7 @@ function PitchMap({
 
             {lanes.length === 0 && (
                 <text x={GUTTER} y={LANE_TOP + 24} className="axis-title">
-                    Pick a ratio chord below to draw it against your notes. Hover a note for its
-                    frequency and how far it misses, and click it to hear it on its own.
+                    Pick a chord below to draw it against your notes.
                 </text>
             )}
 

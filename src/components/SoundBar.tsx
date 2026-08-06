@@ -4,22 +4,26 @@ import { wholeNumberIn } from '../lib/wholeNumberIn';
 import { FASTEST_BEATS_PER_MINUTE, SLOWEST_BEATS_PER_MINUTE } from '../store/reducer';
 import { useAppState, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
+import { PlayerControls } from './PlayerControls';
 
 const TEMPO = wholeNumberIn(SLOWEST_BEATS_PER_MINUTE, FASTEST_BEATS_PER_MINUTE);
 
-/** Plays the picked-out tabs in turn, and sets how fast they go. */
-export function AutoplayControls({ autoplay }: { autoplay: Autoplay }) {
-    const { beatsPerMinute, selectedTabIds } = useAppState();
+/**
+ * Everything about the output, which one chord at a time comes through: playing the tabs in turn,
+ * how fast, how loud, with what sound, and what happens on arriving at a tab.
+ */
+export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
+    const { beatsPerMinute, selectedTabIds, playOnTabChange } = useAppState();
     const dispatch = useDispatch();
 
     const what = `${selectedTabIds.length} picked-out tab${selectedTabIds.length === 1 ? '' : 's'}`;
     const label = autoplay.running ? 'Stop playing the tabs' : `Play the ${what} in turn`;
 
     return (
-        <div className="autoplay">
+        <div className="sound-bar" data-testid="sound-bar">
             <button
                 type="button"
-                className="autoplay__button"
+                className="sound-bar__play"
                 aria-pressed={autoplay.running}
                 aria-label={label}
                 title={`${label} (${hotkeyTextFor('playFromTheStart')} from the first)`}
@@ -49,6 +53,20 @@ export function AutoplayControls({ autoplay }: { autoplay: Autoplay }) {
                     }
                     data-testid="beats-per-minute"
                 />
+            </label>
+
+            <PlayerControls />
+
+            <label className="sound-bar__setting">
+                <input
+                    type="checkbox"
+                    checked={playOnTabChange}
+                    onChange={(event) =>
+                        dispatch({ type: 'setPlayOnTabChange', playOnTabChange: event.target.checked })
+                    }
+                    data-testid="play-on-tab-change"
+                />
+                Play the chord on moving tab
             </label>
         </div>
     );

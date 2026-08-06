@@ -3,12 +3,11 @@ import { CandidateTable } from './components/CandidateTable';
 import { CentsPlot, PlotPlaceholder } from './components/CentsPlot';
 import { ChordInput } from './components/ChordInput';
 import { CloseTabButton } from './components/CloseTabButton';
-import { PlayerControls } from './components/PlayerControls';
+import { HelpMenu } from './components/HelpMenu';
 import { ProjectMenu } from './components/ProjectMenu';
 import { SearchSettings } from './components/SearchSettings';
-import { ShortcutList } from './components/ShortcutList';
 import { SoundView } from './components/SoundView';
-import { AutoplayControls } from './components/AutoplayControls';
+import { SoundBar } from './components/SoundBar';
 import { TabStrip } from './components/TabStrip';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useAutoplay } from './hooks/useAutoplay';
@@ -104,8 +103,8 @@ export default function App() {
         </span>
     ) : search?.truncated ? (
         <span className="notice" data-testid="truncation-warning">
-            The search hit its work limit, so some ratio chords were never examined. Lower the integer
-            limit or the tolerance to cover the whole range.
+            The search hit its work limit, so some ratio chords were never examined. Lower the
+            integer limit or the tolerance.
         </span>
     ) : null;
 
@@ -113,9 +112,7 @@ export default function App() {
     // list would be.
     const emptyMessage =
         !parsed.notes || reference.hz === null ? (
-            <span data-testid="nothing-to-search">
-                Type a chord in cents, against a reference pitch that reads, to search.
-            </span>
+            <span data-testid="nothing-to-search">Type a chord to search.</span>
         ) : (
             <span data-testid="no-results">
                 No ratio chord fits within {tab.toleranceCents} cents using integers up to{' '}
@@ -126,31 +123,14 @@ export default function App() {
     return (
         <div className="app">
             <header className="app__header">
-                <div>
-                    <h1>Chord ratio finder</h1>
-                    <p className="app__intro">
-                        Type a chord as cent values, note names, or whole numbers — <code>0, 386.3, 702</code>,{' '}
-                        <code>C4, E4, G4</code>, <code>4:5:6</code>. Every just-intonation ratio chord that
-                        fits, slid to whatever pitch matches your notes best, ranked by how far it misses.
-                        Each tab holds its own chord, named after the note it is built on.
-                    </p>
-                </div>
-                <div className="app__settings">
-                    <label className="app__setting">
-                        <input
-                            type="checkbox"
-                            checked={state.playOnTabChange}
-                            onChange={(event) =>
-                                dispatch({ type: 'setPlayOnTabChange', playOnTabChange: event.target.checked })
-                            }
-                            data-testid="play-on-tab-change"
-                        />
-                        Play the chord on moving tab
-                    </label>
-                    <AutoplayControls autoplay={autoplay} />
+                <h1>Chord ratio finder</h1>
+                <div className="app__menus">
+                    <HelpMenu />
                     <ProjectMenu onMessage={setMessage} />
                 </div>
             </header>
+
+            <SoundBar autoplay={autoplay} />
 
             <TabStrip namesById={namesById} />
 
@@ -164,7 +144,6 @@ export default function App() {
                         />
                         <ChordInput
                             referenceHz={reference.hz}
-                            chordName={namesById[tab.id] ?? ''}
                             sounding={player.sounding !== null}
                             stale={player.sounding !== null && !soundIsYourChord}
                             onPlay={() => {
@@ -175,7 +154,7 @@ export default function App() {
                                 if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                             }}
                         />
-                        <PlayerControls />
+                        <SearchSettings />
                     </div>
 
                     <SoundView player={player} />
@@ -200,30 +179,21 @@ export default function App() {
                         onSoundNote={player.soundNote}
                     />
                 ) : (
-                    <PlotPlaceholder message="Nothing to draw until the chord and the reference pitch both read." />
+                    <PlotPlaceholder message="Nothing to draw until the chord and the pitch both read." />
                 )}
             </section>
 
             <section className="card results">
-                <div className="results__head">
-                    <h2>Chords that fit</h2>
-                    <SearchSettings />
-                </div>
+                <h2>Chords that fit</h2>
                 <p className="results__caption">
                     {scaleChordCount > 0 &&
-                        `${
-                            scaleChordCount > 1
-                                ? `${scaleChordCount} ways of playing it`
-                                : 'How it is played'
-                        } on ${tab.divisions} divisions of the octave, then `}
+                        `${scaleChordCount} on ${tab.divisions}-EDO, then `}
                     {search && search.totalFound > 0
-                        ? `${search.totalFound} ratio chord${search.totalFound === 1 ? '' : 's'} found${
+                        ? `${search.totalFound} ratio chord${search.totalFound === 1 ? '' : 's'}${
                               search.totalFound > rows.length - scaleChordCount
                                   ? `, closest ${rows.length - scaleChordCount} shown`
                                   : ''
-                          }. Click a row to draw it.${
-                              plotFull ? ` The plot holds ${MAX_PINNED}; unpin one to add another.` : ''
-                          }`
+                          }.${plotFull ? ` The plot holds ${MAX_PINNED}; unpin one to add another.` : ''}`
                         : 'no ratio chord fits.'}
                 </p>
                 <CandidateTable
@@ -243,10 +213,6 @@ export default function App() {
                 />
             </section>
 
-            <footer className="card">
-                <h2>Shortcuts</h2>
-                <ShortcutList />
-            </footer>
         </div>
     );
 }

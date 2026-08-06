@@ -1,15 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { beatsIn, writeBeats } from '../lib/beats';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { ChordHistoryMenu } from './ChordHistoryMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
-import { TabColorPicker } from './TabColorPicker';
 
 type ChordInputProps = {
     /** Hertz the reference reads as, or null while it cannot be read. */
     referenceHz: number | null;
-    /** What the chord in this tab calls it, shown while the tab carries no name of its own. */
-    chordName: string;
     /** True while the typed chord is the one making sound. */
     sounding: boolean;
     /** True while the sound no longer matches what the field now holds. */
@@ -17,9 +15,18 @@ type ChordInputProps = {
     onPlay: () => void;
 };
 
-export function ChordInput({ referenceHz, chordName, sounding, stale, onPlay }: ChordInputProps) {
+export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputProps) {
     const tab = useActiveTab();
     const dispatch = useDispatch();
+    const field = useRef<HTMLInputElement | null>(null);
+
+    // A tab opened on an empty field is waiting to be typed into, so the cursor is put there.
+    const openedOn = useRef<string | null>(null);
+    useEffect(() => {
+        if (openedOn.current === tab.id) return;
+        openedOn.current = tab.id;
+        if (tab.chordText === '') field.current?.focus();
+    }, [tab.id, tab.chordText]);
 
     return (
         <div className="controls">
@@ -37,6 +44,7 @@ export function ChordInput({ referenceHz, chordName, sounding, stale, onPlay }: 
                         onToggle={onPlay}
                     />
                     <CommittedInput
+                        ref={field}
                         id="chord-in-cents"
                         value={tab.chordText}
                         onCommit={(chordText) => dispatch({ type: 'setChordText', chordText })}
@@ -67,21 +75,6 @@ export function ChordInput({ referenceHz, chordName, sounding, stale, onPlay }: 
                     data-testid="reference-pitch"
                 />
             </label>
-
-            <label className="field field--tab-name">
-                <span className="field__label">Tab name</span>
-                <CommittedInput
-                    value={tab.name ?? ''}
-                    // An empty field hands the tab back to the chord in it.
-                    onCommit={(typed) => dispatch({ type: 'setTabName', name: typed.trim() || null })}
-                    placeholder={chordName}
-                    spellCheck={false}
-                    autoComplete="off"
-                    data-testid="tab-name"
-                />
-            </label>
-
-            <TabColorPicker />
 
             <label className="field field--beats">
                 <span className="field__label">Beats</span>

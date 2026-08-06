@@ -72,7 +72,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Several tabs are picked out at once: holding the platform's modifier while pressing one adds it or drops it, and holding shift picks out the whole run between the tab in front and the one pressed. **[test]** **[browser]**
 - The tab in front is always among those picked out, and a tab that closes is let go. **[test]**
 - Moving to another tab by any other means picks out that tab alone. **[test]**
-- Every picked-out tab takes the colour chosen for it, in one press. **[test]** **[browser]**
+- Every picked-out tab takes the colour chosen for it, in one press, from the colour shown on the tab. **[test]** **[browser]**
+- A tab carries its colour and its beats on one line under its name, and neither is part of the name. **[browser]**
+- Pressing the name of the tab already in front opens it for renaming; pressing the name of any other tab moves to that tab instead. **[browser]**
+- The colours opened from a tab are drawn over the page rather than inside the strip, so the strip's own scrolling never cuts them off. **[browser]**
 - The picked-out tabs are copied, and pasted as fresh tabs just after the last picked-out tab. **[test]** **[browser]**
 - A pasted tab holds everything the tab it was copied from held, under an id of its own. **[test]**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
@@ -165,6 +168,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Hearing a chord
 
+- Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
+- Opening a new tab puts the cursor in its chord field. **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
 - Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
 - That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. **[browser]**
@@ -257,6 +262,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Reaching the shortcuts
 
+- The shortcuts and how a chord is written are reached from one Help control, in a window over the page. **[browser]**
+- The page itself carries no explanation beyond the labels on its controls. **[browser]**
 - Every shortcut is declared once, in one list. The handler that listens for keys and the list shown on the page both read it, so a shortcut cannot work undocumented or be documented without working. **[test]** **[browser]**
 - No two shortcuts claim the same action. **[test]**
 - Undo answers to Control or Command alike, so one binding suits either keyboard. **[test]** **[browser]**

@@ -52,14 +52,6 @@
   align-items: flex-end;
 }
 
-.player-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  align-items: flex-end;
-  padding-top: 14px;
-  border-top: 1px solid var(--gridline);
-}
 
 /* The chord field, its transport, and the chords entered before it, in one row. */
 

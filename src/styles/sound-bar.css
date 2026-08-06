@@ -1,0 +1,90 @@
+/* Everything about the output, in one row above the tabs */
+
+.sound-bar {
+  /* One height for every control in the bar, so their labels sit on one line. */
+  --bar-control-height: 36px;
+
+  /* Its contents never change size, so the bar takes their height and keeps it. */
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 10px 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+
+.sound-bar__play {
+  width: var(--bar-control-height);
+  height: var(--bar-control-height);
+  flex: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.sound-bar__play svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.sound-bar__play[aria-pressed='true'] {
+  border-color: var(--series-1);
+  color: var(--series-1);
+}
+
+.sound-bar__play:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+/* How loud, with what sound, and how long it takes to fade: three controls read as one group. */
+.player-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+/* Each control reads as its label over the control itself, on one line across the bar. */
+.sound-bar .field {
+  gap: 2px;
+}
+
+.sound-bar .field__label {
+  font-size: 0.72rem;
+}
+
+.sound-bar .field input,
+.sound-bar .field select {
+  height: var(--bar-control-height);
+}
+
+/* A slider carries a margin of its own, which would stand it taller than the rest. */
+.sound-bar .field input[type='range'] {
+  margin: 0;
+}
+
+.sound-bar__setting input {
+  accent-color: var(--series-1);
+}
+
+.sound-bar__setting {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.field--tempo input {
+  width: 7ch;
+}
