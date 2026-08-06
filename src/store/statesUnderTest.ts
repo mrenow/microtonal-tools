@@ -14,6 +14,7 @@ export const workedOn = (): AppState =>
         { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'setSortColumn', sortColumn: 'complexity' },
         { type: 'addTab' },
         { type: 'setChordText', chordText: '700, 1100' },
         { type: 'setReferenceText', referenceText: 'A4' },

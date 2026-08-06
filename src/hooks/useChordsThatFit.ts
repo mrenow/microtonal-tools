@@ -6,7 +6,7 @@ import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
 import { fitChordInScale } from '../lib/scaleFit';
-import { useActiveTab, useDispatch } from '../store/useStore';
+import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
 /** Ratio chords listed at most, the rest being too far off to be worth reading. */
 const MAX_RESULTS = 40;
@@ -40,6 +40,7 @@ export type ChordsThatFit = {
  */
 export function useChordsThatFit(): ChordsThatFit {
     const tab = useActiveTab();
+    const { sortColumn } = useAppState();
     const dispatch = useDispatch();
 
     const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
@@ -74,14 +75,14 @@ export function useChordsThatFit(): ChordsThatFit {
         if (!notes || hz === null) return [];
 
         const ordered = [...(search?.candidates ?? [])];
-        if (tab.sortColumn === 'largestInteger') {
-            ordered.sort((a, b) => a.largestInteger - b.largestInteger || a.rmsCents - b.rmsCents);
+        if (sortColumn === 'complexity') {
+            ordered.sort((a, b) => a.complexity - b.complexity || a.rmsCents - b.rmsCents);
         }
         return [
             ...scaleFits.map((fit) => scaleChordRow(fit, hz)),
             ...ordered.map((candidate) => ratioChordRow(candidate, notes)),
         ];
-    }, [search, scaleFits, tab.sortColumn, parsed.notes, reference.hz]);
+    }, [search, scaleFits, sortColumn, parsed.notes, reference.hz]);
 
     useEffect(() => {
         if (!parsed.notes) return;

@@ -18,7 +18,7 @@ const EXACT_FIT = {
     offsetCents: 0,
     residualsCents: [0, 0, 0],
     rmsCents: 0,
-    largestInteger: 6,
+    complexity: 14,
     fundamentalHz: 100,
 };
 

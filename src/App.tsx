@@ -202,7 +202,7 @@ export default function App() {
                 <CandidateTable
                     rows={rows}
                     pinSlots={pinSlots}
-                    sortColumn={tab.sortColumn}
+                    sortColumn={state.sortColumn}
                     onSortColumnChange={(sortColumn) =>
                         dispatch({ type: 'setSortColumn', sortColumn })
                     }

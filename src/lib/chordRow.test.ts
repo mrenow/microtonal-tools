@@ -18,7 +18,7 @@ describe('a row of the results table', () => {
     it('says what a ratio chord slid by, and what it is built from', () => {
         const row = ratioChordRow(bestRatioChord(), JUST_TRIAD);
         expect(row.chord.name).toBe('4:5:6');
-        expect(row.largestInteger).toBe(6);
+        expect(row.complexity).toBe(14);
         expect(row.offsetCents).toBeTypeOf('number');
         expect(row.fieldText).toMatch(/^4:5:6@\d/);
     });
@@ -28,7 +28,7 @@ describe('a row of the results table', () => {
         const row = scaleChordRow(fit, C4);
         expect(row.chord.name).toBe('0 6 11 19-EDO');
         expect(row.offsetCents).toBeNull();
-        expect(row.largestInteger).toBeNull();
+        expect(row.complexity).toBeNull();
         expect(row.fundamentalHz).toBeCloseTo(C4, 9);
         expect(row.fieldText).toBe('19@261.625565Hz(0 6 11)');
     });

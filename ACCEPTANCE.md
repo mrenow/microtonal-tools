@@ -110,7 +110,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit. **[test]**
 - The integer limit and the tolerance are set beside the results they widen or narrow. **[browser]**
 - With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, or that a chord and reference pitch are still needed. **[browser]**
-- Results are ranked by rising RMS, and can be re-ranked by largest integer. **[test]** **[browser]**
+- Results are ranked by rising RMS, and can be re-ranked by rising complexity. **[test]** **[browser]**
+- A chord's complexity is the prime factors of every whole number it is built from, added up, counting each factor as often as it divides. **[test]**
+- The column the results are ranked by is the same in every tab. **[test]**
 - The closest 40 are shown, with the total found stated alongside. **[browser]**
 - A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging. **[test]** **[browser]**
 - The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second. **[browser]**

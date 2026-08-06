@@ -42,7 +42,6 @@ describe('writing a project', () => {
             integerLimit: 64,
             toleranceCents: 25,
             divisions: 12,
-            sortColumn: 'rms',
         });
         expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
@@ -61,6 +60,7 @@ describe('writing a project', () => {
             playOnTabChange: false,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
+        expect(project.results).toEqual({ sortColumn: 'rms' });
     });
 });
 
@@ -105,14 +105,7 @@ describe('reading a project back', () => {
         ['a chord that is not text', { chord: { text: 42, referencePitch: 'C4' } }],
         ['no reference pitch', { chord: { text: '0' } }],
         ['an integer limit that is not a number', { search: { integerLimit: 'lots' } }],
-        [
-            'an unknown sort column',
-            { search: { integerLimit: 64, toleranceCents: 25, divisions: 12, sortColumn: 'fundamental' } },
-        ],
-        [
-            'a scale of no divisions',
-            { search: { integerLimit: 64, toleranceCents: 25, divisions: 0, sortColumn: 'rms' } },
-        ],
+        ['a scale of no divisions', { search: { integerLimit: 64, toleranceCents: 25, divisions: 0 } }],
         ['a record that is not a list of chords', { history: { entries: [1, 2], at: 0 } }],
         [
             'a recorded chord with no pitch behind it',
@@ -135,6 +128,11 @@ describe('reading a project back', () => {
             ...project,
             playback: { ...(project.playback as JsonObject), ...patch },
         }));
+        expect(readProject(document)).toBeNull();
+    });
+
+    it('refuses an unknown column to rank the chords that fit by', () => {
+        const document = withProject((project) => ({ ...project, results: { sortColumn: 'fundamental' } }));
         expect(readProject(document)).toBeNull();
     });
 
@@ -169,9 +167,33 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 5 gave each tab its own column to rank by, one of them the largest whole number. */
+    const versionFive = (state: AppState): JsonObject => {
+        const document = written(state);
+        const { results, ...project } = document.project as JsonObject;
+        const written5 = (results as JsonObject).sortColumn === 'complexity' ? 'largestInteger' : 'rms';
+        return {
+            ...document,
+            version: 5,
+            project: {
+                ...project,
+                tabs: (project.tabs as JsonObject[]).map((tab) => ({
+                    ...tab,
+                    search: { ...(tab.search as JsonObject), sortColumn: written5 },
+                })),
+            },
+        };
+    };
+
+    it('reads a version 5 project, ranking the page by the column its tab in front was ranked by', () => {
+        const byComplexity: AppState = { ...workedOn(), sortColumn: 'complexity' };
+        expect(readProject(versionFive(byComplexity))?.sortColumn).toBe('complexity');
+        expect(readProject(versionFive(workedOn()))?.sortColumn).toBe('rms');
+    });
+
     /** Version 4 recorded a chord as text alone, with no pitch beside it. */
     const versionFour = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionFive(state);
         return { ...document, version: 4, project: withChordsAsText(document.project as JsonObject) };
     };
 

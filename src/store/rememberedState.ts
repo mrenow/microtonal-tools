@@ -3,7 +3,7 @@ import type { PlayerSettings } from '../lib/chordPlayer';
 export type TabId = string;
 
 /** Which column the ratio chords are ordered by. */
-export type SortColumn = 'rms' | 'largestInteger';
+export type SortColumn = 'rms' | 'complexity';
 
 /** One chord as it was entered, with the pitch it was written against. */
 export type RecordedChord = {
@@ -31,7 +31,6 @@ export type ChordTab = {
     pinnedChords: (string | null)[];
     /** Chord this tab sounded most recently, played again on returning to the tab. */
     lastPlayed: string | null;
-    sortColumn: SortColumn;
     /** Chords entered in this tab that read as a chord, oldest first. */
     history: RecordedChord[];
     /** Which entry the chord field is showing, moved by undo and redo. */
@@ -45,6 +44,8 @@ export type AppState = {
     activeTabId: TabId;
     /** Name the work on the page is kept under, or null while it is kept under none. */
     projectName: string | null;
+    /** Which column the chords that fit are ranked by, in every tab. */
+    sortColumn: SortColumn;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** Output settings, shared by every tab. */

@@ -52,14 +52,14 @@ describe('the chords that fit what is in the field', () => {
         expect(missed).toEqual([...missed].sort((one, other) => one - other));
     });
 
-    it('orders them by their largest whole number when asked to', () => {
+    it('orders them by how involved they are when asked to', () => {
         const { rows, scaleChordCount } = reading(justTriad, {
             type: 'setSortColumn',
-            sortColumn: 'largestInteger',
+            sortColumn: 'complexity',
         });
-        const largest = rows.slice(scaleChordCount).map((row) => row.largestInteger!);
+        const complexities = rows.slice(scaleChordCount).map((row) => row.complexity!);
 
-        expect(largest).toEqual([...largest].sort((one, other) => one - other));
+        expect(complexities).toEqual([...complexities].sort((one, other) => one - other));
     });
 
     it('says where on the plot each listed chord is held, and -1 for the rest', () => {

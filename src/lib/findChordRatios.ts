@@ -1,4 +1,5 @@
 import { centsToHz, ratioToCents } from './cents';
+import { chordComplexity } from './chordComplexity';
 
 export type Candidate = {
     /** One integer per note, ascending, sharing no common factor. */
@@ -8,7 +9,8 @@ export type Candidate = {
     /** Note cents minus fitted cents, signed, one per note. */
     residualsCents: number[];
     rmsCents: number;
-    largestInteger: number;
+    /** The prime factors of every integer, added up. */
+    complexity: number;
     /** Frequency the integer 1 lands on once the chord is slid into place. */
     fundamentalHz: number;
 };
@@ -185,7 +187,7 @@ function fitCandidate(
         offsetCents: reducedOffsetCents,
         residualsCents,
         rmsCents: Math.sqrt(squareSum / noteCents.length),
-        largestInteger: reduced[reduced.length - 1],
+        complexity: chordComplexity(reduced),
         fundamentalHz: centsToHz(reducedOffsetCents, referenceHz),
     };
 }

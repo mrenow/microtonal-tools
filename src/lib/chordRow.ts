@@ -12,8 +12,8 @@ export type ChordRow = {
     chord: DrawnChord;
     /** Cents the chord slid to meet the notes, or null for a chord standing where its scale puts it. */
     offsetCents: number | null;
-    /** The largest whole number the chord is built from, or null for a chord built from none. */
-    largestInteger: number | null;
+    /** The prime factors of the chord's whole numbers added up, or null for a chord built from none. */
+    complexity: number | null;
     /** Where a ratio chord's integer 1 lands, or where a scale chord's lowest note sounds. */
     fundamentalHz: number;
     /** The chord written as the chord field takes it back. */
@@ -23,7 +23,7 @@ export type ChordRow = {
 export const ratioChordRow = (candidate: Candidate, noteCents: number[]): ChordRow => ({
     chord: drawnRatioChord(candidate, noteCents),
     offsetCents: candidate.offsetCents,
-    largestInteger: candidate.largestInteger,
+    complexity: candidate.complexity,
     fundamentalHz: candidate.fundamentalHz,
     fieldText: candidateChordText(candidate),
 });
@@ -31,7 +31,7 @@ export const ratioChordRow = (candidate: Candidate, noteCents: number[]): ChordR
 export const scaleChordRow = (fit: ScaleFit, referenceHz: number): ChordRow => ({
     chord: drawnScaleChord(fit),
     offsetCents: null,
-    largestInteger: null,
+    complexity: null,
     fundamentalHz: fit.frequencies[0],
     fieldText: scaleChordText(fit, referenceHz),
 });

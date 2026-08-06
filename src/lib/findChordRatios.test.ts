@@ -41,7 +41,7 @@ describe('findChordRatios', () => {
 
         for (const candidate of candidates) {
             expect(candidate.integers.length).toBe(4);
-            expect(candidate.largestInteger).toBeLessThanOrEqual(64);
+            expect(candidate.integers[candidate.integers.length - 1]).toBeLessThanOrEqual(64);
             for (const residual of candidate.residualsCents) {
                 expect(Math.abs(residual)).toBeLessThanOrEqual(25);
             }

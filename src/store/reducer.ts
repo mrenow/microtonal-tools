@@ -37,7 +37,7 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
 /** What a tab carries over to the next one: how to search, and against which pitch. */
 type TabSettings = Pick<
     ChordTab,
-    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'sortColumn'
+    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText'
 >;
 
 const DEFAULT_SETTINGS: TabSettings = {
@@ -45,7 +45,6 @@ const DEFAULT_SETTINGS: TabSettings = {
     toleranceCents: 25,
     divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
-    sortColumn: 'rms',
 };
 
 const settingsOf = (tab: ChordTab): TabSettings => ({
@@ -53,7 +52,6 @@ const settingsOf = (tab: ChordTab): TabSettings => ({
     toleranceCents: tab.toleranceCents,
     divisions: tab.divisions,
     referenceText: tab.referenceText,
-    sortColumn: tab.sortColumn,
 });
 
 /** The chord a first visit opens on, there to show what the field takes. */
@@ -65,6 +63,7 @@ export function initialState(): AppState {
         tabs: [first],
         activeTabId: first.id,
         projectName: null,
+        sortColumn: 'rms',
         playOnTabChange: false,
         player: DEFAULT_PLAYER_SETTINGS,
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
@@ -139,7 +138,7 @@ export function reducer(state: AppState, action: Action): AppState {
             return patchTab(state, { divisions: action.divisions });
 
         case 'setSortColumn':
-            return patchTab(state, { sortColumn: action.sortColumn });
+            return { ...state, sortColumn: action.sortColumn };
 
         case 'setLastPlayed':
             return patchTab(state, { lastPlayed: action.chord });

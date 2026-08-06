@@ -58,10 +58,10 @@ export function CandidateTable({
                         <th scope="col">
                             <button
                                 type="button"
-                                aria-sort={sortColumn === 'largestInteger' ? 'ascending' : 'none'}
-                                onClick={() => onSortColumnChange('largestInteger')}
+                                aria-sort={sortColumn === 'complexity' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('complexity')}
                             >
-                                Largest integer
+                                Complexity
                             </button>
                         </th>
                         <th scope="col">Fundamental (Hz)</th>
@@ -106,7 +106,7 @@ export function CandidateTable({
                                 </td>
                                 <td>{chord.rmsCents.toFixed(2)}</td>
                                 <td>{row.offsetCents === null ? NOTHING_TO_SAY : writeSignedCents(row.offsetCents)}</td>
-                                <td>{row.largestInteger ?? NOTHING_TO_SAY}</td>
+                                <td>{row.complexity ?? NOTHING_TO_SAY}</td>
                                 <td>{row.fundamentalHz.toFixed(2)}</td>
                                 <td className="row-actions">
                                     <button
