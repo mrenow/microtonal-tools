@@ -1,12 +1,15 @@
 /* Each area of the page has its own file; the order here is the order they are read in. */
 
 @import './styles/page.css';
+@import './styles/project-menu.css';
 @import './styles/modal.css';
 @import './styles/tabs.css';
-@import './styles/sound-view.css';
-@import './styles/shortcuts.css';
+@import './styles/fields.css';
 @import './styles/chord-field.css';
+@import './styles/sound-view.css';
 @import './styles/search-settings.css';
 @import './styles/results-table.css';
+@import './styles/chord-name.css';
 @import './styles/plot.css';
 @import './styles/play-button.css';
+@import './styles/shortcuts.css';

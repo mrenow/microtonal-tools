@@ -1,5 +1,41 @@
 /* The chord field, its transport, and the chords entered before it */
 
+.close-tab {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--critical);
+  cursor: pointer;
+}
+
+.close-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.close-tab:hover:enabled {
+  background: var(--wash);
+  border-color: var(--critical);
+}
+
+.close-tab:focus-visible {
+  outline: 2px solid var(--critical);
+  outline-offset: 1px;
+}
+
+.close-tab:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
 .controls-card {
   position: relative;
   display: flex;
@@ -23,44 +59,6 @@
   align-items: flex-end;
   padding-top: 14px;
   border-top: 1px solid var(--gridline);
-}
-
-.field--slider input[type='range'] {
-  width: 130px;
-  /* Matched to the select's height so every control label sits on one line. */
-  height: 35px;
-  padding: 0;
-  border: none;
-  background: none;
-  accent-color: var(--series-1);
-}
-
-.field select {
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--page-plane);
-  border: 1px solid var(--baseline);
-  border-radius: 6px;
-  padding: 7px 9px;
-}
-
-.notice-slot {
-  height: var(--notice-slot-height);
-  display: flex;
-  align-items: flex-start;
-  padding-top: 10px;
-  overflow: hidden;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.field--chord {
-  /* Narrow enough that the reference pitch stays on the same row beside it. */
-  flex: 1 1 240px;
 }
 
 /* The chord field, its transport, and the chords entered before it, in one row. */

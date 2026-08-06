@@ -1,0 +1,66 @@
+/* Fields and their labels, wherever one is typed into */
+
+.field--slider input[type='range'] {
+  width: 130px;
+  /* Matched to the select's height so every control label sits on one line. */
+  height: 35px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+.field select {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field--chord {
+  /* Narrow enough that the reference pitch stays on the same row beside it. */
+  flex: 1 1 240px;
+}
+
+.field__label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.field input {
+  font: inherit;
+  font-family: var(--mono);
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 7px 9px;
+  width: 100%;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.field--number input {
+  width: 9ch;
+}
+
+.field--reference input {
+  width: 13ch;
+}
+
+.field__reading {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
