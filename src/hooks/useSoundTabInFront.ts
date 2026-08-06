@@ -9,8 +9,11 @@ import { useActiveTab, useDispatch } from '../store/useStore';
  * Sounds the chord the tab in front holds, and remembers it as the chord that tab sounds.
  *
  * A tab whose chord was never sounded, or whose chord no longer fits the notes, sounds the chord in
- * the field. The returned call stays the same from render to render, so an effect may hold it
- * without watching everything it reads.
+ * the field. A tab holding no chord falls silent, so a run through the tabs holds the silence that
+ * tab stands for rather than carrying the chord before it.
+ *
+ * The returned call stays the same from render to render, so an effect may hold it without watching
+ * everything it reads.
  */
 export function useSoundTabInFront(
     notes: number[] | null,
@@ -25,7 +28,10 @@ export function useSoundTabInFront(
 
     return useCallback(() => {
         const now = held.current;
-        if (!now.notes || now.referenceHz === null) return;
+        if (!now.notes || now.referenceHz === null) {
+            now.player.stop();
+            return;
+        }
 
         const wanted = now.tab.lastPlayed ?? YOUR_CHORD;
         const frequencies = frequenciesOfChord(wanted, now.notes, now.referenceHz);

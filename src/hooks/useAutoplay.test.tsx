@@ -137,14 +137,34 @@ describe('playing the picked-out tabs in turn', () => {
         expect(page.sounded).toEqual(order);
     });
 
-    it('plays the one tab picked out and stops', () => {
-        const only = pageWith((order) => [{ type: 'selectTab', id: order[1] }]);
-        const order = only.order();
-        only.toggle();
-        only.aBeat();
+    it('covers every tab while only one is picked out, since moving to a tab picks out that one', () => {
+        const page = pageWith((order) => [{ type: 'selectTab', id: order[1] }]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+        page.aBeat();
 
-        expect(only.sounded).toEqual([order[1]]);
-        expect(only.running()).toBe(false);
+        expect(page.sounded).toEqual(order);
+    });
+
+    it('starts from the first tab of all of them while only one is picked out', () => {
+        const page = pageWith((order) => [{ type: 'selectTab', id: order[2] }]);
+        const order = page.order();
+        page.toggle();
+
+        expect(page.inFront()).toBe(order[0]);
+    });
+
+    it('narrows to the tabs picked out once the reader picks out more than one', () => {
+        const page = pageWith((order) => [
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[2], add: true },
+        ]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.sounded).toEqual([order[0], order[2]]);
     });
 
     it('stops what is playing when pressed again', () => {

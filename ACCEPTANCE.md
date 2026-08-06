@@ -162,6 +162,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on, your own note's frequency and cents, and the deviation. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
 - The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
+- The sound is drawn on a square, and the readings beneath it hold their room whether they take one line or two, so the drawing keeps its size however many decimals are shown. **[browser]**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
 - A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
@@ -173,13 +174,15 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Playing or stopping any chord by hand stops the walk through the tabs, leaving that chord sounding. **[browser]**
 
-- The autoplay control plays the picked-out tabs in turn, from the first, each sounding the chord it sounds on arrival. **[test]** **[browser]**
+- The autoplay control plays the tabs in turn, from the first, each sounding the chord it sounds on arrival. **[test]** **[browser]**
+- Picking out several tabs narrows the run to those; with one tab picked out the run covers every tab, since moving to a tab picks out that tab alone. **[test]** **[browser]**
+- A tab holding no chord falls silent for its beats rather than carrying the chord before it. **[test]** **[browser]**
 - A tab is held for its own beats at the page's speed in beats each minute. **[test]**
 - The tab in front follows what is heard, and the tabs picked out stay picked out throughout. **[test]** **[browser]**
 - Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
 - Pressing the control again stops what is playing. **[test]** **[browser]**
 - Playing from the first picked-out tab starts again whether or not the tabs were already playing. **[test]**
-- A tab that is not picked out is passed over. **[test]**
+- A tab left out of a picking of several is passed over. **[test]**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
 
 ## Hearing a chord

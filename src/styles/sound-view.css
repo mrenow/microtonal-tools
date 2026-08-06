@@ -15,9 +15,9 @@
 }
 
 .waveform {
-  flex: 0 0 var(--waveform-side);
-  width: var(--waveform-side);
-  height: var(--waveform-side);
+  flex: none;
+  /* Wide enough for a square drawing, whatever the card is stretched to. */
+  width: calc(var(--waveform-side) + 36px);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -30,14 +30,17 @@
 
 .waveform__canvas {
   display: block;
-  flex: 1;
-  width: 100%;
-  min-height: 0;
+  flex: none;
+  width: var(--waveform-side);
+  height: var(--waveform-side);
 }
 
 /* The readings sit after the slider, and wrap under it rather than being cut short: how many
    decimals a number is shown to is the reader's, so this row has no width it can count on. */
 .waveform__foot {
+  /* The readings' room is held whether they take one line or two, so the drawing keeps its size. */
+  height: var(--waveform-foot-height);
+  align-content: center;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
