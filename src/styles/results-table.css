@@ -51,31 +51,6 @@ td.row-actions:first-child {
   padding-right: 0;
 }
 
-.load-button {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  padding: 0;
-  font-size: 0.95rem;
-  line-height: 1;
-  border: 1px solid var(--baseline);
-  border-radius: 5px;
-  background: var(--page-plane);
-  color: var(--text-secondary);
-  cursor: pointer;
-  vertical-align: middle;
-}
-
-.load-button:hover {
-  color: var(--text-primary);
-  border-color: var(--text-muted);
-}
-
-.load-button:focus-visible {
-  outline: 2px solid var(--series-1);
-  outline-offset: 1px;
-}
-
 thead th button {
   font: inherit;
   color: inherit;

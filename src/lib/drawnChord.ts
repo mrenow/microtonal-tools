@@ -1,9 +1,11 @@
+import { candidateChordText } from './candidateChordText';
 import { centsToHz } from './cents';
 import { readChordKey, ratioChordKey, scaleChordKey } from './chordKey';
 import { fitRatioChord } from './findChordRatios';
 import type { Candidate } from './findChordRatios';
 import {
     scaleChordName,
+    scaleChordText,
     scaleLabel,
     scaleSteps,
     stepsToCents,
@@ -33,6 +35,8 @@ export type DrawnChord = {
     rmsCents: number;
     /** What each note is made of, as the readout says it. */
     partPerNote: string[];
+    /** The chord written as the chord field takes it back. */
+    fieldText: string;
 };
 
 /** A chord held on the plot, and the place in pin order that fixes its colour. */
@@ -52,12 +56,13 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
         frequencies: candidate.integers.map((integer) => candidate.fundamentalHz * integer),
         rmsCents: candidate.rmsCents,
         partPerNote: candidate.integers.map((integer) => `integer ${integer}`),
+        fieldText: candidateChordText(candidate),
     };
 }
 
-export function drawnScaleChord(fit: ScaleFit): DrawnChord {
+export function drawnScaleChord(fit: ScaleFit, referenceHz: number): DrawnChord {
     return {
-        ...chordOnScale(fit.divisions, fit.degrees, fit.frequencies),
+        ...chordOnScale(fit.divisions, fit.degrees, fit.frequencies, referenceHz),
         centsPerNote: fit.degrees.map((degree) => stepsToCents(degree, fit.divisions)),
         rmsCents: fit.rmsCents,
     };
@@ -85,6 +90,7 @@ export function drawnChordOfKey(
                 named.divisions,
                 named.degrees,
                 centsPerNote.map((cents) => centsToHz(cents, referenceHz)),
+                referenceHz,
             ),
             centsPerNote,
             rmsCents: Math.sqrt(misses.reduce((total, miss) => total + miss * miss, 0) / misses.length),
@@ -97,11 +103,17 @@ export function drawnChordOfKey(
 }
 
 /** What a chord on a scale is called and where it sounds, apart from the notes it is measured against. */
-const chordOnScale = (divisions: number, degrees: number[], frequencies: number[]) => ({
+const chordOnScale = (
+    divisions: number,
+    degrees: number[],
+    frequencies: number[],
+    referenceHz: number,
+) => ({
     key: scaleChordKey(divisions, degrees),
     name: scaleChordName(divisions, degrees),
     steps: scaleSteps(degrees),
     scale: scaleLabel(divisions),
     frequencies,
     partPerNote: degrees.map((degree) => `step ${degree} of ${divisions}`),
+    fieldText: scaleChordText(divisions, degrees, referenceHz),
 });

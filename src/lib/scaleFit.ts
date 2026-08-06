@@ -81,9 +81,9 @@ function nearestSteps(position: number): number[] {
 export const stepsToCents = (degree: number, divisions: number): number =>
     degree * centsPerStep(divisions);
 
-/** A realization written as the chord field would take it back: `19@261.63Hz(0 6 11)`. */
-export const scaleChordText = (fit: ScaleFit, referenceHz: number): string =>
-    `${fit.divisions}@${writeHertz(referenceHz)}Hz(${fit.degrees.join(' ')})`;
+/** A chord on a scale written as the chord field would take it back: `19@261.63Hz(0 6 11)`. */
+export const scaleChordText = (divisions: number, degrees: number[], referenceHz: number): string =>
+    `${divisions}@${writeHertz(referenceHz)}Hz(${degrees.join(' ')})`;
 
 /** The steps a chord stands on, written as the chord field takes them: `0 6 11`. */
 export const scaleSteps = (degrees: number[]): string => degrees.join(' ');

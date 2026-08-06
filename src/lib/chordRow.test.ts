@@ -20,7 +20,7 @@ describe('a row of the results table', () => {
         expect(row.chord.name).toBe('4:5:6');
         expect(row.complexity).toBe(14);
         expect(row.offsetCents).toBeTypeOf('number');
-        expect(row.fieldText).toMatch(/^4:5:6@\d/);
+        expect(row.chord.fieldText).toMatch(/^4:5:6@\d/);
     });
 
     it('has nothing to say about the slide or the integers of a chord played on a scale', () => {
@@ -30,6 +30,6 @@ describe('a row of the results table', () => {
         expect(row.offsetCents).toBeNull();
         expect(row.complexity).toBeNull();
         expect(row.fundamentalHz).toBeCloseTo(C4, 9);
-        expect(row.fieldText).toBe('19@261.625565Hz(0 6 11)');
+        expect(row.chord.fieldText).toBe('19@261.625565Hz(0 6 11)');
     });
 });

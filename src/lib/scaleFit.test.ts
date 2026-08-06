@@ -73,12 +73,12 @@ describe('fitting a chord onto a scale', () => {
 describe('writing a realization out', () => {
     it('writes it as the chord field takes it back', () => {
         const [fit] = fitChordInScale([0, 386.31, 701.96], 19, C4);
-        expect(scaleChordText(fit, C4)).toBe('19@261.625565Hz(0 6 11)');
+        expect(scaleChordText(fit.divisions, fit.degrees, C4)).toBe('19@261.625565Hz(0 6 11)');
     });
 
     it('reads back as the pitches the realization sounds at', () => {
         const [fit] = fitChordInScale([0, 386.31, 701.96], 19, C4);
-        const notes = parseChordInput(scaleChordText(fit, C4), C4).notes!;
+        const notes = parseChordInput(scaleChordText(fit.divisions, fit.degrees, C4), C4).notes!;
         expect(notes).toHaveLength(3);
         notes.forEach((cents, index) => {
             expect(cents).toBeCloseTo((fit.degrees[index] * 1200) / 19, 4);

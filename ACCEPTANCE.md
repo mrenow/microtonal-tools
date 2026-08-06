@@ -124,6 +124,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
 - The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
+- The chord a tab sounds on arrival is in the strip whether or not the plot draws it, and reads there as the notes it is made of rather than by name. **[test]** **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note gives the frequency it lands on, which integer produced it, your own note's frequency and cents, and the deviation. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
@@ -239,6 +240,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Putting a ratio chord in the chord field
 
 - Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off. **[test]** **[browser]**
+- Every chord in the strip above the plot carries the same control. **[browser]**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
 - Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
 - Using that control does not also pin the row. **[browser]**

@@ -99,6 +99,32 @@ describe('the chords that fit what is in the field', () => {
         expect(rows).toEqual([]);
     });
 
+    it('hands over the chord this tab sounds on arrival while the plot draws none of it', () => {
+        const { selectedOffPlot } = reading(justTriad, { type: 'setLastPlayed', chord: '4:5:6' });
+
+        expect(selectedOffPlot?.name).toBe('4:5:6');
+        expect(selectedOffPlot?.fieldText).toMatch(/^4:5:6@\d/);
+    });
+
+    it('leaves the chord sounded on arrival to the plot once it is drawn there', () => {
+        const { selectedOffPlot } = reading(
+            justTriad,
+            { type: 'setLastPlayed', chord: '4:5:6' },
+            { type: 'togglePinned', chord: '4:5:6' },
+        );
+
+        expect(selectedOffPlot).toBeNull();
+    });
+
+    it('hands over no chord while the typed one is what sounds on arrival', () => {
+        const { selectedOffPlot } = reading(justTriad, {
+            type: 'setLastPlayed',
+            chord: 'your chord',
+        });
+
+        expect(selectedOffPlot).toBeNull();
+    });
+
     it('says when the plot holds as many chords as it has colours for', () => {
         const empty: AppState = initialState();
         expect(empty.tabs[0].pinnedChords.every((chord) => chord === null)).toBe(true);

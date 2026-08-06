@@ -6,15 +6,24 @@ import { YOUR_CHORD } from '../lib/chordKey';
 import { writeSignedCents } from '../lib/writeChordText';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
+import { PutInFieldButton } from './PutInFieldButton';
 
 type CentsPlotProps = {
     noteCents: number[];
     pinned: PinnedChord[];
     referenceHz: number;
     soundingChord: string | null;
+    /** Chord this tab sounds on arrival, which the strip carries whether or not it is drawn. */
+    selectedChord: string | null;
+    /** The chord sounded on arrival, laid over the notes, when nothing on the plot carries it. */
+    selectedOffPlot: DrawnChord | null;
+    /** The chord in the field, written the one way a chord is written. */
+    yourChordText: string;
     onPlay: (chord: string, frequencies: number[]) => void;
     /** Takes a ratio chord off the plot. */
     onUnpin: (chord: string) => void;
+    /** Puts a chord's own notes into the chord field. */
+    onPutInField: (text: string) => void;
     /** Rings one note, alongside whatever chord is already sounding. */
     onSoundNote: (hz: number) => void;
 };
@@ -79,30 +88,51 @@ export function CentsPlot({
     pinned,
     referenceHz,
     soundingChord,
+    selectedChord,
+    selectedOffPlot,
+    yourChordText,
     onPlay,
     onUnpin,
+    onPutInField,
     onSoundNote,
 }: CentsPlotProps) {
     const [hover, setHover] = useState<Hover | null>(null);
 
     const yourFrequencies = noteFrequencies(noteCents, referenceHz);
 
+    // The chord a tab sounds on arrival reads as the notes it is made of, so what will be heard is
+    // written out in full rather than named.
+    const stripLabel = (chord: DrawnChord) =>
+        selectedChord === chord.key ? (
+            <span className="strip__notation">{chord.fieldText}</span>
+        ) : (
+            <ChordName steps={chord.steps} scale={chord.scale} />
+        );
+
+    const stripItemClass = (key: string) =>
+        `strip__item${selectedChord === key ? ' strip__item--selected' : ''}`;
+
     return (
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
             <ul className="strip">
-                <li className="strip__item">
+                <li className={stripItemClass(YOUR_CHORD)}>
                     <span className="strip__key strip__key--yours" />
-                    {YOUR_CHORD}
+                    {selectedChord === YOUR_CHORD ? (
+                        <span className="strip__notation">{yourChordText}</span>
+                    ) : (
+                        YOUR_CHORD
+                    )}
                 </li>
                 {pinned.map(({ chord, slot }) => (
-                    <li className="strip__item" key={chord.key}>
+                    <li className={stripItemClass(chord.key)} key={chord.key}>
                         <PlayButton
                             chord={chord.name}
                             sounding={soundingChord === chord.key}
                             onToggle={() => onPlay(chord.key, chord.frequencies)}
                         />
                         <span className="strip__key" style={{ background: seriesColor(slot) }} />
-                        <ChordName steps={chord.steps} scale={chord.scale} />
+                        {stripLabel(chord)}
+                        <PutInFieldButton chord={chord} onPutInField={onPutInField} />
                         <button
                             type="button"
                             className="strip__unpin"
@@ -114,6 +144,18 @@ export function CentsPlot({
                         </button>
                     </li>
                 ))}
+                {selectedOffPlot && (
+                    <li className={stripItemClass(selectedOffPlot.key)} data-testid="selected-chord">
+                        <PlayButton
+                            chord={selectedOffPlot.name}
+                            sounding={soundingChord === selectedOffPlot.key}
+                            onToggle={() => onPlay(selectedOffPlot.key, selectedOffPlot.frequencies)}
+                        />
+                        <span className="strip__key strip__key--off-plot" />
+                        {stripLabel(selectedOffPlot)}
+                        <PutInFieldButton chord={selectedOffPlot} onPutInField={onPutInField} />
+                    </li>
+                )}
             </ul>
 
             <PitchMap

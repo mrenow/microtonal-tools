@@ -1,7 +1,6 @@
-import { candidateChordText } from './candidateChordText';
 import { drawnRatioChord, drawnScaleChord, type DrawnChord } from './drawnChord';
 import type { Candidate } from './findChordRatios';
-import { scaleChordText, type ScaleFit } from './scaleFit';
+import type { ScaleFit } from './scaleFit';
 
 /**
  * One answer as the results table lists it: the chord itself, and what the columns say about it.
@@ -16,8 +15,6 @@ export type ChordRow = {
     complexity: number | null;
     /** Where a ratio chord's integer 1 lands, or where a scale chord's lowest note sounds. */
     fundamentalHz: number;
-    /** The chord written as the chord field takes it back. */
-    fieldText: string;
 };
 
 export const ratioChordRow = (candidate: Candidate, noteCents: number[]): ChordRow => ({
@@ -25,13 +22,11 @@ export const ratioChordRow = (candidate: Candidate, noteCents: number[]): ChordR
     offsetCents: candidate.offsetCents,
     complexity: candidate.complexity,
     fundamentalHz: candidate.fundamentalHz,
-    fieldText: candidateChordText(candidate),
 });
 
 export const scaleChordRow = (fit: ScaleFit, referenceHz: number): ChordRow => ({
-    chord: drawnScaleChord(fit),
+    chord: drawnScaleChord(fit, referenceHz),
     offsetCents: null,
     complexity: null,
     fundamentalHz: fit.frequencies[0],
-    fieldText: scaleChordText(fit, referenceHz),
 });

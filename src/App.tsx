@@ -16,6 +16,7 @@ import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { YOUR_CHORD } from './lib/chordKey';
 import { audibleOnly } from './lib/chordPlayer';
+import { canonicalChordText } from './lib/canonicalChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
@@ -38,6 +39,7 @@ export default function App() {
         scaleChordCount,
         search,
         pinned,
+        selectedOffPlot,
         pinSlots,
         plotFull,
     } = useChordsThatFit();
@@ -168,8 +170,12 @@ export default function App() {
                         pinned={pinned}
                         referenceHz={reference.hz}
                         soundingChord={player.sounding}
+                        selectedChord={tab.lastPlayed}
+                        selectedOffPlot={selectedOffPlot}
+                        yourChordText={canonicalChordText(tab.chordText)}
                         onPlay={playChord}
                         onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
+                        onPutInField={(chordText) => dispatch({ type: 'setChordText', chordText })}
                         onSoundNote={player.soundNote}
                     />
                 ) : (

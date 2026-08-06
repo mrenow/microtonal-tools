@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
+import { YOUR_CHORD } from '../lib/chordKey';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
-import { drawnChordOfKey, type PinnedChord } from '../lib/drawnChord';
+import { drawnChordOfKey, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
@@ -25,6 +26,11 @@ export type ChordsThatFit = {
     search: SearchResult | null;
     /** Chords held on the plot, each laid over the notes now in the field. */
     pinned: PinnedChord[];
+    /**
+     * The chord this tab sounds on arrival, laid over the notes now in the field, when nothing on
+     * the plot already carries it.
+     */
+    selectedOffPlot: DrawnChord | null;
     /** Pin order of each row, or -1 when it is not on the plot. */
     pinSlots: number[];
     /** Whether the plot holds as many chords as it has colours for. */
@@ -99,6 +105,15 @@ export function useChordsThatFit(): ChordsThatFit {
         });
     }, [tab.pinnedChords, parsed.notes, reference.hz]);
 
+    const selectedOffPlot = useMemo(() => {
+        const notes = parsed.notes;
+        const hz = reference.hz;
+        const key = tab.lastPlayed;
+        if (!notes || hz === null || key === null || key === YOUR_CHORD) return null;
+        if (tab.pinnedChords.includes(key)) return null;
+        return drawnChordOfKey(key, notes, hz);
+    }, [tab.lastPlayed, tab.pinnedChords, parsed.notes, reference.hz]);
+
     const yourFrequencies = useMemo(
         () =>
             parsed.notes && reference.hz !== null ? noteFrequencies(parsed.notes, reference.hz) : [],
@@ -113,6 +128,7 @@ export function useChordsThatFit(): ChordsThatFit {
         scaleChordCount: scaleFits.length,
         search,
         pinned,
+        selectedOffPlot,
         pinSlots: rows.map((row) => tab.pinnedChords.indexOf(row.chord.key)),
         plotFull: tab.pinnedChords.every((chord) => chord !== null),
     };

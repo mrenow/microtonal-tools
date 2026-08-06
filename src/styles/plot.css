@@ -57,6 +57,22 @@
   height: 13px;
 }
 
+/* The chord sounded on arrival is in the strip whether or not the plot draws it. */
+
+.strip__key--off-plot {
+  background: none;
+  border: 1px dashed var(--text-muted);
+  height: 5px;
+}
+
+.strip__item--selected {
+  font-weight: 600;
+}
+
+.strip__notation {
+  white-space: nowrap;
+}
+
 .strip__unpin {
   width: 18px;
   height: 18px;

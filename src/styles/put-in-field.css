@@ -1,0 +1,26 @@
+/* The button that puts a chord's own notes into the chord field, in the table and on the plot */
+
+.put-in-field {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  background: var(--page-plane);
+  color: var(--text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.put-in-field:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.put-in-field:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}

@@ -5,6 +5,7 @@ import { seriesColor } from '../lib/seriesColors';
 import type { SortColumn } from '../store/rememberedState';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
+import { PutInFieldButton } from './PutInFieldButton';
 
 type CandidateTableProps = {
     /** Every chord that fits, chords played on the scale first. */
@@ -109,15 +110,7 @@ export function CandidateTable({
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
                                 <td>{row.fundamentalHz.toFixed(2)}</td>
                                 <td className="row-actions">
-                                    <button
-                                        type="button"
-                                        className="load-button"
-                                        aria-label={`Put ${chord.name} in the chord field`}
-                                        title={`Put ${chord.name} in the chord field as its own notes`}
-                                        onClick={() => onPutInField(row.fieldText)}
-                                    >
-                                        ↦
-                                    </button>
+                                    <PutInFieldButton chord={chord} onPutInField={onPutInField} />
                                 </td>
                             </tr>
                         );
