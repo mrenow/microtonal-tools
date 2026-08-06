@@ -63,7 +63,7 @@ export const HOTKEYS: Hotkey[] = [
         keys: ['k'],
         mod: true,
         shift: true,
-        description: 'Play the picked-out tabs from the first',
+        description: 'Play the tabs from the first',
     },
     {
         action: 'copyTabs',

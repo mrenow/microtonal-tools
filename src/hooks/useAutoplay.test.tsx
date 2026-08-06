@@ -27,7 +27,8 @@ function playerUnderTest(): Player & { stops: number } {
 }
 
 /**
- * A page of three tabs, all picked out, whose autoplay can be driven.
+ * A page of three tabs, all picked out, with the first of them in front, whose autoplay can be
+ * driven.
  *
  * Further changes are given as a function of the tabs' ids, since a tab's id is drawn at random as
  * the page is set up.
@@ -51,6 +52,8 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
                 three,
                 { type: 'selectTab', id: order[0] },
                 { type: 'selectTab', id: order[order.length - 1], through: true },
+                // Picking out a run leaves the last of them in front; the tests start at the first.
+                { type: 'visitTab', id: order[0] },
                 ...andThen(order),
             );
         });
@@ -81,13 +84,39 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('playing the picked-out tabs in turn', () => {
-    it('starts on the first picked-out tab and sounds it', () => {
+    it('starts on the tab in front and sounds it', () => {
         const page = pageWith();
         const [first] = page.order();
         page.toggle();
 
         expect(page.inFront()).toBe(first);
         expect(page.sounded).toEqual([first]);
+    });
+
+    it('picks the run up at the tab the reader is standing on', () => {
+        const page = pageWith((order) => [{ type: 'visitTab', id: order[1] }]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.sounded).toEqual([order[1], order[2]]);
+        page.aBeat();
+        expect(page.running()).toBe(false);
+    });
+
+    it('starts at the first tab the run covers when the tab in front is left out', () => {
+        const page = pageWith((order) => [
+            { type: 'selectTab', id: order[1] },
+            { type: 'selectTab', id: order[2], add: true },
+            { type: 'visitTab', id: order[1] },
+            { type: 'selectTab', id: order[2] },
+            { type: 'selectTab', id: order[1], add: true },
+        ]);
+        const order = page.order();
+        page.toggle();
+
+        expect(order).toContain(page.inFront());
+        expect(page.sounded).toEqual([page.inFront()]);
     });
 
     it('moves to the next picked-out tab once its beats are up', () => {
@@ -101,19 +130,15 @@ describe('playing the picked-out tabs in turn', () => {
     });
 
     it('holds a tab for the beats it carries', () => {
-        // Picking out the whole run leaves the last tab in front, so it is the one given two beats.
+        // The first tab is in front, so it is the one given two beats.
         const page = pageWith(() => [{ type: 'setBeats', beats: '2' }]);
         const order = page.order();
         page.toggle();
         page.aBeat();
-        page.aBeat();
 
-        expect(page.inFront()).toBe(order[2]);
-        expect(page.running()).toBe(true);
+        expect(page.inFront()).toBe(order[0]);
         page.aBeat();
-        expect(page.running()).toBe(true);
-        page.aBeat();
-        expect(page.running()).toBe(false);
+        expect(page.inFront()).toBe(order[1]);
     });
 
     it('stops after the last picked-out tab', () => {
@@ -138,7 +163,7 @@ describe('playing the picked-out tabs in turn', () => {
     });
 
     it('covers every tab while only one is picked out, since moving to a tab picks out that one', () => {
-        const page = pageWith((order) => [{ type: 'selectTab', id: order[1] }]);
+        const page = pageWith((order) => [{ type: 'selectTab', id: order[0] }]);
         const order = page.order();
         page.toggle();
         page.aBeat();
@@ -147,18 +172,20 @@ describe('playing the picked-out tabs in turn', () => {
         expect(page.sounded).toEqual(order);
     });
 
-    it('starts from the first tab of all of them while only one is picked out', () => {
-        const page = pageWith((order) => [{ type: 'selectTab', id: order[2] }]);
+    it('goes on to the tabs after the one in front while only one is picked out', () => {
+        const page = pageWith((order) => [{ type: 'selectTab', id: order[1] }]);
         const order = page.order();
         page.toggle();
+        page.aBeat();
 
-        expect(page.inFront()).toBe(order[0]);
+        expect(page.sounded).toEqual([order[1], order[2]]);
     });
 
     it('narrows to the tabs picked out once the reader picks out more than one', () => {
         const page = pageWith((order) => [
             { type: 'selectTab', id: order[0] },
             { type: 'selectTab', id: order[2], add: true },
+            { type: 'visitTab', id: order[0] },
         ]);
         const order = page.order();
         page.toggle();
@@ -176,14 +203,13 @@ describe('playing the picked-out tabs in turn', () => {
         expect(page.player.stops).toBe(1);
     });
 
-    it('goes back to the first picked-out tab and plays from there', () => {
-        const page = pageWith();
+    it('goes back to the first tab and plays from there when asked', () => {
+        const page = pageWith((order) => [{ type: 'visitTab', id: order[2] }]);
         const order = page.order();
         page.toggle();
-        page.aBeat();
         page.fromTheStart();
 
         expect(page.inFront()).toBe(order[0]);
-        expect(page.sounded).toEqual([order[0], order[1], order[0]]);
+        expect(page.sounded).toEqual([order[2], order[0]]);
     });
 });

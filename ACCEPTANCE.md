@@ -174,14 +174,15 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Playing or stopping any chord by hand stops the walk through the tabs, leaving that chord sounding. **[browser]**
 
-- The autoplay control plays the tabs in turn, from the first, each sounding the chord it sounds on arrival. **[test]** **[browser]**
+- The autoplay control plays the tabs in turn from the tab in front, each sounding the chord it sounds on arrival, so a run picks the progression up where the reader is standing. **[test]** **[browser]**
+- A tab in front that the run leaves out gives way to the first tab the run does cover. **[test]**
 - Picking out several tabs narrows the run to those; with one tab picked out the run covers every tab, since moving to a tab picks out that tab alone. **[test]** **[browser]**
 - A tab holding no chord falls silent for its beats rather than carrying the chord before it. **[test]** **[browser]**
 - A tab is held for its own beats at the page's speed in beats each minute. **[test]**
 - The tab in front follows what is heard, and the tabs picked out stay picked out throughout. **[test]** **[browser]**
 - Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
 - Pressing the control again stops what is playing. **[test]** **[browser]**
-- Playing from the first picked-out tab starts again whether or not the tabs were already playing. **[test]**
+- Playing from the first tab starts again whether or not the tabs were already playing. **[test]**
 - A tab left out of a picking of several is passed over. **[test]**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
 

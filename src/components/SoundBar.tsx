@@ -16,8 +16,11 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
     const { beatsPerMinute, selectedTabIds, playOnTabChange } = useAppState();
     const dispatch = useDispatch();
 
-    const what = `${selectedTabIds.length} picked-out tab${selectedTabIds.length === 1 ? '' : 's'}`;
-    const label = autoplay.running ? 'Stop playing the tabs' : `Play the ${what} in turn`;
+    // With one tab picked out a run covers them all, since moving to a tab picks out that tab alone.
+    const what = selectedTabIds.length > 1 ? `${selectedTabIds.length} picked-out tabs` : 'tabs';
+    const label = autoplay.running
+        ? 'Stop playing the tabs'
+        : `Play the ${what} in turn from this one`;
 
     return (
         <div className="sound-bar" data-testid="sound-bar">

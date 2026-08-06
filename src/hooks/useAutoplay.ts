@@ -7,9 +7,9 @@ import { useAppState, useDispatch } from '../store/useStore';
 export type Autoplay = {
     /** True while the picked-out tabs are playing in turn. */
     running: boolean;
-    /** Plays the picked-out tabs in turn from the first, or stops what is playing. */
+    /** Plays the tabs in turn from the tab in front, or stops what is playing. */
     toggle: () => void;
-    /** Plays them again from the first, whether or not they were already playing. */
+    /** Plays them from the first tab, whether or not they were already playing. */
     fromTheStart: () => void;
     /** Stops the walk through the tabs and silences what it was sounding. */
     stop: () => void;
@@ -30,6 +30,9 @@ const tabsToWalk = (tabs: ChordTab[], selectedTabIds: TabId[]): ChordTab[] =>
  * tab, since moving to a tab picks out that tab alone and the reader asking to play has asked to
  * hear the progression rather than the one chord in front of them.
  *
+ * A run begins at the tab in front, so pressing play picks the progression up where the reader is
+ * standing; starting from the first tab is asked for on its own.
+ *
  * The tab in front follows what is heard, so the page shows the chord that is sounding. Each tab
  * sounds the chord it sounds on arrival, whether or not arriving sounds a chord by hand.
  */
@@ -38,8 +41,8 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
     const dispatch = useDispatch();
     const [running, setRunning] = useState(false);
 
-    // Each run is counted so starting again from the first tab is a change even when the first tab
-    // is the one already in front.
+    // Each run is counted so starting again is a change even when the tab it starts on is the one
+    // already in front.
     const [run, setRun] = useState(0);
 
     // Read through a ref so the timer watches what is playing and which tab is in front, and is not
@@ -78,21 +81,34 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
         player.stop();
     }, [player]);
 
+    const startAt = useCallback(
+        (id: TabId | undefined) => {
+            if (!id) return;
+            dispatch({ type: 'visitTab', id });
+            setRun((counted) => counted + 1);
+            setRunning(true);
+        },
+        [dispatch],
+    );
+
     const fromTheStart = useCallback(() => {
-        const [first] = tabsToWalk(tabs, selectedTabIds);
-        if (!first) return;
-        dispatch({ type: 'visitTab', id: first.id });
-        setRun((counted) => counted + 1);
-        setRunning(true);
-    }, [tabs, selectedTabIds, dispatch]);
+        startAt(tabsToWalk(tabs, selectedTabIds)[0]?.id);
+    }, [tabs, selectedTabIds, startAt]);
+
+    const fromHere = useCallback(() => {
+        // A tab in front that the run leaves out gives way to the first tab the run does cover.
+        const order = tabsToWalk(tabs, selectedTabIds);
+        const here = order.find((tab) => tab.id === activeTabId) ?? order[0];
+        startAt(here?.id);
+    }, [tabs, selectedTabIds, activeTabId, startAt]);
 
     const toggle = useCallback(() => {
         if (running) {
             stop();
             return;
         }
-        fromTheStart();
-    }, [running, stop, fromTheStart]);
+        fromHere();
+    }, [running, stop, fromHere]);
 
     return { running, toggle, fromTheStart, stop, interrupt };
 }
