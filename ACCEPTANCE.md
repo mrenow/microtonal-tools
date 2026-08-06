@@ -177,6 +177,8 @@ above the plot lists your chord and each pinned ratio chord.
   the strip and its key in the table of chords that fit. **[browser]**
 - A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord
   played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
+- The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and
+  in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note gives the frequency it lands on, which integer produced it, your

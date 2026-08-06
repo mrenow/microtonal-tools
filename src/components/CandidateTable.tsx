@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { chordFrequencies } from '../lib/chordPlayer';
 import type { Candidate } from '../lib/findChordRatios';
 import { laneColor } from '../lib/laneColors';
-import { scaleChordKey, scaleChordName, type ScaleFit } from '../lib/scaleFit';
+import { scaleChordKey, scaleChordName, scaleLabel, scaleSteps, type ScaleFit } from '../lib/scaleFit';
+import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 
 export type SortColumn = 'rms' | 'largestInteger';
@@ -54,7 +55,7 @@ export function CandidateTable({
                         <th scope="col">
                             <span className="visually-hidden">Play</span>
                         </th>
-                        <th scope="col">Ratio chord</th>
+                        <th scope="col">Chord</th>
                         <th scope="col">
                             <button
                                 type="button"
@@ -109,7 +110,10 @@ export function CandidateTable({
                                             className="chord-cell__key"
                                             style={pinned ? { background: laneColor(slot) } : undefined}
                                         />
-                                        {name}
+                                        <ChordName
+                                            steps={scaleSteps(fit.degrees)}
+                                            scale={scaleLabel(fit.divisions)}
+                                        />
                                     </span>
                                 </td>
                                 <td>{fit.rmsCents.toFixed(2)}</td>
@@ -160,7 +164,7 @@ export function CandidateTable({
                                             className="chord-cell__key"
                                             style={pinned ? { background: laneColor(slot) } : undefined}
                                         />
-                                        {chord}
+                                        <ChordName steps={chord} />
                                     </span>
                                 </td>
                                 <td>{candidate.rmsCents.toFixed(2)}</td>

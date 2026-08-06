@@ -102,9 +102,15 @@ export function readScaleChordKey(
 export const scaleChordText = (fit: ScaleFit, referenceHz: number): string =>
     `${fit.divisions}@${trimmed(referenceHz)}Hz(${fit.degrees.join(' ')})`;
 
-/** How a chord played on a scale reads: `0 6 11 19-EDO`, its scale named after its steps. */
+/** The steps a chord stands on, written as the chord field takes them: `0 6 11`. */
+export const scaleSteps = (degrees: number[]): string => degrees.join(' ');
+
+/** What a scale is called beside the steps of a chord played on it: `19-EDO`. */
+export const scaleLabel = (divisions: number): string => `${divisions}-EDO`;
+
+/** How a chord played on a scale reads in one line: `0 6 11 19-EDO`. */
 export const scaleChordName = (divisions: number, degrees: number[]): string =>
-    `${degrees.join(' ')} ${divisions}-EDO`;
+    `${scaleSteps(degrees)} ${scaleLabel(divisions)}`;
 
 /** The key a realization is known by, which no ratio chord can be mistaken for. */
 export const scaleChordKey = (fit: ScaleFit): string =>

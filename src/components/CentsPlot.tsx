@@ -3,6 +3,7 @@ import { noteFrequencies } from '../lib/chordPlayer';
 import type { DrawnChord } from '../lib/drawnChord';
 import { laneColor, MAX_PINNED } from '../lib/laneColors';
 import { YOUR_CHORD } from '../lib/usePlayer';
+import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 
 export type PinnedChord = {
@@ -108,7 +109,7 @@ export function CentsPlot({
                             onToggle={() => onPlay(chord.key, chord.frequencies)}
                         />
                         <span className="strip__key" style={{ background: laneColor(slot) }} />
-                        {chord.name}
+                        <ChordName steps={chord.steps} scale={chord.scale} />
                         <button
                             type="button"
                             className="strip__unpin"
@@ -315,7 +316,8 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
                 return (
                     <g key={chord.key}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
-                            {chord.name}
+                            {chord.steps}
+                            {chord.scale && <tspan className="lane-label__scale"> {chord.scale}</tspan>}
                         </text>
                         {noteCents.map((noteCent, index) => {
                             const at = chord.centsPerNote[index];

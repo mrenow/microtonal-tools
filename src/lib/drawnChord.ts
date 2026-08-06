@@ -5,6 +5,8 @@ import {
     readScaleChordKey,
     scaleChordKey,
     scaleChordName,
+    scaleLabel,
+    scaleSteps,
     stepsToCents,
     type ScaleFit,
 } from './scaleFit';
@@ -19,8 +21,12 @@ import { integersOf } from './soundedChord';
 export type DrawnChord = {
     /** What the chord is known by, in the plot, the strip, and the list of what is pinned. */
     key: string;
-    /** How the chord reads to a person. */
+    /** How the chord reads to a person, in one line. */
     name: string;
+    /** The notes the chord is made of, apart from the scale they are counted on. */
+    steps: string;
+    /** The scale those notes are counted on, or null for a chord that stands on none. */
+    scale: string | null;
     /** Cents each of its notes lands on, one per note of your chord. */
     centsPerNote: number[];
     frequencies: number[];
@@ -39,6 +45,8 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
     return {
         key,
         name: key,
+        steps: key,
+        scale: null,
         centsPerNote: noteCents.map((cents, index) => cents - candidate.residualsCents[index]),
         frequencies: candidate.integers.map((integer) => candidate.fundamentalHz * integer),
         rmsCents: candidate.rmsCents,
@@ -51,6 +59,8 @@ export function drawnScaleChord(fit: ScaleFit): DrawnChord {
     return {
         key: scaleChordKey(fit),
         name: scaleChordName(fit.divisions, fit.degrees),
+        steps: scaleSteps(fit.degrees),
+        scale: scaleLabel(fit.divisions),
         centsPerNote: fit.degrees.map((degree) => stepsToCents(degree, fit.divisions)),
         frequencies: fit.frequencies,
         rmsCents: fit.rmsCents,
@@ -77,6 +87,8 @@ export function drawnChordOfKey(
         return {
             key,
             name: scaleChordName(scale.divisions, scale.degrees),
+            steps: scaleSteps(scale.degrees),
+            scale: scaleLabel(scale.divisions),
             centsPerNote,
             frequencies: centsPerNote.map((cents) => centsToHz(cents, referenceHz)),
             rmsCents: Math.sqrt(misses.reduce((total, miss) => total + miss * miss, 0) / misses.length),
