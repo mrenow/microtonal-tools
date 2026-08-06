@@ -15,7 +15,7 @@ A pinned chord is drawn from its own integers laid over your notes, so narrowing
 Terms are separated by commas or spaces, and a term carries no spaces of its own. Any mixture of these works in one chord:
 
 - **Cents** — `100`, `-50.5`, `0`, against the reference pitch.
-- **Note names** — `C4`, `G#z3`, `Gdb3`, `Bb5`, `C-1`. Quarter tones are `z` for a half sharp and `d` for a half flat, and accidentals add up, so `G#z3` is three quarter tones above G3 and `Gdb3` three below.
+- **Note names** — `C4`, `G#z3`, `Gdb3`, `Bb5`. The octave is the number written against the name; a number parted from it by a sign is an offset, so `Dz-10` is D half-sharp ten cents down. Quarter tones are `z` for a half sharp and `d` for a half flat, and accidentals add up, so `G#z3` is three quarter tones above G3 and `Gdb3` three below.
 - **Frequencies** — `440Hz`.
 - **Intervals as ratios** — `5/4`, whole numbers only.
 - **A whole chord of whole numbers** — `4:5:6`, of any length. Its lowest note sits at 0 cents unless a pitch is named after an `@`: `4:5:6@700`, `4:5:6@G4`, `4:5:6@261.6Hz` all put the lowest note there. Written this way the chord is exact, which is how the control at the end of a results row writes a ratio chord into the field — `34:35:43:64@277.182631Hz` rather than cent values rounded off.
@@ -91,7 +91,7 @@ Control or Command with `[` and `]` steps to the tab before or after; holding sh
 - **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at the top of the table are the chord as that scale plays it.
 - **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the results.
-- **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name. Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`, `C-1`. Quarter tones are typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental frequency comes out as.
+- **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name. Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`. Quarter tones are typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental frequency comes out as.
 
 Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords share the plot at once. Every card keeps a fixed height, so pinning a chord or running a new search never moves the page.
 

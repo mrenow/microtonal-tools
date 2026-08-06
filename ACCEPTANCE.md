@@ -18,7 +18,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An offset behind a plus is a step from the note before it, in cents or in hertz of that note, so a chord can be typed as a stack of steps. A step downwards carries its own minus behind the plus. **[test]** **[browser]**
 - A value carrying one sign names a pitch of its own, so `-50` is the pitch 50 cents below the reference rather than a step down. **[test]**
 - A term read against the note before it is read against the reference pitch when it comes first, so a leading name may sit on the reference. **[test]**
-- Any pitch may carry an offset on its end, in cents or in hertz of that pitch, as `G#z3+40` and `Fb-3.0hz` do. Offsets may follow one another, and a name keeps the octave written on it. **[test]** **[browser]**
+- A number parted from a note name by a sign is an offset rather than an octave, so `Dz-10` is D half-sharp ten cents down. **[test]**
+- Any pitch may carry an offset on its end, in cents or in hertz of that pitch, as `G#z3+40` and `Fb-3.0hz` do. Offsets may follow one another, and a name keeps the octave written against it. **[test]** **[browser]**
 - A ratio chord's own pitch may be tweaked the same way, moving the whole chord. **[test]**
 - The note an offset lands on is what the term after it is read against. **[test]**
 - A step or an offset that would land below any pitch is turned down. **[test]**
@@ -44,7 +45,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note name in scientific pitch notation is read as that note's frequency, against A4 at 440 Hz in twelve-tone equal temperament. **[test]**
 - Sharps and flats are accepted, including several on one note and both spellings of one pitch. **[test]**
 - A lower-case letter and `s` for a sharp are accepted. **[test]**
-- Negative octaves are accepted. **[test]**
+- An octave is read only where it is written against the note name, so `C-1` is not a note. **[test]**
 - The field shows the frequency the entry reads as. **[browser]**
 - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
 - A frequency at or below zero is turned down. **[test]**

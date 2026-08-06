@@ -275,8 +275,13 @@ describe('a pitch tweaked by an offset on its end', () => {
 
     it('takes an octave with the name it is written on', () => {
         expect(notesOf('C4+40')?.[0]).toBeCloseTo(40, 9);
-        expect(notesOf('C-1')?.[0]).toBeCloseTo(-6000, 6);
-        expect(notesOf('C-1+40')?.[0]).toBeCloseTo(-5960, 6);
+        expect(notesOf('C4-40')?.[0]).toBeCloseTo(-40, 9);
+    });
+
+    it('reads a number parted from the name by a sign as an offset, not an octave', () => {
+        // The C above the reference pitch is the reference pitch itself, so the offset stands alone.
+        expect(notesOf('C-10')?.[0]).toBeCloseTo(-10, 9);
+        expect(notesOf('Dz-10')?.[0]).toBeCloseTo(notesOf('Dz')![0] - 10, 9);
     });
 
     it('tweaks a pitch given in any other notation', () => {

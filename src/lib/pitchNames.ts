@@ -102,7 +102,7 @@ export const hzToMidi = (hz: number): number => A4_MIDI + 12 * Math.log2(hz / A4
 export const midiToHz = (midi: number): number => A4_HZ * Math.pow(2, (midi - A4_MIDI) / 12);
 
 const ACCIDENTALS = `#${SHARP}sb${FLAT}z${HALF_SHARP}d${HALF_FLAT}`;
-const NOTE_NAME = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)(-?\\d{1,2})$`, 'u');
+const NOTE_NAME = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)(\\d{1,2})$`, 'u');
 const NOTE_NAME_WITHOUT_OCTAVE = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)$`, 'u');
 
 const semitonesOf = (letter: string, accidentals: string): number =>
@@ -125,10 +125,10 @@ export function noteNameSemitones(text: string): number | null {
 /**
  * Hertz a note name stands for, or null for text that names no note.
  *
- * Names are scientific pitch notation — letter, any run of accidentals, then the octave, as in
- * `C4`, `F♯3`, `Bb5`, `C-1`. Accidentals add up, so a half sharp beside a sharp reads as three
- * quarter tones. They are read in twelve-tone equal temperament against A4 at 440 Hz, which is the
- * tuning the names themselves come from.
+ * Names are scientific pitch notation — letter, any run of accidentals, then the octave written
+ * against them, as in `C4`, `F♯3`, `Bb5`. Accidentals add up, so a half sharp beside a sharp reads
+ * as three quarter tones. They are read in twelve-tone equal temperament against A4 at 440 Hz,
+ * which is the tuning the names themselves come from.
  */
 export function noteNameToHz(text: string): number | null {
     const named = NOTE_NAME.exec(text.trim());

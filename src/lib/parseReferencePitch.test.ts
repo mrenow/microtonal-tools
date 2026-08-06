@@ -28,8 +28,8 @@ describe('parseReferencePitch', () => {
         expect(hzOf('fs3')).toBeCloseTo(hzOf('F#3')!, 6);
     });
 
-    it('reads the negative octave at the bottom of the range', () => {
-        expect(hzOf('C-1')).toBeCloseTo(8.1758, 4);
+    it('takes the octave only where it is written against the name', () => {
+        expect(hzOf('C-1')).toBeNull();
     });
 
     it('stacks repeated accidentals', () => {
