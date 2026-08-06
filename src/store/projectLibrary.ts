@@ -1,3 +1,4 @@
+import { browserStorage } from './browserStorage';
 import { readProject, writeProject } from './projectFile';
 import type { AppState } from './types';
 
@@ -105,10 +106,3 @@ function savedAtOf(text: string | null): string | null {
 const byNewestThenName = (one: SavedProject, other: SavedProject): number =>
     (other.savedAt ?? '').localeCompare(one.savedAt ?? '') || one.name.localeCompare(other.name);
 
-function browserStorage(): Storage | null {
-    try {
-        return typeof localStorage === 'undefined' ? null : localStorage;
-    } catch {
-        return null;
-    }
-}

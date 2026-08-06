@@ -7,32 +7,9 @@ import {
     readableName,
     saveProject,
 } from './projectLibrary';
+import { MemoryStorage } from './memoryStorage';
 import { initialState, reducer } from './reducer';
 import type { Action, AppState } from './types';
-
-/** A stand-in for the browser's own storage, so these tests never touch a real one. */
-class MemoryStorage implements Storage {
-    private entries = new Map<string, string>();
-
-    get length(): number {
-        return this.entries.size;
-    }
-    clear(): void {
-        this.entries.clear();
-    }
-    getItem(key: string): string | null {
-        return this.entries.get(key) ?? null;
-    }
-    key(index: number): string | null {
-        return [...this.entries.keys()][index] ?? null;
-    }
-    removeItem(key: string): void {
-        this.entries.delete(key);
-    }
-    setItem(key: string, value: string): void {
-        this.entries.set(key, value);
-    }
-}
 
 const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 

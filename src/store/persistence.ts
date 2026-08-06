@@ -1,3 +1,4 @@
+import { browserStorage } from './browserStorage';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './types';
 
@@ -91,11 +92,3 @@ function asProject(stored: unknown): unknown {
 
 export { FORMAT_VERSION, PROJECT_FORMAT };
 
-function browserStorage(): Storage | null {
-    try {
-        return typeof localStorage === 'undefined' ? null : localStorage;
-    } catch {
-        // Reaching localStorage itself throws when the browser blocks storage for the page.
-        return null;
-    }
-}
