@@ -11,7 +11,7 @@ const workedOn = (): AppState =>
         { type: 'patchActiveTab', patch: { chordText: '4:5:6@440Hz' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
-        { type: 'recordHistory', entry: { chord: '4:5:6@440Hz', referencePitch: 'C4' } },
+        { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
     );
 
 type Document = Record<string, unknown>;
@@ -214,8 +214,8 @@ describe('carrying an older project forward', () => {
             ...tab,
             divisions: 12,
             history: tab.history.map((entry) => ({
-                chord: entry.chord,
-                referencePitch: tab.referenceText,
+                chordText: entry.chordText,
+                referenceText: tab.referenceText,
             })),
         })),
     });
@@ -224,7 +224,7 @@ describe('carrying an older project forward', () => {
         const state = workedOn();
         const carried = readProject(versionFour(state));
         expect(carried?.tabs[0].history).toEqual([
-            { chord: '4:5:6@440Hz', referencePitch: state.tabs[0].referenceText },
+            { chordText: '4:5:6@440Hz', referenceText: state.tabs[0].referenceText },
         ]);
     });
 
@@ -259,7 +259,7 @@ describe('carrying an older project forward', () => {
         project: {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
-                history: tab.history.map((entry) => entry.chord),
+                history: tab.history.map((entry) => entry.chordText),
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,

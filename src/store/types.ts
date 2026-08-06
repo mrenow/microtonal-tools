@@ -5,10 +5,10 @@ export type TabId = string;
 
 /** One chord as it was entered, with the pitch it was written against. */
 export type RecordedChord = {
-    /** The chord exactly as it was typed. */
-    chord: string;
+    /** The chord as it was typed, written the one way every chord is kept. */
+    chordText: string;
     /** What 0 cents meant at the time, as it was typed. */
-    referencePitch: string;
+    referenceText: string;
 };
 
 /** Everything one chord tab remembers while other tabs are in front. */

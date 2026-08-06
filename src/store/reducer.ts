@@ -202,13 +202,13 @@ export function reducer(state: AppState, action: Action): AppState {
 /** Whether a chord was entered against the same pitch as the one recorded before it. */
 const sameEntry = (recorded: RecordedChord | undefined, entry: RecordedChord): boolean =>
     recorded !== undefined &&
-    recorded.chord === entry.chord &&
-    recorded.referencePitch === entry.referencePitch;
+    recorded.chordText === entry.chordText &&
+    recorded.referenceText === entry.referenceText;
 
 /** What the fields hold when a recorded chord is put back in front of the reader. */
 const heldBy = (entry: RecordedChord) => ({
-    chordText: entry.chord,
-    referenceText: entry.referencePitch,
+    chordText: entry.chordText,
+    referenceText: entry.referenceText,
 });
 
 function patchActive(state: AppState, change: (tab: ChordTab) => ChordTab): AppState {

@@ -44,7 +44,7 @@ const workedOn = (): AppState =>
     apply(
         initialState(),
         { type: 'patchActiveTab', patch: { chordText: '4:5:6', integerLimit: 96 } },
-        { type: 'recordHistory', entry: { chord: '4:5:6', referencePitch: 'C4' } },
+        { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'patchActiveTab', patch: { lastPlayed: '4:5:6' } },
         { type: 'addTab' },
@@ -105,7 +105,7 @@ describe('a project written before the format carried its name', () => {
         state: {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
-                history: tab.history.map((entry) => entry.chord),
+                history: tab.history.map((entry) => entry.chordText),
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
@@ -126,8 +126,8 @@ describe('a project written before the format carried its name', () => {
                 ...tab,
                 divisions: 12,
                 history: tab.history.map((entry) => ({
-                    chord: entry.chord,
-                    referencePitch: tab.referenceText,
+                    chordText: entry.chordText,
+                    referenceText: tab.referenceText,
                 })),
             })),
         });

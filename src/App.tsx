@@ -147,8 +147,8 @@ export default function App() {
         dispatch({
             type: 'recordHistory',
             entry: {
-                chord: canonicalChordText(tab.chordText),
-                referencePitch: tab.referenceText.trim(),
+                chordText: canonicalChordText(tab.chordText),
+                referenceText: tab.referenceText.trim(),
             },
         });
     }, [tab.chordText, tab.referenceText, parsed.notes, dispatch]);

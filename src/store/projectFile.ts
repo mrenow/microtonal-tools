@@ -129,7 +129,13 @@ function writeTab(tab: ChordTab) {
         },
         plot: { pinnedChords: tab.pinnedChords },
         playback: { chordToSound: tab.lastPlayed },
-        history: { entries: tab.history, at: tab.historyIndex },
+        history: {
+            entries: tab.history.map((recorded) => ({
+                chord: recorded.chordText,
+                referencePitch: recorded.referenceText,
+            })),
+            at: tab.historyIndex,
+        },
     };
 }
 
@@ -182,7 +188,10 @@ const asRecord = (value: unknown): Document | null =>
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
-const isRecordedChords = (value: unknown): value is RecordedChord[] =>
+/** Chords as a saved project writes them, in the words the format uses for them. */
+type WrittenChord = { chord: string; referencePitch: string };
+
+const isWrittenChords = (value: unknown): value is WrittenChord[] =>
     Array.isArray(value) &&
     value.every((entry) => {
         const recorded = asRecord(entry);
@@ -192,6 +201,11 @@ const isRecordedChords = (value: unknown): value is RecordedChord[] =>
             typeof recorded.referencePitch === 'string'
         );
     });
+
+const readRecordedChord = (written: WrittenChord): RecordedChord => ({
+    chordText: written.chord,
+    referenceText: written.referencePitch,
+});
 
 function readState(value: unknown): AppState | null {
     const project = asRecord(value);
@@ -281,7 +295,7 @@ function readTab(value: unknown): ChordTab | null {
     }
 
     const history = asRecord(tab.history);
-    if (!history || !isRecordedChords(history.entries) || !isFiniteNumber(history.at)) return null;
+    if (!history || !isWrittenChords(history.entries) || !isFiniteNumber(history.at)) return null;
 
     return {
         id: tab.id,
@@ -293,7 +307,7 @@ function readTab(value: unknown): ChordTab | null {
         sortColumn: search.sortColumn,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
-        history: history.entries,
+        history: history.entries.map(readRecordedChord),
         // Stepping through chords needs a position the list actually holds.
         historyIndex: Math.max(-1, Math.min(history.at, history.entries.length - 1)),
         colorSlot: tab.colorSlot,

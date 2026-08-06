@@ -43,7 +43,7 @@ export function ChordHistoryMenu() {
             {open && (
                 <ul className="history-menu__list" data-testid="history-list">
                     {entries.map(({ recorded, index }) => (
-                        <li key={`${index}:${recorded.chord}`}>
+                        <li key={`${index}:${recorded.chordText}`}>
                             <button
                                 type="button"
                                 className="history-menu__entry"
@@ -53,9 +53,9 @@ export function ChordHistoryMenu() {
                                     setOpen(false);
                                 }}
                             >
-                                {recorded.chord}
+                                {recorded.chordText}
                                 <span className="history-menu__pitch">
-                                    @{recorded.referencePitch}
+                                    @{recorded.referenceText}
                                 </span>
                             </button>
                         </li>
