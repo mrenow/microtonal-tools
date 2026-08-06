@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-    clearState,
     loadState,
     projectFileName,
     readProjectText,
@@ -46,16 +45,9 @@ describe('saving and reading back', () => {
         expect(loadState(storage)).toBeNull();
     });
 
-    it('reports a first visit once the saved project is cleared', () => {
-        saveState(initialState(), storage);
-        clearState(storage);
-        expect(loadState(storage)).toBeNull();
-    });
-
     it('carries on without remembering when the browser has no storage', () => {
         expect(loadState(null)).toBeNull();
         expect(() => saveState(initialState(), null)).not.toThrow();
-        expect(() => clearState(null)).not.toThrow();
     });
 
     it('carries on when the browser refuses to write', () => {

@@ -71,7 +71,7 @@ export function initialState(): AppState {
     };
 }
 
-export const DEFAULT_WAVEFORM_WINDOW_SECONDS = 0.1;
+const DEFAULT_WAVEFORM_WINDOW_SECONDS = 0.1;
 export const SHORTEST_WAVEFORM_WINDOW_SECONDS = 0.005;
 export const LONGEST_WAVEFORM_WINDOW_SECONDS = 0.5;
 

@@ -110,12 +110,6 @@ export function readProject(value: unknown): AppState | null {
     return state && { ...state, projectName: carried.name };
 }
 
-/** The name a project was saved under, or null for one saved under none. */
-export function readProjectName(value: unknown): string | null {
-    const document = asRecord(value);
-    return document && typeof document.name === 'string' ? document.name : null;
-}
-
 function writeTab(tab: ChordTab) {
     return {
         id: tab.id,

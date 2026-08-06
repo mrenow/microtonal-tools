@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { centsToHz, ratioToCents } from './cents';
+import { findChordRatios } from './findChordRatios';
 import { drawnChordOfKey } from './drawnChord';
 import { scaleChordKey } from './chordKey';
 import { fitChordInScale } from './scaleFit';
@@ -43,5 +45,43 @@ describe('the chord a pinned key stands for', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
         const key = scaleChordKey(fit.divisions, fit.degrees);
         expect(drawnChordOfKey(key, JUST_TRIAD, C4)?.key).toBe('19edo:0,6,11');
+    });
+});
+
+describe('what a drawn ratio chord sounds at', () => {
+    it('sounds at its fundamental times each integer', () => {
+        const [majorTriad] = findChordRatios([0, ratioToCents(5 / 4), ratioToCents(3 / 2)], {
+            integerLimit: 64,
+            toleranceCents: 25,
+            referenceHz: C4,
+            maxResults: 1,
+        }).candidates;
+        const chord = drawnChordOfKey('4:5:6', [0, ratioToCents(5 / 4), ratioToCents(3 / 2)], C4)!;
+
+        expect(chord.frequencies).toEqual([
+            majorTriad.fundamentalHz * 4,
+            majorTriad.fundamentalHz * 5,
+            majorTriad.fundamentalHz * 6,
+        ]);
+        // A justly tuned triad on the reference pitch sounds at the reference and its just fifth.
+        expect(chord.frequencies[0]).toBeCloseTo(C4, 6);
+        expect(chord.frequencies[2]).toBeCloseTo(C4 * 1.5, 6);
+    });
+
+    it('sounds each note at the cents the plot draws it on', () => {
+        const noteCents = [100, 150, 500, 1200];
+        const { candidates } = findChordRatios(noteCents, {
+            integerLimit: 96,
+            toleranceCents: 25,
+            referenceHz: C4,
+            maxResults: 5,
+        });
+
+        for (const candidate of candidates) {
+            const chord = drawnChordOfKey(candidate.integers.join(':'), noteCents, C4)!;
+            chord.centsPerNote.forEach((cents, index) => {
+                expect(chord.frequencies[index]).toBeCloseTo(centsToHz(cents, C4), 6);
+            });
+        }
     });
 });

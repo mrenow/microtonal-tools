@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    noteCountOfKey,
-    ratioChordKey,
-    readChordKey,
-    readRatioChordKey,
-    readScaleChordKey,
-    scaleChordKey,
-    YOUR_CHORD,
-} from './chordKey';
+import { noteCountOfKey, ratioChordKey, readChordKey, scaleChordKey, YOUR_CHORD } from './chordKey';
 
 describe('writing a key', () => {
     it('writes a ratio chord in colon notation', () => {
@@ -26,19 +18,22 @@ describe('reading a key', () => {
     });
 
     it('reads the scale and steps of a chord played on a scale', () => {
-        expect(readScaleChordKey('19edo:0,6,11')).toEqual({ divisions: 19, degrees: [0, 6, 11] });
-        expect(readScaleChordKey('4:5:6')).toBeNull();
+        expect(readChordKey('19edo:0,6,11')).toEqual({
+            kind: 'scale',
+            divisions: 19,
+            degrees: [0, 6, 11],
+        });
     });
 
     it('reads a ratio chord written in colon notation', () => {
-        expect(readRatioChordKey('4:5:6')).toEqual([4, 5, 6]);
+        expect(readChordKey('4:5:6')).toEqual({ kind: 'ratio', integers: [4, 5, 6] });
     });
 
-    it('reads nothing out of a key that names no ratio chord', () => {
-        expect(readRatioChordKey(YOUR_CHORD)).toEqual([]);
-        expect(readRatioChordKey('4:five:6')).toEqual([]);
-        expect(readRatioChordKey('4:0:6')).toEqual([]);
-        expect(readRatioChordKey('4:5.5:6')).toEqual([]);
+    it('names no chord for text that is neither', () => {
+        expect(readChordKey('4:five:6').kind).toBe('unknown');
+        expect(readChordKey('4:0:6').kind).toBe('unknown');
+        expect(readChordKey('4:5.5:6').kind).toBe('unknown');
+        expect(readChordKey('0edo:1').kind).toBe('unknown');
     });
 });
 

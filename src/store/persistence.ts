@@ -1,5 +1,5 @@
 import { browserStorage } from './browserStorage';
-import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
+import { PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './types';
 
 const STORAGE_KEY = 'microtonal-tools/chord-ratio-finder';
@@ -44,14 +44,6 @@ export function saveState(state: AppState, storage: Storage | null = browserStor
     }
 }
 
-export function clearState(storage: Storage | null = browserStorage()): void {
-    try {
-        storage?.removeItem(STORAGE_KEY);
-    } catch {
-        // Nothing to clear if storage cannot be reached.
-    }
-}
-
 /** What a project is called when it is downloaded, its own name carried into the file's. */
 export function projectFileName(projectName: string | null): string {
     const stem = (projectName ?? 'project').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '');
@@ -89,6 +81,4 @@ function asProject(stored: unknown): unknown {
     }
     return entry;
 }
-
-export { FORMAT_VERSION, PROJECT_FORMAT };
 

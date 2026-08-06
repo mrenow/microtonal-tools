@@ -36,7 +36,7 @@ export const sampleTime = (
  *
  * A share rather than a fixed length, so the trail stays in proportion however much sound is drawn.
  */
-export const TRAIL_FADE_FRACTION = 0.5;
+const TRAIL_FADE_FRACTION = 0.5;
 
 /**
  * How visible a moment of sound is, by how long ago it played.

@@ -1,5 +1,4 @@
 import { centsToHz } from './cents';
-import type { Candidate } from './findChordRatios';
 
 export type Waveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
 
@@ -19,10 +18,6 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     waveform: 'triangle',
     decaySeconds: 0.35,
 };
-
-/** Frequencies a ratio chord sounds at, one per note. */
-export const chordFrequencies = (candidate: Candidate): number[] =>
-    candidate.integers.map((integer) => candidate.fundamentalHz * integer);
 
 /** Frequencies the typed chord sounds at, one per note. */
 export const noteFrequencies = (noteCents: number[], referenceHz: number): number[] =>

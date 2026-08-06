@@ -7,12 +7,12 @@
  */
 
 export const SHARP = '♯';
-export const FLAT = '♭';
+const FLAT = '♭';
 export const HALF_SHARP = '\u{1D132}';
 export const HALF_FLAT = '\u{1D133}';
 
 /** Semitones each accidental adds, keyed by every character that means it. */
-export const ACCIDENTAL_SEMITONES: Record<string, number> = {
+const ACCIDENTAL_SEMITONES: Record<string, number> = {
     '#': 1,
     [SHARP]: 1,
     s: 1,
@@ -25,7 +25,7 @@ export const ACCIDENTAL_SEMITONES: Record<string, number> = {
 };
 
 /** Semitones above C for each letter. */
-export const LETTER_SEMITONES: Record<string, number> = {
+const LETTER_SEMITONES: Record<string, number> = {
     C: 0,
     D: 2,
     E: 4,

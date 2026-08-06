@@ -49,18 +49,6 @@ export function readChordKey(key: string): ChordKeyMeaning {
     return { kind: 'unknown' };
 }
 
-/** The scale and steps a key names, or null for a key that names no chord on a scale. */
-export function readScaleChordKey(key: string): { divisions: number; degrees: number[] } | null {
-    const named = readChordKey(key);
-    return named.kind === 'scale' ? { divisions: named.divisions, degrees: named.degrees } : null;
-}
-
-/** Whole numbers a key names, empty for a key that names no ratio chord. */
-export function readRatioChordKey(key: string): number[] {
-    const named = readChordKey(key);
-    return named.kind === 'ratio' ? named.integers : [];
-}
-
 /** How many notes a key carries, so a chord of another length can be let go. */
 export function noteCountOfKey(key: string): number {
     const named = readChordKey(key);
