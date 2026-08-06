@@ -1,54 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { beatsIn, readBeats, writeBeats } from './beats';
+import { beatsOf, canonicalBeats, DEFAULT_BEATS } from './beats';
 
-describe('reading how long a tab is held', () => {
-    it('takes a whole number', () => {
-        expect(readBeats('4')).toBe(4);
+describe('the count of beats a field keeps', () => {
+    it('keeps a whole number as it was typed', () => {
+        expect(canonicalBeats('4')).toBe('4');
     });
 
-    it('takes a decimal', () => {
-        expect(readBeats('1.5')).toBe(1.5);
+    it('keeps a decimal as it was typed', () => {
+        expect(canonicalBeats('1.5')).toBe('1.5');
     });
 
-    it('takes a fraction', () => {
-        expect(readBeats('3/2')).toBe(1.5);
-        expect(readBeats('1 / 3')).toBeCloseTo(1 / 3, 12);
+    it('keeps a fraction as a fraction rather than as the decimal it comes to', () => {
+        expect(canonicalBeats('3/2')).toBe('3/2');
+        expect(canonicalBeats('1/3')).toBe('1/3');
+    });
+
+    it('settles the spacing around the slash', () => {
+        expect(canonicalBeats('1 / 3')).toBe('1/3');
+        expect(canonicalBeats('  3/ 2 ')).toBe('3/2');
+    });
+
+    it('keeps the shortest and the longest a tab is held for', () => {
+        expect(canonicalBeats('1/64')).toBe('1/64');
+        expect(canonicalBeats('64')).toBe('64');
     });
 
     it('turns down a count of nothing, or of less than the shortest', () => {
-        expect(readBeats('0')).toBeNull();
-        expect(readBeats('1/128')).toBeNull();
+        expect(canonicalBeats('0')).toBeNull();
+        expect(canonicalBeats('0/4')).toBeNull();
+        expect(canonicalBeats('1/128')).toBeNull();
     });
 
-    it('turns down a count longer than any tab is held', () => {
-        expect(readBeats('65')).toBeNull();
+    it('turns down a count longer than any tab is held for', () => {
+        expect(canonicalBeats('65')).toBeNull();
+        expect(canonicalBeats('130/2')).toBeNull();
     });
 
-    it('turns down anything that is not a count', () => {
-        expect(readBeats('a while')).toBeNull();
-        expect(readBeats('-2')).toBeNull();
-        expect(readBeats('3/0')).toBeNull();
-        expect(readBeats('')).toBeNull();
-    });
-});
-
-describe('writing how long a tab is held', () => {
-    it('writes a whole number plainly', () => {
-        expect(writeBeats(1)).toBe('1');
+    it('turns down a fraction over nothing', () => {
+        expect(canonicalBeats('3/0')).toBeNull();
     });
 
-    it('writes a fraction as the count it comes to', () => {
-        expect(writeBeats(1.5)).toBe('1.5');
-        expect(writeBeats(1 / 3)).toBe('0.3333');
+    it('turns down text that names no count', () => {
+        expect(canonicalBeats('a while')).toBeNull();
+        expect(canonicalBeats('-2')).toBeNull();
+        expect(canonicalBeats('1/2/3')).toBeNull();
+        expect(canonicalBeats('')).toBeNull();
     });
 });
 
-describe('what a beats field keeps', () => {
-    it('keeps a fraction as the count it comes to', () => {
-        expect(beatsIn('3/2')).toBe('1.5');
+describe('how long a kept count comes to', () => {
+    it('reads a whole number', () => {
+        expect(beatsOf('4')).toBe(4);
     });
 
-    it('keeps nothing it cannot read', () => {
-        expect(beatsIn('soon')).toBeNull();
+    it('reads a decimal', () => {
+        expect(beatsOf('1.5')).toBe(1.5);
+    });
+
+    it('reads a fraction as the beats it divides into', () => {
+        expect(beatsOf('3/2')).toBe(1.5);
+        expect(beatsOf('1/64')).toBe(1 / 64);
+    });
+
+    it('reads a third of a beat as a third of a beat', () => {
+        expect(canonicalBeats('1/3')).toBe('1/3');
+        expect(beatsOf('1/3')).toBe(1 / 3);
+    });
+
+    it('reads the count a tab is held for until the reader says otherwise', () => {
+        expect(beatsOf(DEFAULT_BEATS)).toBe(1);
     });
 });

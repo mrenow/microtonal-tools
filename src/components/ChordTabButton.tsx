@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { writeBeats } from '../lib/beats';
 import { seriesColor } from '../lib/seriesColors';
 import { useDismiss } from '../lib/useDismiss';
 import type { ChordTab } from '../store/rememberedState';
@@ -141,7 +140,7 @@ export function ChordTabButton({
                         }}
                         data-testid="tab-swatch"
                     />
-                    <span className="tab__beats">{writeBeats(tab.beats)}</span>
+                    <span className="tab__beats">{tab.beats}</span>
 
                     {colouring && (
                         <div

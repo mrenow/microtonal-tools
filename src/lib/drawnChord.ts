@@ -1,5 +1,6 @@
 import { candidateChordText } from './candidateChordText';
 import { centsToHz } from './cents';
+import type { NoteToName } from './noteName';
 import { readChordKey, ratioChordKey, scaleChordKey } from './chordKey';
 import { fitRatioChord } from './findChordRatios';
 import type { Candidate } from './findChordRatios';
@@ -33,8 +34,8 @@ export type DrawnChord = {
     frequencies: number[];
     /** How far the chord misses your notes overall. */
     rmsCents: number;
-    /** What each note is made of, as the readout says it. */
-    partPerNote: string[];
+    /** What each note stands on, so it can be named where it is drawn. */
+    namedNotes: NoteToName[];
     /** The chord written as the chord field takes it back. */
     fieldText: string;
 };
@@ -55,7 +56,7 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
         centsPerNote: noteCents.map((cents, index) => cents - candidate.residualsCents[index]),
         frequencies: candidate.integers.map((integer) => candidate.fundamentalHz * integer),
         rmsCents: candidate.rmsCents,
-        partPerNote: candidate.integers.map((integer) => `integer ${integer}`),
+        namedNotes: candidate.integers.map((integer): NoteToName => ({ at: 'integer', integer })),
         fieldText: candidateChordText(candidate),
     };
 }
@@ -114,6 +115,8 @@ const chordOnScale = (
     steps: scaleSteps(degrees),
     scale: scaleLabel(divisions),
     frequencies,
-    partPerNote: degrees.map((degree) => `step ${degree} of ${divisions}`),
+    namedNotes: degrees.map(
+        (degree): NoteToName => ({ at: 'scaleStep', divisions, degree, referenceHz }),
+    ),
     fieldText: scaleChordText(divisions, degrees, referenceHz),
 });

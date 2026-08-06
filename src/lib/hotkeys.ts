@@ -15,7 +15,9 @@ export type HotkeyAction =
     | 'moveTabEarlier'
     | 'moveTabLater'
     | 'undoChord'
-    | 'redoChord';
+    | 'redoChord'
+    | 'copyTabs'
+    | 'pasteTabs';
 
 export type Hotkey = {
     action: HotkeyAction;
@@ -25,6 +27,13 @@ export type Hotkey = {
     shift?: boolean;
     /** Control on any platform, or Command on a Mac. */
     mod?: boolean;
+    /**
+     * True for a shortcut the reader's own field claims first.
+     *
+     * Copying and pasting mean the text under the cursor while a field has it, so a shortcut marked
+     * this way stands aside for the field and acts only when the reader is not typing.
+     */
+    standsAsideForFields?: boolean;
     /** What the shortcut does, in the reader's words. */
     description: string;
 };
@@ -56,6 +65,20 @@ export const HOTKEYS: Hotkey[] = [
         shift: true,
         description: 'Play the picked-out tabs from the first',
     },
+    {
+        action: 'copyTabs',
+        keys: ['c'],
+        mod: true,
+        standsAsideForFields: true,
+        description: 'Copy the picked-out tabs',
+    },
+    {
+        action: 'pasteTabs',
+        keys: ['v'],
+        mod: true,
+        standsAsideForFields: true,
+        description: 'Paste the copied tabs',
+    },
     { action: 'undoChord', keys: ['z'], mod: true, description: 'Back to the previous chord' },
     {
         action: 'redoChord',
@@ -74,9 +97,25 @@ const matches = (hotkey: Hotkey, event: KeyboardEvent): boolean =>
     Boolean(hotkey.shift) === event.shiftKey &&
     Boolean(hotkey.mod) === pressesMod(event);
 
+/** Whether the keypress landed somewhere the reader is typing, where a field's own keys win. */
+const whileTyping = (event: KeyboardEvent): boolean => {
+    const on = event.target as HTMLElement | null;
+    if (!on) return false;
+    return (
+        on.isContentEditable ||
+        on.tagName === 'INPUT' ||
+        on.tagName === 'TEXTAREA' ||
+        on.tagName === 'SELECT'
+    );
+};
+
 /** What a keypress asks for, or null when it asks for nothing. */
-export const hotkeyActionOf = (event: KeyboardEvent): HotkeyAction | null =>
-    HOTKEYS.find((hotkey) => matches(hotkey, event))?.action ?? null;
+export function hotkeyActionOf(event: KeyboardEvent): HotkeyAction | null {
+    const hotkey = HOTKEYS.find((each) => matches(each, event));
+    if (!hotkey) return null;
+    if (hotkey.standsAsideForFields && whileTyping(event)) return null;
+    return hotkey.action;
+}
 
 const onAppleKeyboard = (): boolean =>
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);

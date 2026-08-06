@@ -8,9 +8,11 @@ export type Player = {
     /** Frequencies being sounded, lowest first, empty when nothing is. */
     soundingFrequencies: number[];
     /** Sounds these frequencies under this key, or stops them when the key is already sounding. */
-    toggle: (key: string, frequencies: number[]) => void;
+    toggle: (key: string, frequencies: number[], volumes?: number[]) => void;
     /** Sounds these frequencies whatever is already sounding. */
-    play: (key: string, frequencies: number[]) => void;
+    play: (key: string, frequencies: number[], volumes?: number[]) => void;
+    /** Rebalances the chord now sounding, so a volume moved is heard while it moves. */
+    soundAtVolumes: (volumes: number[]) => void;
     /** Silences whatever chord is sounding. */
     stop: () => void;
     /** Rings one note alongside whatever is sounding. */
@@ -35,11 +37,11 @@ export function usePlayer(settings: PlayerSettings): Player {
         return () => player?.dispose();
     }, []);
 
-    const play = useCallback((key: string, frequencies: number[]) => {
+    const play = useCallback((key: string, frequencies: number[], volumes: number[] = []) => {
         const player = playerRef.current;
         if (!player) return;
 
-        const sounded = player.play(frequencies);
+        const sounded = player.play(frequencies, volumes);
         setSounding(sounded ? key : null);
         setSoundingFrequencies(sounded ? [...sounded].sort((a, b) => a - b) : []);
     }, []);
@@ -51,15 +53,19 @@ export function usePlayer(settings: PlayerSettings): Player {
     }, []);
 
     const toggle = useCallback(
-        (key: string, frequencies: number[]) => {
+        (key: string, frequencies: number[], volumes: number[] = []) => {
             if (sounding === key) {
                 stop();
                 return;
             }
-            play(key, frequencies);
+            play(key, frequencies, volumes);
         },
         [sounding, play, stop],
     );
+
+    const soundAtVolumes = useCallback((volumes: number[]) => {
+        playerRef.current?.soundAtVolumes(volumes);
+    }, []);
 
     const soundNote = useCallback((hz: number) => {
         playerRef.current?.soundNote(hz);
@@ -70,5 +76,14 @@ export function usePlayer(settings: PlayerSettings): Player {
         [],
     );
 
-    return { sounding, soundingFrequencies, toggle, play, stop, soundNote, readWaveform };
+    return {
+        sounding,
+        soundingFrequencies,
+        toggle,
+        play,
+        soundAtVolumes,
+        stop,
+        soundNote,
+        readWaveform,
+    };
 }

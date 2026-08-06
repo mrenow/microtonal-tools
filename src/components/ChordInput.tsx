@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { beatsIn, writeBeats } from '../lib/beats';
+import { canonicalBeats } from '../lib/beats';
+import { useShowNumber } from '../hooks/useShowNumber';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { ChordHistoryMenu } from './ChordHistoryMenu';
 import { CommittedInput } from './CommittedInput';
@@ -18,6 +19,7 @@ type ChordInputProps = {
 export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputProps) {
     const tab = useActiveTab();
     const dispatch = useDispatch();
+    const show = useShowNumber();
     const field = useRef<HTMLInputElement | null>(null);
 
     // A tab opened on an empty field is waiting to be typed into, so the cursor is put there.
@@ -62,7 +64,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                     0 cents ={' '}
                     {referenceHz !== null && (
                         <span className="field__reading" data-testid="reference-reading">
-                            {referenceHz.toFixed(2)} Hz
+                            {show.plain(referenceHz)} Hz
                         </span>
                     )}
                 </span>
@@ -79,9 +81,9 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
             <label className="field field--beats">
                 <span className="field__label">Beats</span>
                 <CommittedInput
-                    value={writeBeats(tab.beats)}
-                    readTyped={beatsIn}
-                    onCommit={(beats) => dispatch({ type: 'setBeats', beats: Number(beats) })}
+                    value={tab.beats}
+                    readTyped={canonicalBeats}
+                    onCommit={(beats) => dispatch({ type: 'setBeats', beats })}
                     placeholder="1 or 3/2"
                     spellCheck={false}
                     autoComplete="off"

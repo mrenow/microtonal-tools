@@ -61,7 +61,7 @@ describe('writing a project', () => {
             beatsPerMinute: 100,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
-        expect(project.results).toEqual({ sortColumn: 'rms' });
+        expect(project.results).toEqual({ sortColumn: 'rms', decimals: 2 });
     });
 });
 
@@ -168,9 +168,35 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 8 counted beats as a number, gave a chord one volume, and rounded nothing. */
+    const versionEight = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { decimals: _asWritten, ...results } = project.results as JsonObject;
+        return {
+            ...document,
+            version: 8,
+            project: {
+                ...project,
+                results,
+                tabs: (project.tabs as JsonObject[]).map((tab) => {
+                    const { volumes: _oneVolume, ...rest } = tab;
+                    return { ...rest, beats: Number(tab.beats) };
+                }),
+            },
+        };
+    };
+
+    it('reads a version 8 project, counting its beats as text and giving each note its own volume', () => {
+        const carried = readProject(versionEight(workedOn()));
+        expect(carried?.decimals).toBe(2);
+        expect(carried?.tabs[0].beats).toBe('1');
+        expect(carried?.tabs[0].noteVolumes).toEqual([]);
+    });
+
     /** Version 7 played no tabs in turn, so it kept no speed to play them at. */
     const versionSeven = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionEight(state);
         const project = document.project as JsonObject;
         const { beatsPerMinute: _unpaced, ...playback } = project.playback as JsonObject;
         return { ...document, version: 7, project: { ...project, playback } };
@@ -199,7 +225,7 @@ describe('carrying an older project forward', () => {
     it('reads a version 6 project, naming each tab after its chord and holding it one beat', () => {
         const [tab] = readProject(versionSix(workedOn()))?.tabs ?? [];
         expect(tab.name).toBeNull();
-        expect(tab.beats).toBe(1);
+        expect(tab.beats).toBe('1');
     });
 
     /** Version 5 gave each tab its own column to rank by, one of them the largest whole number. */

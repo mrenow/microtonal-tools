@@ -31,7 +31,11 @@ export function useSoundTabInFront(
         const frequencies = frequenciesOfChord(wanted, now.notes, now.referenceHz);
         const chord = frequencies ? wanted : YOUR_CHORD;
 
-        now.player.play(chord, frequencies ?? noteFrequencies(now.notes, now.referenceHz));
+        now.player.play(
+            chord,
+            frequencies ?? noteFrequencies(now.notes, now.referenceHz),
+            now.tab.noteVolumes,
+        );
         if (chord !== now.tab.lastPlayed) dispatch({ type: 'setLastPlayed', chord });
     }, [dispatch]);
 }

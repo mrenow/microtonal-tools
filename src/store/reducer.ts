@@ -1,4 +1,5 @@
-import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
+import { DEFAULT_BEATS } from '../lib/beats';
+import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/chordKey';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, RecordedChord, TabId } from './rememberedState';
@@ -9,8 +10,10 @@ const HISTORY_LIMIT = 40;
 /** Steps the octave is divided into for a tab that has not said otherwise. */
 export const DEFAULT_DIVISIONS = 12;
 
-/** Beats a tab is held for until the reader says otherwise. */
-export const DEFAULT_BEATS = 1;
+/** Decimals every number is shown to until the reader says otherwise, and the range on offer. */
+export const DEFAULT_DECIMALS = 2;
+export const FEWEST_DECIMALS = 0;
+export const MOST_DECIMALS = 6;
 
 /** How fast the tabs play in turn until the reader says otherwise, and the range they may play at. */
 export const DEFAULT_BEATS_PER_MINUTE = 100;
@@ -37,6 +40,7 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
     chordText,
     ...settings,
     pinnedChords: emptyPins(),
+    noteVolumes: [],
     lastPlayed: null,
     history: [],
     historyIndex: -1,
@@ -77,6 +81,7 @@ export function initialState(): AppState {
         copiedTabs: [],
         projectName: null,
         sortColumn: 'rms',
+        decimals: DEFAULT_DECIMALS,
         playOnTabChange: false,
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
         player: DEFAULT_PLAYER_SETTINGS,
@@ -230,6 +235,14 @@ function changed(state: AppState, action: Action): AppState {
         case 'setBeats':
             return patchTab(state, { beats: action.beats });
 
+        case 'setNoteVolume':
+            return patchActive(state, (tab) => {
+                const noteVolumes = [...tab.noteVolumes];
+                while (noteVolumes.length <= action.note) noteVolumes.push(DEFAULT_NOTE_VOLUME);
+                noteVolumes[action.note] = action.volume;
+                return { ...tab, noteVolumes };
+            });
+
         case 'setReferenceText':
             return patchTab(state, { referenceText: action.referenceText });
 
@@ -303,6 +316,12 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setPlayOnTabChange':
             return { ...state, playOnTabChange: action.playOnTabChange };
+
+        case 'setDecimals':
+            return {
+                ...state,
+                decimals: Math.max(FEWEST_DECIMALS, Math.min(action.decimals, MOST_DECIMALS)),
+            };
 
         case 'setBeatsPerMinute':
             return {

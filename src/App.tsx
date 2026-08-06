@@ -2,9 +2,11 @@ import './App.css';
 import { CandidateTable } from './components/CandidateTable';
 import { CentsPlot, PlotPlaceholder } from './components/CentsPlot';
 import { ChordInput } from './components/ChordInput';
+import { NoteVolumes } from './components/NoteVolumes';
 import { CloseTabButton } from './components/CloseTabButton';
 import { HelpMenu } from './components/HelpMenu';
 import { ProjectMenu } from './components/ProjectMenu';
+import { SettingsMenu } from './components/SettingsMenu';
 import { SearchSettings } from './components/SearchSettings';
 import { SoundView } from './components/SoundView';
 import { SoundBar } from './components/SoundBar';
@@ -57,6 +59,8 @@ export default function App() {
         moveTabEarlier: () => dispatch({ type: 'moveActiveTab', by: -1 }),
         moveTabLater: () => dispatch({ type: 'moveActiveTab', by: 1 }),
         newTab: () => dispatch({ type: 'addTab' }),
+        copyTabs: () => dispatch({ type: 'copySelectedTabs' }),
+        pasteTabs: () => dispatch({ type: 'pasteTabs' }),
         toggleSound: () => {
             if (autoplay.running) {
                 autoplay.stop();
@@ -79,8 +83,11 @@ export default function App() {
         player.sounding === YOUR_CHORD &&
         sameFrequencies(audibleOnly(yourFrequencies), player.soundingFrequencies);
 
+    // Reaching for a chord by hand is the reader taking the output back, so the walk through the
+    // tabs gives way rather than talking over them.
     const playChord = (chord: string, frequencies: number[]) => {
-        player.toggle(chord, frequencies);
+        autoplay.interrupt();
+        player.toggle(chord, frequencies, tab.noteVolumes);
         if (chord !== tab.lastPlayed) {
             dispatch({ type: 'setLastPlayed', chord });
         }
@@ -126,6 +133,7 @@ export default function App() {
                 <h1>Chord ratio finder</h1>
                 <div className="app__menus">
                     <HelpMenu />
+                    <SettingsMenu />
                     <ProjectMenu onMessage={setMessage} />
                 </div>
             </header>
@@ -147,6 +155,7 @@ export default function App() {
                             sounding={player.sounding !== null}
                             stale={player.sounding !== null && !soundIsYourChord}
                             onPlay={() => {
+                                autoplay.interrupt();
                                 if (player.sounding !== null) {
                                     player.stop();
                                     return;
@@ -154,7 +163,10 @@ export default function App() {
                                 if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                             }}
                         />
-                        <SearchSettings />
+                        <NoteVolumes
+                            frequencies={yourFrequencies}
+                            onVolumesChanged={player.soundAtVolumes}
+                        />
                     </div>
 
                     <SoundView player={player} />
@@ -184,7 +196,10 @@ export default function App() {
             </section>
 
             <section className="card results">
-                <h2>Chords that fit</h2>
+                <div className="results__head">
+                    <h2>Chords that fit</h2>
+                    <SearchSettings />
+                </div>
                 <p className="results__caption">
                     {scaleChordCount > 0 &&
                         `${scaleChordCount} on ${tab.divisions}-EDO, then `}

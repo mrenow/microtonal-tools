@@ -1,9 +1,11 @@
-import { FEWEST_BEATS, MOST_BEATS } from '../lib/beats';
+import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
-    DEFAULT_BEATS,
     DEFAULT_BEATS_PER_MINUTE,
+    DEFAULT_DECIMALS,
+    FEWEST_DECIMALS,
+    MOST_DECIMALS,
     DEFAULT_DIVISIONS,
     FASTEST_BEATS_PER_MINUTE,
     SLOWEST_BEATS_PER_MINUTE,
@@ -25,7 +27,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 8;
+export const FORMAT_VERSION = 9;
 
 type JsonObject = Record<string, unknown>;
 
@@ -82,6 +84,23 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 8,
         project: withPlayback(document.project, { beatsPerMinute: DEFAULT_BEATS_PER_MINUTE }),
     }),
+    // Version 8 held a tab's beats as a number, which rounded a count typed as a fraction; it gave
+    // every note of a chord one volume, and showed every number to as many decimals as it had.
+    8: (document) => ({
+        ...document,
+        version: 9,
+        project: {
+            ...withEachTab(document.project, (tab) => ({
+                ...tab,
+                beats: isFiniteNumber(tab.beats) ? String(tab.beats) : DEFAULT_BEATS,
+                volumes: [],
+            })),
+            results: {
+                ...(asRecord(asRecord(document.project)?.results) ?? {}),
+                decimals: DEFAULT_DECIMALS,
+            },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -111,7 +130,7 @@ export function writeProject(state: AppState): JsonObject {
                 beatsPerMinute: state.beatsPerMinute,
             },
             soundView: { windowSeconds: state.waveformWindowSeconds },
-            results: { sortColumn: state.sortColumn },
+            results: { sortColumn: state.sortColumn, decimals: state.decimals },
         },
     };
 }
@@ -147,6 +166,7 @@ function writeTab(tab: ChordTab) {
         id: tab.id,
         name: tab.name,
         beats: tab.beats,
+        volumes: tab.noteVolumes,
         colorSlot: tab.colorSlot,
         chord: { text: tab.chordText, referencePitch: tab.referenceText },
         search: {
@@ -228,6 +248,10 @@ const asRecord = (value: unknown): JsonObject | null =>
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
+/** One volume per note the chord had when it was saved, each between silent and full. */
+const isVolumes = (value: unknown): value is number[] =>
+    Array.isArray(value) && value.every((volume) => isFiniteNumber(volume) && volume >= 0 && volume <= 1);
+
 /** Chords as a saved project writes them, in the words the format uses for them. */
 type WrittenChord = { chord: string; referencePitch: string };
 
@@ -276,6 +300,14 @@ function readState(value: unknown): AppState | null {
 
     const results = asRecord(project.results);
     if (!results || (results.sortColumn !== 'rms' && results.sortColumn !== 'complexity')) return null;
+    if (
+        !isFiniteNumber(results.decimals) ||
+        !Number.isInteger(results.decimals) ||
+        results.decimals < FEWEST_DECIMALS ||
+        results.decimals > MOST_DECIMALS
+    ) {
+        return null;
+    }
 
     const soundView = asRecord(project.soundView);
     if (
@@ -302,6 +334,7 @@ function readState(value: unknown): AppState | null {
         // The name belongs to the document, not to the project inside it.
         projectName: null,
         sortColumn: results.sortColumn,
+        decimals: results.decimals,
         playOnTabChange: playback.playOnTabChange,
         beatsPerMinute: playback.beatsPerMinute,
         player: {
@@ -319,7 +352,8 @@ function readTab(value: unknown): ChordTab | null {
     if (typeof tab.id !== 'string' || tab.id.length === 0) return null;
     if (!isFiniteNumber(tab.colorSlot) || tab.colorSlot < 0) return null;
     if (tab.name !== null && typeof tab.name !== 'string') return null;
-    if (!isFiniteNumber(tab.beats) || tab.beats < FEWEST_BEATS || tab.beats > MOST_BEATS) return null;
+    if (typeof tab.beats !== 'string' || canonicalBeats(tab.beats) === null) return null;
+    if (!isVolumes(tab.volumes)) return null;
 
     const chord = asRecord(tab.chord);
     if (!chord || typeof chord.text !== 'string' || typeof chord.referencePitch !== 'string') {
@@ -357,6 +391,7 @@ function readTab(value: unknown): ChordTab | null {
         id: tab.id,
         name: tab.name,
         beats: tab.beats,
+        noteVolumes: tab.volumes,
         chordText: chord.text,
         referenceText: chord.referencePitch,
         integerLimit: search.integerLimit,

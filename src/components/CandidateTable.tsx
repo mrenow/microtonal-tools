@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ChordRow } from '../lib/chordRow';
-import { writeSignedCents } from '../lib/writeChordText';
+
+import { useShowNumber } from '../hooks/useShowNumber';
 import { seriesColor } from '../lib/seriesColors';
 import type { SortColumn } from '../store/rememberedState';
 import { ChordName } from './ChordName';
@@ -37,6 +38,8 @@ export function CandidateTable({
     onPutInField,
     emptyMessage,
 }: CandidateTableProps) {
+    const show = useShowNumber();
+
     return (
         <div className="table-scroll">
             <table data-testid="candidate-table">
@@ -105,10 +108,10 @@ export function CandidateTable({
                                         <ChordName steps={chord.steps} scale={chord.scale} />
                                     </span>
                                 </td>
-                                <td>{chord.rmsCents.toFixed(2)}</td>
-                                <td>{row.offsetCents === null ? NOTHING_TO_SAY : writeSignedCents(row.offsetCents)}</td>
+                                <td>{show.plain(chord.rmsCents)}</td>
+                                <td>{row.offsetCents === null ? NOTHING_TO_SAY : show.signed(row.offsetCents)}</td>
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
-                                <td>{row.fundamentalHz.toFixed(2)}</td>
+                                <td>{show.plain(row.fundamentalHz)}</td>
                                 <td className="row-actions">
                                     <PutInFieldButton chord={chord} onPutInField={onPutInField} />
                                 </td>

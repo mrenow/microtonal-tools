@@ -19,6 +19,7 @@ function playerUnderTest(): Player & { stops: number } {
         stop: () => {
             player.stops += 1;
         },
+        soundAtVolumes: () => {},
         soundNote: () => {},
         readWaveform: () => null,
     };
@@ -101,7 +102,7 @@ describe('playing the picked-out tabs in turn', () => {
 
     it('holds a tab for the beats it carries', () => {
         // Picking out the whole run leaves the last tab in front, so it is the one given two beats.
-        const page = pageWith(() => [{ type: 'setBeats', beats: 2 }]);
+        const page = pageWith(() => [{ type: 'setBeats', beats: '2' }]);
         const order = page.order();
         page.toggle();
         page.aBeat();

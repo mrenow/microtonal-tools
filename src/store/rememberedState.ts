@@ -18,8 +18,10 @@ export type ChordTab = {
     id: TabId;
     /** Name the reader gave this tab, or null for the name the chord in it gives it. */
     name: string | null;
-    /** Beats this tab is held for while the tabs play in turn. */
-    beats: number;
+    /** Beats this tab is held for while the tabs play in turn, as the reader wrote the count. */
+    beats: string;
+    /** How loud each note of this tab's chord stands against the others, lowest note first. */
+    noteVolumes: number[];
     chordText: string;
     integerLimit: number;
     toleranceCents: number;
@@ -59,6 +61,8 @@ export type AppState = {
     projectName: string | null;
     /** Which column the chords that fit are ranked by, in every tab. */
     sortColumn: SortColumn;
+    /** Decimals every number on the page is shown to. */
+    decimals: number;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** How fast the picked-out tabs play in turn, in beats each minute. */
@@ -92,7 +96,8 @@ export type Action =
     | { type: 'setChordText'; chordText: string }
     /** Names the tab in front, or hands it back to the chord in it. */
     | { type: 'setTabName'; name: string | null }
-    | { type: 'setBeats'; beats: number }
+    | { type: 'setBeats'; beats: string }
+    | { type: 'setNoteVolume'; note: number; volume: number }
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setIntegerLimit'; integerLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }
@@ -108,6 +113,7 @@ export type Action =
     | { type: 'setProjectName'; projectName: string | null }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
+    | { type: 'setDecimals'; decimals: number }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }

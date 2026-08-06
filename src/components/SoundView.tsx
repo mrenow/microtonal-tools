@@ -5,6 +5,7 @@ import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from '../store/reducer';
+import { useShowNumber } from '../hooks/useShowNumber';
 import { WaveformCircle } from './WaveformCircle';
 
 /** The sound as it is being made, drawn on a circle that turns at the lowest note sounding. */
@@ -12,11 +13,10 @@ export function SoundView({ player }: { player: Player }) {
     const windowSeconds = useAppState().waveformWindowSeconds;
     const dispatch = useDispatch();
     const baseHz = player.soundingFrequencies[0] ?? null;
+    const show = useShowNumber();
 
     return (
         <div className="card waveform">
-            <h2 className="waveform__title">The sound itself</h2>
-
             <WaveformCircle
                 readWaveform={player.readWaveform}
                 baseHz={baseHz}
@@ -24,9 +24,8 @@ export function SoundView({ player }: { player: Player }) {
             />
             <div className="waveform__foot">
                 <span className="waveform__reading">
-                    {baseHz
-                        ? `${baseHz.toFixed(1)} Hz · ${turnsOver(windowSeconds, baseHz).toFixed(1)} turns`
-                        : 'Play a chord to see it'}
+                    {baseHz &&
+                        `${show.plain(baseHz)} Hz · ${show.plain(turnsOver(windowSeconds, baseHz))} turns`}
                 </span>
                 <label className="waveform__window">
                     <span className="visually-hidden">Sound drawn, in seconds</span>

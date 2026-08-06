@@ -6,7 +6,8 @@
   --strip-height: 60px;
   --table-window-height: 420px;
   --tab-strip-height: 54px;
-  --waveform-side: 205px;
+  --waveform-side: 260px;
+  --note-volume-height: 78px;
   /* One height for the chord field and the square controls beside it. */
   --field-height: 38px;
 

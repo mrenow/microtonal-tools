@@ -67,6 +67,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab is named after the notes its chord spans, lowest to highest, as `C4-G4`, and after that one note alone when the chord holds one. **[test]**
 - A tab the reader names keeps that name whatever its chord becomes; emptying the name hands the tab back to its chord. **[test]**
 - Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`. **[test]**
+- A count typed as a fraction is kept as that fraction, so a third of a beat is held for exactly a third of a beat rather than for a rounded decimal. **[test]**
+- Only the spacing of a count is settled: `1 / 3` and `1/3` are both kept as `1/3`. **[test]**
 - A count outside the range a tab may be held for puts the old count back. **[test]**
 - The beats a tab is held for are shown under its name and are no part of it. **[browser]**
 - Several tabs are picked out at once: holding the platform's modifier while pressing one adds it or drops it, and holding shift picks out the whole run between the tab in front and the one pressed. **[test]** **[browser]**
@@ -134,6 +136,18 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging. **[test]** **[browser]**
 - The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second. **[browser]**
 
+## Naming one note of a chord
+
+- A note of a ratio chord is named by the whole number it stands on, as `:5`. **[test]**
+- A note at a pitch is named after the quarter tone nearest it, as `A♯3`, carrying the cents it misses that name by when it misses, as `A♯3-4.50`. **[test]**
+- A note of a chord played on a scale is named as the pitch it sounds at, and as the step it stands on, as `12@103.2Hz(2)`, when no pitch name reaches it. **[test]**
+- Every name reads back into the chord field as the pitch it was written for. **[test]**
+
+## Every number is shown to the same decimals
+
+- Every number the page shows reads to the decimals set in the settings window, two of them until the reader says otherwise. **[test]** **[browser]**
+- A chord handed back to the chord field carries its own pitch in full, whatever is shown. **[test]**
+
 ## A chord reads the same on the plot, in the strip, and in the table
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
@@ -145,7 +159,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
 - The row of the chord making sound is drawn heavier than the rest. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
-- Hovering or focusing any note gives the frequency it lands on, which integer produced it, your own note's frequency and cents, and the deviation. **[browser]**
+- Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on, your own note's frequency and cents, and the deviation. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
 - The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
@@ -157,6 +171,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Playing the tabs in turn
 
+- Playing or stopping any chord by hand stops the walk through the tabs, leaving that chord sounding. **[browser]**
+
 - The autoplay control plays the picked-out tabs in turn, from the first, each sounding the chord it sounds on arrival. **[test]** **[browser]**
 - A tab is held for its own beats at the page's speed in beats each minute. **[test]**
 - The tab in front follows what is heard, and the tabs picked out stay picked out throughout. **[test]** **[browser]**
@@ -167,6 +183,12 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
 
 ## Hearing a chord
+
+- Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord. **[test]** **[browser]**
+- A note stands halfway between silent and full until the reader moves it. **[test]**
+- Hovering a note's number gives that note's name. **[browser]**
+- The volumes are shares of the chord, so the chord is at full scale whatever they are and moving one note never makes the chord clip. **[browser]**
+- A volume moved while a chord is sounding is heard as it moves. **[browser]**
 
 - Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
 - Opening a new tab puts the cursor in its chord field. **[browser]**
@@ -271,6 +293,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A key pressed without its modifiers, or with extra ones, does nothing. **[test]**
 - Shortcuts are written with the symbols the reader's own keyboard carries. **[test]** **[browser]**
 - Shortcuts work while a field has focus, since each one acts on the chord in front of the reader rather than on the field's text. **[browser]**
+- Copying and pasting tabs stand aside for a field the reader is typing in, where those keys mean their own text. Every other shortcut works there. **[test]** **[browser]**
 
 ## Putting a ratio chord in the chord field
 

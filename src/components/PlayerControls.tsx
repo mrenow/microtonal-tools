@@ -1,10 +1,12 @@
 import { WAVEFORMS, type PlayerSettings, type Waveform } from '../lib/chordPlayer';
+import { useShowNumber } from '../hooks/useShowNumber';
 import { useAppState, useDispatch } from '../store/useStore';
 
 /** How loud every chord on the page sounds, with what sound, and how long it takes to fade. */
 export function PlayerControls() {
     const settings = useAppState().player;
     const dispatch = useDispatch();
+    const show = useShowNumber();
     const update = (patch: Partial<PlayerSettings>) =>
         dispatch({ type: 'setPlayerSettings', player: { ...settings, ...patch } });
 
@@ -39,7 +41,7 @@ export function PlayerControls() {
             </label>
 
             <label className="field field--slider">
-                <span className="field__label">Decay {settings.decaySeconds.toFixed(2)} s</span>
+                <span className="field__label">Decay {show.plain(settings.decaySeconds)} s</span>
                 <input
                     type="range"
                     min={0}

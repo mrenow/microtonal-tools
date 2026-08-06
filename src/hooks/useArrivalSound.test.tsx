@@ -22,6 +22,7 @@ function playerUnderTest(): Player & { played: string[] } {
         toggle: (key) => played.push(key),
         play: (key) => played.push(key),
         stop: () => {},
+        soundAtVolumes: () => {},
         soundNote: () => {},
         readWaveform: () => null,
     };

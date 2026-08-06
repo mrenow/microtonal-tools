@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { beatsOf } from '../lib/beats';
 import type { Player } from '../lib/usePlayer';
 import { useAppState, useDispatch } from '../store/useStore';
 
@@ -9,7 +10,10 @@ export type Autoplay = {
     toggle: () => void;
     /** Plays them again from the first, whether or not they were already playing. */
     fromTheStart: () => void;
+    /** Stops the walk through the tabs and silences what it was sounding. */
     stop: () => void;
+    /** Stops the walk through the tabs, leaving whatever is sounding to sound. */
+    interrupt: () => void;
 };
 
 const SECONDS_PER_MINUTE = 60;
@@ -43,7 +47,7 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
         const inFront = now.tabs.find((tab) => tab.id === activeTabId);
         if (!inFront) return;
 
-        const hold = (inFront.beats * SECONDS_PER_MINUTE * 1000) / now.beatsPerMinute;
+        const hold = (beatsOf(inFront.beats) * SECONDS_PER_MINUTE * 1000) / now.beatsPerMinute;
         const timer = setTimeout(() => {
             const order = held.current.tabs.filter((tab) =>
                 held.current.selectedTabIds.includes(tab.id),
@@ -59,6 +63,8 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
 
         return () => clearTimeout(timer);
     }, [running, run, activeTabId, dispatch]);
+
+    const interrupt = useCallback(() => setRunning(false), []);
 
     const stop = useCallback(() => {
         setRunning(false);
@@ -81,5 +87,5 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
         fromTheStart();
     }, [running, stop, fromTheStart]);
 
-    return { running, toggle, fromTheStart, stop };
+    return { running, toggle, fromTheStart, stop, interrupt };
 }

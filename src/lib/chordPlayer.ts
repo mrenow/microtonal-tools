@@ -19,6 +19,9 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     decaySeconds: 0.35,
 };
 
+/** How loud a note is until the reader says otherwise, halfway between silent and full. */
+export const DEFAULT_NOTE_VOLUME = 0.5;
+
 /** Frequencies the typed chord sounds at, one per note. */
 export const noteFrequencies = (noteCents: number[], referenceHz: number): number[] =>
     noteCents.map((cents) => centsToHz(cents, referenceHz));
@@ -42,7 +45,23 @@ const SINGLE_NOTE_GAIN = 0.5;
 
 type Voices = {
     oscillators: OscillatorNode[];
+    /** One gain per note, in the order the notes sound, so a note's volume can be changed alone. */
+    perNote: GainNode[];
     gain: GainNode;
+};
+
+/**
+ * How loud each note stands against the others, as a share of the chord.
+ *
+ * The shares add to one, so the chord is at full scale whatever the volumes are and a chord can
+ * never clip; a note left out of the volumes given is taken to be at its usual halfway.
+ */
+const sharesOf = (volumes: number[], count: number): number[] => {
+    const wanted = Array.from({ length: count }, (_unused, note) =>
+        Math.max(0, volumes[note] ?? DEFAULT_NOTE_VOLUME),
+    );
+    const total = wanted.reduce((sum, volume) => sum + volume, 0);
+    return total > 0 ? wanted.map((volume) => volume / total) : wanted.map(() => 0);
 };
 
 /** The most recent stretch of what reached the output. */
@@ -84,10 +103,17 @@ export class ChordPlayer {
         this.settings = settings;
     }
 
-    /** Sounds these frequencies and reports the ones within hearing, or null when none are. */
-    play(frequencies: number[]): number[] | null {
-        const audible = audibleOnly(frequencies);
-        if (audible.length === 0) return null;
+    /**
+     * Sounds these frequencies, each at its own volume, and reports the ones within hearing.
+     *
+     * Null when none of them are. A frequency outside hearing takes its volume out of the chord
+     * with it, so the notes that are heard keep the balance they were given.
+     */
+    play(frequencies: number[], volumes: number[] = []): number[] | null {
+        const heard = frequencies
+            .map((hz, note) => ({ hz, volume: volumes[note] ?? DEFAULT_NOTE_VOLUME }))
+            .filter(({ hz }) => audibleOnly([hz]).length === 1);
+        if (heard.length === 0) return null;
 
         const context = this.wake();
         this.releaseVoices();
@@ -95,20 +121,41 @@ export class ChordPlayer {
 
         const gain = context.createGain();
         gain.gain.setValueAtTime(0, context.currentTime);
-        gain.gain.linearRampToValueAtTime(1 / audible.length, context.currentTime + ATTACK_SECONDS);
+        gain.gain.linearRampToValueAtTime(1, context.currentTime + ATTACK_SECONDS);
         gain.connect(this.master!);
 
-        const oscillators = audible.map((hz) => {
+        const shares = sharesOf(
+            heard.map((note) => note.volume),
+            heard.length,
+        );
+        const perNote: GainNode[] = [];
+        const oscillators = heard.map(({ hz }, note) => {
+            const own = context.createGain();
+            own.gain.setValueAtTime(shares[note], context.currentTime);
+            own.connect(gain);
+            perNote.push(own);
+
             const oscillator = context.createOscillator();
             oscillator.type = this.settings.waveform;
             oscillator.frequency.setValueAtTime(hz, context.currentTime);
-            oscillator.connect(gain);
+            oscillator.connect(own);
             oscillator.start();
             return oscillator;
         });
 
-        this.voices = { oscillators, gain };
-        return audible;
+        this.voices = { oscillators, perNote, gain };
+        return heard.map((note) => note.hz);
+    }
+
+    /** Rebalances the chord now sounding, so a volume moved is heard while it moves. */
+    soundAtVolumes(volumes: number[]): void {
+        const { voices, context } = this;
+        if (!voices || !context) return;
+
+        const shares = sharesOf(volumes, voices.perNote.length);
+        voices.perNote.forEach((own, note) => {
+            own.gain.setTargetAtTime(shares[note], context.currentTime, 0.01);
+        });
     }
 
     stop(): void {
@@ -212,6 +259,9 @@ export class ChordPlayer {
         voices.gain.gain.linearRampToValueAtTime(0, silentAt);
 
         for (const oscillator of voices.oscillators) oscillator.stop(silentAt);
-        voices.oscillators[0]?.addEventListener('ended', () => voices.gain.disconnect());
+        voices.oscillators[0]?.addEventListener('ended', () => {
+            for (const own of voices.perNote) own.disconnect();
+            voices.gain.disconnect();
+        });
     }
 }

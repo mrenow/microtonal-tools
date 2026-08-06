@@ -13,6 +13,8 @@ type Press = {
     shiftKey?: boolean;
     ctrlKey?: boolean;
     metaKey?: boolean;
+    /** What the press landed on, which decides whether the reader is typing. */
+    target?: { tagName: string; isContentEditable: boolean };
 };
 
 const press = (event: Press): HotkeyAction | null =>
@@ -22,7 +24,7 @@ const press = (event: Press): HotkeyAction | null =>
         ctrlKey: false,
         metaKey: false,
         ...event,
-    } as KeyboardEvent);
+    } as unknown as KeyboardEvent);
 
 describe('hotkeys', () => {
     it('steps tabs on the brackets, under Control or Command alike', () => {
@@ -77,6 +79,23 @@ describe('hotkeys', () => {
 
     it('writes a named key by its name rather than in capitals', () => {
         expect(writeHotkey({ action: 'newTab', keys: ['Enter'], description: '' })).toBe('Enter');
+    });
+
+    const inAField = { tagName: 'INPUT', isContentEditable: false };
+    const onThePage = { tagName: 'DIV', isContentEditable: false };
+
+    it('stands aside for a field the reader is typing in, where copying means their text', () => {
+        expect(press({ key: 'c', metaKey: true, target: inAField })).toBeNull();
+        expect(press({ key: 'v', metaKey: true, target: inAField })).toBeNull();
+    });
+
+    it('copies and pastes the tabs when the reader is not typing', () => {
+        expect(press({ key: 'c', metaKey: true, target: onThePage })).toBe('copyTabs');
+        expect(press({ key: 'v', metaKey: true, target: onThePage })).toBe('pasteTabs');
+    });
+
+    it('keeps every other shortcut working while the reader is typing', () => {
+        expect(press({ key: 'z', metaKey: true, target: inAField })).toBe('undoChord');
     });
 
     it('names the shortcut a control shares its job with', () => {

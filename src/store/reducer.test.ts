@@ -55,7 +55,7 @@ describe('tabs', () => {
             { type: 'setChordText', chordText: '0, 386, 702' },
             { type: 'setIntegerLimit', integerLimit: 96 },
             { type: 'setReferenceText', referenceText: 'A4' },
-            { type: 'setBeats', beats: 2 },
+            { type: 'setBeats', beats: '2' },
         );
         const added = apply(
             typed,
@@ -66,7 +66,7 @@ describe('tabs', () => {
         expect(activeTabOf(added).chordText).toBe('');
         expect(activeTabOf(added).integerLimit).toBe(96);
         expect(activeTabOf(added).referenceText).toBe('A4');
-        expect(activeTabOf(added).beats).toBe(2);
+        expect(activeTabOf(added).beats).toBe('2');
         expect(activeTabOf(added).name).toBeNull();
         expect(activeTabOf(added).history).toEqual([]);
         expect(added.tabs[0].history).toEqual([{ chordText: '0, 386, 702', referenceText: 'A4' }]);
@@ -549,5 +549,45 @@ describe('copying tabs', () => {
     it('pastes nothing while nothing has been taken', () => {
         const two = twoNamed();
         expect(apply(two, { type: 'pasteTabs' }).tabs).toHaveLength(2);
+    });
+});
+
+describe('how loud each note of a chord is', () => {
+    it('gives a note the volume it is set to, leaving the notes below it at their usual', () => {
+        const state = apply(initialState(), { type: 'setNoteVolume', note: 2, volume: 0.9 });
+        expect(activeTabOf(state).noteVolumes).toEqual([0.5, 0.5, 0.9]);
+    });
+
+    it('keeps a volume already set while another is moved', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setNoteVolume', note: 0, volume: 0.2 },
+            { type: 'setNoteVolume', note: 1, volume: 0.8 },
+        );
+        expect(activeTabOf(state).noteVolumes).toEqual([0.2, 0.8]);
+    });
+
+    it('starts a tab with no volume set, so every note stands at its usual', () => {
+        expect(activeTabOf(initialState()).noteVolumes).toEqual([]);
+    });
+});
+
+describe('decimals every number is shown to', () => {
+    it('starts at two', () => {
+        expect(initialState().decimals).toBe(2);
+    });
+
+    it('holds a count within the range on offer', () => {
+        expect(apply(initialState(), { type: 'setDecimals', decimals: 9 }).decimals).toBe(6);
+        expect(apply(initialState(), { type: 'setDecimals', decimals: -1 }).decimals).toBe(0);
+    });
+
+    it('belongs to the page rather than to a tab', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setDecimals', decimals: 4 },
+            { type: 'addTab' },
+        );
+        expect(state.decimals).toBe(4);
     });
 });
