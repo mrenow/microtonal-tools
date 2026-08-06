@@ -1,6 +1,7 @@
 import { useActiveTab, useDispatch } from '../store/context';
 import type { ChordTab } from '../store/types';
 import { ChordHistoryMenu } from './ChordHistoryMenu';
+import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
 
 type ChordInputProps = {
@@ -34,10 +35,10 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         stale={stale}
                         onToggle={onPlay}
                     />
-                    <input
+                    <CommittedInput
                         id="chord-in-cents"
                         value={tab.chordText}
-                        onChange={(event) => patch({ chordText: event.target.value })}
+                        onCommit={(chordText) => patch({ chordText })}
                         placeholder="100, 150, 500, 1200 · C4, E4, G4 · 4:5:6"
                         spellCheck={false}
                         autoComplete="off"
@@ -56,9 +57,9 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         </span>
                     )}
                 </span>
-                <input
+                <CommittedInput
                     value={tab.referenceText}
-                    onChange={(event) => patch({ referenceText: event.target.value })}
+                    onCommit={(referenceText) => patch({ referenceText })}
                     placeholder="C4 or 261.63"
                     spellCheck={false}
                     autoComplete="off"

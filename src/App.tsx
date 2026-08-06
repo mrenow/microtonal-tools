@@ -33,9 +33,6 @@ import { centsToHz } from './lib/cents';
 
 const MAX_RESULTS = 40;
 
-/** Quiet time after typing before a chord is recorded, in milliseconds. */
-const HISTORY_PAUSE_MS = 1000;
-
 /** How long word of a project being saved or opened stays on the page. */
 const SAYING_SECONDS = 6;
 
@@ -131,15 +128,11 @@ export default function App() {
         return names;
     }, [state.tabs, accidentalStyle]);
 
-    // Records a chord once typing settles, so partial entries on the way to it are not kept.
+    // Records a chord as it is entered. The field keeps nothing until the reader has finished with
+    // it, so what arrives here is a chord they meant rather than one on the way to it.
     useEffect(() => {
         if (!parsed.notes) return;
-        const chordText = tab.chordText;
-        const timer = setTimeout(
-            () => dispatch({ type: 'recordHistory', chordText }),
-            HISTORY_PAUSE_MS,
-        );
-        return () => clearTimeout(timer);
+        dispatch({ type: 'recordHistory', chordText: tab.chordText });
     }, [tab.chordText, parsed.notes, dispatch]);
 
     // Moving to a tab sounds the chord it last sounded, when that setting is on. Read through a ref

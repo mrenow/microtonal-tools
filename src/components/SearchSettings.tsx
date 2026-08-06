@@ -1,62 +1,60 @@
+import { wholeNumberIn } from '../lib/settleNumber';
 import { useActiveTab, useDispatch } from '../store/context';
+import type { ChordTab } from '../store/types';
+import { CommittedInput } from './CommittedInput';
 
-/** How wide a net the ratio-chord search casts, set where its results are read. */
+/** What each field will keep, so an entry outside it puts the old value back. */
+const INTEGER_LIMIT = wholeNumberIn(1, 512);
+const TOLERANCE = wholeNumberIn(0, 100);
+const DIVISIONS = wholeNumberIn(1, 1200);
+
+/** How wide a net the ratio-chord search casts, and the scale the chord is played on. */
 export function SearchSettings() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
+    const patch = (change: Partial<Omit<ChordTab, 'id' | 'colorSlot'>>) =>
+        dispatch({ type: 'patchActiveTab', patch: change });
 
     return (
         <div className="search-settings">
             <label className="field field--number">
                 <span className="field__label">Integer limit</span>
-                <input
+                <CommittedInput
                     type="number"
                     min={1}
                     max={512}
                     step={1}
-                    value={tab.integerLimit}
-                    onChange={(event) =>
-                        dispatch({
-                            type: 'patchActiveTab',
-                            patch: { integerLimit: Number(event.target.value) },
-                        })
-                    }
+                    value={String(tab.integerLimit)}
+                    settle={INTEGER_LIMIT}
+                    onCommit={(integerLimit) => patch({ integerLimit: Number(integerLimit) })}
                     data-testid="integer-limit"
                 />
             </label>
 
             <label className="field field--number">
                 <span className="field__label">Divisions of the octave</span>
-                <input
+                <CommittedInput
                     type="number"
                     min={1}
                     max={1200}
                     step={1}
-                    value={tab.divisions}
-                    onChange={(event) =>
-                        dispatch({
-                            type: 'patchActiveTab',
-                            patch: { divisions: Number(event.target.value) },
-                        })
-                    }
+                    value={String(tab.divisions)}
+                    settle={DIVISIONS}
+                    onCommit={(divisions) => patch({ divisions: Number(divisions) })}
                     data-testid="divisions"
                 />
             </label>
 
             <label className="field field--number">
                 <span className="field__label">Tolerance (cents)</span>
-                <input
+                <CommittedInput
                     type="number"
                     min={0}
                     max={100}
                     step={1}
-                    value={tab.toleranceCents}
-                    onChange={(event) =>
-                        dispatch({
-                            type: 'patchActiveTab',
-                            patch: { toleranceCents: Number(event.target.value) },
-                        })
-                    }
+                    value={String(tab.toleranceCents)}
+                    settle={TOLERANCE}
+                    onCommit={(toleranceCents) => patch({ toleranceCents: Number(toleranceCents) })}
                     data-testid="tolerance"
                 />
             </label>

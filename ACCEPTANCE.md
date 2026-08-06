@@ -214,9 +214,22 @@ above the plot lists your chord and each pinned ratio chord.
   to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
 
+## Entering what a field holds
+
+- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the
+  field. Typing on the way to an entry changes nothing on the page. **[browser]**
+- Escape puts back what the field held. **[browser]**
+- A change from elsewhere — undoing, opening a project, moving tab, putting a chord in the field from
+  a row — takes the field with it. **[browser]**
+- A number field writes what it keeps plainly, so `00032` settles as `32`. **[test]** **[browser]**
+- A number field given something it cannot keep — outside its range, not a whole number, or nothing
+  at all — puts back the value it held. **[test]** **[browser]**
+- Sliders and pickers keep their changes as they are made, since dragging a volume that only took
+  effect on letting go could not be heard. **[browser]**
+
 ## Stepping back through chords
 
-- A chord is recorded once typing settles, so the partial entries typed on the way to it are not
+- A chord is recorded as it is entered, so the partial entries typed on the way to it are not
   kept. **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
 - The same chord is not recorded twice running, though a chord returned to after another is

@@ -52,6 +52,8 @@ Two kinds of term are read against the note before them, so a chord can be typed
 
 Two terms landing on the same pitch count as one note, and the order they are typed in does not matter.
 
+A field keeps what you type when you press Enter or leave it, not as you type, so a chord half written searches for nothing. Escape puts back what the field held. The number fields beside the results write what they keep plainly — `00032` becomes `32` — and put the old value back for anything they cannot keep. Sliders and pickers still take effect as you move them.
+
 ## Projects
 
 Everything on the page is one project: the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings. It is saved in the browser as you work, named or not, and comes back on the next visit.
@@ -91,7 +93,7 @@ pinned, and the output settings. A first visit opens one tab holding an example 
 
 ## Stepping back through chords
 
-Each tab records the chords you type, once typing settles and only when they read as cent values.
+Each tab records the chords you enter, as you enter them and only when they read as a chord.
 Undo steps back through them and redo returns; typing a new chord after undoing drops what was
 ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first,
 and picking one puts it in the field and carries on stepping from there.
