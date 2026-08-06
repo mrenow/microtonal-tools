@@ -69,12 +69,6 @@
   font-weight: 600;
 }
 
-.strip__item--sounding {
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .strip__notation {
   white-space: nowrap;
 }

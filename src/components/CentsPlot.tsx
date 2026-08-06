@@ -118,13 +118,7 @@ export function CentsPlot({
         );
 
     const stripItemClass = (key: string) =>
-        [
-            'strip__item',
-            selectedChord === key ? 'strip__item--selected' : '',
-            soundingChord === key ? 'strip__item--sounding' : '',
-        ]
-            .filter(Boolean)
-            .join(' ');
+        `strip__item${selectedChord === key ? ' strip__item--selected' : ''}`;
 
     // The chord sounded on arrival is drawn below the pinned chords, in no colour of its own, so
     // the plot shows what the tab will play without spending one of the plot's colours on it.

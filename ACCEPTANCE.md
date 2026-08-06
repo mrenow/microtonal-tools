@@ -126,7 +126,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - The chord a tab sounds on arrival is in the strip and on the plot whether or not it is pinned, and reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
-- The chord making sound is drawn heavier than the rest, in its row and in the strip. **[browser]**
+- The row of the chord making sound is drawn heavier than the rest. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note gives the frequency it lands on, which integer produced it, your own note's frequency and cents, and the deviation. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
