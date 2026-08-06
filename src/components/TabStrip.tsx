@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { hotkeyTextFor } from '../lib/hotkeys';
-import { laneColor } from '../lib/laneColors';
-import { useAppState, useDispatch } from '../store/context';
+import { seriesColor } from '../lib/seriesColors';
+import { useAppState, useDispatch } from '../store/useStore';
 
 type TabStripProps = {
     /** Name each tab shows, keyed by tab id. */
@@ -42,7 +42,7 @@ export function TabStrip({ namesById }: TabStripProps) {
                             className={`tab${tab.id === activeTabId ? ' tab--active' : ''}${
                                 draggingId === tab.id ? ' tab--dragging' : ''
                             }`}
-                            style={{ '--tab-color': laneColor(tab.colorSlot) } as React.CSSProperties}
+                            style={{ '--tab-color': seriesColor(tab.colorSlot) } as React.CSSProperties}
                             onClick={() => dispatch({ type: 'selectTab', id: tab.id })}
                             draggable
                             onDragStart={(event) => {

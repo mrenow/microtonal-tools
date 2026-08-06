@@ -1,7 +1,7 @@
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/chordKey';
-import { MAX_PINNED } from '../lib/laneColors';
-import type { Action, AppState, ChordTab, RecordedChord, TabId } from './types';
+import { MAX_PINNED } from '../lib/seriesColors';
+import type { Action, AppState, ChordTab, RecordedChord, TabId } from './rememberedState';
 
 /** Chord entries one tab keeps before the oldest drop off. */
 const HISTORY_LIMIT = 40;

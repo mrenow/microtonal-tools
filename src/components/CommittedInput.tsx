@@ -13,7 +13,7 @@ type CommittedInputProps = Omit<
      * Left out, everything typed is kept as it stands, which suits a field whose reader is told
      * what is wrong with it rather than having it taken away.
      */
-    settle?: (typed: string) => string | null;
+    readTyped?: (typed: string) => string | null;
 };
 
 /**
@@ -22,7 +22,7 @@ type CommittedInputProps = Omit<
  * Escape puts back what the field held. Typing on the way to an entry changes nothing, so a chord
  * half typed neither searches nor is recorded.
  */
-export function CommittedInput({ value, onCommit, settle, ...rest }: CommittedInputProps) {
+export function CommittedInput({ value, onCommit, readTyped, ...rest }: CommittedInputProps) {
     const [typed, setTyped] = useState(value);
     const [held, setHeld] = useState(value);
 
@@ -33,13 +33,13 @@ export function CommittedInput({ value, onCommit, settle, ...rest }: CommittedIn
     }
 
     const commit = () => {
-        const settled = settle ? settle(typed) : typed;
-        if (settled === null || settled === value) {
+        const toKeep = readTyped ? readTyped(typed) : typed;
+        if (toKeep === null || toKeep === value) {
             // Nothing to keep, or nothing new: the field goes back to what it holds.
             setTyped(value);
             return;
         }
-        onCommit(settled);
+        onCommit(toKeep);
     };
 
     return (

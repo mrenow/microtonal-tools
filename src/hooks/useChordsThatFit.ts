@@ -6,7 +6,7 @@ import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
 import { fitChordInScale } from '../lib/scaleFit';
-import { useActiveTab, useDispatch } from '../store/context';
+import { useActiveTab, useDispatch } from '../store/useStore';
 
 /** Ratio chords listed at most, the rest being too far off to be worth reading. */
 const MAX_RESULTS = 40;

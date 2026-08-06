@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wholeNumberIn } from './settleNumber';
+import { wholeNumberIn } from './wholeNumberIn';
 
 const settle = wholeNumberIn(1, 512);
 

@@ -12,15 +12,15 @@ type ModalProps = {
  * It sits above the page rather than in it, so opening one moves nothing underneath.
  */
 export function Modal({ title, onClose, children }: ModalProps) {
-    const window_ = useRef<HTMLDialogElement | null>(null);
+    const dialog = useRef<HTMLDialogElement | null>(null);
 
     useEffect(() => {
-        window_.current?.showModal();
+        dialog.current?.showModal();
     }, []);
 
     return (
         <dialog
-            ref={window_}
+            ref={dialog}
             className="modal"
             aria-label={title}
             // The browser's own close would leave the page believing the window is still open.
@@ -29,7 +29,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
                 onClose();
             }}
             onClick={(event) => {
-                if (event.target === window_.current) onClose();
+                if (event.target === dialog.current) onClose();
             }}
         >
             <div className="modal__head">

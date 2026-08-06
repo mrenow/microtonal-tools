@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
-import { useAppState, useDispatch } from '../store/context';
+import { useAppState, useDispatch } from '../store/useStore';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
 import { readSavedProject, saveProject } from '../store/projectLibrary';
-import type { AppState } from '../store/types';
-import type { ProjectSaying } from '../hooks/useProjectSaying';
+import type { AppState } from '../store/rememberedState';
+import type { ProjectMessage } from '../hooks/useProjectMessage';
 import { NameProjectDialog } from './NameProjectDialog';
 import { OpenProjectDialog } from './OpenProjectDialog';
 import { CopyProjectDialog, PasteProjectDialog } from './ProjectTextDialog';
 
 type ProjectMenuProps = {
     /** Says what became of the last thing asked of the menu. */
-    onSay: (saying: ProjectSaying | null) => void;
+    onMessage: (message: ProjectMessage | null) => void;
 };
 
 /** What the reader is being asked to name, and what happens once they have. */
@@ -19,8 +19,8 @@ type Naming =
     | { what: 'the work on the page'; suggested: string }
     | { what: 'the project you brought'; suggested: string; opened: AppState };
 
-/** Which window over the page is open, if any. */
-type Window_ = 'projects' | 'copy' | 'paste' | null;
+/** Which dialog over the page is open, if any. */
+type OpenDialog = 'projects' | 'copy' | 'paste' | null;
 
 const UNNAMED = 'Unsaved project';
 
@@ -37,12 +37,12 @@ const FILE_FIELD = 'project-file-to-open';
  * keeping copies and moving between them rather than the only thing standing between the reader and
  * losing their work.
  */
-export function ProjectMenu({ onSay }: ProjectMenuProps) {
+export function ProjectMenu({ onMessage }: ProjectMenuProps) {
     const state = useAppState();
     const dispatch = useDispatch();
 
     const [open, setOpen] = useState(false);
-    const [window_, setWindow] = useState<Window_>(null);
+    const [openDialog, setWindow] = useState<OpenDialog>(null);
     const [naming, setNaming] = useState<Naming | null>(null);
 
     const closeMenu = () => setOpen(false);
@@ -50,7 +50,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
 
     const keepAs = (name: string, project: AppState) => {
         const kept = saveProject(name, project);
-        onSay({
+        onMessage({
             text: kept
                 ? `"${name}" is kept in this browser.`
                 : `This browser would not keep "${name}".`,
@@ -69,18 +69,18 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
         const opened = readSavedProject(name);
         setWindow(null);
         if (!opened) {
-            onSay({ text: `"${name}" could not be read back.`, problem: true });
+            onMessage({ text: `"${name}" could not be read back.`, problem: true });
             return;
         }
         dispatch({ type: 'replaceState', state: opened });
-        onSay({ text: `"${name}" is on the page.`, problem: false });
+        onMessage({ text: `"${name}" is on the page.`, problem: false });
     };
 
     const openBrought = (name: string, opened: AppState) => {
         keepAs(name, opened);
         dispatch({ type: 'replaceState', state: { ...opened, projectName: name } });
         setNaming(null);
-        onSay({ text: `It is on the page, kept as "${name}".`, problem: false });
+        onMessage({ text: `It is on the page, kept as "${name}".`, problem: false });
     };
 
     const download = () => {
@@ -95,13 +95,13 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(address), LET_GO_OF_FILE_MS);
-        onSay({ text: `Saved to ${link.download}.`, problem: false });
+        onMessage({ text: `Saved to ${link.download}.`, problem: false });
     };
 
     const readFile = async (file: File) => {
         const opened = readProjectText(await file.text());
         if (!opened) {
-            onSay({ text: `"${file.name}" is not a project this version can read.`, problem: true });
+            onMessage({ text: `"${file.name}" is not a project this version can read.`, problem: true });
             return;
         }
         // A file carries no name of its own into the browser: the reader says what to keep it under.
@@ -263,7 +263,7 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                 data-testid="project-file"
             />
 
-            {window_ === 'projects' && (
+            {openDialog === 'projects' && (
                 <OpenProjectDialog
                     openName={state.projectName}
                     onOpen={openKept}
@@ -271,11 +271,11 @@ export function ProjectMenu({ onSay }: ProjectMenuProps) {
                 />
             )}
 
-            {window_ === 'copy' && (
+            {openDialog === 'copy' && (
                 <CopyProjectDialog text={writeProjectText(state)} onClose={() => setWindow(null)} />
             )}
 
-            {window_ === 'paste' && (
+            {openDialog === 'paste' && (
                 <PasteProjectDialog
                     onOpened={(opened) => {
                         setWindow(null);

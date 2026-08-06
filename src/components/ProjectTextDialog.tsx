@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { readProjectText } from '../store/persistence';
-import type { AppState } from '../store/types';
+import type { AppState } from '../store/rememberedState';
 import { Modal } from './Modal';
 
 type CopyProjectDialogProps = {

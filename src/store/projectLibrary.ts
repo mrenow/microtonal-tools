@@ -1,6 +1,6 @@
 import { browserStorage } from './browserStorage';
 import { readProject, writeProject } from './projectFile';
-import type { AppState } from './types';
+import type { AppState } from './rememberedState';
 
 /**
  * Where a project kept by name lives in storage.

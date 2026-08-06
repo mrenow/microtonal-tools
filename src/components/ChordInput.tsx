@@ -1,4 +1,4 @@
-import { useActiveTab, useDispatch } from '../store/context';
+import { useActiveTab, useDispatch } from '../store/useStore';
 import { ChordHistoryMenu } from './ChordHistoryMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';

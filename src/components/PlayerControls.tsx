@@ -1,5 +1,5 @@
 import { WAVEFORMS, type PlayerSettings, type Waveform } from '../lib/chordPlayer';
-import { useAppState, useDispatch } from '../store/context';
+import { useAppState, useDispatch } from '../store/useStore';
 
 /** How loud every chord on the page sounds, with what sound, and how long it takes to fade. */
 export function PlayerControls() {

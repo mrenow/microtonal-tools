@@ -1,6 +1,6 @@
 import { browserStorage } from './browserStorage';
 import { PROJECT_FORMAT, readProject, writeProject } from './projectFile';
-import type { AppState } from './types';
+import type { AppState } from './rememberedState';
 
 const STORAGE_KEY = 'microtonal-tools/chord-ratio-finder';
 

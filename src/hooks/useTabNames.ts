@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { centsToHz } from '../lib/cents';
-import { supportedAccidentalStyle } from '../lib/glyphSupport';
+import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { formatPitchName } from '../lib/pitchNames';
-import { useAppState } from '../store/context';
+import { useAppState } from '../store/useStore';
 
 /** Each tab named after the note its chord is built on, so the strip reads as a progression. */
 export function useTabNames(): Record<string, string> {

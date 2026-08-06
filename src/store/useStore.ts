@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { activeTabOf } from './reducer';
-import type { Action, AppState, ChordTab } from './types';
+import type { Action, AppState, ChordTab } from './rememberedState';
 
 type Store = { state: AppState; dispatch: (action: Action) => void };
 

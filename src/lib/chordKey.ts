@@ -32,10 +32,10 @@ export const scaleChordKey = (divisions: number, degrees: number[]): string =>
 export function readChordKey(key: string): ChordKeyMeaning {
     if (key === YOUR_CHORD) return { kind: 'yours' };
 
-    const onScale = SCALE_CHORD_KEY.exec(key);
-    if (onScale) {
-        const divisions = Number(onScale[1]);
-        const degrees = onScale[2].split(',').map(Number);
+    const named = SCALE_CHORD_KEY.exec(key);
+    if (named) {
+        const divisions = Number(named[1]);
+        const degrees = named[2].split(',').map(Number);
         if (divisions > 0 && degrees.every((degree) => Number.isFinite(degree))) {
             return { kind: 'scale', divisions, degrees };
         }

@@ -9,7 +9,7 @@ import {
 } from './projectLibrary';
 import { MemoryStorage } from './memoryStorage';
 import { initialState, reducer } from './reducer';
-import type { Action, AppState } from './types';
+import type { Action, AppState } from './rememberedState';
 
 const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 

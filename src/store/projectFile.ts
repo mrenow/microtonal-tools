@@ -1,11 +1,11 @@
-import { MAX_PINNED } from '../lib/laneColors';
+import { MAX_PINNED } from '../lib/seriesColors';
 import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
     DEFAULT_DIVISIONS,
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
-import type { AppState, ChordTab, RecordedChord } from './types';
+import type { AppState, ChordTab, RecordedChord } from './rememberedState';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -22,10 +22,10 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  */
 export const FORMAT_VERSION = 5;
 
-type Document = Record<string, unknown>;
+type JsonObject = Record<string, unknown>;
 
 /** Turns a project of one version into the next, keyed by the version it reads. */
-const MIGRATIONS: Record<number, (document: Document) => Document> = {
+const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
     // Version 1 held the tab fields flat, under the names the app's own state used.
     1: (document) => ({
         ...document,
@@ -64,7 +64,7 @@ const MIGRATIONS: Record<number, (document: Document) => Document> = {
 };
 
 /** The project as it is written out, ready for storage or a file. */
-export function writeProject(state: AppState): Document {
+export function writeProject(state: AppState): JsonObject {
     return {
         format: PROJECT_FORMAT,
         version: FORMAT_VERSION,
@@ -134,14 +134,14 @@ function writeTab(tab: ChordTab) {
 }
 
 /** Puts every tab of a project through one change, for a step that touches each of them. */
-function withEachTab(project: unknown, change: (tab: Document) => Document): Document {
+function withEachTab(project: unknown, change: (tab: JsonObject) => JsonObject): JsonObject {
     const held = asRecord(project) ?? {};
     const tabs = Array.isArray(held.tabs) ? held.tabs : [];
     return { ...held, tabs: tabs.map((tab) => change(asRecord(tab) ?? {})) };
 }
 
 /** The version 1 project, whose tab fields sat flat under the app's own field names. */
-function fromFlatProject(project: Document): Document {
+function fromFlatProject(project: JsonObject): JsonObject {
     const tabs = Array.isArray(project.tabs) ? project.tabs : [];
     return {
         activeTabId: project.activeTabId,
@@ -172,9 +172,9 @@ function fromFlatProject(project: Document): Document {
     };
 }
 
-const asRecord = (value: unknown): Document | null =>
+const asRecord = (value: unknown): JsonObject | null =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
-        ? (value as Document)
+        ? (value as JsonObject)
         : null;
 
 const isFiniteNumber = (value: unknown): value is number =>

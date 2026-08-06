@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { noteFrequencies } from '../lib/chordPlayer';
 import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
-import { laneColor, MAX_PINNED } from '../lib/laneColors';
+import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
 import { YOUR_CHORD } from '../lib/chordKey';
 import { writeSignedCents } from '../lib/writeChordText';
 import { ChordName } from './ChordName';
@@ -101,7 +101,7 @@ export function CentsPlot({
                             sounding={soundingChord === chord.key}
                             onToggle={() => onPlay(chord.key, chord.frequencies)}
                         />
-                        <span className="strip__key" style={{ background: laneColor(slot) }} />
+                        <span className="strip__key" style={{ background: seriesColor(slot) }} />
                         <ChordName steps={chord.steps} scale={chord.scale} />
                         <button
                             type="button"
@@ -305,7 +305,7 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
 
             {pinned.map(({ chord, slot }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
-                const color = laneColor(slot);
+                const color = seriesColor(slot);
                 return (
                     <g key={chord.key}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">

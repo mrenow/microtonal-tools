@@ -12,15 +12,15 @@ import { TabStrip } from './components/TabStrip';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useChordRecording } from './hooks/useChordRecording';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
-import { useProjectSaying } from './hooks/useProjectSaying';
+import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { YOUR_CHORD } from './lib/chordKey';
 import { audibleOnly } from './lib/chordPlayer';
-import { MAX_PINNED } from './lib/laneColors';
+import { MAX_PINNED } from './lib/seriesColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
-import { useActiveTab, useAppState, useDispatch } from './store/context';
+import { useActiveTab, useAppState, useDispatch } from './store/useStore';
 
 export default function App() {
     const state = useAppState();
@@ -28,7 +28,7 @@ export default function App() {
     const dispatch = useDispatch();
     const player = usePlayer(state.player);
 
-    const [saying, setSaying] = useProjectSaying();
+    const [message, setMessage] = useProjectMessage();
     const namesById = useTabNames();
     const {
         reference,
@@ -66,12 +66,12 @@ export default function App() {
         }
     };
 
-    const notice = saying ? (
+    const notice = message ? (
         <span
-            className={`notice${saying.problem ? ' notice--error' : ''}`}
-            data-testid="project-saying"
+            className={`notice${message.problem ? ' notice--error' : ''}`}
+            data-testid="project-message"
         >
-            {saying.text}
+            {message.text}
         </span>
     ) : parsed.error ? (
         <span className="notice notice--error" data-testid="input-error">
@@ -126,7 +126,7 @@ export default function App() {
                         />
                         Play the chord on moving tab
                     </label>
-                    <ProjectMenu onSay={setSaying} />
+                    <ProjectMenu onMessage={setMessage} />
                 </div>
             </header>
 

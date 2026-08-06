@@ -58,7 +58,7 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
 /** A chord played on a scale as it is drawn against your notes. */
 export function drawnScaleChord(fit: ScaleFit): DrawnChord {
     return {
-        ...onScale(fit.divisions, fit.degrees, fit.frequencies),
+        ...chordOnScale(fit.divisions, fit.degrees, fit.frequencies),
         centsPerNote: fit.degrees.map((degree) => stepsToCents(degree, fit.divisions)),
         rmsCents: fit.rmsCents,
     };
@@ -82,7 +82,7 @@ export function drawnChordOfKey(
         const centsPerNote = named.degrees.map((degree) => stepsToCents(degree, named.divisions));
         const misses = centsPerNote.map((cents, index) => noteCents[index] - cents);
         return {
-            ...onScale(
+            ...chordOnScale(
                 named.divisions,
                 named.degrees,
                 centsPerNote.map((cents) => centsToHz(cents, referenceHz)),
@@ -98,7 +98,7 @@ export function drawnChordOfKey(
 }
 
 /** What a chord on a scale is called and where it sounds, apart from the notes it is measured against. */
-const onScale = (divisions: number, degrees: number[], frequencies: number[]) => ({
+const chordOnScale = (divisions: number, degrees: number[], frequencies: number[]) => ({
     key: scaleChordKey(divisions, degrees),
     name: scaleChordName(divisions, degrees),
     steps: scaleSteps(degrees),

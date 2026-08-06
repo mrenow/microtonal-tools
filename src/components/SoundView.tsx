@@ -1,6 +1,6 @@
 import type { Player } from '../lib/usePlayer';
 import { turnsOver } from '../lib/waveformCircle';
-import { useAppState, useDispatch } from '../store/context';
+import { useAppState, useDispatch } from '../store/useStore';
 import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,

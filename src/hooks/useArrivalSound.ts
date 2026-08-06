@@ -3,7 +3,7 @@ import { YOUR_CHORD } from '../lib/chordKey';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { frequenciesOfChord } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
-import { useActiveTab, useAppState, useDispatch } from '../store/context';
+import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
 /**
  * Sounds a tab's own chord as the reader arrives at it, while that setting is on.

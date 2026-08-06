@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PINNED } from '../lib/laneColors';
+import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState, reducer } from './reducer';
-import type { Action, AppState } from './types';
+import type { Action, AppState } from './rememberedState';
 
 const apply = (state: AppState, ...actions: Action[]): AppState =>
     actions.reduce(reducer, state);

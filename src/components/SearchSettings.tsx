@@ -1,5 +1,5 @@
-import { wholeNumberIn } from '../lib/settleNumber';
-import { useActiveTab, useDispatch } from '../store/context';
+import { wholeNumberIn } from '../lib/wholeNumberIn';
+import { useActiveTab, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
 
 /** What each field will keep, so an entry outside it puts the old value back. */
@@ -22,7 +22,7 @@ export function SearchSettings() {
                     max={512}
                     step={1}
                     value={String(tab.integerLimit)}
-                    settle={INTEGER_LIMIT}
+                    readTyped={INTEGER_LIMIT}
                     onCommit={(integerLimit) =>
                         dispatch({ type: 'setIntegerLimit', integerLimit: Number(integerLimit) })
                     }
@@ -38,7 +38,7 @@ export function SearchSettings() {
                     max={1200}
                     step={1}
                     value={String(tab.divisions)}
-                    settle={DIVISIONS}
+                    readTyped={DIVISIONS}
                     onCommit={(divisions) =>
                         dispatch({ type: 'setDivisions', divisions: Number(divisions) })
                     }
@@ -54,7 +54,7 @@ export function SearchSettings() {
                     max={100}
                     step={1}
                     value={String(tab.toleranceCents)}
-                    settle={TOLERANCE}
+                    readTyped={TOLERANCE}
                     onCommit={(toleranceCents) =>
                         dispatch({ type: 'setToleranceCents', toleranceCents: Number(toleranceCents) })
                     }

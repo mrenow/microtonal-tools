@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import { StoreContext } from './context';
+import { StoreContext } from './useStore';
 import { loadState, saveState } from './persistence';
 import { saveProject } from './projectLibrary';
 import { initialState, reducer } from './reducer';
-import type { AppState } from './types';
+import type { AppState } from './rememberedState';
 
 /** Quiet time after a change before the state is written, so typing does not save on every letter. */
 const SAVE_PAUSE_MS = 400;

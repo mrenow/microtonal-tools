@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import { initialState, reducer } from './reducer';
-import type { Action, AppState } from './types';
+import type { Action, AppState } from './rememberedState';
 
 const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 
@@ -14,19 +14,19 @@ const workedOn = (): AppState =>
         { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
     );
 
-type Document = Record<string, unknown>;
+type JsonObject = Record<string, unknown>;
 
-const written = (state = workedOn()): Document => writeProject(state) as Document;
+const written = (state = workedOn()): JsonObject => writeProject(state) as JsonObject;
 
 /** The written project with one part swapped, as a file edited by hand might arrive. */
-const withProject = (change: (project: Document) => Document): Document => {
+const withProject = (change: (project: JsonObject) => JsonObject): JsonObject => {
     const document = written();
-    return { ...document, project: change(document.project as Document) };
+    return { ...document, project: change(document.project as JsonObject) };
 };
 
-const withFirstTab = (patch: Document): Document =>
+const withFirstTab = (patch: JsonObject): JsonObject =>
     withProject((project) => {
-        const tabs = project.tabs as Document[];
+        const tabs = project.tabs as JsonObject[];
         return { ...project, tabs: [{ ...tabs[0], ...patch }] };
     });
 
@@ -47,7 +47,7 @@ describe('writing a project', () => {
     });
 
     it('holds each tab, what it searches with, its plot and its record', () => {
-        const [tab] = (written().project as Document).tabs as Document[];
+        const [tab] = (written().project as JsonObject).tabs as JsonObject[];
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
         expect(tab.search).toEqual({
             integerLimit: 64,
@@ -55,7 +55,7 @@ describe('writing a project', () => {
             divisions: 12,
             sortColumn: 'rms',
         });
-        expect((tab.plot as Document).pinnedChords).toContain('4:5:6');
+        expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
         expect(tab.history).toEqual({
             entries: [{ chord: '4:5:6@440Hz', referencePitch: 'C4' }],
@@ -64,7 +64,7 @@ describe('writing a project', () => {
     });
 
     it('holds the settings shared by every tab', () => {
-        const project = written().project as Document;
+        const project = written().project as JsonObject;
         expect(project.playback).toEqual({
             volume: 0.6,
             waveform: 'triangle',
@@ -133,7 +133,7 @@ describe('reading a project back', () => {
         ['a colour slot below zero', { colorSlot: -1 }],
         ['a chord to sound that is not text', { playback: { chordToSound: 7 } }],
     ])('refuses a tab with %s', (_reason, patch) => {
-        expect(readProject(withFirstTab(patch as Document))).toBeNull();
+        expect(readProject(withFirstTab(patch as JsonObject))).toBeNull();
     });
 
     it.each([
@@ -144,7 +144,7 @@ describe('reading a project back', () => {
     ])('refuses shared settings with %s', (_reason, patch) => {
         const document = withProject((project) => ({
             ...project,
-            playback: { ...(project.playback as Document), ...patch },
+            playback: { ...(project.playback as JsonObject), ...patch },
         }));
         expect(readProject(document)).toBeNull();
     });
@@ -161,7 +161,7 @@ describe('reading a project back', () => {
 
     it('puts the first tab in front when the saved one is gone', () => {
         const document = withProject((project) => ({ ...project, activeTabId: 'a tab that closed' }));
-        const tabs = (document.project as Document).tabs as Document[];
+        const tabs = (document.project as JsonObject).tabs as JsonObject[];
         expect(readProject(document)?.activeTabId).toBe(tabs[0].id);
     });
 
@@ -181,24 +181,24 @@ describe('reading a project back', () => {
 
 describe('carrying an older project forward', () => {
     /** Version 4 recorded a chord as text alone, with no pitch beside it. */
-    const versionFour = (state: AppState): Document => {
+    const versionFour = (state: AppState): JsonObject => {
         const document = written(state);
-        return { ...document, version: 4, project: withChordsAsText(document.project as Document) };
+        return { ...document, version: 4, project: withChordsAsText(document.project as JsonObject) };
     };
 
     /** Version 3 held everything version 4 did but the scale each tab is played on. */
-    const versionThree = (state: AppState): Document => {
+    const versionThree = (state: AppState): JsonObject => {
         const document = versionFour(state);
         return {
             ...document,
             version: 3,
-            project: withoutDivisions(document.project as Document),
+            project: withoutDivisions(document.project as JsonObject),
         };
     };
 
-    const withChordsAsText = (project: Document): Document => ({
+    const withChordsAsText = (project: JsonObject): JsonObject => ({
         ...project,
-        tabs: (project.tabs as Document[]).map((tab) => {
+        tabs: (project.tabs as JsonObject[]).map((tab) => {
             const history = tab.history as { entries: { chord: string }[]; at: number };
             return {
                 ...tab,
@@ -229,15 +229,15 @@ describe('carrying an older project forward', () => {
     });
 
     /** Version 2 grouped the tab fields as they are grouped now, and held no name. */
-    const versionTwo = (state: AppState): Document => {
+    const versionTwo = (state: AppState): JsonObject => {
         const { name: _ignored, ...withoutName } = versionThree(state);
         return { ...withoutName, version: 2 };
     };
 
-    const withoutDivisions = (project: Document): Document => ({
+    const withoutDivisions = (project: JsonObject): JsonObject => ({
         ...project,
-        tabs: (project.tabs as Document[]).map((tab) => {
-            const { divisions: _dropped, ...search } = tab.search as Document;
+        tabs: (project.tabs as JsonObject[]).map((tab) => {
+            const { divisions: _dropped, ...search } = tab.search as JsonObject;
             return { ...tab, search };
         }),
     });
@@ -253,7 +253,7 @@ describe('carrying an older project forward', () => {
     });
 
     /** Version 1 held every tab field flat, under the names the app's own state used. */
-    const versionOne = (state: AppState): Document => ({
+    const versionOne = (state: AppState): JsonObject => ({
         format: PROJECT_FORMAT,
         version: 1,
         project: {

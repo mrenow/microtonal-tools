@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { canonicalChordText } from '../lib/canonicalChord';
-import { useActiveTab, useDispatch } from '../store/context';
+import { useActiveTab, useDispatch } from '../store/useStore';
 
 /**
  * Records a chord as it is entered, with the pitch it was written against.

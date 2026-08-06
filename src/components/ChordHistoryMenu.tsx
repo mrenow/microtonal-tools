@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
-import { useActiveTab, useDispatch } from '../store/context';
+import { useActiveTab, useDispatch } from '../store/useStore';
 
 /**
  * Opens this tab's recorded chords for picking, newest first.

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ChordRow } from '../lib/chordRow';
 import { writeSignedCents } from '../lib/writeChordText';
-import { laneColor } from '../lib/laneColors';
-import type { SortColumn } from '../store/types';
+import { seriesColor } from '../lib/seriesColors';
+import type { SortColumn } from '../store/rememberedState';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 
@@ -75,11 +75,11 @@ export function CandidateTable({
                         const { chord } = row;
                         const slot = pinSlots[index];
                         const pinned = slot >= 0;
-                        const onScale = chord.scale !== null;
+                        const playedOnAScale = chord.scale !== null;
                         return (
                             <tr
                                 key={chord.key}
-                                className={`${onScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
+                                className={`${playedOnAScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
                                 // The button cells are not part of the pin target, including the
                                 // padding around the buttons.
                                 onClick={(event) => {
@@ -99,7 +99,7 @@ export function CandidateTable({
                                     <span className="chord-cell">
                                         <span
                                             className="chord-cell__key"
-                                            style={pinned ? { background: laneColor(slot) } : undefined}
+                                            style={pinned ? { background: seriesColor(slot) } : undefined}
                                         />
                                         <ChordName steps={chord.steps} scale={chord.scale} />
                                     </span>
