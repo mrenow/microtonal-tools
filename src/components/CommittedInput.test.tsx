@@ -1,0 +1,90 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+import { wholeNumberIn } from '../lib/wholeNumberIn';
+import { CommittedInput } from './CommittedInput';
+
+/** A field over a value something else may also change, as the page holds one. */
+function Field({ readTyped }: { readTyped?: (typed: string) => string | null }) {
+    const [kept, setKept] = useState('12');
+    return (
+        <>
+            <CommittedInput
+                value={kept}
+                onCommit={setKept}
+                readTyped={readTyped}
+                data-testid="field"
+            />
+            <output data-testid="kept">{kept}</output>
+            <button type="button" onClick={() => setKept('99')}>
+                Change it from elsewhere
+            </button>
+        </>
+    );
+}
+
+const field = () => screen.getByTestId('field') as HTMLInputElement;
+const kept = () => screen.getByTestId('kept').textContent;
+const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+
+describe('a field that keeps what is typed once the reader has finished', () => {
+    it('keeps nothing while the reader is still typing', () => {
+        render(<Field />);
+        type('34');
+
+        expect(field().value).toBe('34');
+        expect(kept()).toBe('12');
+    });
+
+    it('keeps what was typed on pressing enter', () => {
+        render(<Field />);
+        type('34');
+        fireEvent.keyDown(field(), { key: 'Enter' });
+
+        expect(kept()).toBe('34');
+    });
+
+    it('keeps what was typed on leaving the field', () => {
+        render(<Field />);
+        type('34');
+        fireEvent.blur(field());
+
+        expect(kept()).toBe('34');
+    });
+
+    it('puts back what it holds when the reader presses escape', () => {
+        render(<Field />);
+        type('34');
+        fireEvent.keyDown(field(), { key: 'Escape' });
+
+        expect(field().value).toBe('12');
+        expect(kept()).toBe('12');
+    });
+
+    it('takes a change from elsewhere, over anything half typed', () => {
+        render(<Field />);
+        type('34');
+        fireEvent.click(screen.getByRole('button'));
+
+        expect(field().value).toBe('99');
+        expect(kept()).toBe('99');
+    });
+
+    it('writes a number the plain way once it is kept', () => {
+        render(<Field readTyped={wholeNumberIn(1, 512)} />);
+        type('00032');
+        fireEvent.blur(field());
+
+        expect(kept()).toBe('32');
+        expect(field().value).toBe('32');
+    });
+
+    it('puts back what it holds when what was typed is no number it will keep', () => {
+        render(<Field readTyped={wholeNumberIn(1, 512)} />);
+        type('9000');
+        fireEvent.blur(field());
+
+        expect(kept()).toBe('12');
+        expect(field().value).toBe('12');
+    });
+});

@@ -1,0 +1,33 @@
+import { initialState, reducer } from './reducer';
+import type { Action, AppState } from './rememberedState';
+
+/** Puts a page through a run of changes, as working in it would. */
+export const apply = (state: AppState, ...actions: Action[]): AppState =>
+    actions.reduce(reducer, state);
+
+/** A page with a chord in the field, one chord pinned and sounded, and a second tab behind it. */
+export const workedOn = (): AppState =>
+    apply(
+        initialState(),
+        { type: 'setChordText', chordText: '4:5:6' },
+        { type: 'setIntegerLimit', integerLimit: 96 },
+        { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
+        { type: 'togglePinned', chord: '4:5:6' },
+        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'addTab' },
+        { type: 'setChordText', chordText: '700, 1100' },
+        { type: 'setReferenceText', referenceText: 'A4' },
+        { type: 'setPlayOnTabChange', playOnTabChange: true },
+        { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
+        { type: 'setWaveformWindowSeconds', seconds: 0.2 },
+    );
+
+/** A page holding one tab, whose chord is written as whole numbers on a pitch of its own. */
+export const oneRatioChord = (): AppState =>
+    apply(
+        initialState(),
+        { type: 'setChordText', chordText: '4:5:6@440Hz' },
+        { type: 'togglePinned', chord: '4:5:6' },
+        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
+    );

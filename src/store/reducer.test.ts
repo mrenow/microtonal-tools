@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PINNED } from '../lib/seriesColors';
-import { activeTabOf, initialState, reducer } from './reducer';
+import { activeTabOf, initialState } from './reducer';
+import { apply } from './statesUnderTest';
 import type { Action, AppState } from './rememberedState';
-
-const apply = (state: AppState, ...actions: Action[]): AppState =>
-    actions.reduce(reducer, state);
 
 const withTabs = (count: number): AppState =>
     apply(initialState(), ...Array.from({ length: count - 1 }, () => ({ type: 'addTab' }) as Action));

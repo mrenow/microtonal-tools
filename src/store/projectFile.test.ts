@@ -1,18 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
-import { initialState, reducer } from './reducer';
-import type { Action, AppState } from './rememberedState';
-
-const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
-
-const workedOn = (): AppState =>
-    apply(
-        initialState(),
-        { type: 'setChordText', chordText: '4:5:6@440Hz' },
-        { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'setLastPlayed', chord: '4:5:6' },
-        { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
-    );
+import type { AppState } from './rememberedState';
+import { oneRatioChord as workedOn } from './statesUnderTest';
 
 type JsonObject = Record<string, unknown>;
 

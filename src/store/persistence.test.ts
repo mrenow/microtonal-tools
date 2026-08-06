@@ -7,26 +7,9 @@ import {
     writeProjectText,
 } from './persistence';
 import { MemoryStorage } from './memoryStorage';
-import { initialState, reducer } from './reducer';
-import type { Action, AppState } from './rememberedState';
-
-const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
-
-const workedOn = (): AppState =>
-    apply(
-        initialState(),
-        { type: 'setChordText', chordText: '4:5:6' },
-        { type: 'setIntegerLimit', integerLimit: 96 },
-        { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
-        { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'setLastPlayed', chord: '4:5:6' },
-        { type: 'addTab' },
-        { type: 'setChordText', chordText: '700, 1100' },
-        { type: 'setReferenceText', referenceText: 'A4' },
-        { type: 'setPlayOnTabChange', playOnTabChange: true },
-        { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
-        { type: 'setWaveformWindowSeconds', seconds: 0.2 },
-    );
+import { initialState } from './reducer';
+import type { AppState } from './rememberedState';
+import { workedOn } from './statesUnderTest';
 
 let storage: MemoryStorage;
 

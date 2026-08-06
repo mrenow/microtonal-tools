@@ -4,7 +4,7 @@ A change is finished when the app does the new thing, the documents say so, and 
 
 ## Every change carries its own tests
 
-Chord maths, parsing, and the sound go in `src/lib`, and each file carries a `.test.ts` beside it. The reducer, the saved-project format, and storage carry theirs beside them in `src/store`. Hooks and components are tested in `src/hooks` and `src/components` against a browser-like environment, which vitest is set up to give any test outside `lib` and `store`.
+Chord maths, parsing, and the sound go in `src/lib`, and each file carries a `.test.ts` beside it. The reducer, the saved-project format, and storage carry theirs beside them in `src/store`. Hooks and components are tested beside them in `src/hooks` and `src/components`, written as `.test.tsx`, which vitest runs against a browser-like page rather than plain node. `src/store/statesUnderTest.ts` holds the pages every test starts from, and `src/store/memoryStorage.ts` stands in for the browser's storage.
 
 Anything that depends on real layout, real audio, or real paint is confirmed in the running app instead, and marked **[browser]** in the criteria.
 

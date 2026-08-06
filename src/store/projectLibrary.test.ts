@@ -8,10 +8,10 @@ import {
     saveProject,
 } from './projectLibrary';
 import { MemoryStorage } from './memoryStorage';
-import { initialState, reducer } from './reducer';
-import type { Action, AppState } from './rememberedState';
+import { initialState } from './reducer';
+import { apply } from './statesUnderTest';
+import type { AppState } from './rememberedState';
 
-const apply = (state: AppState, ...actions: Action[]): AppState => actions.reduce(reducer, state);
 
 const withChord = (chordText: string): AppState =>
     apply(initialState(), { type: 'setChordText', chordText });

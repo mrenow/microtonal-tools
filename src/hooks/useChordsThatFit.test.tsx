@@ -1,0 +1,107 @@
+import { render } from '@testing-library/react';
+import { useReducer, type ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import { initialState, reducer } from '../store/reducer';
+import type { Action, AppState } from '../store/rememberedState';
+import { apply } from '../store/statesUnderTest';
+import { StoreContext } from '../store/useStore';
+import { useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
+
+/** Reads the hook against a page set up by these actions, once the effects have settled. */
+function reading(...actions: Action[]): ChordsThatFit {
+    let read: ChordsThatFit | null = null;
+
+    function Reader() {
+        read = useChordsThatFit();
+        return null;
+    }
+
+    function Page({ children }: { children: ReactNode }) {
+        const [state, dispatch] = useReducer(reducer, undefined, () =>
+            apply(initialState(), ...actions),
+        );
+        return <StoreContext.Provider value={{ state, dispatch }}>{children}</StoreContext.Provider>;
+    }
+
+    render(
+        <Page>
+            <Reader />
+        </Page>,
+    );
+    return read as unknown as ChordsThatFit;
+}
+
+const justTriad: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
+const chordOf = (row: { chord: { name: string } }) => row.chord.name;
+
+describe('the chords that fit what is in the field', () => {
+    it('lists how the scale plays the chord before any ratio chord', () => {
+        const { rows, scaleChordCount } = reading(justTriad, { type: 'setDivisions', divisions: 19 });
+
+        expect(scaleChordCount).toBe(1);
+        expect(chordOf(rows[0])).toBe('0 6 11 19-EDO');
+        expect(rows.slice(1).every((row) => row.chord.scale === null)).toBe(true);
+    });
+
+    it('orders the ratio chords by how far they miss', () => {
+        const { rows, scaleChordCount } = reading(justTriad);
+        const ratioChords = rows.slice(scaleChordCount);
+
+        expect(chordOf(ratioChords[0])).toBe('4:5:6');
+        const missed = ratioChords.map((row) => row.chord.rmsCents);
+        expect(missed).toEqual([...missed].sort((one, other) => one - other));
+    });
+
+    it('orders them by their largest whole number when asked to', () => {
+        const { rows, scaleChordCount } = reading(justTriad, {
+            type: 'setSortColumn',
+            sortColumn: 'largestInteger',
+        });
+        const largest = rows.slice(scaleChordCount).map((row) => row.largestInteger!);
+
+        expect(largest).toEqual([...largest].sort((one, other) => one - other));
+    });
+
+    it('says where on the plot each listed chord is held, and -1 for the rest', () => {
+        const { rows, pinSlots } = reading(justTriad, { type: 'togglePinned', chord: '4:5:6' });
+        const held = rows.findIndex((row) => chordOf(row) === '4:5:6');
+
+        expect(pinSlots[held]).toBe(0);
+        expect(pinSlots.filter((slot) => slot >= 0)).toHaveLength(1);
+    });
+
+    it('draws a pinned chord the search no longer reaches', () => {
+        const { pinned, rows } = reading(
+            justTriad,
+            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'setIntegerLimit', integerLimit: 4 },
+            { type: 'setToleranceCents', toleranceCents: 0 },
+        );
+
+        expect(rows.every((row) => chordOf(row) !== '4:5:6')).toBe(true);
+        expect(pinned.map((held) => held.chord.name)).toEqual(['4:5:6']);
+    });
+
+    it('lets a pinned chord go once the field takes another count of notes', () => {
+        const { pinned } = reading(
+            justTriad,
+            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'setChordText', chordText: '0, 700' },
+        );
+
+        expect(pinned).toEqual([]);
+    });
+
+    it('lists nothing while the chord will not read', () => {
+        const { rows, parsed } = reading({ type: 'setChordText', chordText: 'not a chord' });
+
+        expect(parsed.error).not.toBeNull();
+        expect(rows).toEqual([]);
+    });
+
+    it('says when the plot holds as many chords as it has colours for', () => {
+        const empty: AppState = initialState();
+        expect(empty.tabs[0].pinnedChords.every((chord) => chord === null)).toBe(true);
+        expect(reading(justTriad).plotFull).toBe(false);
+    });
+});
