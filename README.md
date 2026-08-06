@@ -152,6 +152,10 @@ pnpm build    # type check and production build
 pnpm exec oxlint
 ```
 
+## How the code is laid out
+
+[ARCHITECTURE.md](ARCHITECTURE.md) states what each part of `src` is for and the rule for where new code goes: chord maths in `lib`, what the page remembers in `store`, what it works out in `hooks`, and two kinds of component — cards that reach for the store, drawing components that take props.
+
 ## What it is expected to do
 
 [ACCEPTANCE.md](ACCEPTANCE.md) states every expected behaviour as a checkable criterion, marked by

@@ -7,8 +7,8 @@ import { PlayerControls } from './components/PlayerControls';
 import { ProjectMenu } from './components/ProjectMenu';
 import { SearchSettings } from './components/SearchSettings';
 import { ShortcutList } from './components/ShortcutList';
+import { SoundView } from './components/SoundView';
 import { TabStrip } from './components/TabStrip';
-import { WaveformCircle } from './components/WaveformCircle';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useChordRecording } from './hooks/useChordRecording';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
@@ -20,12 +20,7 @@ import { MAX_PINNED } from './lib/laneColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
-import { turnsOver } from './lib/waveformCircle';
 import { useActiveTab, useAppState, useDispatch } from './store/context';
-import {
-    LONGEST_WAVEFORM_WINDOW_SECONDS,
-    SHORTEST_WAVEFORM_WINDOW_SECONDS,
-} from './store/reducer';
 
 export default function App() {
     const state = useAppState();
@@ -70,9 +65,6 @@ export default function App() {
             dispatch({ type: 'patchActiveTab', patch: { lastPlayed: chord } });
         }
     };
-
-    // The circle turns at the lowest note sounding, whichever chord that came from.
-    const baseHz = player.soundingFrequencies[0] ?? null;
 
     const notice = saying ? (
         <span
@@ -160,53 +152,10 @@ export default function App() {
                                 if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                             }}
                         />
-                        <PlayerControls
-                            settings={state.player}
-                            onChange={(settings) =>
-                                dispatch({ type: 'setPlayerSettings', player: settings })
-                            }
-                        />
+                        <PlayerControls />
                     </div>
 
-                    <div className="card waveform">
-                        <h2 className="waveform__title">The sound itself</h2>
-                        <WaveformCircle
-                            readWaveform={player.readWaveform}
-                            baseHz={baseHz}
-                            windowSeconds={state.waveformWindowSeconds}
-                        />
-                        <div className="waveform__foot">
-                            <span className="waveform__reading">
-                                {baseHz
-                                    ? `${baseHz.toFixed(1)} Hz · ${turnsOver(
-                                          state.waveformWindowSeconds,
-                                          baseHz,
-                                      ).toFixed(1)} turns`
-                                    : 'Play a chord to see it'}
-                            </span>
-                            <label className="waveform__window">
-                                <span className="visually-hidden">Sound drawn, in seconds</span>
-                                <input
-                                    type="range"
-                                    min={SHORTEST_WAVEFORM_WINDOW_SECONDS}
-                                    max={LONGEST_WAVEFORM_WINDOW_SECONDS}
-                                    step={0.005}
-                                    value={state.waveformWindowSeconds}
-                                    onChange={(event) =>
-                                        dispatch({
-                                            type: 'setWaveformWindowSeconds',
-                                            seconds: Number(event.target.value),
-                                        })
-                                    }
-                                    title={`Drawing the last ${(state.waveformWindowSeconds * 1000).toFixed(0)} ms`}
-                                    data-testid="waveform-window"
-                                />
-                                <span className="waveform__reading">
-                                    {(state.waveformWindowSeconds * 1000).toFixed(0)} ms
-                                </span>
-                            </label>
-                        </div>
-                    </div>
+                    <SoundView player={player} />
                 </div>
                 <div className="notice-slot">{notice}</div>
             </section>

@@ -1,14 +1,14 @@
 import type { PlayerSettings, Waveform } from '../lib/chordPlayer';
+import { useAppState, useDispatch } from '../store/context';
 
 const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
-type PlayerControlsProps = {
-    settings: PlayerSettings;
-    onChange: (settings: PlayerSettings) => void;
-};
-
-export function PlayerControls({ settings, onChange }: PlayerControlsProps) {
-    const update = (patch: Partial<PlayerSettings>) => onChange({ ...settings, ...patch });
+/** How loud every chord on the page sounds, with what sound, and how long it takes to fade. */
+export function PlayerControls() {
+    const settings = useAppState().player;
+    const dispatch = useDispatch();
+    const update = (patch: Partial<PlayerSettings>) =>
+        dispatch({ type: 'setPlayerSettings', player: { ...settings, ...patch } });
 
     return (
         <div className="player-controls">
