@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { YOUR_CHORD } from './chordPlayer';
-import { frequenciesOfChord, integersOf, sameFrequencies } from './soundedChord';
-
-describe('integersOf', () => {
-    it('reads a ratio chord written in colon notation', () => {
-        expect(integersOf('4:5:6')).toEqual([4, 5, 6]);
-    });
-
-    it('reads nothing out of a key that names no ratio chord', () => {
-        expect(integersOf(YOUR_CHORD)).toEqual([]);
-        expect(integersOf('4:five:6')).toEqual([]);
-        expect(integersOf('4:0:6')).toEqual([]);
-        expect(integersOf('4:5.5:6')).toEqual([]);
-    });
-});
+import { YOUR_CHORD } from './chordKey';
+import { frequenciesOfChord, sameFrequencies } from './soundedChord';
 
 describe('frequenciesOfChord', () => {
     it('sounds the typed chord at the reference pitch shifted by each note', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { drawnChordOfKey, noteCountOfKey } from './drawnChord';
-import { fitChordInScale, scaleChordKey } from './scaleFit';
+import { drawnChordOfKey } from './drawnChord';
+import { scaleChordKey } from './chordKey';
+import { fitChordInScale } from './scaleFit';
 
 const C4 = 261.6255653005986;
 const JUST_TRIAD = [0, 386.31, 701.96];
@@ -40,18 +41,7 @@ describe('the chord a pinned key stands for', () => {
 
     it('is known by the key it was pinned under', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
-        expect(drawnChordOfKey(scaleChordKey(fit), JUST_TRIAD, C4)?.key).toBe('19edo:0,6,11');
-    });
-});
-
-describe('how many notes a key carries', () => {
-    it('counts the integers of a ratio chord', () => {
-        expect(noteCountOfKey('4:5:6')).toBe(3);
-        expect(noteCountOfKey('34:35:43:64')).toBe(4);
-    });
-
-    it('counts the steps of a chord played on a scale', () => {
-        expect(noteCountOfKey('19edo:0,6,11')).toBe(3);
-        expect(noteCountOfKey('12edo:-12,0')).toBe(2);
+        const key = scaleChordKey(fit.divisions, fit.degrees);
+        expect(drawnChordOfKey(key, JUST_TRIAD, C4)?.key).toBe('19edo:0,6,11');
     });
 });

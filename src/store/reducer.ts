@@ -1,5 +1,5 @@
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
-import { noteCountOfKey } from '../lib/drawnChord';
+import { noteCountOfKey } from '../lib/chordKey';
 import { MAX_PINNED } from '../lib/laneColors';
 import type { Action, AppState, ChordTab, RecordedChord, TabId } from './types';
 

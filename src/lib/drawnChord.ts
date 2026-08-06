@@ -1,16 +1,14 @@
 import { centsToHz } from './cents';
+import { readChordKey, ratioChordKey, scaleChordKey } from './chordKey';
 import { fitRatioChord } from './findChordRatios';
 import type { Candidate } from './findChordRatios';
 import {
-    readScaleChordKey,
-    scaleChordKey,
     scaleChordName,
     scaleLabel,
     scaleSteps,
     stepsToCents,
     type ScaleFit,
 } from './scaleFit';
-import { integersOf } from './soundedChord';
 
 /**
  * A chord laid over your notes, ready to be drawn, named, and sounded.
@@ -36,12 +34,9 @@ export type DrawnChord = {
     partPerNote: string[];
 };
 
-/** The key a ratio chord is known by. */
-export const ratioChordKey = (candidate: Candidate): string => candidate.integers.join(':');
-
 /** A ratio chord as it is drawn against your notes. */
 export function drawnRatioChord(candidate: Candidate, noteCents: number[]): DrawnChord {
-    const key = ratioChordKey(candidate);
+    const key = ratioChordKey(candidate.integers);
     return {
         key,
         name: key,
@@ -57,14 +52,9 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
 /** A chord played on a scale as it is drawn against your notes. */
 export function drawnScaleChord(fit: ScaleFit): DrawnChord {
     return {
-        key: scaleChordKey(fit),
-        name: scaleChordName(fit.divisions, fit.degrees),
-        steps: scaleSteps(fit.degrees),
-        scale: scaleLabel(fit.divisions),
+        ...onScale(fit.divisions, fit.degrees, fit.frequencies),
         centsPerNote: fit.degrees.map((degree) => stepsToCents(degree, fit.divisions)),
-        frequencies: fit.frequencies,
         rmsCents: fit.rmsCents,
-        partPerNote: fit.degrees.map((degree) => `step ${degree} of ${fit.divisions}`),
     };
 }
 
@@ -79,29 +69,34 @@ export function drawnChordOfKey(
     noteCents: number[],
     referenceHz: number,
 ): DrawnChord | null {
-    const scale = readScaleChordKey(key);
-    if (scale) {
-        if (scale.degrees.length !== noteCents.length) return null;
-        const centsPerNote = scale.degrees.map((degree) => stepsToCents(degree, scale.divisions));
+    const named = readChordKey(key);
+
+    if (named.kind === 'scale') {
+        if (named.degrees.length !== noteCents.length) return null;
+        const centsPerNote = named.degrees.map((degree) => stepsToCents(degree, named.divisions));
         const misses = centsPerNote.map((cents, index) => noteCents[index] - cents);
         return {
-            key,
-            name: scaleChordName(scale.divisions, scale.degrees),
-            steps: scaleSteps(scale.degrees),
-            scale: scaleLabel(scale.divisions),
+            ...onScale(
+                named.divisions,
+                named.degrees,
+                centsPerNote.map((cents) => centsToHz(cents, referenceHz)),
+            ),
             centsPerNote,
-            frequencies: centsPerNote.map((cents) => centsToHz(cents, referenceHz)),
             rmsCents: Math.sqrt(misses.reduce((total, miss) => total + miss * miss, 0) / misses.length),
-            partPerNote: scale.degrees.map((degree) => `step ${degree} of ${scale.divisions}`),
         };
     }
 
-    const candidate = fitRatioChord(noteCents, integersOf(key), referenceHz);
+    if (named.kind !== 'ratio') return null;
+    const candidate = fitRatioChord(noteCents, named.integers, referenceHz);
     return candidate && drawnRatioChord(candidate, noteCents);
 }
 
-/** How many notes a pinned key carries, so a chord of another length can be let go. */
-export function noteCountOfKey(key: string): number {
-    const scale = readScaleChordKey(key);
-    return scale ? scale.degrees.length : key.split(':').length;
-}
+/** What a chord on a scale is called and where it sounds, apart from the notes it is measured against. */
+const onScale = (divisions: number, degrees: number[], frequencies: number[]) => ({
+    key: scaleChordKey(divisions, degrees),
+    name: scaleChordName(divisions, degrees),
+    steps: scaleSteps(degrees),
+    scale: scaleLabel(divisions),
+    frequencies,
+    partPerNote: degrees.map((degree) => `step ${degree} of ${divisions}`),
+});

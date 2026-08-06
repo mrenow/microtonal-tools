@@ -17,9 +17,6 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     decaySeconds: 0.35,
 };
 
-/** The typed chord's stand-in key, kept apart from every ratio chord's colon notation. */
-export const YOUR_CHORD = 'your chord';
-
 /** Frequencies a ratio chord sounds at, one per note. */
 export const chordFrequencies = (candidate: Candidate): number[] =>
     candidate.integers.map((integer) => candidate.fundamentalHz * integer);

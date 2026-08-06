@@ -82,22 +82,6 @@ function nearestSteps(position: number): number[] {
 export const stepsToCents = (degree: number, divisions: number): number =>
     (degree * CENTS_PER_OCTAVE) / divisions;
 
-/** A chord played on a scale, as its key states it. */
-const SCALE_CHORD_KEY = /^(\d+(?:\.\d+)?)edo:(-?\d+(?:,-?\d+)*)$/;
-
-/** The scale and steps a key names, or null for a key that names no chord on a scale. */
-export function readScaleChordKey(
-    key: string,
-): { divisions: number; degrees: number[] } | null {
-    const named = SCALE_CHORD_KEY.exec(key);
-    if (!named) return null;
-
-    const divisions = Number(named[1]);
-    const degrees = named[2].split(',').map(Number);
-    if (!(divisions > 0) || degrees.some((degree) => !Number.isFinite(degree))) return null;
-    return { divisions, degrees };
-}
-
 /** A realization written as the chord field would take it back: `19@261.63Hz(0 6 11)`. */
 export const scaleChordText = (fit: ScaleFit, referenceHz: number): string =>
     `${fit.divisions}@${trimmed(referenceHz)}Hz(${fit.degrees.join(' ')})`;
@@ -111,9 +95,5 @@ export const scaleLabel = (divisions: number): string => `${divisions}-EDO`;
 /** How a chord played on a scale reads in one line: `0 6 11 19-EDO`. */
 export const scaleChordName = (divisions: number, degrees: number[]): string =>
     `${scaleSteps(degrees)} ${scaleLabel(divisions)}`;
-
-/** The key a realization is known by, which no ratio chord can be mistaken for. */
-export const scaleChordKey = (fit: ScaleFit): string =>
-    `${fit.divisions}edo:${fit.degrees.join(',')}`;
 
 const trimmed = (hz: number): string => hz.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');

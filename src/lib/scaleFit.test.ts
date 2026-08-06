@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChordInput } from './parseChordInput';
-import { fitChordInScale, scaleChordKey, scaleChordName, scaleChordText } from './scaleFit';
+import { fitChordInScale, scaleChordName, scaleChordText } from './scaleFit';
 
 const C4 = 261.6255653005986;
 
@@ -90,8 +90,4 @@ describe('writing a realization out', () => {
         expect(scaleChordName(fit.divisions, fit.degrees)).toBe('0 6 11 19-EDO');
     });
 
-    it('is known by a key no ratio chord can be mistaken for', () => {
-        const [fit] = fitChordInScale([0, 400, 700], 12, C4);
-        expect(scaleChordKey(fit)).toBe('12edo:0,4,7');
-    });
 });

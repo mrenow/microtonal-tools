@@ -1,7 +1,8 @@
 import { centsToHz } from './cents';
-import { chordFrequencies, noteFrequencies, YOUR_CHORD } from './chordPlayer';
-import { fitRatioChord } from './findChordRatios';
-import { readScaleChordKey, stepsToCents } from './scaleFit';
+import { readChordKey } from './chordKey';
+import { noteFrequencies } from './chordPlayer';
+import { drawnChordOfKey } from './drawnChord';
+import { stepsToCents } from './scaleFit';
 
 /** How far apart two frequencies may be and still count as the same note. */
 const SAME_NOTE_HZ = 0.01;
@@ -16,35 +17,26 @@ export function sameFrequencies(one: number[], other: number[]): boolean {
     );
 }
 
-/** Integers a ratio chord's key names, empty when the key names no ratio chord. */
-export function integersOf(chord: string): number[] {
-    const integers = chord.split(':').map(Number);
-    return integers.every((integer) => Number.isInteger(integer) && integer > 0) ? integers : [];
-}
-
 /**
- * Frequencies a chord sounds at, whether it is the typed chord or a ratio chord named by its key.
+ * Frequencies a chord sounds at, whichever kind of chord its key names.
  *
- * Null when the key names a ratio chord that cannot be laid over these notes, which is any chord
- * carrying a different count of integers.
+ * A chord on a scale sounds where the scale puts it, however many notes are in the field. A ratio
+ * chord slides to meet the notes, so it is null when the field carries a different count of them.
  */
 export function frequenciesOfChord(
     chord: string,
     noteCents: number[],
     referenceHz: number,
 ): number[] | null {
-    if (chord === YOUR_CHORD) return noteFrequencies(noteCents, referenceHz);
+    const named = readChordKey(chord);
 
-    const scale = readScaleChordKey(chord);
-    if (scale) {
-        return scale.degrees.map((degree) =>
-            centsToHz(stepsToCents(degree, scale.divisions), referenceHz),
+    if (named.kind === 'yours') return noteFrequencies(noteCents, referenceHz);
+
+    if (named.kind === 'scale') {
+        return named.degrees.map((degree) =>
+            centsToHz(stepsToCents(degree, named.divisions), referenceHz),
         );
     }
 
-    const integers = integersOf(chord);
-    if (integers.length === 0) return null;
-
-    const candidate = fitRatioChord(noteCents, integers, referenceHz);
-    return candidate && chordFrequencies(candidate);
+    return drawnChordOfKey(chord, noteCents, referenceHz)?.frequencies ?? null;
 }
