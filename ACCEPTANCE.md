@@ -124,10 +124,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
 - The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
-- The chord a tab sounds on arrival is in the strip whether or not the plot draws it, and reads there as the notes it is made of rather than by name. **[test]** **[browser]**
+- The chord a tab sounds on arrival is in the strip and on the plot whether or not it is pinned, and reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
+- That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
+- The chord making sound is drawn heavier than the rest, in its row and in the strip. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note gives the frequency it lands on, which integer produced it, your own note's frequency and cents, and the deviation. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
+- The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
 - A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**

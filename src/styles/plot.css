@@ -69,6 +69,12 @@
   font-weight: 600;
 }
 
+.strip__item--sounding {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .strip__notation {
   white-space: nowrap;
 }
@@ -117,6 +123,17 @@
 .plot .dot {
   stroke: var(--surface-1);
   stroke-width: 2;
+}
+
+/* The row making sound is drawn heavier, so the chord you hear is the one you are looking at. */
+
+.plot .lane--sounding .lane-label {
+  fill: var(--text-primary);
+  font-weight: 600;
+}
+
+.plot .lane--sounding .dot {
+  stroke-width: 3;
 }
 
 .plot .hit-target {

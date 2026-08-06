@@ -33,8 +33,13 @@ const GUTTER = 124;
 const PAD_RIGHT = 30;
 const PLOT_WIDTH = VIEW_WIDTH - GUTTER - PAD_RIGHT;
 
-/** Rows are reserved for the most chords the plot can hold, so pinning never resizes it. */
-const RESERVED_ROWS = MAX_PINNED;
+/**
+ * Rows are reserved for the most chords the plot can hold, so pinning never resizes it.
+ *
+ * One row past the plot's colours belongs to the chord a tab sounds on arrival, which is drawn
+ * whether or not it is pinned.
+ */
+const RESERVED_ROWS = MAX_PINNED + 1;
 
 const AXIS_BASELINE = 14;
 const PLOT_TOP = 26;
@@ -52,6 +57,9 @@ const PITCH_MAP_HEIGHT = PITCH_MAP_BOTTOM + 10;
  * pixel height that would only hold at one width.
  */
 const PITCH_MAP_ASPECT = VIEW_WIDTH / PITCH_MAP_HEIGHT;
+
+/** The chord sounded on arrival holds no plot colour, so it is drawn in the page's own ink. */
+const OFF_PLOT_COLOR = 'var(--text-muted)';
 
 const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
 
@@ -110,7 +118,20 @@ export function CentsPlot({
         );
 
     const stripItemClass = (key: string) =>
-        `strip__item${selectedChord === key ? ' strip__item--selected' : ''}`;
+        [
+            'strip__item',
+            selectedChord === key ? 'strip__item--selected' : '',
+            soundingChord === key ? 'strip__item--sounding' : '',
+        ]
+            .filter(Boolean)
+            .join(' ');
+
+    // The chord sounded on arrival is drawn below the pinned chords, in no colour of its own, so
+    // the plot shows what the tab will play without spending one of the plot's colours on it.
+    const lanes: Lane[] = [
+        ...pinned.map(({ chord, slot }) => ({ chord, color: seriesColor(slot) })),
+        ...(selectedOffPlot ? [{ chord: selectedOffPlot, color: OFF_PLOT_COLOR }] : []),
+    ];
 
     return (
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
@@ -160,7 +181,8 @@ export function CentsPlot({
 
             <PitchMap
                 noteCents={noteCents}
-                pinned={pinned}
+                lanes={lanes}
+                soundingChord={soundingChord}
                 yourFrequencies={yourFrequencies}
                 onHover={setHover}
                 onSoundNote={onSoundNote}
@@ -193,9 +215,14 @@ export function PlotPlaceholder({ message }: { message: string }) {
     );
 }
 
+/** One chord drawn across the plot, in the colour that names it in the strip. */
+type Lane = { chord: DrawnChord; color: string };
+
 type PanelProps = {
     noteCents: number[];
-    pinned: PinnedChord[];
+    lanes: Lane[];
+    /** Chord making sound, whose row is drawn heavier than the rest. */
+    soundingChord: string | null;
     yourFrequencies: number[];
     onHover: (hover: Hover | null) => void;
     onSoundNote: (hz: number) => void;
@@ -277,7 +304,14 @@ function noteReadout(
  * Deviations are far smaller than the span between notes, so this panel carries the chord's shape
  * while the deviation chart carries the size of each miss.
  */
-function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: PanelProps) {
+function PitchMap({
+    noteCents,
+    lanes,
+    soundingChord,
+    yourFrequencies,
+    onHover,
+    onSoundNote,
+}: PanelProps) {
     const plotBottom = PITCH_MAP_BOTTOM;
     const height = PITCH_MAP_HEIGHT;
 
@@ -338,18 +372,18 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
                 </g>
             ))}
 
-            {pinned.length === 0 && (
+            {lanes.length === 0 && (
                 <text x={GUTTER} y={LANE_TOP + 24} className="axis-title">
                     Pick a ratio chord below to draw it against your notes. Hover a note for its
                     frequency and how far it misses, and click it to hear it on its own.
                 </text>
             )}
 
-            {pinned.map(({ chord, slot }, lane) => {
+            {lanes.map(({ chord, color }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
-                const color = seriesColor(slot);
+                const sounding = soundingChord === chord.key;
                 return (
-                    <g key={chord.key}>
+                    <g key={chord.key} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
                             {chord.steps}
                             {chord.scale && <tspan className="lane-label__scale"> {chord.scale}</tspan>}
@@ -365,7 +399,13 @@ function PitchMap({ noteCents, pinned, yourFrequencies, onHover, onSoundNote }: 
                             );
                             return (
                                 <g key={noteCent}>
-                                    <circle cx={toX(at)} cy={y} r={4.5} fill={color} className="dot" />
+                                    <circle
+                                        cx={toX(at)}
+                                        cy={y}
+                                        r={sounding ? 6 : 4.5}
+                                        fill={color}
+                                        className="dot"
+                                    />
                                     <HitTarget
                                         cx={toX(at)}
                                         cy={y}
