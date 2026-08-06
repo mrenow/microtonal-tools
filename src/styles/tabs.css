@@ -116,3 +116,37 @@
   font-size: 0.9rem;
   color: var(--text-secondary);
 }
+
+/* Picking out several tabs, and colouring the ones picked out */
+
+.tab--picked:not(.tab--active) {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.tab-colors {
+  display: flex;
+  gap: 5px;
+  /* Matched to a field's input so every label in the row sits on one line. */
+  height: 35px;
+  align-items: center;
+}
+
+.tab-color {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tab-color--held {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+.tab-color:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}

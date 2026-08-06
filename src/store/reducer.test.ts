@@ -402,3 +402,152 @@ describe('output settings', () => {
         ).toBe(0.005);
     });
 });
+
+describe('picking out several tabs', () => {
+    it('picks out only the tab put in front', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(three, { type: 'selectTab', id: order[0] });
+
+        expect(state.selectedTabIds).toEqual([order[0]]);
+    });
+
+    it('widens onto another tab, putting it in front', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[2], add: true },
+        );
+
+        expect(state.selectedTabIds).toEqual([order[0], order[2]]);
+        expect(state.activeTabId).toBe(order[2]);
+    });
+
+    it('drops a tab already picked out, leaving the tab in front where it is', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[1], add: true },
+            { type: 'selectTab', id: order[0], add: true },
+        );
+
+        expect(state.selectedTabIds).toEqual([order[1]]);
+        expect(state.activeTabId).toBe(order[1]);
+    });
+
+    it('picks out every tab in a run', () => {
+        const four = withTabs(4);
+        const order = names(four);
+        const state = apply(
+            four,
+            { type: 'selectTab', id: order[3] },
+            { type: 'selectTab', id: order[1], through: true },
+        );
+
+        expect(state.selectedTabIds).toEqual([order[1], order[2], order[3]]);
+    });
+
+    it('always holds the tab in front among those picked out', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[1], add: true },
+            { type: 'stepTab', by: 1 },
+        );
+
+        expect(state.selectedTabIds).toEqual([state.activeTabId]);
+    });
+
+    it('lets go of a tab that closes', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[1], add: true },
+            { type: 'closeActiveTab' },
+        );
+
+        expect(state.selectedTabIds).not.toContain(order[1]);
+        expect(state.selectedTabIds).toContain(state.activeTabId);
+    });
+
+    it('gives every picked-out tab the same colour', () => {
+        const three = withTabs(3);
+        const order = names(three);
+        const state = apply(
+            three,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[2], add: true },
+            { type: 'setTabColor', colorSlot: 4 },
+        );
+
+        expect(state.tabs.map((tab) => tab.colorSlot)).toEqual([4, 1, 4]);
+    });
+});
+
+describe('copying tabs', () => {
+    const twoNamed = (): AppState => {
+        const two = withTabs(2);
+        const order = names(two);
+        return apply(
+            two,
+            { type: 'selectTab', id: order[0] },
+            { type: 'setTabName', name: 'first' },
+            { type: 'selectTab', id: order[1] },
+            { type: 'setTabName', name: 'second' },
+        );
+    };
+
+    const namesOfTabs = (state: AppState) => state.tabs.map((tab) => tab.name);
+
+    it('pastes a copy of each taken tab after the last picked out', () => {
+        const two = twoNamed();
+        const order = names(two);
+        const state = apply(
+            two,
+            { type: 'selectTab', id: order[0] },
+            { type: 'copySelectedTabs' },
+            { type: 'selectTab', id: order[1] },
+            { type: 'pasteTabs' },
+        );
+
+        expect(namesOfTabs(state)).toEqual(['first', 'second', 'first']);
+    });
+
+    it('gives each copy an id of its own', () => {
+        const two = twoNamed();
+        const order = names(two);
+        const state = apply(two, { type: 'copySelectedTabs' }, { type: 'pasteTabs' });
+
+        expect(new Set(names(state)).size).toBe(state.tabs.length);
+        expect(names(state).slice(0, 2)).toEqual(order);
+    });
+
+    it('picks out the copies and puts the first of them in front', () => {
+        const two = twoNamed();
+        const order = names(two);
+        const state = apply(
+            two,
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[1], through: true },
+            { type: 'copySelectedTabs' },
+            { type: 'pasteTabs' },
+        );
+
+        expect(state.selectedTabIds).toHaveLength(2);
+        expect(state.selectedTabIds).not.toContain(order[0]);
+        expect(state.activeTabId).toBe(state.selectedTabIds[0]);
+    });
+
+    it('pastes nothing while nothing has been taken', () => {
+        const two = twoNamed();
+        expect(apply(two, { type: 'pasteTabs' }).tabs).toHaveLength(2);
+    });
+});

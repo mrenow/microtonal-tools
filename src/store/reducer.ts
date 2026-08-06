@@ -68,6 +68,8 @@ export function initialState(): AppState {
     return {
         tabs: [first],
         activeTabId: first.id,
+        selectedTabIds: [first.id],
+        copiedTabs: [],
         projectName: null,
         sortColumn: 'rms',
         playOnTabChange: false,
@@ -83,10 +85,45 @@ export const LONGEST_WAVEFORM_WINDOW_SECONDS = 0.5;
 export const activeTabOf = (state: AppState): ChordTab =>
     state.tabs.find((tab) => tab.id === state.activeTabId) ?? state.tabs[0];
 
+/** Which tabs are picked out once one is put in front, by a plain press, a widening, or a run. */
+function pickedAfter(
+    state: AppState,
+    id: TabId,
+    add: boolean | undefined,
+    through: boolean | undefined,
+): TabId[] {
+    if (through) {
+        const from = state.tabs.findIndex((tab) => tab.id === state.activeTabId);
+        const to = state.tabs.findIndex((tab) => tab.id === id);
+        return state.tabs
+            .slice(Math.min(from, to), Math.max(from, to) + 1)
+            .map((tab) => tab.id);
+    }
+
+    if (!add) return [id];
+    return state.selectedTabIds.includes(id) ? state.selectedTabIds : [...state.selectedTabIds, id];
+}
+
 /** Wraps an index into the tab list, so stepping past either end lands on the other. */
 const wrap = (index: number, length: number): number => ((index % length) + length) % length;
 
 export function reducer(state: AppState, action: Action): AppState {
+    return keepThePickedWhole(changed(state, action));
+}
+
+/**
+ * Keeps the picked-out tabs to tabs that are still open, and always among them the tab in front.
+ *
+ * Every change to the tabs runs through this, so no part of the reducer has to remember to mend the
+ * picking after closing a tab or opening a project.
+ */
+function keepThePickedWhole(state: AppState): AppState {
+    const open = state.selectedTabIds.filter((id) => state.tabs.some((tab) => tab.id === id));
+    if (!open.includes(state.activeTabId)) return { ...state, selectedTabIds: [state.activeTabId] };
+    return open.length === state.selectedTabIds.length ? state : { ...state, selectedTabIds: open };
+}
+
+function changed(state: AppState, action: Action): AppState {
     switch (action.type) {
         case 'replaceState':
             return action.state;
@@ -97,7 +134,7 @@ export function reducer(state: AppState, action: Action): AppState {
             const at = action.where === 'end' || beside < 0 ? state.tabs.length : beside + 1;
             const tabs = [...state.tabs];
             tabs.splice(at, 0, added);
-            return { ...state, tabs, activeTabId: added.id };
+            return { ...state, tabs, activeTabId: added.id, selectedTabIds: [added.id] };
         }
 
         case 'closeActiveTab': {
@@ -107,14 +144,64 @@ export function reducer(state: AppState, action: Action): AppState {
             return { ...state, tabs, activeTabId: tabs[Math.min(index, tabs.length - 1)].id };
         }
 
-        case 'selectTab':
-            return state.tabs.some((tab) => tab.id === action.id)
-                ? { ...state, activeTabId: action.id }
-                : state;
+        case 'selectTab': {
+            if (!state.tabs.some((tab) => tab.id === action.id)) return state;
+
+            // Widening onto a tab already picked out that is not in front drops it instead, the tab
+            // in front staying where it is.
+            if (action.add && action.id !== state.activeTabId && state.selectedTabIds.includes(action.id)) {
+                return {
+                    ...state,
+                    selectedTabIds: state.selectedTabIds.filter((id) => id !== action.id),
+                };
+            }
+
+            return {
+                ...state,
+                activeTabId: action.id,
+                selectedTabIds: pickedAfter(state, action.id, action.add, action.through),
+            };
+        }
+
+        case 'setTabColor':
+            return {
+                ...state,
+                tabs: state.tabs.map((tab) =>
+                    state.selectedTabIds.includes(tab.id) ? { ...tab, colorSlot: action.colorSlot } : tab,
+                ),
+            };
+
+        case 'copySelectedTabs':
+            return { ...state, copiedTabs: state.tabs.filter((tab) => state.selectedTabIds.includes(tab.id)) };
+
+        case 'pasteTabs': {
+            if (state.copiedTabs.length === 0) return state;
+
+            let existing = state.tabs;
+            const copies = state.copiedTabs.map((taken) => {
+                const copy = { ...taken, id: freshTabId() };
+                existing = [...existing, copy];
+                return copy;
+            });
+
+            const after = state.tabs.reduce(
+                (last, tab, index) => (state.selectedTabIds.includes(tab.id) ? index : last),
+                state.tabs.length - 1,
+            );
+            const tabs = [...state.tabs];
+            tabs.splice(after + 1, 0, ...copies);
+            return {
+                ...state,
+                tabs,
+                activeTabId: copies[0].id,
+                selectedTabIds: copies.map((copy) => copy.id),
+            };
+        }
 
         case 'stepTab': {
             const index = state.tabs.findIndex((tab) => tab.id === state.activeTabId);
-            return { ...state, activeTabId: state.tabs[wrap(index + action.by, state.tabs.length)].id };
+            const arrived = state.tabs[wrap(index + action.by, state.tabs.length)].id;
+            return { ...state, activeTabId: arrived };
         }
 
         case 'moveActiveTab': {

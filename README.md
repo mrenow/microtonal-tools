@@ -65,6 +65,8 @@ A tab is named after the notes its chord spans, lowest to highest — `C4-G4` �
 
 A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance, reference pitch, and beats you were using. There are two ways to add one: the plus behind the last tab puts it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
 
+Several tabs can be picked out at once — hold ⌘ or Ctrl to add one or drop it, hold Shift to pick out the whole run. The colour swatches beside the chord field colour every tab picked out, and the copy and paste controls in the strip copy them and put the copies just after the last one picked out. A copy holds everything the tab it came from held.
+
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 
 Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord.

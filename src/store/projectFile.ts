@@ -273,6 +273,9 @@ function readState(value: unknown): AppState | null {
     return {
         tabs,
         activeTabId,
+        // Neither what is picked out nor what was taken to be pasted belongs to a saved project.
+        selectedTabIds: [activeTabId],
+        copiedTabs: [],
         // The name belongs to the document, not to the project inside it.
         projectName: null,
         sortColumn: results.sortColumn,

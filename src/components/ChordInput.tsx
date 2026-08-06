@@ -3,6 +3,7 @@ import { useActiveTab, useDispatch } from '../store/useStore';
 import { ChordHistoryMenu } from './ChordHistoryMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
+import { TabColorPicker } from './TabColorPicker';
 
 type ChordInputProps = {
     /** Hertz the reference reads as, or null while it cannot be read. */
@@ -79,6 +80,8 @@ export function ChordInput({ referenceHz, chordName, sounding, stale, onPlay }: 
                     data-testid="tab-name"
                 />
             </label>
+
+            <TabColorPicker />
 
             <label className="field field--beats">
                 <span className="field__label">Beats</span>

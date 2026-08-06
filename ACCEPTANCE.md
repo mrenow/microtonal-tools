@@ -69,6 +69,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`. **[test]**
 - A count outside the range a tab may be held for puts the old count back. **[test]**
 - The beats a tab is held for are shown under its name and are no part of it. **[browser]**
+- Several tabs are picked out at once: holding the platform's modifier while pressing one adds it or drops it, and holding shift picks out the whole run between the tab in front and the one pressed. **[test]** **[browser]**
+- The tab in front is always among those picked out, and a tab that closes is let go. **[test]**
+- Moving to another tab by any other means picks out that tab alone. **[test]**
+- Every picked-out tab takes the colour chosen for it, in one press. **[test]** **[browser]**
+- The picked-out tabs are copied, and pasted as fresh tabs just after the last picked-out tab. **[test]** **[browser]**
+- A pasted tab holds everything the tab it was copied from held, under an id of its own. **[test]**
+- Pasting picks out the copies and puts the first of them in front. **[test]**
+- Neither what is picked out nor what was copied is saved with a project. **[test]**
 - A new tab carries over the beats of the tab it was opened beside. **[test]**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**

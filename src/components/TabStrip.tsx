@@ -4,13 +4,16 @@ import { hotkeyTextFor } from '../lib/hotkeys';
 import { seriesColor } from '../lib/seriesColors';
 import { useAppState, useDispatch } from '../store/useStore';
 
+/** How many tabs a control acts on, in the words a label uses for them. */
+const countOfTabs = (count: number): string => `${count} tab${count === 1 ? '' : 's'}`;
+
 type TabStripProps = {
     /** Name each tab shows, keyed by tab id. */
     namesById: Record<string, string>;
 };
 
 export function TabStrip({ namesById }: TabStripProps) {
-    const { tabs, activeTabId } = useAppState();
+    const { tabs, activeTabId, selectedTabIds, copiedTabs } = useAppState();
     const dispatch = useDispatch();
     const [draggingId, setDraggingId] = useState<string | null>(null);
     const activeRef = useRef<HTMLButtonElement | null>(null);
@@ -41,10 +44,17 @@ export function TabStrip({ namesById }: TabStripProps) {
                             ref={tab.id === activeTabId ? activeRef : undefined}
                             aria-selected={tab.id === activeTabId}
                             className={`tab${tab.id === activeTabId ? ' tab--active' : ''}${
-                                draggingId === tab.id ? ' tab--dragging' : ''
-                            }`}
+                                selectedTabIds.includes(tab.id) ? ' tab--picked' : ''
+                            }${draggingId === tab.id ? ' tab--dragging' : ''}`}
                             style={{ '--tab-color': seriesColor(tab.colorSlot) } as React.CSSProperties}
-                            onClick={() => dispatch({ type: 'selectTab', id: tab.id })}
+                            onClick={(event) =>
+                                dispatch({
+                                    type: 'selectTab',
+                                    id: tab.id,
+                                    add: event.metaKey || event.ctrlKey,
+                                    through: event.shiftKey,
+                                })
+                            }
                             draggable
                             onDragStart={(event) => {
                                 setDraggingId(tab.id);
@@ -92,6 +102,29 @@ export function TabStrip({ namesById }: TabStripProps) {
                 title={`Next chord tab (${hotkeyTextFor('nextTab')})`}
             >
                 ›
+            </button>
+
+            <button
+                type="button"
+                className="tab-step"
+                onClick={() => dispatch({ type: 'copySelectedTabs' })}
+                aria-label={`Copy ${countOfTabs(selectedTabIds.length)}`}
+                title={`Copy ${countOfTabs(selectedTabIds.length)}`}
+                data-testid="copy-tabs"
+            >
+                ⧉
+            </button>
+
+            <button
+                type="button"
+                className="tab-step"
+                disabled={copiedTabs.length === 0}
+                onClick={() => dispatch({ type: 'pasteTabs' })}
+                aria-label={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out`}
+                title={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out`}
+                data-testid="paste-tabs"
+            >
+                ⎘
             </button>
 
             <button

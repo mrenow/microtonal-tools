@@ -46,6 +46,15 @@ export type ChordTab = {
 export type AppState = {
     tabs: ChordTab[];
     activeTabId: TabId;
+    /**
+     * Tabs picked out to be acted on together, always holding the tab in front.
+     *
+     * Colouring, copying, and playing in turn all work on these, so one tab picked out is the
+     * ordinary case rather than a special one.
+     */
+    selectedTabIds: TabId[];
+    /** Tabs taken to be pasted, kept for as long as the page is open rather than saved. */
+    copiedTabs: ChordTab[];
     /** Name the work on the page is kept under, or null while it is kept under none. */
     projectName: string | null;
     /** Which column the chords that fit are ranked by, in every tab. */
@@ -63,7 +72,18 @@ export type Action =
     /** Opens a tab beside the one in front, or at the end of the strip. */
     | { type: 'addTab'; where?: 'afterActive' | 'end' }
     | { type: 'closeActiveTab' }
-    | { type: 'selectTab'; id: TabId }
+    /**
+     * Puts a tab in front.
+     *
+     * `add` picks it out alongside those already picked, or drops it from them; `through` picks out
+     * every tab between the one in front and this one. Neither leaves the tab in front unpicked.
+     */
+    | { type: 'selectTab'; id: TabId; add?: boolean; through?: boolean }
+    /** Gives every picked-out tab the same colour. */
+    | { type: 'setTabColor'; colorSlot: number }
+    | { type: 'copySelectedTabs' }
+    /** Puts a copy of every taken tab after the last picked-out tab, and picks out the copies. */
+    | { type: 'pasteTabs' }
     | { type: 'stepTab'; by: number }
     | { type: 'moveActiveTab'; by: number }
     | { type: 'moveTab'; id: TabId; toIndex: number }
