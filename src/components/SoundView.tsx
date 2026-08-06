@@ -23,10 +23,6 @@ export function SoundView({ player }: { player: Player }) {
                 windowSeconds={windowSeconds}
             />
             <div className="waveform__foot">
-                <span className="waveform__reading">
-                    {baseHz &&
-                        `${show.plain(baseHz)} Hz · ${show.plain(turnsOver(windowSeconds, baseHz))} turns`}
-                </span>
                 <label className="waveform__window">
                     <span className="visually-hidden">Sound drawn, in seconds</span>
                     <input
@@ -46,6 +42,10 @@ export function SoundView({ player }: { player: Player }) {
                     />
                     <span className="waveform__reading">{(windowSeconds * 1000).toFixed(0)} ms</span>
                 </label>
+                <span className="waveform__reading">
+                    {baseHz &&
+                        `${show.plain(baseHz)} Hz · ${show.plain(turnsOver(windowSeconds, baseHz))} turns`}
+                </span>
             </div>
         </div>
     );
