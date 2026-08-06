@@ -1,8 +1,7 @@
 import { useEffect, useMemo } from 'react';
-import type { PinnedChord } from '../components/CentsPlot';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
-import { drawnChordOfKey } from '../lib/drawnChord';
+import { drawnChordOfKey, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';

@@ -1,7 +1,9 @@
 import type { PlayerSettings } from '../lib/chordPlayer';
-import type { SortColumn } from '../components/CandidateTable';
 
 export type TabId = string;
+
+/** Which column the ratio chords are ordered by. */
+export type SortColumn = 'rms' | 'largestInteger';
 
 /** One chord as it was entered, with the pitch it was written against. */
 export type RecordedChord = {

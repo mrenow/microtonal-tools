@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import type { ChordRow } from '../lib/chordRow';
 import { laneColor } from '../lib/laneColors';
+import type { SortColumn } from '../store/types';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
-
-export type SortColumn = 'rms' | 'largestInteger';
 
 type CandidateTableProps = {
     /** Every chord that fits, chords played on the scale first. */

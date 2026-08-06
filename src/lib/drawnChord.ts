@@ -34,6 +34,12 @@ export type DrawnChord = {
     partPerNote: string[];
 };
 
+/** A chord held on the plot, and the place in pin order that fixes its colour. */
+export type PinnedChord = {
+    chord: DrawnChord;
+    slot: number;
+};
+
 /** A ratio chord as it is drawn against your notes. */
 export function drawnRatioChord(candidate: Candidate, noteCents: number[]): DrawnChord {
     const key = ratioChordKey(candidate.integers);

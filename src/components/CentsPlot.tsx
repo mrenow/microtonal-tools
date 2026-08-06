@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { noteFrequencies } from '../lib/chordPlayer';
-import type { DrawnChord } from '../lib/drawnChord';
+import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
 import { laneColor, MAX_PINNED } from '../lib/laneColors';
-import { YOUR_CHORD } from '../lib/usePlayer';
+import { YOUR_CHORD } from '../lib/chordKey';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
-
-export type PinnedChord = {
-    chord: DrawnChord;
-    /** Position in pin order, fixing the chord's colour. */
-    slot: number;
-};
 
 type CentsPlotProps = {
     noteCents: number[];

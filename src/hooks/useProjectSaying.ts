@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { ProjectSaying } from '../components/ProjectMenu';
+
+/** Word of what became of the last thing asked of the project menu. */
+export type ProjectSaying = { text: string; problem: boolean };
 
 /** How long word of a project being saved or opened stays on the page. */
 const SAYING_SECONDS = 6;

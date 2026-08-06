@@ -4,11 +4,10 @@ import { useAppState, useDispatch } from '../store/context';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
 import { readSavedProject, saveProject } from '../store/projectLibrary';
 import type { AppState } from '../store/types';
+import type { ProjectSaying } from '../hooks/useProjectSaying';
 import { NameProjectDialog } from './NameProjectDialog';
 import { OpenProjectDialog } from './OpenProjectDialog';
 import { CopyProjectDialog, PasteProjectDialog } from './ProjectTextDialog';
-
-export type ProjectSaying = { text: string; problem: boolean };
 
 type ProjectMenuProps = {
     /** Says what became of the last thing asked of the menu. */
