@@ -1,0 +1,128 @@
+/* The strip of tabs and the controls in it */
+
+.tab-strip {
+  height: var(--tab-strip-height);
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.tab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  align-items: stretch;
+}
+
+.tab {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font: inherit;
+  font-family: var(--mono);
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.tab__key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--tab-color);
+}
+
+.tab:hover {
+  color: var(--text-primary);
+}
+
+.tab--active {
+  color: var(--text-primary);
+  border-bottom-color: var(--tab-color);
+  font-weight: 600;
+}
+
+.tab--dragging {
+  opacity: 0.4;
+}
+
+.tab:focus-visible,
+.tab-step:focus-visible,
+.tab-add:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.tab-step,
+.tab-add {
+  flex: none;
+  width: 32px;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tab-step:hover,
+.tab-add:hover {
+  color: var(--text-primary);
+}
+
+/* Sits with the tabs and scrolls with them, so it stays behind the last one. */
+.tab-add--at-end {
+  height: 100%;
+  border-style: dashed;
+  border-radius: 8px 8px 0 0;
+}
+
+.close-tab {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--critical);
+  cursor: pointer;
+}
+
+.close-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.close-tab:hover:enabled {
+  background: var(--wash);
+  border-color: var(--critical);
+}
+
+.close-tab:focus-visible {
+  outline: 2px solid var(--critical);
+  outline-offset: 1px;
+}
+
+.close-tab:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}

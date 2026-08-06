@@ -1,0 +1,138 @@
+/* The square control that starts and stops a chord */
+
+.play-button {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  padding: 0;
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  background: var(--page-plane);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.play-button svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.play-button:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.play-button[aria-pressed='true'] {
+  color: var(--surface-1);
+  background: var(--series-1);
+  border-color: var(--series-1);
+}
+
+/* Grey, not the sounding colour: the sound is no longer the chord this button plays. */
+.play-button--stale[aria-pressed='true'] {
+  color: var(--surface-1);
+  background: var(--text-muted);
+  border-color: var(--text-muted);
+}
+
+.play-button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plot .gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.plot .reference-line {
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.plot .input-tick {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.plot .dot {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.plot .hit-target {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.plot .hit-target:focus-visible {
+  outline: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+}
+
+.plot .axis-tick,
+.plot .lane-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot .lane-label {
+  fill: var(--text-secondary);
+  font-family: var(--mono);
+}
+
+.plot .axis-title {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.tooltip__value {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tooltip__row {
+  color: var(--text-secondary);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tooltip__key {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}

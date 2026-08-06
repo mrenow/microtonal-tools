@@ -1,0 +1,187 @@
+/* The chord field, its transport, and the chords entered before it */
+
+.controls-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Room for the close control in the corner. */
+  padding-right: 52px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--gridline);
+}
+
+.field--slider input[type='range'] {
+  width: 130px;
+  /* Matched to the select's height so every control label sits on one line. */
+  height: 35px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+.field select {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+
+.notice-slot {
+  height: var(--notice-slot-height);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field--chord {
+  /* Narrow enough that the reference pitch stays on the same row beside it. */
+  flex: 1 1 240px;
+}
+
+/* The chord field, its transport, and the chords entered before it, in one row. */
+
+.chord-field {
+  display: flex;
+  /* The transport and the history control stand as tall as the field itself. */
+  align-items: stretch;
+  gap: 6px;
+}
+
+.chord-field input {
+  min-width: 0;
+  height: var(--field-height);
+}
+
+/* Square, and as tall as the field beside them. */
+.chord-field .play-button,
+.history-menu__button {
+  width: var(--field-height);
+  height: var(--field-height);
+  flex: none;
+}
+
+.chord-field .play-button svg,
+.history-menu__button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.history-menu {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.history-menu__button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--text-secondary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.history-menu__button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.history-menu__button:hover:enabled {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.history-menu__button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.history-menu__button:focus-visible,
+.history-menu__entry:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.history-menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 15ch;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.history-menu__entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.history-menu__entry:hover {
+  color: var(--text-primary);
+  background: var(--wash);
+}
+
+.history-menu__pitch {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.history-menu__entry[aria-current='true'] {
+  color: var(--text-primary);
+  font-weight: 600;
+}

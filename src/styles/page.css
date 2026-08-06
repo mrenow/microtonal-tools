@@ -1,0 +1,111 @@
+/* The page frame, its header, and the menu of projects */
+
+.app {
+  /* Reserved heights, so pinning a chord or a new search never moves the page. */
+  --notice-slot-height: 40px;
+  --strip-height: 60px;
+  --table-window-height: 420px;
+  --tab-strip-height: 44px;
+  --waveform-side: 300px;
+  /* One height for the chord field and the square controls beside it. */
+  --field-height: 38px;
+
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.app__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.app__intro {
+  color: var(--text-secondary);
+  max-width: 62ch;
+}
+
+.app__intro code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--text-primary);
+}
+
+.app__settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex: none;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.project__name {
+  font-size: 0.85rem;
+  font-family: var(--mono);
+  color: var(--text-primary);
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project__menu {
+  position: relative;
+}
+
+.project__options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 3;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 17ch;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  text-align: left;
+}
+
+.project__options button,
+.project__option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.project__options button:hover,
+.project__option:hover {
+  color: var(--text-primary);
+  background: var(--wash);
+}
+
+/* The field itself is out of sight, so its label carries the ring when it is reached by keyboard. */
+.project:has(#project-file-to-open:focus-visible) .project__option,
+.project__options button:focus-visible,
+.modal__close:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}

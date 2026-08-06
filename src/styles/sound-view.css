@@ -1,0 +1,63 @@
+/* The sound drawn on a circle, square and beside the inputs */
+
+.input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.input-row .controls-card {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.waveform {
+  flex: 0 0 var(--waveform-side);
+  width: var(--waveform-side);
+  height: var(--waveform-side);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.waveform__title {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.waveform__canvas {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.waveform__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.waveform__reading {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.waveform__window {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.waveform__window input[type='range'] {
+  width: 72px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}

@@ -39,3 +39,7 @@ One hook per job, each reaching for the store itself:
 **A drawing component takes props.** `CandidateTable`, `CentsPlot`, `WaveformCircle`, `ChordName`, `PlayButton`, `Modal` are given what to draw and hand back what was pressed. They hold no store, so the same component draws a ratio chord and a chord played on a scale without knowing which is which, and every one of them can be dropped into a test or another page unchanged.
 
 A component that would need both is two components.
+
+## `src/styles` — one file per area of the page
+
+`App.css` is the list of them, in the order they are read. A rule belongs in the file named after the part of the page it draws, and the reserved heights that keep the page from moving are declared once at the top of `page.css`.

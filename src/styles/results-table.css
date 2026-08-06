@@ -1,0 +1,175 @@
+/* The table of chords that fit, and how a chord is named in it */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.results__caption {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.table-scroll {
+  height: var(--table-window-height);
+  overflow: auto;
+}
+
+.table-empty {
+  padding: 20px 10px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: right;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--gridline);
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 0.8rem;
+  border-bottom: 1px solid var(--baseline);
+}
+
+.row-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+td.row-actions:first-child {
+  padding-right: 0;
+}
+
+.load-button {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  background: var(--page-plane);
+  color: var(--text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.load-button:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.load-button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.field--check .check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.field--check input {
+  width: auto;
+  accent-color: var(--series-1);
+}
+
+thead th button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+thead th button[aria-sort='ascending'] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover,
+tbody tr.is-pinned {
+  background: var(--wash);
+}
+
+.chord-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+}
+
+/* How the chord is played on the scale, above the ratio chords it is compared with. */
+
+tbody tr.scale-row {
+  background: var(--wash);
+}
+
+tbody tr.scale-row:last-of-type td {
+  border-bottom: 1px solid var(--baseline);
+}
+
+/* A chord names its scale beside the notes, boxed to keep the two apart. */
+
+.chord-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.chord-name__scale {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  border: 1px solid var(--gridline);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.plot .lane-label__scale {
+  fill: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 9px;
+}
+
+.chord-cell__key {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--baseline);
+}
