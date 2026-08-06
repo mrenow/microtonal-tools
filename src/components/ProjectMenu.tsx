@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useDismiss } from '../lib/useDismiss';
 import { useAppState, useDispatch } from '../store/useStore';
 import { projectFileName, readProjectText, writeProjectText } from '../store/persistence';
-import { readSavedProject, saveProject } from '../store/projectLibrary';
+import {
+    deleteProject,
+    listProjects,
+    readSavedProject,
+    saveProject,
+    type SavedProject,
+} from '../store/projectLibrary';
 import type { AppState } from '../store/rememberedState';
 import type { ProjectMessage } from '../hooks/useProjectMessage';
 import { NameProjectDialog } from './NameProjectDialog';
@@ -44,6 +50,19 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
     const [open, setOpen] = useState(false);
     const [openDialog, setWindow] = useState<OpenDialog>(null);
     const [naming, setNaming] = useState<Naming | null>(null);
+    // Read when a dialog opens, so the list and the names already taken are both this browser's.
+    const [kept, setKept] = useState<SavedProject[]>([]);
+
+    /** Asks what to keep a project under, against the names this browser already holds. */
+    const askForName = (asking: Naming) => {
+        setKept(listProjects());
+        setNaming(asking);
+    };
+
+    const showProjects = () => {
+        setKept(listProjects());
+        setWindow('projects');
+    };
 
     const closeMenu = () => setOpen(false);
     const menu = useDismiss<HTMLDivElement>(open, closeMenu);
@@ -105,7 +124,7 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
             return;
         }
         // A file carries no name of its own into the browser: the reader says what to keep it under.
-        setNaming({ what: 'the project you brought', suggested: nameFromFile(file.name), opened });
+        askForName({ what: 'the project you brought', suggested: nameFromFile(file.name), opened });
     };
 
     // A file dropped anywhere on the page opens the same way, which is a route to a project for a
@@ -160,7 +179,7 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
                                 onClick={() => {
                                     closeMenu();
                                     if (state.projectName) save(state.projectName);
-                                    else setNaming({ what: 'the work on the page', suggested: '' });
+                                    else askForName({ what: 'the work on the page', suggested: '' });
                                 }}
                                 data-testid="save-project"
                             >
@@ -172,7 +191,7 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
                                 type="button"
                                 onClick={() => {
                                     closeMenu();
-                                    setNaming({
+                                    askForName({
                                         what: 'the work on the page',
                                         suggested: state.projectName ?? '',
                                     });
@@ -187,7 +206,7 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
                                 type="button"
                                 onClick={() => {
                                     closeMenu();
-                                    setWindow('projects');
+                                    showProjects();
                                 }}
                                 data-testid="open-project-dialog"
                             >
@@ -265,8 +284,13 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
 
             {openDialog === 'projects' && (
                 <OpenProjectDialog
+                    projects={kept}
                     openName={state.projectName}
                     onOpen={openKept}
+                    onThrowAway={(name) => {
+                        deleteProject(name);
+                        setKept(listProjects());
+                    }}
                     onClose={() => setWindow(null)}
                 />
             )}
@@ -277,9 +301,12 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
 
             {openDialog === 'paste' && (
                 <PasteProjectDialog
-                    onOpened={(opened) => {
+                    onOpen={(text) => {
+                        const opened = readProjectText(text);
+                        if (!opened) return false;
                         setWindow(null);
-                        setNaming({ what: 'the project you brought', suggested: '', opened });
+                        askForName({ what: 'the project you brought', suggested: '', opened });
+                        return true;
                     }}
                     onClose={() => setWindow(null)}
                 />
@@ -292,6 +319,7 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
                     confirmLabel="Save"
                     // A file arrives under no name, so nothing is being carried on from.
                     keptAs={'opened' in naming ? null : state.projectName}
+                    takenNames={kept.map((project) => project.name)}
                     onConfirm={(name) =>
                         'opened' in naming ? openBrought(name, naming.opened) : save(name)
                     }

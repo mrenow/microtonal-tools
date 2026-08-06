@@ -1,4 +1,3 @@
-/** A stand-in for the browser's own storage, so tests never touch a real one. */
 export class MemoryStorage implements Storage {
     private entries = new Map<string, string>();
 
@@ -20,7 +19,7 @@ export class MemoryStorage implements Storage {
     setItem(key: string, value: string): void {
         this.entries.set(key, value);
     }
-    /** The single key the working copy is written under, for tests reaching past the public interface. */
+    /** The one key held, for a store known to hold one. */
     onlyKey(): string {
         return this.key(0)!;
     }

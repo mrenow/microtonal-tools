@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { deleteProject, listProjects, type SavedProject } from '../store/projectLibrary';
+import type { SavedProject } from '../store/projectLibrary';
 import { Modal } from './Modal';
 
 type OpenProjectDialogProps = {
+    /** Every project kept in this browser, newest first. */
+    projects: SavedProject[];
     /** Which project is on the page, marked in the list rather than offered to open. */
     openName: string | null;
     onOpen: (name: string) => void;
+    onThrowAway: (name: string) => void;
     onClose: () => void;
 };
 
@@ -17,27 +20,31 @@ const whenSaved = (savedAt: string | null): string => {
 };
 
 /** Lists the projects kept in this browser, to open or to throw away. */
-export function OpenProjectDialog({ openName, onOpen, onClose }: OpenProjectDialogProps) {
-    const [kept, setKept] = useState<SavedProject[]>(() => listProjects());
+export function OpenProjectDialog({
+    projects,
+    openName,
+    onOpen,
+    onThrowAway,
+    onClose,
+}: OpenProjectDialogProps) {
     const [askingToDelete, setAskingToDelete] = useState<string | null>(null);
 
     const throwAway = (name: string) => {
-        deleteProject(name);
-        setKept(listProjects());
+        onThrowAway(name);
         setAskingToDelete(null);
     };
 
     return (
         <Modal title="Open a project" onClose={onClose}>
             <div className="modal__body">
-                {kept.length === 0 ? (
+                {projects.length === 0 ? (
                     <p className="modal__note" data-testid="no-projects">
                         No project is kept in this browser yet. Save the work on the page under a name and
                         it will be listed here.
                     </p>
                 ) : (
                     <ul className="project-list" data-testid="project-list">
-                        {kept.map((project) => (
+                        {projects.map((project) => (
                             <li className="project-list__item" key={project.name}>
                                 <span className="project-list__name">
                                     {project.name}

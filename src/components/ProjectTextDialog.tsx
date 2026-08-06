@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react';
-import { readProjectText } from '../store/persistence';
-import type { AppState } from '../store/rememberedState';
 import { Modal } from './Modal';
 
 type CopyProjectDialogProps = {
@@ -65,23 +63,17 @@ export function CopyProjectDialog({ text, onClose }: CopyProjectDialogProps) {
 }
 
 type PasteProjectDialogProps = {
-    onOpened: (opened: AppState) => void;
+    /** Takes the pasted text, and says whether it read as a project. */
+    onOpen: (text: string) => boolean;
     onClose: () => void;
 };
 
 /** Takes a project pasted in as text, for a browser that will not open a file picker. */
-export function PasteProjectDialog({ onOpened, onClose }: PasteProjectDialogProps) {
+export function PasteProjectDialog({ onOpen, onClose }: PasteProjectDialogProps) {
     const [typed, setTyped] = useState('');
     const [unreadable, setUnreadable] = useState(false);
 
-    const open = () => {
-        const opened = readProjectText(typed);
-        if (!opened) {
-            setUnreadable(true);
-            return;
-        }
-        onOpened(opened);
-    };
+    const open = () => setUnreadable(!onOpen(typed));
 
     return (
         <Modal title="Open a project from text" onClose={onClose}>

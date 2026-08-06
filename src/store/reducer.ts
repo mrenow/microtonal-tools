@@ -13,7 +13,7 @@ const emptyPins = (): (string | null)[] => Array.from({ length: MAX_PINNED }, ()
 
 let fallbackTabNumber = 0;
 
-/** Ids are drawn at random so that tabs restored from a previous visit cannot collide with new ones. */
+/** An id no tab restored from a previous visit can carry. */
 const freshTabId = (): TabId =>
     typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
@@ -83,13 +83,10 @@ const wrap = (index: number, length: number): number => ((index % length) + leng
 
 export function reducer(state: AppState, action: Action): AppState {
     switch (action.type) {
-        // An opened project takes the place of everything on the page, tabs and settings alike.
         case 'replaceState':
             return action.state;
 
         case 'addTab': {
-            // An added tab opens on an empty field, carrying over only how to search. It takes the
-            // place just after the tab it was added from, or the end of the strip when asked for.
             const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
             const beside = state.tabs.findIndex((tab) => tab.id === state.activeTabId);
             const at = action.where === 'end' || beside < 0 ? state.tabs.length : beside + 1;

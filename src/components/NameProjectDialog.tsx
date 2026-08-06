@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { holdsProject, readableName } from '../store/projectLibrary';
+import { readableName } from '../store/projectLibrary';
 import { Modal } from './Modal';
 
 type NameProjectDialogProps = {
@@ -9,6 +9,8 @@ type NameProjectDialogProps = {
     confirmLabel: string;
     /** Name the work is kept under now, which a new name takes over from. */
     keptAs: string | null;
+    /** Names this browser already holds a project under. */
+    takenNames: string[];
     onConfirm: (name: string) => void;
     onClose: () => void;
 };
@@ -19,13 +21,14 @@ export function NameProjectDialog({
     suggested,
     confirmLabel,
     keptAs,
+    takenNames,
     onConfirm,
     onClose,
 }: NameProjectDialogProps) {
     const [typed, setTyped] = useState(suggested);
 
     const name = readableName(typed);
-    const taken = name !== null && holdsProject(name);
+    const taken = name !== null && takenNames.includes(name);
     const forkedFrom = keptAs !== null && name !== null && name !== keptAs ? keptAs : null;
 
     return (

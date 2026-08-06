@@ -27,6 +27,7 @@ export type DrawnChord = {
     scale: string | null;
     /** Cents each of its notes lands on, one per note of your chord. */
     centsPerNote: number[];
+    /** Where each of its notes sounds. */
     frequencies: number[];
     /** How far the chord misses your notes overall. */
     rmsCents: number;
@@ -40,7 +41,6 @@ export type PinnedChord = {
     slot: number;
 };
 
-/** A ratio chord as it is drawn against your notes. */
 export function drawnRatioChord(candidate: Candidate, noteCents: number[]): DrawnChord {
     const key = ratioChordKey(candidate.integers);
     return {
@@ -55,7 +55,6 @@ export function drawnRatioChord(candidate: Candidate, noteCents: number[]): Draw
     };
 }
 
-/** A chord played on a scale as it is drawn against your notes. */
 export function drawnScaleChord(fit: ScaleFit): DrawnChord {
     return {
         ...chordOnScale(fit.divisions, fit.degrees, fit.frequencies),

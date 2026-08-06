@@ -16,5 +16,4 @@ export const useAppState = (): AppState => useStore().state;
 
 export const useDispatch = (): ((action: Action) => void) => useStore().dispatch;
 
-/** The tab in front, whose settings every control on the page edits. */
 export const useActiveTab = (): ChordTab => activeTabOf(useStore().state);

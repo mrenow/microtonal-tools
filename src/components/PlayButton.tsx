@@ -19,7 +19,7 @@ export function PlayButton({ chord, sounding, stale = false, onToggle }: PlayBut
             aria-label={label}
             title={title}
             data-stale={sounding && stale ? 'true' : undefined}
-            // A play button inside a results row must not also pin the row.
+            // The press is the button's alone, so a control around it does not act on it as well.
             onClick={(event) => {
                 event.stopPropagation();
                 onToggle();

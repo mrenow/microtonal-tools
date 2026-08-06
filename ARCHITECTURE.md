@@ -1,34 +1,40 @@
 # How the code is laid out
 
-Four places, each allowed to know about the ones below it and nothing above.
+## Every import points down through five places
 
-## `src/lib` — the chord maths and the sound, with no React in it
+`src/lib` knows nothing of the rest. `src/store` may read `lib`. `src/hooks` may read both. `src/components` may read all three. `src/styles` is read by the page itself. Nothing reaches upward, not even for a type: a type two places need belongs in the lower one.
 
-Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own and all of the unit tests live against this layer.
+## `src/lib` — the chord maths and the sound, with no React that knows the store
+
+Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own.
 
 Three files carry the vocabulary the rest of the app speaks in:
 
-- `chordKey.ts` — the name a chord is known by wherever one is pinned, played, or kept. Keys are written and read here only, so nothing else needs to know that `4:5:6` and `19edo:0,6,11` are told apart by their shape.
+- `chordKey.ts` — the name a chord is known by wherever one is pinned, played, or kept. A key's shape is decided here, so nothing else needs to know that `4:5:6` and `19edo:0,6,11` are told apart by their shape.
 - `drawnChord.ts` — a chord laid over your notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it. A column a chord has no answer for is null.
 
-The hooks that are about the sound alone (`usePlayer`, `useHotkeys`, `useDismiss`) live here too, since they know nothing of the store.
+The hooks that know nothing of the store live here too: `usePlayer` drives the audio graph, `useHotkeys` answers the shortcuts, `useDismiss` closes what is open on the page.
 
 ## `src/store` — what the page remembers
 
-The tabs, their chords, what is pinned, and the settings, held in one reducer. Beside it: the saved-project format and its migrations (`projectFile.ts`), the working copy and files (`persistence.ts`), projects kept by name (`projectLibrary.ts`), and the one way to reach the browser's storage (`browserStorage.ts`).
+The tabs, their chords, what is pinned, and the settings, held in one reducer (`reducer.ts`) over one set of types (`rememberedState.ts`), which names every change a tab can undergo. `AppStore.tsx` holds that state for the page and writes it out once the typing stops; `useStore.ts` is how everything else reads it, through `useAppState`, `useDispatch`, and `useActiveTab`.
 
-The format keeps its own words for things. Where they differ from the app's — the format's `chord.text` against a tab's `chordText` — `projectFile.ts` is the one place that maps between them, so the app's own naming never bends to fit a file written years ago.
+Beside them: the saved-project format and its migrations (`projectFile.ts`), the working copy and files (`persistence.ts`), projects kept by name (`projectLibrary.ts`), the one way to reach the browser's storage (`browserStorage.ts`), and a stand-in for that storage used by the tests (`memoryStorage.ts`).
+
+The format keeps its own words for things. Where they differ from the app's — the format's `chord.text` against a tab's `chordText` — `projectFile.ts` is the one place that maps between them, so the app's own naming never bends to fit a file written years ago. What each version holds, and how a project written under an older one is carried forward, is in [FORMAT.md](FORMAT.md).
+
+Most unit tests live against `lib`; the reducer, the format, and storage carry their own here.
 
 ## `src/hooks` — what the page works out
 
-One hook per job, each reaching for the store itself:
+One hook per job:
 
 - `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and what the plot holds.
 - `useChordRecording` — records a chord as it is entered, with the pitch it was written against.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
 - `useTabNames` — names each tab after the note its chord is built on.
-- `useProjectSaying` — holds word of what became of the last project action.
+- `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.
 
 `App.tsx` calls these and lays out the page. Work that grows past a few lines there belongs in a hook.
 
@@ -36,10 +42,10 @@ One hook per job, each reaching for the store itself:
 
 **A card reaches for the store.** `ChordInput`, `SearchSettings`, `PlayerControls`, `SoundView`, `TabStrip`, `ProjectMenu`, `ChordHistoryMenu` each stand for a part of what the page remembers, so each reads the store and dispatches to it. They take props only for what the store does not hold — the live sound, a message to say.
 
-**A drawing component takes props.** `CandidateTable`, `CentsPlot`, `WaveformCircle`, `ChordName`, `PlayButton`, `Modal` are given what to draw and hand back what was pressed. They hold no store, so the same component draws a ratio chord and a chord played on a scale without knowing which is which, and every one of them can be dropped into a test or another page unchanged.
+**Every other component takes props.** It is given what to draw and hands back what was pressed, holding no state but its own working state — which of its rows is being confirmed, what has been typed but not yet committed. So the same component draws a ratio chord and a chord played on a scale without knowing which is which, and any of them can be dropped into a test or another page unchanged. The dialogs are drawing components too: `ProjectMenu` reads the projects kept in this browser and hands them down.
 
 A component that would need both is two components.
 
 ## `src/styles` — one file per area of the page
 
-`App.css` is the list of them, in the order they are read. A rule belongs in the file named after the part of the page it draws, and the reserved heights that keep the page from moving are declared once at the top of `page.css`.
+`App.css` is the list of them, in the order they are read. A rule belongs in the file named after the part of the page it draws. The reserved heights that keep the page from moving are declared once at the top of `page.css`, and the colours, the type, and the light and dark themes are in `src/index.css`, which the page reads before any of these.
