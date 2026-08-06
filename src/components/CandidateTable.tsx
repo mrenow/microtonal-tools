@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChordRow } from '../lib/chordRow';
+import { writeSignedCents } from '../lib/writeChordText';
 import { laneColor } from '../lib/laneColors';
 import type { SortColumn } from '../store/types';
 import { ChordName } from './ChordName';
@@ -20,8 +21,6 @@ type CandidateTableProps = {
     /** What the table window shows while no chord is listed. */
     emptyMessage: ReactNode;
 };
-
-const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
 
 /** A column this chord has no answer for. */
 const NOTHING_TO_SAY = '—';
@@ -106,7 +105,7 @@ export function CandidateTable({
                                     </span>
                                 </td>
                                 <td>{chord.rmsCents.toFixed(2)}</td>
-                                <td>{row.offsetCents === null ? NOTHING_TO_SAY : signed(row.offsetCents)}</td>
+                                <td>{row.offsetCents === null ? NOTHING_TO_SAY : writeSignedCents(row.offsetCents)}</td>
                                 <td>{row.largestInteger ?? NOTHING_TO_SAY}</td>
                                 <td>{row.fundamentalHz.toFixed(2)}</td>
                                 <td className="row-actions">

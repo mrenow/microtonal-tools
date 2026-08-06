@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChordPlayer, type PlayerSettings, type WaveformWindow } from './chordPlayer';
 
-export { DEFAULT_PLAYER_SETTINGS } from './chordPlayer';
-export { YOUR_CHORD } from './chordKey';
 
 export type Player = {
     /** Key of the chord making sound, or null when nothing is. */

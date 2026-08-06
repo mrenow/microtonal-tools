@@ -1,4 +1,5 @@
-import { centsToHz } from './cents';
+import { centsPerStep, centsToHz } from './cents';
+import { writeHertz } from './writeChordText';
 
 /**
  * How a chord is played on a scale that divides the octave evenly.
@@ -20,8 +21,6 @@ export type ScaleFit = {
     exact: boolean;
 };
 
-const CENTS_PER_OCTAVE = 1200;
-
 /** How near the halfway point between two steps counts as being on both. */
 const A_TIE = 1e-6;
 
@@ -42,7 +41,7 @@ export function fitChordInScale(
 ): ScaleFit[] {
     if (!(divisions > 0) || !Number.isFinite(divisions) || noteCents.length === 0) return [];
 
-    const step = CENTS_PER_OCTAVE / divisions;
+    const step = centsPerStep(divisions);
     const perNote = noteCents.map((cents) => nearestSteps(cents / step));
 
     const chosen: number[][] = [[]];
@@ -80,11 +79,11 @@ function nearestSteps(position: number): number[] {
 
 /** Cents a step of a scale stands on, counted from the reference pitch. */
 export const stepsToCents = (degree: number, divisions: number): number =>
-    (degree * CENTS_PER_OCTAVE) / divisions;
+    degree * centsPerStep(divisions);
 
 /** A realization written as the chord field would take it back: `19@261.63Hz(0 6 11)`. */
 export const scaleChordText = (fit: ScaleFit, referenceHz: number): string =>
-    `${fit.divisions}@${trimmed(referenceHz)}Hz(${fit.degrees.join(' ')})`;
+    `${fit.divisions}@${writeHertz(referenceHz)}Hz(${fit.degrees.join(' ')})`;
 
 /** The steps a chord stands on, written as the chord field takes them: `0 6 11`. */
 export const scaleSteps = (degrees: number[]): string => degrees.join(' ');
@@ -95,5 +94,3 @@ export const scaleLabel = (divisions: number): string => `${divisions}-EDO`;
 /** How a chord played on a scale reads in one line: `0 6 11 19-EDO`. */
 export const scaleChordName = (divisions: number, degrees: number[]): string =>
     `${scaleSteps(degrees)} ${scaleLabel(divisions)}`;
-
-const trimmed = (hz: number): string => hz.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');

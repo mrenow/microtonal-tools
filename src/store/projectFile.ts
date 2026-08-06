@@ -1,5 +1,5 @@
 import { MAX_PINNED } from '../lib/laneColors';
-import type { Waveform } from '../lib/chordPlayer';
+import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
     DEFAULT_DIVISIONS,
     LONGEST_WAVEFORM_WINDOW_SECONDS,
@@ -177,8 +177,6 @@ function fromFlatProject(project: Document): Document {
         soundView: { windowSeconds: project.waveformWindowSeconds },
     };
 }
-
-const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
 const asRecord = (value: unknown): Document | null =>
     typeof value === 'object' && value !== null && !Array.isArray(value)

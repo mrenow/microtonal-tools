@@ -3,6 +3,7 @@ import { noteFrequencies } from '../lib/chordPlayer';
 import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
 import { laneColor, MAX_PINNED } from '../lib/laneColors';
 import { YOUR_CHORD } from '../lib/chordKey';
+import { writeSignedCents } from '../lib/writeChordText';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 
@@ -44,8 +45,6 @@ const PITCH_MAP_HEIGHT = PITCH_MAP_BOTTOM + 10;
 const PITCH_MAP_ASPECT = VIEW_WIDTH / PITCH_MAP_HEIGHT;
 
 const NICE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
-
-const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;
 
 /** Tick spacing that keeps the axis under roughly nine labels. */
 function tickStep(span: number): number {
@@ -225,7 +224,7 @@ function noteReadout(
         rows: [
             { color, text: `${chord.name} — ${chord.partPerNote[noteIndex]}` },
             { text: `your note ${yourHz.toFixed(1)} Hz (${noteCent} c)` },
-            { text: `${signed(deviation)} c` },
+            { text: `${writeSignedCents(deviation)} c` },
         ],
     };
 }

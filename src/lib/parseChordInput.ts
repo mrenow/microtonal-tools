@@ -1,4 +1,4 @@
-import { centsToHz, ratioToCents } from './cents';
+import { CENTS_PER_OCTAVE, centsPerStep, centsToHz, ratioToCents } from './cents';
 import { hzToMidi, midiToHz, noteNameSemitones, noteNameToHz } from './pitchNames';
 
 export type ChordInputParse = { notes: number[]; error: null } | { notes: null; error: string };
@@ -16,8 +16,6 @@ type Context = {
     /** Cents against the reference pitch that a step of zero lands on. */
     baseCents: number;
 };
-
-const CENTS_PER_OCTAVE = 1200;
 
 const DEFAULT_CONTEXT: Context = { divisions: CENTS_PER_OCTAVE, baseCents: 0 };
 
@@ -54,8 +52,8 @@ const NEEDS_REFERENCE = 'needs a reference pitch that reads';
 /** Keeps a note off the pitch it is measured up from, where equal pitches would otherwise meet. */
 const A_HAIR = 1e-9;
 
-/** Cents one step of a scale spans. */
-const stepCents = (context: Context): number => CENTS_PER_OCTAVE / context.divisions;
+/** Cents one step of the scale in force spans. */
+const stepCents = (context: Context): number => centsPerStep(context.divisions);
 
 /** Where a run of terms left off, so the term after it can be measured from that note. */
 type Reading = { cents: number[]; previous: number | null };

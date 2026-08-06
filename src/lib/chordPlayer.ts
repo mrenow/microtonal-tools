@@ -3,6 +3,9 @@ import type { Candidate } from './findChordRatios';
 
 export type Waveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
 
+/** Every sound on offer, in the order the picker lists them. */
+export const WAVEFORMS: Waveform[] = ['sine', 'triangle', 'sawtooth', 'square'];
+
 export type PlayerSettings = {
     /** 0 to 1, tracking loudness rather than amplitude. */
     volume: number;

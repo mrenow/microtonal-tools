@@ -1,10 +1,5 @@
 import type { Candidate } from './findChordRatios';
-
-/** Six decimals at most, with no trailing zeros and no signed zero. */
-function writeHertz(hz: number): string {
-    const trimmed = hz.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
-    return trimmed === '-0' ? '0' : trimmed;
-}
+import { writeHertz } from './writeChordText';
 
 /**
  * A ratio chord written as the whole numbers it is made of, on the pitch it sounds at.
