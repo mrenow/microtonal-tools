@@ -12,6 +12,11 @@ export const DEFAULT_DIVISIONS = 12;
 /** Beats a tab is held for until the reader says otherwise. */
 export const DEFAULT_BEATS = 1;
 
+/** How fast the tabs play in turn until the reader says otherwise, and the range they may play at. */
+export const DEFAULT_BEATS_PER_MINUTE = 100;
+export const SLOWEST_BEATS_PER_MINUTE = 20;
+export const FASTEST_BEATS_PER_MINUTE = 400;
+
 const emptyPins = (): (string | null)[] => Array.from({ length: MAX_PINNED }, () => null);
 
 let fallbackTabNumber = 0;
@@ -73,6 +78,7 @@ export function initialState(): AppState {
         projectName: null,
         sortColumn: 'rms',
         playOnTabChange: false,
+        beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
         player: DEFAULT_PLAYER_SETTINGS,
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
     };
@@ -297,6 +303,20 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setPlayOnTabChange':
             return { ...state, playOnTabChange: action.playOnTabChange };
+
+        case 'setBeatsPerMinute':
+            return {
+                ...state,
+                beatsPerMinute: Math.max(
+                    SLOWEST_BEATS_PER_MINUTE,
+                    Math.min(action.beatsPerMinute, FASTEST_BEATS_PER_MINUTE),
+                ),
+            };
+
+        case 'visitTab':
+            return state.tabs.some((tab) => tab.id === action.id)
+                ? { ...state, activeTabId: action.id }
+                : state;
 
         case 'setPlayerSettings':
             return { ...state, player: action.player };

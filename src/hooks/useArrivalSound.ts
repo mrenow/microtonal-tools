@@ -1,41 +1,23 @@
 import { useEffect, useRef } from 'react';
-import { YOUR_CHORD } from '../lib/chordKey';
-import { noteFrequencies } from '../lib/chordPlayer';
-import { frequenciesOfChord } from '../lib/soundedChord';
-import type { Player } from '../lib/usePlayer';
-import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
+import { useAppState } from '../store/useStore';
 
 /**
- * Sounds a tab's own chord as the reader arrives at it, while that setting is on.
+ * Sounds a tab's own chord as the reader arrives at it, while that is what the page is set to do.
  *
- * Arriving is the only trigger: editing the chord you arrived at does not play it again. A tab whose
- * chord was never sounded, or whose chord no longer fits the notes, sounds the chord in the field.
+ * Arriving is the only trigger: editing the chord you arrived at does not play it again.
  */
-export function useArrivalSound(notes: number[] | null, referenceHz: number | null, player: Player) {
-    const state = useAppState();
-    const tab = useActiveTab();
-    const dispatch = useDispatch();
+export function useArrivalSound(whenArriving: boolean, soundTabInFront: () => void) {
+    const { activeTabId } = useAppState();
 
     // Read through a ref so the effect watches which tab is in front and nothing else.
-    const onArrival = useRef({ notes, referenceHz, player, state, tab });
-    onArrival.current = { notes, referenceHz, player, state, tab };
+    const onArrival = useRef({ whenArriving, soundTabInFront });
+    onArrival.current = { whenArriving, soundTabInFront };
 
-    const tabPlayedFrom = useRef(state.activeTabId);
+    const tabPlayedFrom = useRef(activeTabId);
     useEffect(() => {
-        if (tabPlayedFrom.current === state.activeTabId) return;
-        tabPlayedFrom.current = state.activeTabId;
+        if (tabPlayedFrom.current === activeTabId) return;
+        tabPlayedFrom.current = activeTabId;
 
-        const arrived = onArrival.current;
-        const { notes: arrivedNotes, referenceHz: arrivedHz } = arrived;
-        if (!arrived.state.playOnTabChange || !arrivedNotes || arrivedHz === null) return;
-
-        const wanted = arrived.tab.lastPlayed ?? YOUR_CHORD;
-        const frequencies = frequenciesOfChord(wanted, arrivedNotes, arrivedHz);
-        const chord = frequencies ? wanted : YOUR_CHORD;
-
-        arrived.player.play(chord, frequencies ?? noteFrequencies(arrivedNotes, arrivedHz));
-        if (chord !== arrived.tab.lastPlayed) {
-            dispatch({ type: 'setLastPlayed', chord });
-        }
-    }, [state.activeTabId, dispatch]);
+        if (onArrival.current.whenArriving) onArrival.current.soundTabInFront();
+    }, [activeTabId]);
 }

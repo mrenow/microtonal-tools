@@ -1,0 +1,42 @@
+/* Playing the picked-out tabs in turn, and how fast they go */
+
+.autoplay {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.autoplay__button {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.autoplay__button svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.autoplay__button[aria-pressed='true'] {
+  border-color: var(--series-1);
+  color: var(--series-1);
+}
+
+.autoplay__button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.field--tempo input {
+  width: 7ch;
+}

@@ -8,8 +8,11 @@ import { ProjectMenu } from './components/ProjectMenu';
 import { SearchSettings } from './components/SearchSettings';
 import { ShortcutList } from './components/ShortcutList';
 import { SoundView } from './components/SoundView';
+import { AutoplayControls } from './components/AutoplayControls';
 import { TabStrip } from './components/TabStrip';
 import { useArrivalSound } from './hooks/useArrivalSound';
+import { useAutoplay } from './hooks/useAutoplay';
+import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordRecording } from './hooks/useChordRecording';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
@@ -45,12 +48,28 @@ export default function App() {
     } = useChordsThatFit();
 
     useChordRecording(parsed.notes);
-    useArrivalSound(parsed.notes, reference.hz, player);
+    const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
+    const autoplay = useAutoplay(soundTabInFront, player);
+    // While the tabs are playing in turn, the sounding of each one is theirs to do.
+    useArrivalSound(state.playOnTabChange && !autoplay.running, soundTabInFront);
     useHotkeys({
         previousTab: () => dispatch({ type: 'stepTab', by: -1 }),
         nextTab: () => dispatch({ type: 'stepTab', by: 1 }),
         moveTabEarlier: () => dispatch({ type: 'moveActiveTab', by: -1 }),
         moveTabLater: () => dispatch({ type: 'moveActiveTab', by: 1 }),
+        newTab: () => dispatch({ type: 'addTab' }),
+        toggleSound: () => {
+            if (autoplay.running) {
+                autoplay.stop();
+                return;
+            }
+            if (player.sounding !== null) {
+                player.stop();
+                return;
+            }
+            soundTabInFront();
+        },
+        playFromTheStart: autoplay.fromTheStart,
         undoChord: () => dispatch({ type: 'stepHistory', by: -1 }),
         redoChord: () => dispatch({ type: 'stepHistory', by: 1 }),
     });
@@ -128,6 +147,7 @@ export default function App() {
                         />
                         Play the chord on moving tab
                     </label>
+                    <AutoplayControls autoplay={autoplay} />
                     <ProjectMenu onMessage={setMessage} />
                 </div>
             </header>

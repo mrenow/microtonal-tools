@@ -92,6 +92,8 @@ Control or Command with `[` and `]` steps to the tab before or after; holding sh
 ## What each control does
 
 - **Chord** — comma- or space-separated terms, as described above.
+- **Beats** — how long this tab is held while the tabs play in turn. Takes a whole number, a decimal, or a fraction such as `3/2`.
+- **Beats a minute** — how fast the tabs play in turn, from 20 to 400.
 - **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at the top of the table are the chord as that scale plays it.
 - **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
 - **Complexity** — the prime factors of every whole number the chord is built from, added up, counting each factor as often as it divides. `4:5:6` comes to 14 and `4:5:7` to 16, so ranking by it puts the chords that are simplest to hear first. The ranking is the same in every tab.

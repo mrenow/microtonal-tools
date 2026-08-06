@@ -61,6 +61,8 @@ export type AppState = {
     sortColumn: SortColumn;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
+    /** How fast the picked-out tabs play in turn, in beats each minute. */
+    beatsPerMinute: number;
     /** Output settings, shared by every tab. */
     player: PlayerSettings;
     /** Seconds of sound the circle plot draws. */
@@ -105,5 +107,8 @@ export type Action =
     | { type: 'releasePinsOfOtherNoteCount'; noteCount: number }
     | { type: 'setProjectName'; projectName: string | null }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
+    | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
+    /** Puts a tab in front, leaving the picked-out tabs as they are. */
+    | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }
     | { type: 'setWaveformWindowSeconds'; seconds: number };

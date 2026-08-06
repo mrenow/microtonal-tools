@@ -67,11 +67,16 @@ describe('hotkeys', () => {
         expect(new Set(actions).size).toBe(actions.length);
     });
 
-    it('writes each shortcut for the reader', () => {
+    it('writes each shortcut for the reader, ending in the key it is pressed with', () => {
         for (const hotkey of HOTKEYS) {
-            expect(writeHotkey(hotkey)).toMatch(/Z|\[|\]/);
+            const written = writeHotkey(hotkey);
+            expect(written.toLowerCase()).toContain(hotkey.keys[0].toLowerCase());
             expect(hotkey.description.length).toBeGreaterThan(0);
         }
+    });
+
+    it('writes a named key by its name rather than in capitals', () => {
+        expect(writeHotkey({ action: 'newTab', keys: ['Enter'], description: '' })).toBe('Enter');
     });
 
     it('names the shortcut a control shares its job with', () => {

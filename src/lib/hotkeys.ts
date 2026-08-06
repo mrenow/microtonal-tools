@@ -9,6 +9,9 @@
 export type HotkeyAction =
     | 'previousTab'
     | 'nextTab'
+    | 'newTab'
+    | 'toggleSound'
+    | 'playFromTheStart'
     | 'moveTabEarlier'
     | 'moveTabLater'
     | 'undoChord'
@@ -44,6 +47,15 @@ export const HOTKEYS: Hotkey[] = [
         shift: true,
         description: 'Move this tab later',
     },
+    { action: 'newTab', keys: ['Enter'], mod: true, description: 'New tab' },
+    { action: 'toggleSound', keys: ['k'], mod: true, description: 'Start or stop the sound' },
+    {
+        action: 'playFromTheStart',
+        keys: ['k'],
+        mod: true,
+        shift: true,
+        description: 'Play the picked-out tabs from the first',
+    },
     { action: 'undoChord', keys: ['z'], mod: true, description: 'Back to the previous chord' },
     {
         action: 'redoChord',
@@ -76,9 +88,13 @@ export function writeHotkey(hotkey: Hotkey): string {
     if (hotkey.mod) parts.push(apple ? '⌘' : 'Ctrl');
     if (hotkey.alt) parts.push(apple ? '⌥' : 'Alt');
     if (hotkey.shift) parts.push(apple ? '⇧' : 'Shift');
-    parts.push(hotkey.keys[0].toUpperCase());
+    parts.push(writeKey(hotkey.keys[0]));
     return parts.join(apple ? '' : '+');
 }
+
+/** A key as the reader sees it on their keyboard: one character in capitals, or a named key. */
+const writeKey = (key: string): string =>
+    key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1).toLowerCase();
 
 /** How one action's shortcut is written, for a control that does the same thing. */
 export function hotkeyTextFor(action: HotkeyAction): string {

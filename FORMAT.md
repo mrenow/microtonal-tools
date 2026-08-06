@@ -15,7 +15,7 @@ Three places, all holding the same document:
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 7,
+  "version": 8,
   "savedAt": "2026-08-06T09:41:12.418Z",
   "name": "7-limit study",
   "project": {
@@ -39,7 +39,7 @@ Three places, all holding the same document:
         }
       }
     ],
-    "playback": { "volume": 0.6, "waveform": "triangle", "decaySeconds": 0.35, "playOnTabChange": false },
+    "playback": { "volume": 0.6, "waveform": "triangle", "decaySeconds": 0.35, "playOnTabChange": false, "beatsPerMinute": 100 },
     "soundView": { "windowSeconds": 0.1 },
     "results": { "sortColumn": "rms" }
   }
@@ -67,7 +67,7 @@ The name is read back from an entry in storage, so the page knows which project 
 
 **Shared by every tab**
 
-- `playback` — volume, waveform, decay, and whether arriving at a tab sounds its chord. These belong to the page, not to a tab: one chord sounds at a time, through one output.
+- `playback` — volume, waveform, decay, whether arriving at a tab sounds its chord, and how fast the tabs play in turn in beats each minute. These belong to the page, not to a tab: one chord sounds at a time, through one output.
 - `soundView.windowSeconds` — how much sound the circle plot draws.
 
 Which tabs are picked out, and which were copied to be pasted, belong to the visit rather than to the work, so neither is written. A project opens with its tab in front picked out and nothing copied.
@@ -77,7 +77,7 @@ Which tabs are picked out, and which were copied to be pasted, belong to the vis
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat; version 8 added the speed the tabs play in turn at, a project carried forward from version 7 taking the usual hundred beats a minute.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

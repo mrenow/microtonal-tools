@@ -152,6 +152,17 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 
+## Playing the tabs in turn
+
+- The autoplay control plays the picked-out tabs in turn, from the first, each sounding the chord it sounds on arrival. **[test]** **[browser]**
+- A tab is held for its own beats at the page's speed in beats each minute. **[test]**
+- The tab in front follows what is heard, and the tabs picked out stay picked out throughout. **[test]** **[browser]**
+- Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
+- Pressing the control again stops what is playing. **[test]** **[browser]**
+- Playing from the first picked-out tab starts again whether or not the tabs were already playing. **[test]**
+- A tab that is not picked out is passed over. **[test]**
+- While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
+
 ## Hearing a chord
 
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**

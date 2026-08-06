@@ -58,6 +58,7 @@ describe('writing a project', () => {
             waveform: 'triangle',
             decaySeconds: 0.35,
             playOnTabChange: false,
+            beatsPerMinute: 100,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
         expect(project.results).toEqual({ sortColumn: 'rms' });
@@ -167,9 +168,21 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 7 played no tabs in turn, so it kept no speed to play them at. */
+    const versionSeven = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { beatsPerMinute: _unpaced, ...playback } = project.playback as JsonObject;
+        return { ...document, version: 7, project: { ...project, playback } };
+    };
+
+    it('reads a version 7 project, playing its tabs at the usual speed', () => {
+        expect(readProject(versionSeven(workedOn()))?.beatsPerMinute).toBe(100);
+    });
+
     /** Version 6 named a tab only after its chord, and held every tab for the same one beat. */
     const versionSix = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionSeven(state);
         return {
             ...document,
             version: 6,

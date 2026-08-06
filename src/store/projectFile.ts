@@ -3,7 +3,10 @@ import { MAX_PINNED } from '../lib/seriesColors';
 import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
     DEFAULT_BEATS,
+    DEFAULT_BEATS_PER_MINUTE,
     DEFAULT_DIVISIONS,
+    FASTEST_BEATS_PER_MINUTE,
+    SLOWEST_BEATS_PER_MINUTE,
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
@@ -22,7 +25,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 7;
+export const FORMAT_VERSION = 8;
 
 type JsonObject = Record<string, unknown>;
 
@@ -73,6 +76,12 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 7,
         project: withEachTab(document.project, (tab) => ({ ...tab, name: null, beats: DEFAULT_BEATS })),
     }),
+    // Version 7 played no tabs in turn, so it kept no speed to play them at.
+    7: (document) => ({
+        ...document,
+        version: 8,
+        project: withPlayback(document.project, { beatsPerMinute: DEFAULT_BEATS_PER_MINUTE }),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -99,6 +108,7 @@ export function writeProject(state: AppState): JsonObject {
                 waveform: state.player.waveform,
                 decaySeconds: state.player.decaySeconds,
                 playOnTabChange: state.playOnTabChange,
+                beatsPerMinute: state.beatsPerMinute,
             },
             soundView: { windowSeconds: state.waveformWindowSeconds },
             results: { sortColumn: state.sortColumn },
@@ -154,6 +164,12 @@ function writeTab(tab: ChordTab) {
             at: tab.historyIndex,
         },
     };
+}
+
+/** Adds to a project's shared playback settings, for a step that gives them a new field. */
+function withPlayback(project: unknown, added: JsonObject): JsonObject {
+    const held = asRecord(project) ?? {};
+    return { ...held, playback: { ...(asRecord(held.playback) ?? {}), ...added } };
 }
 
 /** Puts every tab of a project through one change, for a step that touches each of them. */
@@ -250,6 +266,13 @@ function readState(value: unknown): AppState | null {
     if (!isFiniteNumber(playback.decaySeconds) || playback.decaySeconds < 0) return null;
     if (!WAVEFORMS.includes(playback.waveform as Waveform)) return null;
     if (typeof playback.playOnTabChange !== 'boolean') return null;
+    if (
+        !isFiniteNumber(playback.beatsPerMinute) ||
+        playback.beatsPerMinute < SLOWEST_BEATS_PER_MINUTE ||
+        playback.beatsPerMinute > FASTEST_BEATS_PER_MINUTE
+    ) {
+        return null;
+    }
 
     const results = asRecord(project.results);
     if (!results || (results.sortColumn !== 'rms' && results.sortColumn !== 'complexity')) return null;
@@ -280,6 +303,7 @@ function readState(value: unknown): AppState | null {
         projectName: null,
         sortColumn: results.sortColumn,
         playOnTabChange: playback.playOnTabChange,
+        beatsPerMinute: playback.beatsPerMinute,
         player: {
             volume: playback.volume,
             waveform: playback.waveform as Waveform,

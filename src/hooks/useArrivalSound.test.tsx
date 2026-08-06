@@ -6,8 +6,9 @@ import type { Player } from '../lib/usePlayer';
 import { initialState, reducer } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
-import { StoreContext } from '../store/useStore';
+import { StoreContext, useAppState } from '../store/useStore';
 import { useArrivalSound } from './useArrivalSound';
+import { useSoundTabInFront } from './useSoundTabInFront';
 
 const C4 = 261.6255653005986;
 
@@ -33,7 +34,8 @@ function pageWith(...actions: Action[]) {
 
     function Arriving() {
         const notes = parseChordInput('0, 386.31, 701.96', C4).notes;
-        useArrivalSound(notes, C4, player);
+        const soundTabInFront = useSoundTabInFront(notes, C4, player);
+        useArrivalSound(useAppState().playOnTabChange, soundTabInFront);
         return null;
     }
 
