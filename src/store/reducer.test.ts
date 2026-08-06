@@ -55,6 +55,7 @@ describe('tabs', () => {
             { type: 'setChordText', chordText: '0, 386, 702' },
             { type: 'setIntegerLimit', integerLimit: 96 },
             { type: 'setReferenceText', referenceText: 'A4' },
+            { type: 'setBeats', beats: 2 },
         );
         const added = apply(
             typed,
@@ -65,6 +66,8 @@ describe('tabs', () => {
         expect(activeTabOf(added).chordText).toBe('');
         expect(activeTabOf(added).integerLimit).toBe(96);
         expect(activeTabOf(added).referenceText).toBe('A4');
+        expect(activeTabOf(added).beats).toBe(2);
+        expect(activeTabOf(added).name).toBeNull();
         expect(activeTabOf(added).history).toEqual([]);
         expect(added.tabs[0].history).toEqual([{ chordText: '0, 386, 702', referenceText: 'A4' }]);
     });

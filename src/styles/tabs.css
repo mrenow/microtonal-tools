@@ -19,6 +19,21 @@
   align-items: stretch;
 }
 
+/* A tab reads as its name over how long it is held, the beats being no part of the name. */
+
+.tab__lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.tab__beats {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
 .tab {
   height: 100%;
   display: flex;

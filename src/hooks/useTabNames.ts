@@ -1,25 +1,40 @@
 import { useMemo, useState } from 'react';
-import { centsToHz } from '../lib/cents';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
+import { centsToHz } from '../lib/cents';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
-import { formatPitchName } from '../lib/pitchNames';
+import { formatPitchName, type AccidentalStyle } from '../lib/pitchNames';
+import type { ChordTab } from '../store/rememberedState';
 import { useAppState } from '../store/useStore';
 
-/** Each tab named after the note its chord is built on, so the strip reads as a progression. */
+/** What a tab is called while its chord will not read. */
+const NO_CHORD = 'no chord';
+
+/**
+ * Each tab named after the notes its chord spans, so the strip reads as a progression.
+ *
+ * A tab the reader has named keeps that name whatever its chord becomes.
+ */
 export function useTabNames(): Record<string, string> {
     const state = useAppState();
     const [accidentalStyle] = useState(supportedAccidentalStyle);
 
     return useMemo(() => {
         const names: Record<string, string> = {};
-        for (const tab of state.tabs) {
-            const hz = parseReferencePitch(tab.referenceText).hz;
-            const notes = parseChordInput(tab.chordText, hz).notes;
-            names[tab.id] =
-                (notes && hz !== null && formatPitchName(centsToHz(notes[0], hz), accidentalStyle)) ||
-                'no chord';
-        }
+        for (const tab of state.tabs) names[tab.id] = tab.name ?? spanOfChord(tab, accidentalStyle);
         return names;
     }, [state.tabs, accidentalStyle]);
+}
+
+/** The lowest note of a tab's chord and its highest, as `C4-G4`, or one name for a single note. */
+function spanOfChord(tab: ChordTab, accidentalStyle: AccidentalStyle): string {
+    const hz = parseReferencePitch(tab.referenceText).hz;
+    const notes = parseChordInput(tab.chordText, hz).notes;
+    if (!notes || hz === null) return NO_CHORD;
+
+    const named = (cents: number) => formatPitchName(centsToHz(cents, hz), accidentalStyle);
+    const bottom = named(notes[0]);
+    const top = named(notes[notes.length - 1]);
+    if (bottom === null || top === null) return NO_CHORD;
+    return bottom === top ? bottom : `${bottom}-${top}`;
 }

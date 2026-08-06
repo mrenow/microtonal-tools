@@ -1,6 +1,8 @@
+import { FEWEST_BEATS, MOST_BEATS } from '../lib/beats';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
+    DEFAULT_BEATS,
     DEFAULT_DIVISIONS,
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
@@ -20,7 +22,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 6;
+export const FORMAT_VERSION = 7;
 
 type JsonObject = Record<string, unknown>;
 
@@ -64,6 +66,12 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             }),
             results: { sortColumn: columnInFront(document.project) },
         },
+    }),
+    // Version 6 named a tab only after the chord in it, and held every tab for one beat.
+    6: (document) => ({
+        ...document,
+        version: 7,
+        project: withEachTab(document.project, (tab) => ({ ...tab, name: null, beats: DEFAULT_BEATS })),
     }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
@@ -127,6 +135,8 @@ export function readProject(value: unknown): AppState | null {
 function writeTab(tab: ChordTab) {
     return {
         id: tab.id,
+        name: tab.name,
+        beats: tab.beats,
         colorSlot: tab.colorSlot,
         chord: { text: tab.chordText, referencePitch: tab.referenceText },
         search: {
@@ -281,6 +291,8 @@ function readTab(value: unknown): ChordTab | null {
     if (!tab) return null;
     if (typeof tab.id !== 'string' || tab.id.length === 0) return null;
     if (!isFiniteNumber(tab.colorSlot) || tab.colorSlot < 0) return null;
+    if (tab.name !== null && typeof tab.name !== 'string') return null;
+    if (!isFiniteNumber(tab.beats) || tab.beats < FEWEST_BEATS || tab.beats > MOST_BEATS) return null;
 
     const chord = asRecord(tab.chord);
     if (!chord || typeof chord.text !== 'string' || typeof chord.referencePitch !== 'string') {
@@ -316,6 +328,8 @@ function readTab(value: unknown): ChordTab | null {
 
     return {
         id: tab.id,
+        name: tab.name,
+        beats: tab.beats,
         chordText: chord.text,
         referenceText: chord.referencePitch,
         integerLimit: search.integerLimit,

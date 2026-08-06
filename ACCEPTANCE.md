@@ -64,6 +64,12 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Working in tabs
 
+- A tab is named after the notes its chord spans, lowest to highest, as `C4-G4`, and after that one note alone when the chord holds one. **[test]**
+- A tab the reader names keeps that name whatever its chord becomes; emptying the name hands the tab back to its chord. **[test]**
+- Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`. **[test]**
+- A count outside the range a tab may be held for puts the old count back. **[test]**
+- The beats a tab is held for are shown under its name and are no part of it. **[browser]**
+- A new tab carries over the beats of the tab it was opened beside. **[test]**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**

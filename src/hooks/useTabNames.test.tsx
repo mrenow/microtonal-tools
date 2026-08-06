@@ -35,8 +35,32 @@ function nameInFront(...actions: Action[]): string {
 }
 
 describe('what a tab is called', () => {
-    it('takes the name of the note its chord is built on', () => {
-        expect(nameInFront({ type: 'setChordText', chordText: '0, 386, 702' })).toMatch(/^C4/);
+    it('spans the lowest note of its chord to the highest', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '0, 386, 702' })).toBe('C4-G4');
+    });
+
+    it('names a chord of one note once', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '0' })).toBe('C4');
+    });
+
+    it('keeps the name the reader gave it, whatever its chord becomes', () => {
+        expect(
+            nameInFront(
+                { type: 'setChordText', chordText: '0, 386, 702' },
+                { type: 'setTabName', name: 'the turn' },
+                { type: 'setChordText', chordText: '0, 700' },
+            ),
+        ).toBe('the turn');
+    });
+
+    it('hands a tab back to its chord once its name is taken away', () => {
+        expect(
+            nameInFront(
+                { type: 'setTabName', name: 'the turn' },
+                { type: 'setTabName', name: null },
+                { type: 'setChordText', chordText: '0, 700' },
+            ),
+        ).toBe('C4-G4');
     });
 
     it('follows the pitch the chord is written against', () => {
@@ -48,8 +72,8 @@ describe('what a tab is called', () => {
         ).toMatch(/^A4/);
     });
 
-    it('takes the lowest note, whichever order the notes were typed in', () => {
-        expect(nameInFront({ type: 'setChordText', chordText: '700, 0' })).toMatch(/^C4/);
+    it('takes the lowest note first, whichever order the notes were typed in', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '700, 0' })).toBe('C4-G4');
     });
 
     it('says a tab holds no chord while its field will not read', () => {

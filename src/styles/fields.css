@@ -59,6 +59,14 @@
   width: 13ch;
 }
 
+.field--tab-name input {
+  width: 14ch;
+}
+
+.field--beats input {
+  width: 7ch;
+}
+
 .field__reading {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;

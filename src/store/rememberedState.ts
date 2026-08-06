@@ -16,6 +16,10 @@ export type RecordedChord = {
 /** Everything one chord tab remembers while other tabs are in front. */
 export type ChordTab = {
     id: TabId;
+    /** Name the reader gave this tab, or null for the name the chord in it gives it. */
+    name: string | null;
+    /** Beats this tab is held for while the tabs play in turn. */
+    beats: number;
     chordText: string;
     integerLimit: number;
     toleranceCents: number;
@@ -64,6 +68,9 @@ export type Action =
     | { type: 'moveActiveTab'; by: number }
     | { type: 'moveTab'; id: TabId; toIndex: number }
     | { type: 'setChordText'; chordText: string }
+    /** Names the tab in front, or hands it back to the chord in it. */
+    | { type: 'setTabName'; name: string | null }
+    | { type: 'setBeats'; beats: number }
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setIntegerLimit'; integerLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }

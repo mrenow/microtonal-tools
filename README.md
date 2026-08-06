@@ -61,7 +61,9 @@ A named project follows the page: while it is open, the work is kept under that 
 
 Each tab holds one chord and everything you set up around it, and is named after the note that chord is built on. Add tabs to work through a progression: shortcuts step between them and loop at both ends, others move the tab itself, and a tab can be dragged to a new position. Turn on **Play the chord on moving tab** beside the title to hear each chord as you arrive at it — each tab sounds the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab is closed by the red control in the corner of its chord card; the last tab stays open.
 
-A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance, and reference pitch you were using. There are two ways to add one: the plus behind the last tab puts it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
+A tab is named after the notes its chord spans, lowest to highest — `C4-G4` — unless you name it yourself in the tab name field, which it then keeps whatever its chord becomes; emptying that field hands it back to its chord. Under the name is how long the tab is held while the tabs play in turn, typed in the beats field as a whole number, a decimal, or a fraction such as `3/2`.
+
+A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance, reference pitch, and beats you were using. There are two ways to add one: the plus behind the last tab puts it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { writeBeats } from '../lib/beats';
 import { hotkeyTextFor } from '../lib/hotkeys';
 import { seriesColor } from '../lib/seriesColors';
 import { useAppState, useDispatch } from '../store/useStore';
@@ -60,7 +61,12 @@ export function TabStrip({ namesById }: TabStripProps) {
                             }}
                         >
                             <span className="tab__key" />
-                            {namesById[tab.id] ?? '—'}
+                            <span className="tab__lines">
+                                <span className="tab__name">{namesById[tab.id] ?? '—'}</span>
+                                <span className="tab__beats">
+                                    {writeBeats(tab.beats)} {tab.beats === 1 ? 'beat' : 'beats'}
+                                </span>
+                            </span>
                         </button>
                     </li>
                 ))}

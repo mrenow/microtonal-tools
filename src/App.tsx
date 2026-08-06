@@ -144,6 +144,7 @@ export default function App() {
                         />
                         <ChordInput
                             referenceHz={reference.hz}
+                            chordName={namesById[tab.id] ?? ''}
                             sounding={player.sounding !== null}
                             stale={player.sounding !== null && !soundIsYourChord}
                             onPlay={() => {

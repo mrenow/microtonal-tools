@@ -15,7 +15,7 @@ Three places, all holding the same document:
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 6,
+  "version": 7,
   "savedAt": "2026-08-06T09:41:12.418Z",
   "name": "7-limit study",
   "project": {
@@ -23,6 +23,8 @@ Three places, all holding the same document:
     "tabs": [
       {
         "id": "5c0f…",
+        "name": null,
+        "beats": 1,
         "colorSlot": 0,
         "chord": { "text": "4:5:6@440Hz", "referencePitch": "C4" },
         "search": { "integerLimit": 64, "toleranceCents": 25, "divisions": 19 },
@@ -53,6 +55,8 @@ The name is read back from an entry in storage, so the page knows which project 
 **Per tab**
 
 - `id` — tells the tabs apart, and says which one `activeTabId` means. Drawn at random, so ids from two projects never collide.
+- `name` — what the reader called the tab, or `null` for a tab named after the chord in it.
+- `beats` — how long the tab is held while the tabs play in turn, as a count of beats.
 - `colorSlot` — fixes the tab's colour for as long as it exists.
 - `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
 - `chord.referencePitch` — the pitch 0 cents means, as typed.
@@ -71,7 +75,7 @@ The name is read back from an entry in storage, so the page knows which project 
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

@@ -9,6 +9,9 @@ const HISTORY_LIMIT = 40;
 /** Steps the octave is divided into for a tab that has not said otherwise. */
 export const DEFAULT_DIVISIONS = 12;
 
+/** Beats a tab is held for until the reader says otherwise. */
+export const DEFAULT_BEATS = 1;
+
 const emptyPins = (): (string | null)[] => Array.from({ length: MAX_PINNED }, () => null);
 
 let fallbackTabNumber = 0;
@@ -25,6 +28,7 @@ const freshColorSlot = (existing: ChordTab[]): number =>
 
 const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]): ChordTab => ({
     id: freshTabId(),
+    name: null,
     chordText,
     ...settings,
     pinnedChords: emptyPins(),
@@ -34,10 +38,10 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
     colorSlot: freshColorSlot(existing),
 });
 
-/** What a tab carries over to the next one: how to search, and against which pitch. */
+/** What a tab carries over to the next one: how to search, against which pitch, and how long. */
 type TabSettings = Pick<
     ChordTab,
-    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText'
+    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'beats'
 >;
 
 const DEFAULT_SETTINGS: TabSettings = {
@@ -45,6 +49,7 @@ const DEFAULT_SETTINGS: TabSettings = {
     toleranceCents: 25,
     divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
+    beats: DEFAULT_BEATS,
 };
 
 const settingsOf = (tab: ChordTab): TabSettings => ({
@@ -52,6 +57,7 @@ const settingsOf = (tab: ChordTab): TabSettings => ({
     toleranceCents: tab.toleranceCents,
     divisions: tab.divisions,
     referenceText: tab.referenceText,
+    beats: tab.beats,
 });
 
 /** The chord a first visit opens on, there to show what the field takes. */
@@ -124,6 +130,12 @@ export function reducer(state: AppState, action: Action): AppState {
 
         case 'setChordText':
             return patchTab(state, { chordText: action.chordText });
+
+        case 'setTabName':
+            return patchTab(state, { name: action.name });
+
+        case 'setBeats':
+            return patchTab(state, { beats: action.beats });
 
         case 'setReferenceText':
             return patchTab(state, { referenceText: action.referenceText });

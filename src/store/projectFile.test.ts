@@ -167,9 +167,31 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 6 named a tab only after its chord, and held every tab for the same one beat. */
+    const versionSix = (state: AppState): JsonObject => {
+        const document = written(state);
+        return {
+            ...document,
+            version: 6,
+            project: {
+                ...(document.project as JsonObject),
+                tabs: ((document.project as JsonObject).tabs as JsonObject[]).map((tab) => {
+                    const { name: _unnamed, beats: _untimed, ...rest } = tab;
+                    return rest;
+                }),
+            },
+        };
+    };
+
+    it('reads a version 6 project, naming each tab after its chord and holding it one beat', () => {
+        const [tab] = readProject(versionSix(workedOn()))?.tabs ?? [];
+        expect(tab.name).toBeNull();
+        expect(tab.beats).toBe(1);
+    });
+
     /** Version 5 gave each tab its own column to rank by, one of them the largest whole number. */
     const versionFive = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionSix(state);
         const { results, ...project } = document.project as JsonObject;
         const written5 = (results as JsonObject).sortColumn === 'complexity' ? 'largestInteger' : 'rms';
         return {
