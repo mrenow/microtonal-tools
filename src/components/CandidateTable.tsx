@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { chordFrequencies } from '../lib/chordPlayer';
 import type { Candidate } from '../lib/findChordRatios';
 import { laneColor } from '../lib/laneColors';
-import { scaleChordKey, type ScaleFit } from '../lib/scaleFit';
+import { scaleChordKey, scaleChordName, type ScaleFit } from '../lib/scaleFit';
 import { PlayButton } from './PlayButton';
 
 export type SortColumn = 'rms' | 'largestInteger';
@@ -83,7 +83,7 @@ export function CandidateTable({
                 <tbody>
                     {scaleFits.map((fit, index) => {
                         const chord = scaleChordKey(fit);
-                        const steps = fit.degrees.join(', ');
+                        const name = scaleChordName(fit.divisions, fit.degrees);
                         const slot = scalePinSlots[index];
                         const pinned = slot >= 0;
                         return (
@@ -98,7 +98,7 @@ export function CandidateTable({
                             >
                                 <td className="row-actions">
                                     <PlayButton
-                                        chord={`${fit.divisions}-EDO ${steps}`}
+                                        chord={name}
                                         sounding={soundingChord === chord}
                                         onToggle={() => onPlay(chord, fit.frequencies)}
                                     />
@@ -109,8 +109,7 @@ export function CandidateTable({
                                             className="chord-cell__key"
                                             style={pinned ? { background: laneColor(slot) } : undefined}
                                         />
-                                        <span className="chord-cell__scale">{fit.divisions}-EDO</span>
-                                        {steps}
+                                        {name}
                                     </span>
                                 </td>
                                 <td>{fit.rmsCents.toFixed(2)}</td>
@@ -121,8 +120,8 @@ export function CandidateTable({
                                     <button
                                         type="button"
                                         className="load-button"
-                                        aria-label={`Put ${fit.divisions}-EDO ${steps} in the chord field`}
-                                        title={`Put ${fit.divisions}-EDO ${steps} in the chord field as its own steps`}
+                                        aria-label={`Put ${name} in the chord field`}
+                                        title={`Put ${name} in the chord field as its own steps`}
                                         onClick={() => onLoadScale(index)}
                                     >
                                         ↦

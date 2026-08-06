@@ -98,9 +98,13 @@ export function readScaleChordKey(
     return { divisions, degrees };
 }
 
-/** A realization written as the chord field would take it back: `19@261.63Hz(0, 6, 11)`. */
+/** A realization written as the chord field would take it back: `19@261.63Hz(0 6 11)`. */
 export const scaleChordText = (fit: ScaleFit, referenceHz: number): string =>
-    `${fit.divisions}@${trimmed(referenceHz)}Hz(${fit.degrees.join(', ')})`;
+    `${fit.divisions}@${trimmed(referenceHz)}Hz(${fit.degrees.join(' ')})`;
+
+/** How a chord played on a scale reads: `0 6 11 19-EDO`, its scale named after its steps. */
+export const scaleChordName = (divisions: number, degrees: number[]): string =>
+    `${degrees.join(' ')} ${divisions}-EDO`;
 
 /** The key a realization is known by, which no ratio chord can be mistaken for. */
 export const scaleChordKey = (fit: ScaleFit): string =>

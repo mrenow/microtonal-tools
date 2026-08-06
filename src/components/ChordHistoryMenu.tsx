@@ -55,7 +55,7 @@ export function ChordHistoryMenu() {
                             >
                                 {recorded.chord}
                                 <span className="history-menu__pitch">
-                                    0 c = {recorded.referencePitch}
+                                    @{recorded.referencePitch}
                                 </span>
                             </button>
                         </li>

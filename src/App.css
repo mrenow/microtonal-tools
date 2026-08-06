@@ -932,16 +932,6 @@ tbody tr.scale-row:last-of-type td {
   border-bottom: 1px solid var(--baseline);
 }
 
-.chord-cell__scale {
-  font-family: var(--sans);
-  font-size: 0.7rem;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-  border: 1px solid var(--gridline);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
 .chord-cell__key {
   width: 14px;
   height: 3px;
@@ -1007,12 +997,6 @@ tbody tr.scale-row:last-of-type td {
   background: var(--text-primary);
   width: 3px;
   height: 13px;
-}
-
-.strip__note {
-  font-family: var(--sans);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .strip__unpin {

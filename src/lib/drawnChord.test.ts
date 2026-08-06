@@ -16,7 +16,7 @@ describe('the chord a pinned key stands for', () => {
 
     it('lays a chord played on a scale on the steps it stands on', () => {
         const chord = drawnChordOfKey('19edo:0,6,11', JUST_TRIAD, C4)!;
-        expect(chord.name).toBe('19-EDO 0, 6, 11');
+        expect(chord.name).toBe('0 6 11 19-EDO');
         expect(chord.partPerNote).toEqual(['step 0 of 19', 'step 6 of 19', 'step 11 of 19']);
         expect(chord.centsPerNote[1]).toBeCloseTo((6 * 1200) / 19, 9);
         expect(chord.frequencies[0]).toBeCloseTo(C4, 9);

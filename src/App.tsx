@@ -11,6 +11,7 @@ import { TabStrip } from './components/TabStrip';
 import { WaveformCircle } from './components/WaveformCircle';
 import { turnsOver } from './lib/waveformCircle';
 import { candidateChordText } from './lib/candidateChordText';
+import { canonicalChordText } from './lib/canonicalChord';
 import { audibleOnly, noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
 import { findChordRatios } from './lib/findChordRatios';
 import { frequenciesOfChord, sameFrequencies } from './lib/soundedChord';
@@ -135,7 +136,10 @@ export default function App() {
         if (!parsed.notes) return;
         dispatch({
             type: 'recordHistory',
-            entry: { chord: tab.chordText, referencePitch: tab.referenceText },
+            entry: {
+                chord: canonicalChordText(tab.chordText),
+                referencePitch: tab.referenceText.trim(),
+            },
         });
     }, [tab.chordText, tab.referenceText, parsed.notes, dispatch]);
 
@@ -330,7 +334,7 @@ export default function App() {
             </section>
 
             <section className="card">
-                <h2>{pinned.length > 0 ? 'Your chord against the pinned ratio chords' : 'Your chord'}</h2>
+                <h2>Frequency comparison</h2>
                 {parsed.notes && reference.hz !== null ? (
                     <CentsPlot
                         noteCents={parsed.notes}

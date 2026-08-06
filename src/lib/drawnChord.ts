@@ -1,7 +1,13 @@
 import { centsToHz } from './cents';
 import { fitRatioChord } from './findChordRatios';
 import type { Candidate } from './findChordRatios';
-import { readScaleChordKey, scaleChordKey, stepsToCents, type ScaleFit } from './scaleFit';
+import {
+    readScaleChordKey,
+    scaleChordKey,
+    scaleChordName,
+    stepsToCents,
+    type ScaleFit,
+} from './scaleFit';
 import { integersOf } from './soundedChord';
 
 /**
@@ -51,10 +57,6 @@ export function drawnScaleChord(fit: ScaleFit): DrawnChord {
         partPerNote: fit.degrees.map((degree) => `step ${degree} of ${fit.divisions}`),
     };
 }
-
-/** How a chord played on a scale reads: `19-EDO 0, 6, 11`. */
-export const scaleChordName = (divisions: number, degrees: number[]): string =>
-    `${divisions}-EDO ${degrees.join(', ')}`;
 
 /**
  * The chord a pinned key stands for, laid over the notes now in the field.

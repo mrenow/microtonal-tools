@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChordInput } from './parseChordInput';
-import { fitChordInScale, scaleChordKey, scaleChordText } from './scaleFit';
+import { fitChordInScale, scaleChordKey, scaleChordName, scaleChordText } from './scaleFit';
 
 const C4 = 261.6255653005986;
 
@@ -73,7 +73,7 @@ describe('fitting a chord onto a scale', () => {
 describe('writing a realization out', () => {
     it('writes it as the chord field takes it back', () => {
         const [fit] = fitChordInScale([0, 386.31, 701.96], 19, C4);
-        expect(scaleChordText(fit, C4)).toBe('19@261.625565Hz(0, 6, 11)');
+        expect(scaleChordText(fit, C4)).toBe('19@261.625565Hz(0 6 11)');
     });
 
     it('reads back as the pitches the realization sounds at', () => {
@@ -83,6 +83,11 @@ describe('writing a realization out', () => {
         notes.forEach((cents, index) => {
             expect(cents).toBeCloseTo((fit.degrees[index] * 1200) / 19, 4);
         });
+    });
+
+    it('names the scale after the steps it stands on', () => {
+        const [fit] = fitChordInScale([0, 386.31, 701.96], 19, C4);
+        expect(scaleChordName(fit.divisions, fit.degrees)).toBe('0 6 11 19-EDO');
     });
 
     it('is known by a key no ratio chord can be mistaken for', () => {

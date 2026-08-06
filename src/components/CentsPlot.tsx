@@ -109,7 +109,6 @@ export function CentsPlot({
                         />
                         <span className="strip__key" style={{ background: laneColor(slot) }} />
                         {chord.name}
-                        <span className="strip__note">RMS {chord.rmsCents.toFixed(2)} c</span>
                         <button
                             type="button"
                             className="strip__unpin"

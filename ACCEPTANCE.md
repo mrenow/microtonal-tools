@@ -173,8 +173,11 @@ above the plot lists your chord and each pinned ratio chord.
 ## Reading the plot
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
-- Each pinned ratio chord holds its own row, labelled with the chord and coloured to match its
-  entry in the strip and its key in the results table. **[browser]**
+- Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in
+  the strip and its key in the table of chords that fit. **[browser]**
+- A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord
+  played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
+- The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note gives the frequency it lands on, which integer produced it, your
   own note's frequency and cents, and the deviation. **[browser]**
@@ -236,7 +239,11 @@ above the plot lists your chord and each pinned ratio chord.
 - The same chord entered again against another pitch is recorded again. **[test]** **[browser]**
 - Stepping back, stepping forward, and picking a chord out of the record all put its pitch back in
   the reference field along with it. **[test]** **[browser]**
-- Each entry in the list of recorded chords states the pitch it was written against. **[browser]**
+- Each entry in the list of recorded chords states the pitch it was written against, as `@C4`. **[browser]**
+- A chord is recorded in one written form whatever way it was typed: terms parted by single spaces,
+  the commas a reader types being theirs alone. What the field holds while they work is left as they
+  wrote it. **[test]** **[browser]**
+- The written form reads as the same chord it was typed as. **[test]**
 - Chords recorded before the pitch was kept beside them are taken to have been written against the
   pitch their own tab holds. **[test]** **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
