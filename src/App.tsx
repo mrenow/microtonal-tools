@@ -10,13 +10,13 @@ import { ShortcutList } from './components/ShortcutList';
 import { TabStrip } from './components/TabStrip';
 import { WaveformCircle } from './components/WaveformCircle';
 import { turnsOver } from './lib/waveformCircle';
-import { candidateChordText } from './lib/candidateChordText';
 import { canonicalChordText } from './lib/canonicalChord';
 import { audibleOnly, noteFrequencies, YOUR_CHORD } from './lib/chordPlayer';
+import { ratioChordRow, scaleChordRow, type ChordRow } from './lib/chordRow';
 import { findChordRatios } from './lib/findChordRatios';
 import { frequenciesOfChord, sameFrequencies } from './lib/soundedChord';
-import { drawnChordOfKey, ratioChordKey } from './lib/drawnChord';
-import { fitChordInScale, scaleChordKey, scaleChordText } from './lib/scaleFit';
+import { drawnChordOfKey } from './lib/drawnChord';
+import { fitChordInScale } from './lib/scaleFit';
 import { SearchSettings } from './components/SearchSettings';
 import { supportedAccidentalStyle } from './lib/glyphSupport';
 import { MAX_PINNED } from './lib/laneColors';
@@ -82,13 +82,22 @@ export default function App() {
         [parsed.notes, tab.divisions, reference.hz],
     );
 
-    const shown = useMemo(() => {
+    // Every answer the table lists, chords played on the scale first, then the ratio chords in the
+    // order the reader sorted them.
+    const rows: ChordRow[] = useMemo(() => {
+        const notes = parsed.notes;
+        const hz = reference.hz;
+        if (!notes || hz === null) return [];
+
         const ordered = [...candidates];
         if (tab.sortColumn === 'largestInteger') {
             ordered.sort((a, b) => a.largestInteger - b.largestInteger || a.rmsCents - b.rmsCents);
         }
-        return ordered;
-    }, [candidates, tab.sortColumn]);
+        return [
+            ...scaleFits.map((fit) => scaleChordRow(fit, hz)),
+            ...ordered.map((candidate) => ratioChordRow(candidate, notes)),
+        ];
+    }, [candidates, scaleFits, tab.sortColumn, parsed.notes, reference.hz]);
 
     // A pinned chord stays on the plot through any change of search settings, and lets go only when
     // the chord in the field takes a different count of notes.
@@ -192,8 +201,7 @@ export default function App() {
     // The circle turns at the lowest note sounding, whichever chord that came from.
     const baseHz = player.soundingFrequencies[0] ?? null;
 
-    const slotOfShown = shown.map((candidate) => tab.pinnedChords.indexOf(ratioChordKey(candidate)));
-    const slotOfScaleFits = scaleFits.map((fit) => tab.pinnedChords.indexOf(scaleChordKey(fit)));
+    const pinSlots = rows.map((row) => tab.pinnedChords.indexOf(row.chord.key));
     const plotFull = tab.pinnedChords.every((chord) => chord !== null);
 
     const notice = saying ? (
@@ -364,41 +372,26 @@ export default function App() {
                         } on ${tab.divisions} divisions of the octave, then `}
                     {result && result.totalFound > 0
                         ? `${result.totalFound} ratio chord${result.totalFound === 1 ? '' : 's'} found${
-                              result.totalFound > shown.length ? `, closest ${shown.length} shown` : ''
+                              result.totalFound > candidates.length
+                                  ? `, closest ${candidates.length} shown`
+                                  : ''
                           }. Click a row to draw it.${
                               plotFull ? ` The plot holds ${MAX_PINNED}; unpin one to add another.` : ''
                           }`
                         : 'no ratio chord fits.'}
                 </p>
                 <CandidateTable
-                    candidates={shown}
-                    scaleFits={scaleFits}
-                    scalePinSlots={slotOfScaleFits}
-                    onToggleScale={(index) =>
-                        dispatch({ type: 'togglePinned', chord: scaleChordKey(scaleFits[index]) })
-                    }
-                    onLoadScale={(index) =>
-                        reference.hz !== null &&
-                        dispatch({
-                            type: 'patchActiveTab',
-                            patch: { chordText: scaleChordText(scaleFits[index], reference.hz) },
-                        })
-                    }
+                    rows={rows}
+                    pinSlots={pinSlots}
                     sortColumn={tab.sortColumn}
                     onSortColumnChange={(sortColumn) =>
                         dispatch({ type: 'patchActiveTab', patch: { sortColumn } })
                     }
-                    pinSlots={slotOfShown}
-                    onToggle={(index) =>
-                        dispatch({ type: 'togglePinned', chord: ratioChordKey(shown[index]) })
-                    }
                     soundingChord={player.sounding}
+                    onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                     onPlay={playChord}
-                    onLoad={(index) =>
-                        dispatch({
-                            type: 'patchActiveTab',
-                            patch: { chordText: candidateChordText(shown[index]) },
-                        })
+                    onPutInField={(chordText) =>
+                        dispatch({ type: 'patchActiveTab', patch: { chordText } })
                     }
                     emptyMessage={emptyMessage}
                 />
