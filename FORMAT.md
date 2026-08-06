@@ -2,7 +2,7 @@
 
 A project holds everything on the page: the tabs, what each one is working on, and the settings shared between them. The same document is written to the browser's own storage as the work goes on and downloaded when a copy is asked for, so a file opened in another browser brings the whole page back with it.
 
-## Where projects are kept
+## The same document is written to three places
 
 Three places, all holding the same document:
 
@@ -65,7 +65,7 @@ The name is read back from an entry in storage, so the page knows which project 
 - `playback` — volume, waveform, decay, and whether arriving at a tab sounds its chord. These belong to the page, not to a tab: one chord sounds at a time, through one output.
 - `soundView.windowSeconds` — how much sound the circle plot draws.
 
-## Reading a project written under another version
+## A project is read whole or not at all
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
@@ -73,7 +73,7 @@ A project is read whole or not at all. Every field is checked before it is trust
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 
-## Adding a version
+## Adding a version is six steps
 
 Do this whenever a field is added, renamed, removed, or given a new meaning.
 
@@ -84,6 +84,6 @@ Do this whenever a field is added, renamed, removed, or given a new meaning.
 5. Add the version to the walk-forward test, which writes a project of every past version and reads each one back.
 6. Rewrite the shape above, and the field list, to match what is written today.
 
-## Entries written before the format had a name
+## Work saved before the format had a name still opens
 
 Earlier releases wrote the state straight to storage as `{ "version": 1 | 2 | 3, "state": … }`, with no `format` and with every tab field flat. Such an entry is read as version 1 of this format, so work saved by those releases still opens. Version 1 knew nothing of the chord a tab sounded last, so a tab carried forward from it sounds its own typed chord on arrival.

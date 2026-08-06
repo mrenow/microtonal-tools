@@ -1,33 +1,16 @@
 # Chord ratio finder
 
-Type a chord as cent values, note names, or whole numbers and get back the just-intonation ratio
-chords that match it. Each ratio chord is free to slide in pitch, so only the intervals between your
-notes have to line up; the tool reports the slide it chose, how far each note misses, and
-the frequency the chord's fundamental lands on.
+Type a chord as cent values, note names, or whole numbers and get back the just-intonation ratio chords that match it. Each ratio chord is free to slide in pitch, so only the intervals between your notes have to line up; the tool reports the slide it chose, how far each note misses, and the frequency the chord's fundamental lands on.
 
-The table of chords that fit opens with the chord as your scale plays it — a grid of pitches standing
-on the reference pitch and repeating every octave, set by the divisions of the octave beside the
-results. Each note takes the step nearest it, so the realization does not slide; when a note sits
-exactly halfway between two steps, every equally near realization is listed. The ratio chords follow,
-and either kind can be drawn on the plot beside the other.
+The table of chords that fit opens with the chord as your scale plays it — a grid of pitches standing on the reference pitch and repeating every octave, set by the divisions of the octave beside the results. Each note takes the step nearest it, so the realization does not slide; when a note sits exactly halfway between two steps, every equally near realization is listed. The ratio chords follow, and either kind can be drawn on the plot.
 
-The frequency comparison places every note on an absolute cents axis, one row per pinned chord, so
-you can see the chord's shape against your own. A chord reads the same there as in the table:
-`4:5:6`, or `0 6 11 19-EDO` for one played on a scale. Deviations are far smaller than the span between notes
-and so do not read off the axis; hovering a note gives its frequency and how far it misses.
+The frequency comparison places every note on an absolute cents axis, one row per pinned chord, so you can see the chord's shape against your own. A chord reads the same there as in the table: `4:5:6`, or `0 6 11 19-EDO` for one played on a scale. Deviations are far smaller than the span between notes and so do not read off the axis; hovering a note gives its frequency and how far it misses.
 
-Every chord plays. The square control beside the chord field plays what you typed; each results row
-and each pinned chord in the strip plays its own ratio chord. The sound holds until you stop it, and
-starting another chord swaps straight to it, so the mistuning can be flipped in and out. While the
-sound is something other than the chord now in the field, that control turns grey and stops the
-sound instead of starting one. Clicking a note on the plot rings it on its own, over whatever is
-already sounding. Volume, waveform, and decay are adjustable.
+The search stops once it has examined two million combinations, and says so when it did, so a wide integer limit and a loose tolerance cannot leave the page hanging. Every chord plays. The square control beside the chord field plays what you typed; each results row and each pinned chord in the strip plays its own ratio chord. The sound holds until you stop it, and starting another chord swaps straight to it, so the mistuning can be flipped in and out. While the sound is something other than the chord now in the field, that control turns grey and stops the sound instead of starting one. Clicking a note on the plot rings it on its own, over whatever is already sounding. Volume, waveform, and decay are adjustable.
 
-A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or
-the tolerance past it leaves it on the plot; it lets go only when the field takes a different count
-of notes. Each entry in the strip carries a control to take it off the plot.
+A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot; it lets go only when the field takes a different count of notes. Each entry in the strip carries a control to take it off the plot.
 
-## Writing the chord
+## A chord is any mixture of cents, note names, frequencies, and whole numbers
 
 Terms are separated by commas or spaces, and a term carries no spaces of its own. Any mixture of these works in one chord:
 
@@ -55,7 +38,7 @@ Two terms landing on the same pitch count as one note, and the order they are ty
 
 A field keeps what you type when you press Enter or leave it, not as you type, so a chord half written searches for nothing. Escape puts back what the field held. The number fields beside the results write what they keep plainly — `00032` becomes `32` — and put the old value back for anything they cannot keep. Sliders and pickers still take effect as you move them.
 
-## Projects
+## Everything on the page is one project, saved as you work
 
 Everything on the page is one project: the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings. It is saved in the browser as you work, named or not, and comes back on the next visit.
 
@@ -74,73 +57,43 @@ A named project follows the page: while it is open, the work is kept under that 
 
 [FORMAT.md](FORMAT.md) states the saved shape field by field, where projects are kept, how one written under an older version is carried forward, and the steps to follow when the shape changes.
 
-## Tabs
+## Each tab holds one chord and everything around it
 
-Each tab holds one chord and everything you set up around it, and is named after the note that
-chord is built on. Add tabs to work through a progression: shortcuts step between them and loop at
-both ends, others move the tab itself, and a tab can be dragged to a new position. Turn on **Play
-the chord on moving tab** beside the title to hear each chord as you arrive at it — each tab sounds
-the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab
-is closed by the red control in the corner of its chord card; the last tab stays open.
+Each tab holds one chord and everything you set up around it, and is named after the note that chord is built on. Add tabs to work through a progression: shortcuts step between them and loop at both ends, others move the tab itself, and a tab can be dragged to a new position. Turn on **Play the chord on moving tab** beside the title to hear each chord as you arrive at it — each tab sounds the chord it sounded last, so a tab left playing one of its ratio chords plays that one again. A tab is closed by the red control in the corner of its chord card; the last tab stays open.
 
-A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance,
-and reference pitch you were using. There are two ways to add one: the plus behind the last tab puts
-it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
+A new tab opens on an empty field, carrying over only how to search — the integer limit, tolerance, and reference pitch you were using. There are two ways to add one: the plus behind the last tab puts it at the end of the strip, and the plus at the far right puts it just after the tab you are on.
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 
-Everything is kept in the browser between visits: the tabs, their chords and settings, what is
-pinned, and the output settings. A first visit opens one tab holding an example chord.
+Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord.
 
-## Stepping back through chords
+## Every chord you enter is kept, and you can step back to it
 
-Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and stepping back or picking one out of the list brings that pitch back with it. Recorded chords are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text.
-Undo steps back through them and redo returns; typing a new chord after undoing drops what was
-ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first,
-and picking one puts it in the field and carries on stepping from there.
+Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and stepping back or picking one out of the list brings that pitch back with it. Recorded chords are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text. Undo steps back through them and redo returns; typing a new chord after undoing drops what was ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first, and picking one puts it in the field and carries on stepping from there.
 
-The control at the end of a results row replaces the field with a ratio chord's own cent values —
-search again and it matches itself.
+The control at the end of a results row replaces the field with a ratio chord's own cent values — search again and it matches itself.
 
-## The sound itself
+## The sound is drawn as it is made
 
-A square panel beside the chord fields draws what is playing. The last stretch of what reached the
-output is wrapped around a circle that turns once per cycle of the lowest note sounding, with
-distance from the inner edge showing squared amplitude against the loudest sample on screen. Adjust how much sound is drawn from 5 ms to half a second. The older half
-of it fades away, so the figure carries a trail behind the sound just played.
+A square panel beside the chord fields draws what is playing. The last stretch of what reached the output is wrapped around a circle that turns once per cycle of the lowest note sounding, with distance from the inner edge showing squared amplitude against the loudest sample on screen. Adjust how much sound is drawn from 5 ms to half a second. The older half of it fades away, so the figure carries a trail behind the sound just played.
 
 Every play starts at the top of the circle, so the same chord is drawn in the same place each time.
 
-A chord whose frequencies are whole multiples of one cycle closes into a still figure — a just 4:5:6
-takes four turns to close, which is why it draws four loops. A tempered chord shares no cycle, so
-its figure turns instead of closing. A single note draws two lobes, since squared amplitude repeats
-twice per cycle.
+A chord whose frequencies are whole multiples of one cycle closes into a still figure — a just 4:5:6 takes four turns to close, which is why it draws four loops. A tempered chord shares no cycle, so its figure turns instead of closing. A single note draws two lobes, since squared amplitude repeats twice per cycle.
 
-## Shortcuts
+## The keyboard reaches the tabs and the chords behind you
 
-Every shortcut is declared in one list, `src/lib/hotkeys.ts`. The key handler and the list shown at
-the bottom of the page both read it, so a shortcut cannot work without appearing there. Add a
-binding by adding an entry and handling its action.
+Control or Command with `[` and `]` steps to the tab before or after; holding shift as well moves the tab itself. Control or Command with Z goes back to the chord you had before, and shift with it goes forward again. The page lists them all at the bottom, written with the keys your own keyboard carries.
 
-## Controls
+## What each control does
 
 - **Chord** — comma- or space-separated terms, as described above.
-- **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at
-  the top of the table are the chord as that scale plays it.
-- **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely
-  spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
-- **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the
-  results.
-- **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name.
-  Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`, `C-1`. Quarter tones are
-  typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three
-  quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament
-  against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental
-  frequency comes out as.
+- **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at the top of the table are the chord as that scale plays it.
+- **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
+- **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the results.
+- **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name. Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`, `C-1`. Quarter tones are typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental frequency comes out as.
 
-Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords
-share the plot at once. Every card keeps a fixed
-height, so pinning a chord or running a new search never moves the page.
+Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords share the plot at once. Every card keeps a fixed height, so pinning a chord or running a new search never moves the page.
 
 ## Running it
 
@@ -154,17 +107,12 @@ pnpm exec oxlint
 
 ## How the code is laid out
 
-[ARCHITECTURE.md](ARCHITECTURE.md) states what each part of `src` is for and the rule for where new code goes: chord maths in `lib`, what the page remembers in `store`, what it works out in `hooks`, and two kinds of component — cards that reach for the store, drawing components that take props.
+[ARCHITECTURE.md](ARCHITECTURE.md) states what each part of `src` is for and the rule for where new code goes: chord maths in `lib`, what the page remembers in `store`, what it works out in `hooks`, and two kinds of component — cards that reach for the store, drawing components that take props. [CONTRIBUTING.md](CONTRIBUTING.md) states how a change is made: which tests it carries, which documents it updates, and the gates it passes.
 
-## What it is expected to do
+## Every expected behaviour is written down and checkable
 
-[ACCEPTANCE.md](ACCEPTANCE.md) states every expected behaviour as a checkable criterion, marked by
-whether an automated test or a run of the app confirms it.
+[ACCEPTANCE.md](ACCEPTANCE.md) states every expected behaviour as a checkable criterion, marked by whether an automated test or a run of the app confirms it.
 
-Keeping it current is part of changing the app, not a follow-up: behaviour you add adds criteria,
-behaviour you change rewrites the criteria it touches, and behaviour you remove takes its criteria
-with it. That file also holds the maintenance steps — the gates to run, how the browser-only
-criteria get confirmed, and what still needs a person's ears.
+Keeping it current is part of changing the app, not a follow-up: behaviour you add adds criteria, behaviour you change rewrites the criteria it touches, and behaviour you remove takes its criteria with it. That file also holds the maintenance steps — the gates to run, how the browser-only criteria get confirmed, and what still needs a person's ears.
 
-Cents and ratio conversions come from the [xenpaper](https://github.com/dxinteractive/xenpaper)
-`mosc` package.
+Cents and ratio conversions come from the [xenpaper](https://github.com/dxinteractive/xenpaper) `mosc` package.

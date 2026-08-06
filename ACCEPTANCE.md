@@ -1,73 +1,47 @@
 # Acceptance criteria
 
-What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion
-is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by
-driving the running app.
+What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate
-answer, written `4:5:6`; the **offset** is how far a ratio chord slides to fit; the **deviation**
-of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency
-that 0 cents means; a **tab** holds one chord and everything you set up around it; the **strip**
-above the plot lists your chord and each pinned ratio chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned ratio chord.
 
-## Reading the chord
+## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
-- Terms separated by commas, spaces, or both are all accepted, and a term carries no spaces of its
-  own. **[test]**
+- Terms separated by commas, spaces, or both are all accepted, and a term carries no spaces of its own. **[test]**
 - A cent value may be negative and may carry decimals. **[test]**
-- A note name is read as its distance from the reference pitch, including the quarter-tone
-  accidentals, so `Gz3`, `G#z3`, and `Gdb3` all place a note. **[test]** **[browser]**
-- A frequency such as `440Hz` is read as its distance from the reference pitch, in either case of the
-  unit. **[test]**
+- A note name is read as its distance from the reference pitch, including the quarter-tone accidentals, so `Gz3`, `G#z3`, and `Gdb3` all place a note. **[test]** **[browser]**
+- A frequency such as `440Hz` is read as its distance from the reference pitch, in either case of the unit. **[test]**
 - An interval written as a ratio of whole numbers, such as `5/4`, places one note. **[test]**
-- A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0
-  cents. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
-- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency —
-  keeping its intervals wherever it sits. **[test]**
+- A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
+- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency — keeping its intervals wherever it sits. **[test]**
 - Notations mix freely in one chord. **[test]**
-- A note name carrying no octave takes the first note of that name above the note before it, so a
-  name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
-- An offset behind a plus is a step from the note before it, in cents or in hertz of that note, so a
-  chord can be typed as a stack of steps. A step downwards carries its own minus behind the
-  plus. **[test]** **[browser]**
-- A value carrying one sign names a pitch of its own, so `-50` is the pitch 50 cents below the
-  reference rather than a step down. **[test]**
-- A term read against the note before it is read against the reference pitch when it comes first, so
-  a leading name may sit on the reference. **[test]**
-- Any pitch may carry an offset on its end, in cents or in hertz of that pitch, as `G#z3+40` and
-  `Fb-3.0hz` do. Offsets may follow one another, and a name keeps the octave written on
-  it. **[test]** **[browser]**
+- A note name carrying no octave takes the first note of that name above the note before it, so a name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
+- An offset behind a plus is a step from the note before it, in cents or in hertz of that note, so a chord can be typed as a stack of steps. A step downwards carries its own minus behind the plus. **[test]** **[browser]**
+- A value carrying one sign names a pitch of its own, so `-50` is the pitch 50 cents below the reference rather than a step down. **[test]**
+- A term read against the note before it is read against the reference pitch when it comes first, so a leading name may sit on the reference. **[test]**
+- Any pitch may carry an offset on its end, in cents or in hertz of that pitch, as `G#z3+40` and `Fb-3.0hz` do. Offsets may follow one another, and a name keeps the octave written on it. **[test]** **[browser]**
 - A ratio chord's own pitch may be tweaked the same way, moving the whole chord. **[test]**
 - The note an offset lands on is what the term after it is read against. **[test]**
 - A step or an offset that would land below any pitch is turned down. **[test]**
 - A pitch that cannot be read under an offset is named back to you. **[test]**
 - The order terms are typed in does not change the result. **[test]**
 - Two terms landing on the same pitch count as one note. **[test]**
-- Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency
-  asks for one that reads. **[test]**
-- A bracketed group reads its terms on a scale and from a pitch of its own: `19@G3(0, 4, 9)` counts
-  steps of nineteen to the octave from G3. **[test]** **[browser]**
-- Naming no scale leaves the group on the scale around it; naming no pitch leaves it counting from
-  the pitch around it. **[test]**
-- A plain list of cent values is that same thing with nothing changed, so `1200@C4(100, 150)` and
-  `100, 150` agree when the reference pitch is C4. **[test]**
+- Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency asks for one that reads. **[test]**
+- A bracketed group reads its terms on a scale and from a pitch of its own: `19@G3(0, 4, 9)` counts steps of nineteen to the octave from G3. **[test]** **[browser]**
+- Naming no scale leaves the group on the scale around it; naming no pitch leaves it counting from the pitch around it. **[test]**
+- A plain list of cent values is that same thing with nothing changed, so `1200@C4(100, 150)` and `100, 150` agree when the reference pitch is C4. **[test]**
 - A step number carries past the octave and below the pitch it counts from. **[test]**
-- Every other kind of term keeps its meaning inside a group: names, frequencies and ratios are the
-  pitches they always were, and a step in hertz is still hertz. **[test]**
+- Every other kind of term keeps its meaning inside a group: names, frequencies and ratios are the pitches they always were, and a step in hertz is still hertz. **[test]**
 - A step, and an offset hung on a pitch, are counted in the steps of the group they sit in. **[test]**
-- A group may sit inside a group, each on its own scale, and terms after a group go back to the scale
-  around it. **[test]**
+- A group may sit inside a group, each on its own scale, and terms after a group go back to the scale around it. **[test]**
 - A term after a group is measured from the last note of the group. **[test]**
-- A group of no divisions, a group holding nothing, and brackets that do not match are all turned
-  down. **[test]**
+- A group of no divisions, a group holding nothing, and brackets that do not match are all turned down. **[test]**
 - A term that is none of these stops the search and is named back to you. **[test]**
 - An empty input asks for a chord rather than reporting an error. **[test]**
 
 ## Setting the reference pitch
 
 - A plain number is read as a frequency in hertz. **[test]**
-- A note name in scientific pitch notation is read as that note's frequency, against A4 at 440 Hz
-  in twelve-tone equal temperament. **[test]**
+- A note name in scientific pitch notation is read as that note's frequency, against A4 at 440 Hz in twelve-tone equal temperament. **[test]**
 - Sharps and flats are accepted, including several on one note and both spellings of one pitch. **[test]**
 - A lower-case letter and `s` for a sharp are accepted. **[test]**
 - Negative octaves are accepted. **[test]**
@@ -78,76 +52,51 @@ above the plot lists your chord and each pinned ratio chord.
 ## Naming pitches between the semitones
 
 - `z` raises a note by a quarter tone and `d` lowers it by one. **[test]**
-- Accidentals add up, so `#z` is three quarter tones up whichever order the two are typed in, and
-  `db` is three quarter tones down. **[test]**
+- Accidentals add up, so `#z` is three quarter tones up whichever order the two are typed in, and `db` is three quarter tones down. **[test]**
 - The accidental symbols the app displays are also accepted as input. **[test]**
-- A letter that also names an accidental is still read as the note when it comes first, so `D4`,
-  `Db4`, and `B4` all keep their usual meaning. **[test]**
+- A letter that also names an accidental is still read as the note when it comes first, so `D4`, `Db4`, and `B4` all keep their usual meaning. **[test]**
 - Every one of the 24 quarter tones in an octave has a name carrying exactly one accidental. **[test]**
 - Octaves are numbered from C, so B3 and C4 are neighbours. **[test]**
 - A pitch falling between two quarter tones takes the name of the nearer one. **[test]**
 - Names round-trip: reading back a displayed name gives the pitch it came from. **[test]**
-- Sharps and flats always show as their own signs. Quarter tones show as the proper symbols where
-  the font can draw them, and fall back to the letters you would type where it cannot, so a name
-  never renders as an empty box. **[test]** **[browser]**
+- Sharps and flats always show as their own signs. Quarter tones show as the proper symbols where the font can draw them, and fall back to the letters you would type where it cannot, so a name never renders as an empty box. **[test]** **[browser]**
 
 ## Working in tabs
 
-- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords,
-  sort order, history, and the chord it sounded last. Editing one tab changes nothing in
-  another. **[test]** **[browser]**
-- A tab is named after the note its chord is built on — its reference pitch shifted by its lowest
-  cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
+- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
+- A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
-- Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there
-  are more tabs than colours. **[test]** **[browser]**
-- A new tab opens on an empty chord field and comes to the front, carrying over how to search —
-  integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
-- A tab added from the control at the end of the strip takes its place after the last tab; that
-  control sits behind the last tab and scrolls with them. **[test]** **[browser]**
-- A tab added from the control beside the strip takes the place just after the tab it was added
-  from. **[test]** **[browser]**
+- Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there are more tabs than colours. **[test]** **[browser]**
+- A new tab opens on an empty chord field and comes to the front, carrying over how to search — integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
+- A tab added from the control at the end of the strip takes its place after the last tab; that control sits behind the last tab and scrolls with them. **[test]** **[browser]**
+- A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
-- Shortcuts move to the next and previous tab; the buttons at either end of the strip do the
-  same. **[browser]**
+- Shortcuts move to the next and previous tab; the buttons at either end of the strip do the same. **[browser]**
 - Shortcuts move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
 - A tab dragged onto another position takes it. **[test]** **[browser]**
 - Closing happens from the red control in the corner of the chord card, never from the strip. **[browser]**
 - Closing the tab in front puts a neighbour there. **[test]** **[browser]**
 - The last tab stays open, and its close control says so rather than doing nothing silently. **[test]** **[browser]**
-- With the setting near the title turned on, arriving at a tab sounds the chord that tab sounded
-  last, whether that was your typed chord or one of its pinned ratio chords; editing a chord you
-  have already arrived at does not replay it. **[test]** **[browser]**
-- A tab that has sounded nothing, or whose last chord no longer fits the notes in its field, sounds
-  the typed chord on arrival. **[browser]**
+- With the setting near the title turned on, arriving at a tab sounds the chord that tab sounded last, whether that was your typed chord or one of its pinned ratio chords; editing a chord you have already arrived at does not replay it. **[test]** **[browser]**
+- A tab that has sounded nothing, or whose last chord no longer fits the notes in its field, sounds the typed chord on arrival. **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, waveform, and decay are shared by every tab. **[test]**
 
-## Playing the chord on a scale
+## A chord is offered on your scale before any ratio chord
 
-- The table of chords that fit opens with the chord as the scale plays it, above the ratio
-  chords. **[browser]**
-- The scale is set by the divisions of the octave beside the results, and stands on the reference
-  pitch, repeating every octave. **[test]** **[browser]**
-- Each note takes the step nearest it: the realization does not slide, since the scale is fixed
-  against the reference pitch. **[test]**
-- A note sitting exactly halfway between two steps is as near to both, so every equally near
-  realization is listed. **[test]** **[browser]**
-- Each realization states the steps it stands on, how far it misses in RMS, and the frequency its
-  lowest note sounds at. **[browser]**
-- A realization plays, and its control puts it back in the chord field as its own steps, which then
-  matches itself with no error. **[test]** **[browser]**
-- A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the
-  same colours. **[test]** **[browser]**
-- A drawn realization is labelled by its scale and steps, and the readout on one of its notes names
-  the step it stands on rather than an integer. **[browser]**
-- A drawn realization holds its steps whatever the divisions beside the results are changed to; it is
-  let go only when the chord in the field takes another count of notes. **[test]** **[browser]**
+- The table of chords that fit opens with the chord as the scale plays it, above the ratio chords. **[browser]**
+- The scale is set by the divisions of the octave beside the results, and stands on the reference pitch, repeating every octave. **[test]** **[browser]**
+- Each note takes the step nearest it: the realization does not slide, since the scale is fixed against the reference pitch. **[test]**
+- A note sitting exactly halfway between two steps is as near to both, so every equally near realization is listed. **[test]** **[browser]**
+- Each realization states the steps it stands on, how far it misses in RMS, and the frequency its lowest note sounds at. **[browser]**
+- A realization plays, and its control puts it back in the chord field as its own steps, which then matches itself with no error. **[test]** **[browser]**
+- A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the same colours. **[test]** **[browser]**
+- A drawn realization is labelled by its scale and steps, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
+- A drawn realization holds its steps whatever the divisions beside the results are changed to; it is let go only when the chord in the field takes another count of notes. **[test]** **[browser]**
 - A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
-- A scale of nineteen places a just third closer than a scale of twelve, which is the point of
-  looking. **[test]**
+- A scale of nineteen places a just third closer than a scale of twelve, which is the point of looking. **[test]**
 
 ## Finding ratio chords
 
@@ -156,327 +105,173 @@ above the plot lists your chord and each pinned ratio chord.
 - The same chord written with doubled integers appears once, in its simplest form. **[test]**
 - No integer exceeds the integer limit. **[test]**
 - No note deviates by more than the tolerance. **[test]**
-- An exactly just chord is found with zero error, and its offset places the fundamental where the
-  arithmetic says. **[test]**
-- Notes closer together than any pair of integers under the limit can span produce no results, and
-  the message says to raise the limit. **[test]**
+- An exactly just chord is found with zero error, and its offset places the fundamental where the arithmetic says. **[test]**
+- Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit. **[test]**
 - The integer limit and the tolerance are set beside the results they widen or narrow. **[browser]**
-- With nothing listed, the table window itself carries the reason — the tolerance and limit that
-  found nothing, or that a chord and reference pitch are still needed. **[browser]**
+- With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, or that a chord and reference pitch are still needed. **[browser]**
 - Results are ranked by rising RMS, and can be re-ranked by largest integer. **[test]** **[browser]**
 - The closest 40 are shown, with the total found stated alongside. **[browser]**
-- A search that reaches its work limit of two million ratio chords says so rather than truncating
-  silently or hanging. **[test]** **[browser]**
-- The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the
-  worst case stays near one second. **[browser]**
+- A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging. **[test]** **[browser]**
+- The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second. **[browser]**
 
-## Reading the plot
+## A chord reads the same on the plot, in the strip, and in the table
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
-- Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in
-  the strip and its key in the table of chords that fit. **[browser]**
-- A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord
-  played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
-- The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and
-  in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
+- Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in the strip and its key in the table of chords that fit. **[browser]**
+- A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
+- The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
-- Hovering or focusing any note gives the frequency it lands on, which integer produced it, your
-  own note's frequency and cents, and the deviation. **[browser]**
-- Deviations are far smaller than the span between notes, so the axis is not expected to show
-  them; the hover readout carries them. **[browser]**
-- Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than
-  replacing one. **[browser]**
-- A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint
-  the others. **[browser]**
-- A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit
-  or the tolerance past it leaves it on the plot. **[test]** **[browser]**
-- A pinned chord is let go only when the chord in the field takes a different count of notes, since
-  it carries one integer per note. **[test]** **[browser]**
+- Hovering or focusing any note gives the frequency it lands on, which integer produced it, your own note's frequency and cents, and the deviation. **[browser]**
+- Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
+- Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
+- A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
+- A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
+- A pinned chord is let go only when the chord in the field takes a different count of notes, since it carries one integer per note. **[test]** **[browser]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
-- A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the
-  plot knowing only that a chord lands on a pitch per note. **[test]**
+- A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 
 ## Hearing a chord
 
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
-- Your typed chord plays from the square control beside the chord field, which is the only place the
-  typed chord is played from. **[browser]**
-- That control shows a stop while anything is sounding. It is grey rather than the sounding colour
-  once the sound is no longer the chord the field holds — a chord edited since it started, or a
-  ratio chord — and pressing it then silences the sound. **[browser]**
-- Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding
-  untouched. **[browser]**
+- Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
+- That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. **[browser]**
+- Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding untouched. **[browser]**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
 - The pitches sounded match the cents drawn. **[test]**
 - Chords sound until stopped, then fade over the decay time. **[browser]**
-- Starting a chord replaces whatever was sounding, and the button of the sounding chord shows a
-  stop control. **[browser]**
+- Starting a chord replaces whatever was sounding, and the button of the sounding chord shows a stop control. **[browser]**
 - Volume and waveform take effect on the chord already sounding; decay applies at the next stop. **[browser]**
 - Volume tracks loudness rather than amplitude. **[browser]**
-- Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim
-  to be playing. **[test]**
+- Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
 
-## Entering what a field holds
+## A field keeps what is typed only once the reader has finished with it
 
-- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the
-  field. Typing on the way to an entry changes nothing on the page. **[browser]**
+- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Typing on the way to an entry changes nothing on the page. **[browser]**
 - Escape puts back what the field held. **[browser]**
-- A change from elsewhere — undoing, opening a project, moving tab, putting a chord in the field from
-  a row — takes the field with it. **[browser]**
+- A change from elsewhere — undoing, opening a project, moving tab, putting a chord in the field from a row — takes the field with it. **[browser]**
 - A number field writes what it keeps plainly, so `00032` settles as `32`. **[test]** **[browser]**
-- A number field given something it cannot keep — outside its range, not a whole number, or nothing
-  at all — puts back the value it held. **[test]** **[browser]**
-- Sliders and pickers keep their changes as they are made, since dragging a volume that only took
-  effect on letting go could not be heard. **[browser]**
+- A number field given something it cannot keep — outside its range, not a whole number, or nothing at all — puts back the value it held. **[test]** **[browser]**
+- Sliders and pickers keep their changes as they are made, since dragging a volume that only took effect on letting go could not be heard. **[browser]**
 
 ## Stepping back through chords
 
-- A chord is recorded as it is entered, so the partial entries typed on the way to it are not
-  kept. **[browser]**
-- A chord is recorded with the pitch it was written against, since the same chord means other notes
-  against another pitch. **[test]** **[browser]**
+- A chord is recorded as it is entered, so the partial entries typed on the way to it are not kept. **[browser]**
+- A chord is recorded with the pitch it was written against, since the same chord means other notes against another pitch. **[test]** **[browser]**
 - The same chord entered again against another pitch is recorded again. **[test]** **[browser]**
-- Stepping back, stepping forward, and picking a chord out of the record all put its pitch back in
-  the reference field along with it. **[test]** **[browser]**
+- Stepping back, stepping forward, and picking a chord out of the record all put its pitch back in the reference field along with it. **[test]** **[browser]**
 - Each entry in the list of recorded chords states the pitch it was written against, as `@C4`. **[browser]**
-- A chord is recorded in one written form whatever way it was typed: terms parted by single spaces,
-  the commas a reader types being theirs alone. What the field holds while they work is left as they
-  wrote it. **[test]** **[browser]**
+- A chord is recorded in one written form whatever way it was typed: terms parted by single spaces, the commas a reader types being theirs alone. What the field holds while they work is left as they wrote it. **[test]** **[browser]**
 - The written form reads as the same chord it was typed as. **[test]**
-- Chords recorded before the pitch was kept beside them are taken to have been written against the
-  pitch their own tab holds. **[test]** **[browser]**
+- Chords recorded before the pitch was kept beside them are taken to have been written against the pitch their own tab holds. **[test]** **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
-- The same chord against the same pitch is not recorded twice running, though a chord returned to
-  after another is recorded again. **[test]** **[browser]**
+- The same chord against the same pitch is not recorded twice running, though a chord returned to after another is recorded again. **[test]** **[browser]**
 - Undo puts the previous chord back in the field, and redo returns to the one undone. **[test]** **[browser]**
 - Undo and redo hold at either end rather than wrapping. **[test]** **[browser]**
 - A chord arrived at by undoing records nothing, so what lies ahead stays available to redo. **[test]** **[browser]**
 - Typing a new chord after undoing drops the chords that were ahead. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
 - This record belongs to its tab and is not carried into a new one. **[test]**
-- A control beside the chord field opens the tab's recorded chords, newest first, marking the one
-  the field is showing. **[browser]**
-- Picking one puts it in the field and moves undo and redo to that point, so stepping carries on
-  from the pick. **[test]** **[browser]**
+- A control beside the chord field opens the tab's recorded chords, newest first, marking the one the field is showing. **[browser]**
+- Picking one puts it in the field and moves undo and redo to that point, so stepping carries on from the pick. **[test]** **[browser]**
 - That control is unavailable while the tab has recorded nothing. **[browser]**
 
-## Coming back to where you left off
+## Everything on the page comes back on the next visit
 
-- Every tab and everything in it comes back on the next visit: the chords as they were typed, how
-  each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords and
-  where in them you were, which tab was in front, the output settings, the play-on-arrival setting,
-  and how much sound the circle plot draws. **[test]** **[browser]**
-- A chord is saved as the text that was typed, so a chord written as whole numbers comes back written
-  that way. **[test]**
-- Saving waits for a pause in typing, so a chord is not written letter by letter, and a page
-  closing during that pause still saves what was typed. **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords and where in them you were, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
+- Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
-- A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is
-  treated as a first visit rather than loaded in part. **[test]** **[browser]**
+- A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
 - A saved position in the recorded chords is pulled back within the chords actually held. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 
 ## Keeping projects by name
 
-- Every way of keeping or opening a project sits in one menu beside the title, which also shows the
-  name the work on the page is kept under, or that it has none. **[browser]**
-- A menu closes on a press outside it or on Escape, and stays open under a press on its own items.
-  Focus leaving does not close it, since a press on a control does not give it focus on every
-  browser and the item would be taken out from under the press. **[browser]**
+- Every way of keeping or opening a project sits in one menu beside the title, which also shows the name the work on the page is kept under, or that it has none. **[browser]**
+- A menu closes on a press outside it or on Escape, and stays open under a press on its own items. Focus leaving does not close it, since a press on a control does not give it focus on every browser and the item would be taken out from under the press. **[browser]**
 - Saving the work asks for a name the first time, and keeps it under that name from then on. **[browser]**
 - Saving under a name already kept says so before it replaces what that name holds. **[browser]**
-- Saving under a new name carries the work on under it; what the old name holds stays where it
-  is. **[browser]**
-- While a project is open its work is kept under that name as it changes, so nothing has to be
-  pressed to keep it. **[test]** **[browser]**
+- Saving under a new name carries the work on under it; what the old name holds stays where it is. **[browser]**
+- While a project is open its work is kept under that name as it changes, so nothing has to be pressed to keep it. **[test]** **[browser]**
 - Each project is kept on its own, so saving one leaves the others as they were. **[test]**
-- Opening a project puts everything it holds on the page: its tabs, their chords, what each searches
-  with, what is pinned, and the settings shared between them. **[test]** **[browser]**
-- The list of projects gives every one kept in this browser with when it was last saved, the newest
-  first, and marks the one on the page. **[test]** **[browser]**
-- A project is thrown away only after the asking is answered, and throwing one away leaves the others
-  alone. **[test]** **[browser]**
-- A project the browser holds nothing readable under, or that it refuses to keep, is said to be
-  unreadable or unkept rather than passed over in silence. **[test]** **[browser]**
+- Opening a project puts everything it holds on the page: its tabs, their chords, what each searches with, what is pinned, and the settings shared between them. **[test]** **[browser]**
+- The list of projects gives every one kept in this browser with when it was last saved, the newest first, and marks the one on the page. **[test]** **[browser]**
+- A project is thrown away only after the asking is answered, and throwing one away leaves the others alone. **[test]** **[browser]**
+- A project the browser holds nothing readable under, or that it refuses to keep, is said to be unreadable or unkept rather than passed over in silence. **[test]** **[browser]**
 
 ## Keeping a project as a file
 
-- The whole project downloads as one file from the menu, laid out to be read and edited by
-  hand. **[test]** **[browser]**
+- The whole project downloads as one file from the menu, laid out to be read and edited by hand. **[test]** **[browser]**
 - The file's own name carries the project's, cut down to what a file name can hold. **[test]**
 - Opening a project file replaces everything on the page with what the file holds. **[test]** **[browser]**
-- A file brings no name with it: the reader is asked what to keep it under, warned when that name is
-  already taken, and the name written in the file is ignored. **[test]** **[browser]**
+- A file brings no name with it: the reader is asked what to keep it under, warned when that name is already taken, and the name written in the file is ignored. **[test]** **[browser]**
 - A project file dropped anywhere on the page opens the same way a picked one does. **[browser]**
-- The picker is opened by a press on the file field's own label rather than by script, since a
-  picker asked for by script can be turned down without a word. **[browser]**
-- A project can be copied out as text and opened again from text, so a browser that refuses file
-  pickers or downloads can still carry a project in and out. **[browser]**
-- Text that is not a project says so in the window it was pasted into, leaving the page as it
-  was. **[browser]**
+- The picker is opened by a press on the file field's own label rather than by script, since a picker asked for by script can be turned down without a word. **[browser]**
+- A project can be copied out as text and opened again from text, so a browser that refuses file pickers or downloads can still carry a project in and out. **[browser]**
+- Text that is not a project says so in the window it was pasted into, leaving the page as it was. **[browser]**
 - A downloaded project opened again gives back exactly what was saved. **[test]**
-- The file names the format and the version it was written under, and stamps when it was
-  written. **[test]**
-- A file that is not this app's project, or one written under a later version, is refused with a
-  message rather than read in part. **[test]** **[browser]**
-- A project written under an earlier version is carried forward one version at a time, so no step has
-  to know about more than the shape before it. **[test]**
-- A field the earlier version had no answer for takes a value that loses nothing rather than a
-  guess. **[test]**
-- Entries written before the format carried its name are read as its first version, so work saved by
-  earlier releases still opens. **[test]**
-- The same project is written to the browser and to a file, so a file opened in another browser
-  brings the whole page with it. **[test]**
-- Word of a project being saved, opened, or refused shares the message slot with the messages about
-  the chord, and word of something that went well clears itself so it cannot sit over
-  them. **[browser]**
-- A window over the page — the list of projects, or the asking for a name — moves nothing
-  underneath. **[browser]**
+- The file names the format and the version it was written under, and stamps when it was written. **[test]**
+- A file that is not this app's project, or one written under a later version, is refused with a message rather than read in part. **[test]** **[browser]**
+- A project written under an earlier version is carried forward one version at a time, so no step has to know about more than the shape before it. **[test]**
+- A field the earlier version had no answer for takes a value that loses nothing rather than a guess. **[test]**
+- Entries written before the format carried its name are read as its first version, so work saved by earlier releases still opens. **[test]**
+- The same project is written to the browser and to a file, so a file opened in another browser brings the whole page with it. **[test]**
+- Word of a project being saved, opened, or refused shares the message slot with the messages about the chord, and word of something that went well clears itself so it cannot sit over them. **[browser]**
+- A window over the page — the list of projects, or the asking for a name — moves nothing underneath. **[browser]**
 
 ## Reaching the shortcuts
 
-- Every shortcut is declared once, in one list. The handler that listens for keys and the list
-  shown on the page both read it, so a shortcut cannot work undocumented or be documented without
-  working. **[test]** **[browser]**
+- Every shortcut is declared once, in one list. The handler that listens for keys and the list shown on the page both read it, so a shortcut cannot work undocumented or be documented without working. **[test]** **[browser]**
 - No two shortcuts claim the same action. **[test]**
 - Undo answers to Control or Command alike, so one binding suits either keyboard. **[test]** **[browser]**
-- The tabs are stepped through with the bracket keys under Control or Command, and the tab itself is
-  moved by holding shift as well. The braces those keys produce under shift are read the same. **[test]** **[browser]**
+- The tabs are stepped through with the bracket keys under Control or Command, and the tab itself is moved by holding shift as well. The braces those keys produce under shift are read the same. **[test]** **[browser]**
 - A key pressed without its modifiers, or with extra ones, does nothing. **[test]**
 - Shortcuts are written with the symbols the reader's own keyboard carries. **[test]** **[browser]**
-- Shortcuts work while a field has focus, since each one acts on the chord in front of the reader
-  rather than on the field's text. **[browser]**
+- Shortcuts work while a field has focus, since each one acts on the chord in front of the reader rather than on the field's text. **[browser]**
 
 ## Putting a ratio chord in the chord field
 
-- Every results row carries a control at its end that replaces the chord field with that ratio
-  chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded
-  off. **[test]** **[browser]**
+- Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off. **[test]** **[browser]**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
-- Searching it again finds the same ratio chord with no error, since whole numbers keep the chord
-  exact. **[test]**
+- Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
 - Using that control does not also pin the row. **[browser]**
 
 ## Seeing the sound itself
 
 - The plot draws the sound that reached the output, tapped on its way there. **[browser]**
-- The last stretch of it is wrapped around a circle that turns once per cycle of the lowest note
-  sounding. **[test]** **[browser]**
-- Samples a whole number of base-note cycles apart land on the same angle, so a partial that is a
-  whole multiple of the base note holds still while anything else drifts round. **[test]** **[browser]**
-- Angles are measured from the moment the chord began playing, so the sound starts at the top of the
-  circle and the same chord is drawn in the same place every time it is played. **[test]** **[browser]**
-- Angles do not come from a sample's place in the stretch on screen. That stretch slides forward
-  continuously, so measuring from its start would turn the whole figure a little every frame — a
-  chord that should hold still would appear to drift. **[test]** **[browser]**
-- The newer half of the stretch is drawn at full strength and the older half fades evenly away,
-  giving the figure a trail. The trail is a share of the stretch rather than a fixed length, so it
-  stays in proportion however much sound is drawn. **[test]** **[browser]**
-- Distance from the inner edge is squared amplitude, so a sample half as loud sits a quarter of the
-  way out, and a swing either way reads the same. **[test]**
-- The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the
-  inner edge is silence. **[test]** **[browser]**
-- The plot sits in a square panel beside the chord fields, so the sound and the numbers describing
-  it are read together. **[browser]**
-- How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the
-  panel states the stretch in milliseconds alongside the base note and how many turns it makes. **[test]** **[browser]**
-- A single note draws one still figure of two lobes, since squared amplitude repeats twice per
-  cycle. **[test]** **[browser]**
-- A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops
-  appear. Its partials are whole multiples of a cycle four times longer than the base note's. **[test]** **[browser]**
-- The same chord tempered turns instead of closing, since its partials share no cycle. This is the
-  point of drawing it this way. **[test]** **[browser]**
+- The last stretch of it is wrapped around a circle that turns once per cycle of the lowest note sounding. **[test]** **[browser]**
+- Samples a whole number of base-note cycles apart land on the same angle, so a partial that is a whole multiple of the base note holds still while anything else drifts round. **[test]** **[browser]**
+- Angles are measured from the moment the chord began playing, so the sound starts at the top of the circle and the same chord is drawn in the same place every time it is played. **[test]** **[browser]**
+- Angles do not come from a sample's place in the stretch on screen. That stretch slides forward continuously, so measuring from its start would turn the whole figure a little every frame — a chord that should hold still would appear to drift. **[test]** **[browser]**
+- The newer half of the stretch is drawn at full strength and the older half fades evenly away, giving the figure a trail. The trail is a share of the stretch rather than a fixed length, so it stays in proportion however much sound is drawn. **[test]** **[browser]**
+- Distance from the inner edge is squared amplitude, so a sample half as loud sits a quarter of the way out, and a swing either way reads the same. **[test]**
+- The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the inner edge is silence. **[test]** **[browser]**
+- The plot sits in a square panel beside the chord fields, so the sound and the numbers describing it are read together. **[browser]**
+- How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the panel states the stretch in milliseconds alongside the base note and how many turns it makes. **[test]** **[browser]**
+- A single note draws one still figure of two lobes, since squared amplitude repeats twice per cycle. **[test]** **[browser]**
+- A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops appear. Its partials are whole multiples of a cycle four times longer than the base note's. **[test]** **[browser]**
+- The same chord tempered turns instead of closing, since its partials share no cycle. This is the point of drawing it this way. **[test]** **[browser]**
 - With nothing sounding the circle is empty and the caption says to play a chord. **[browser]**
 - The trace takes its colours from the page, so light and dark both come out right. **[browser]**
 
-## Keeping the page still
+## Nothing on the page changes height
 
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
 - The page is the same height for one result, forty results, and no results. **[browser]**
-- The page is the same height when the chord or the reference pitch cannot be read; the cards keep
-  their frames and hold the message inside. **[browser]**
-- Parse messages and the work-limit message share one slot, so none of them shifts the page by
-  appearing, and the reason nothing is listed sits inside the fixed table window. **[browser]**
+- The page is the same height when the chord or the reference pitch cannot be read; the cards keep their frames and hold the message inside. **[browser]**
+- Parse messages and the work-limit message share one slot, so none of them shifts the page by appearing, and the reason nothing is listed sits inside the fixed table window. **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
-- The page is the same height however many tabs exist; the strip scrolls sideways rather than
-  wrapping. **[browser]**
+- The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
-- The page is the same height however many chords have been recorded, since stepping through them
-  replaces the field's contents rather than adding to the page. **[browser]**
+- The page is the same height however many chords have been recorded, since stepping through them replaces the field's contents rather than adding to the page. **[browser]**
 
-## Looking right
+## Light and dark are each drawn deliberately, and colour never carries identity alone
 
-- Light and dark both render deliberately, following the viewer's setting and any theme stamped on
-  the page. **[browser]**
-- Series colours pass the lightness, chroma, colour-vision-deficiency separation, normal-vision
-  separation, and contrast checks in both modes. **[browser]**
-- Chord identity never rests on colour alone: every plot row is labelled, the strip lists every
-  chord, and the results table is the table view. **[browser]**
-
-# Maintenance
-
-## Keep this document with the behaviour
-
-Treat this file as part of the change, not a follow-up. A change that alters what the app does is
-finished when the criteria here match it.
-
-- Adding behaviour adds criteria. Changing behaviour rewrites the criteria it touches.
-- Removing behaviour removes its criteria; a criterion for something that no longer exists is
-  worse than no criterion.
-- Mark a criterion **[test]** only once a test actually asserts it, and **[browser]** only once it
-  has been confirmed against the running app.
-- Keep every criterion in the language of the app. A criterion that names a file, function, or CSS
-  class has drifted into implementation and needs rewriting.
-
-## Run the gates before calling a change done
-
-```sh
-pnpm install
-pnpm test        # unit tests over the search, the frequency maths, and the parsers
-pnpm build       # type check and production build
-pnpm exec oxlint # lint
-```
-
-All four are expected to pass with no output beyond their own summaries.
-
-## Every piece of state lives in one store
-
-Tabs, which tab is in front, the play-on-arrival setting, and the output settings are held in a
-single reducer, and the whole page is drawn from it. A control that needs to remember something
-adds a field and an action there rather than keeping its own copy, which is what lets the tab strip
-and the page always agree.
-
-The store is written as a versioned project — to the browser's own storage under one key as the work
-goes on, and to a file when one is asked for. Anything read back is checked field by field before it
-is trusted, since it may have been written by an older release or edited by hand, and a project that
-fails any check is treated as though nothing were saved. An older version is carried forward one step
-at a time rather than discarded. [FORMAT.md](FORMAT.md) states the shape, the steps, and what to do
-when the shape changes; changing what a tab holds means following those steps.
-
-## Confirm the browser criteria in the running app
-
-Unit tests cover the arithmetic and the parsers. Everything marked **[browser]** needs the real
-app, because it depends on layout, audio, or paint:
-
-```sh
-pnpm dev         # http://localhost:5173
-```
-
-- Web Audio does not exist in the test environment, so playback is confirmed by reading the live
-  audio graph out of the page — oscillator count, their frequencies and waveform, and the gain
-  ramp scheduled on stop. Mocking it would only assert that the mock was called.
-- Height stability is confirmed by measuring the page height across the states listed above rather
-  than by eye.
-- Colour checks come from the palette validator in the `dataviz` skill, run against this app's own
-  light and dark surfaces.
-
-## What still needs a person
-
-Whether the sound is pleasant, whether the decay length feels right, and whether a mistuning is
-audible when flipping between your chord and a ratio chord. The frequencies reaching the output can
-be verified; how they sound cannot.
+- Light and dark both render deliberately, following the viewer's setting and any theme stamped on the page. **[browser]**
+- Series colours pass the lightness, chroma, colour-vision-deficiency separation, normal-vision separation, and contrast checks in both modes. **[browser]**
+- Chord identity never rests on colour alone: every plot row is labelled, the strip lists every chord, and the results table is the table view. **[browser]**
