@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ratioChordRow, scaleChordRow } from './chordRow';
+import { ratioChordRow, scaleChordRow, worstDeviation } from './chordRow';
 import { findChordRatios } from './findChordRatios';
 import { fitChordInScale } from './scaleFit';
 
@@ -15,21 +15,55 @@ const bestRatioChord = () =>
     }).candidates[0];
 
 describe('a row of the results table', () => {
-    it('says what a ratio chord slid by, and what it is built from', () => {
+    it('says what a ratio chord is built from and how far it reaches', () => {
         const row = ratioChordRow(bestRatioChord(), JUST_TRIAD);
         expect(row.chord.name).toBe('4:5:6');
         expect(row.complexity).toBe(14);
-        expect(row.offsetCents).toBeTypeOf('number');
+        expect(row.limit).toBe(5);
         expect(row.chord.fieldText).toMatch(/^4:5:6@\d/);
     });
 
-    it('has nothing to say about the slide or the integers of a chord played on a scale', () => {
+    it('has nothing to say about the whole numbers of a chord played on a scale', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
         const row = scaleChordRow(fit, C4);
         expect(row.chord.name).toBe('0 6 11 19-EDO');
-        expect(row.offsetCents).toBeNull();
         expect(row.complexity).toBeNull();
-        expect(row.fundamentalHz).toBeCloseTo(C4, 9);
+        expect(row.limit).toBeNull();
         expect(row.chord.fieldText).toBe('19@261.625565Hz(0 6 11)');
+    });
+});
+
+describe('how far a chord lands either side of the notes', () => {
+    it('gives the nearest miss and the furthest, a note above reading positive', () => {
+        const [fit] = fitChordInScale(JUST_TRIAD, 12, C4);
+        const { deviation } = scaleChordRow(fit, C4);
+
+        // Twelve-tone equal temperament puts the third sharp of just and the fifth flat of it.
+        expect(deviation.lowest).toBeCloseTo(-1.96, 2);
+        expect(deviation.highest).toBeCloseTo(13.69, 2);
+    });
+
+    it('gives a range of nothing to a chord that lands on every note', () => {
+        const [fit] = fitChordInScale([0, 400, 700], 12, C4);
+        const { deviation } = scaleChordRow(fit, C4);
+
+        expect(deviation.lowest).toBeCloseTo(0, 9);
+        expect(deviation.highest).toBeCloseTo(0, 9);
+    });
+
+    it('reads the same range for a ratio chord as the plot draws for it', () => {
+        const row = ratioChordRow(bestRatioChord(), JUST_TRIAD);
+        const drawn = row.chord.centsPerNote.map((cents, note) => cents - JUST_TRIAD[note]);
+
+        expect(row.deviation.lowest).toBeCloseTo(Math.min(...drawn), 9);
+        expect(row.deviation.highest).toBeCloseTo(Math.max(...drawn), 9);
+    });
+});
+
+describe('how far a chord misses at its worst', () => {
+    it('takes whichever end is further from the notes, either side', () => {
+        expect(worstDeviation({ lowest: -0.2, highest: 13 })).toBe(13);
+        expect(worstDeviation({ lowest: -14, highest: 2 })).toBe(14);
+        expect(worstDeviation({ lowest: 0, highest: 0 })).toBe(0);
     });
 });

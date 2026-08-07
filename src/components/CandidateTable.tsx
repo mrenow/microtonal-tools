@@ -58,7 +58,6 @@ export function CandidateTable({
                                 RMS (cents)
                             </button>
                         </th>
-                        <th scope="col">Offset (cents)</th>
                         <th scope="col">
                             <button
                                 type="button"
@@ -68,7 +67,25 @@ export function CandidateTable({
                                 Complexity
                             </button>
                         </th>
-                        <th scope="col">Fundamental (Hz)</th>
+                        <th scope="col">
+                            <button
+                                type="button"
+                                aria-sort={sortColumn === 'limit' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('limit')}
+                            >
+                                Limit
+                            </button>
+                        </th>
+                        <th scope="col">
+                            <button
+                                type="button"
+                                aria-sort={sortColumn === 'deviation' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('deviation')}
+                                title="Ranked by how far the chord misses at its worst, whichever side that is"
+                            >
+                                Deviation (cents)
+                            </button>
+                        </th>
                         <th scope="col">
                             <span className="visually-hidden">Put in the chord field</span>
                         </th>
@@ -109,9 +126,12 @@ export function CandidateTable({
                                     </span>
                                 </td>
                                 <td>{show.plain(chord.rmsCents)}</td>
-                                <td>{row.offsetCents === null ? NOTHING_TO_SAY : show.signed(row.offsetCents)}</td>
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
-                                <td>{show.plain(row.fundamentalHz)}</td>
+                                <td>{row.limit ?? NOTHING_TO_SAY}</td>
+                                <td>
+                                    {show.plain(row.deviation.lowest)} –{' '}
+                                    {show.plain(row.deviation.highest)}
+                                </td>
                                 <td className="row-actions">
                                     <PutInFieldButton chord={chord} onPutInField={onPutInField} />
                                 </td>

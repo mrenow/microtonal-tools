@@ -129,8 +129,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit. **[test]**
 - The integer limit and the tolerance are set beside the results they widen or narrow. **[browser]**
 - With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, or that a chord and reference pitch are still needed. **[browser]**
-- Results are ranked by rising RMS, and can be re-ranked by rising complexity. **[test]** **[browser]**
+- Results are ranked by rising RMS, and can be re-ranked by rising complexity, by rising limit, or by how far a chord misses at its worst. **[test]** **[browser]**
 - A chord's complexity is the prime factors of every whole number it is built from, added up, counting each factor as often as it divides. **[test]**
+- A chord's limit is the largest prime any of its whole numbers is built from. **[test]**
+- The deviation column gives how far the chord's notes land either side of the notes in the field, the nearest miss and the furthest, a note above reading positive. **[test]** **[browser]**
+- Ranking by deviation ranks by whichever end is further from the notes, either side. **[test]**
+- A chord played on a scale has no complexity and no limit to give, being built from no whole numbers. **[test]**
+- The chords played on the scale keep their place at the head of the list under every ranking. **[test]**
 - The column the results are ranked by is the same in every tab. **[test]**
 - The closest 40 are shown, with the total found stated alongside. **[browser]**
 - A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging. **[test]** **[browser]**

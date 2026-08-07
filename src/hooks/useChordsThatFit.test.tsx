@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { worstDeviation } from '../lib/chordRow';
 import { initialState, reducer } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
@@ -60,6 +61,38 @@ describe('the chords that fit what is in the field', () => {
         const complexities = rows.slice(scaleChordCount).map((row) => row.complexity!);
 
         expect(complexities).toEqual([...complexities].sort((one, other) => one - other));
+    });
+
+    it('orders them by the limit they reach when asked to', () => {
+        const { rows, scaleChordCount } = reading(justTriad, {
+            type: 'setSortColumn',
+            sortColumn: 'limit',
+        });
+        const limits = rows.slice(scaleChordCount).map((row) => row.limit!);
+
+        expect(limits).toEqual([...limits].sort((one, other) => one - other));
+    });
+
+    it('orders them by how far they miss at their worst, whichever side that is', () => {
+        const { rows, scaleChordCount } = reading(justTriad, {
+            type: 'setSortColumn',
+            sortColumn: 'deviation',
+        });
+        const worst = rows.slice(scaleChordCount).map((row) => worstDeviation(row.deviation));
+
+        expect(worst).toEqual([...worst].sort((one, other) => one - other));
+    });
+
+    it('keeps the chords played on the scale at the head of the list under every ranking', () => {
+        for (const sortColumn of ['rms', 'complexity', 'limit', 'deviation'] as const) {
+            const { rows, scaleChordCount } = reading(
+                justTriad,
+                { type: 'setDivisions', divisions: 19 },
+                { type: 'setSortColumn', sortColumn },
+            );
+            expect(rows.slice(0, scaleChordCount).every((row) => row.chord.scale !== null)).toBe(true);
+            expect(rows.slice(scaleChordCount).every((row) => row.chord.scale === null)).toBe(true);
+        }
     });
 
     it('says where on the plot each listed chord is held, and -1 for the rest', () => {

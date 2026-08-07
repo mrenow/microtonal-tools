@@ -168,9 +168,17 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 9 ranked the chords that fit by RMS or by complexity, and by nothing else. */
+    const versionNine = (state: AppState): JsonObject => ({ ...written(state), version: 9 });
+
+    it('reads a version 9 project, keeping the column it was ranked by', () => {
+        const byComplexity: AppState = { ...workedOn(), sortColumn: 'complexity' };
+        expect(readProject(versionNine(byComplexity))?.sortColumn).toBe('complexity');
+    });
+
     /** Version 8 counted beats as a number, gave a chord one volume, and rounded nothing. */
     const versionEight = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionNine(state);
         const project = document.project as JsonObject;
         const { decimals: _asWritten, ...results } = project.results as JsonObject;
         return {

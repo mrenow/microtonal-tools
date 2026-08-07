@@ -98,7 +98,11 @@ Control or Command with `[` and `]` steps to the tab before or after; holding sh
 - **Beats a minute** — how fast the tabs play in turn, from 20 to 400.
 - **Divisions of the octave** — the scale the chord is played on, set beside the results. The rows at the top of the table are the chord as that scale plays it.
 - **Integer limit** — the largest integer a ratio chord may use, set beside the results. Closely spaced notes need a high limit: a 50-cent gap has no integer pair below about 34.
-- **Complexity** — the prime factors of every whole number the chord is built from, added up, counting each factor as often as it divides. `4:5:6` comes to 14 and `4:5:7` to 16, so ranking by it puts the chords that are simplest to hear first. The ranking is the same in every tab.
+- **Complexity** — the prime factors of every whole number the chord is built from, added up, counting each factor as often as it divides. `4:5:6` comes to 14 and `4:5:7` to 16, so ranking by it puts the chords that are simplest to hear first.
+- **Limit** — the largest prime any of the chord's whole numbers is built from. `4:5:6` is 5-limit and `4:5:7` is 7-limit, so it says which harmonies the chord draws on rather than how many. It separates chords that complexity ties.
+- **Deviation** — how far the chord's notes land either side of your notes, the nearest miss and the furthest, as `-0.20 – 13.69`. A note above yours reads positive. Ranking by it ranks by whichever end is further out, so it answers "what is the worst this chord does" where RMS answers "how far off is it on the whole".
+
+Ranking is the same in every tab.
 - **Tolerance** — how far a note may miss before its ratio chord is rejected, set beside the results.
 - **0 cents =** — the pitch that 0 cents means, as either a frequency in hertz or a note name. Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`. Quarter tones are typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental frequency comes out as.
 

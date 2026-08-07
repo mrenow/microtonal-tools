@@ -3,7 +3,7 @@ import type { PlayerSettings } from '../lib/chordPlayer';
 export type TabId = string;
 
 /** Which column the ratio chords are ordered by. */
-export type SortColumn = 'rms' | 'complexity';
+export type SortColumn = 'rms' | 'complexity' | 'limit' | 'deviation';
 
 /** One chord as it was entered, with the pitch it was written against. */
 export type RecordedChord = {

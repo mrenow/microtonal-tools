@@ -1,13 +1,28 @@
 import { useEffect, useMemo } from 'react';
 import { YOUR_CHORD } from '../lib/chordKey';
 import { noteFrequencies } from '../lib/chordPlayer';
-import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
+import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
 import { drawnChordOfKey, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
 import { fitChordInScale } from '../lib/scaleFit';
+import type { SortColumn } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
+
+/** Where a row stands under one ranking, lower coming first. */
+const rankOf = (row: ChordRow, sortColumn: SortColumn): number => {
+    switch (sortColumn) {
+        case 'rms':
+            return row.chord.rmsCents;
+        case 'complexity':
+            return row.complexity ?? Number.POSITIVE_INFINITY;
+        case 'limit':
+            return row.limit ?? Number.POSITIVE_INFINITY;
+        case 'deviation':
+            return worstDeviation(row.deviation);
+    }
+};
 
 /** Ratio chords listed at most, the rest being too far off to be worth reading. */
 const MAX_RESULTS = 40;
@@ -80,14 +95,17 @@ export function useChordsThatFit(): ChordsThatFit {
         const hz = reference.hz;
         if (!notes || hz === null) return [];
 
-        const ordered = [...(search?.candidates ?? [])];
-        if (sortColumn === 'complexity') {
-            ordered.sort((a, b) => a.complexity - b.complexity || a.rmsCents - b.rmsCents);
-        }
-        return [
+        const listed = [
             ...scaleFits.map((fit) => scaleChordRow(fit, hz)),
-            ...ordered.map((candidate) => ratioChordRow(candidate, notes)),
+            ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes)),
         ];
+
+        // The chords played on the scale keep their place at the head of the list, the ranking
+        // being a way of reading the ratio chords against each other.
+        const scaleChords = listed.slice(0, scaleFits.length);
+        const ratioChords = listed.slice(scaleFits.length);
+        ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.chord.rmsCents - b.chord.rmsCents);
+        return [...scaleChords, ...ratioChords];
     }, [search, scaleFits, sortColumn, parsed.notes, reference.hz]);
 
     useEffect(() => {

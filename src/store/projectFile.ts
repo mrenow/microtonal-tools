@@ -12,7 +12,7 @@ import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
-import type { AppState, ChordTab, RecordedChord } from './rememberedState';
+import type { AppState, ChordTab, RecordedChord, SortColumn } from './rememberedState';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -27,7 +27,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 9;
+export const FORMAT_VERSION = 10;
 
 type JsonObject = Record<string, unknown>;
 
@@ -101,6 +101,9 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             },
         },
     }),
+    // Version 9 ranked the chords that fit by two columns; a tenth-version project may name two
+    // more, so it carries a version of its own rather than being read by a release that knows two.
+    9: (document) => ({ ...document, version: 10 }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -245,6 +248,12 @@ const asRecord = (value: unknown): JsonObject | null =>
         ? (value as JsonObject)
         : null;
 
+/** Every column the chords that fit may be ranked by, as the format writes them. */
+const SORT_COLUMNS: SortColumn[] = ['rms', 'complexity', 'limit', 'deviation'];
+
+const isSortColumn = (value: unknown): value is SortColumn =>
+    SORT_COLUMNS.includes(value as SortColumn);
+
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
@@ -299,7 +308,7 @@ function readState(value: unknown): AppState | null {
     }
 
     const results = asRecord(project.results);
-    if (!results || (results.sortColumn !== 'rms' && results.sortColumn !== 'complexity')) return null;
+    if (!results || !isSortColumn(results.sortColumn)) return null;
     if (
         !isFiniteNumber(results.decimals) ||
         !Number.isInteger(results.decimals) ||

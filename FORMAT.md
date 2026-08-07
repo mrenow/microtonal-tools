@@ -15,7 +15,7 @@ Three places, all holding the same document:
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 9,
+  "version": 10,
   "savedAt": "2026-08-06T09:41:12.418Z",
   "name": "7-limit study",
   "project": {
@@ -73,14 +73,14 @@ The name is read back from an entry in storage, so the page knows which project 
 - `soundView.windowSeconds` — how much sound the circle plot draws.
 
 Which tabs are picked out, and which were copied to be pasted, belong to the visit rather than to the work, so neither is written. A project opens with its tab in front picked out and nothing copied.
-- `results.sortColumn` — which column the chords that fit are ranked by: `rms` or `complexity`. This belongs to the page, not to a tab, so moving between tabs keeps one ranking.
+- `results.sortColumn` — which column the chords that fit are ranked by: `rms`, `complexity`, `limit`, or `deviation`. This belongs to the page, not to a tab, so moving between tabs keeps one ranking.
 - `results.decimals` — how many decimals every number the page shows reads to.
 
 ## A project is read whole or not at all
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat; version 8 added the speed the tabs play in turn at, a project carried forward from version 7 taking the usual hundred beats a minute; version 9 kept a tab's beats as text rather than as a number, gave each note of a chord its own volume, and set how many decimals the page shows, a project carried forward from version 8 keeping the count it held, leaving every note at its usual halfway, and showing two decimals.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat; version 8 added the speed the tabs play in turn at, a project carried forward from version 7 taking the usual hundred beats a minute; version 9 kept a tab's beats as text rather than as a number, gave each note of a chord its own volume, and set how many decimals the page shows, a project carried forward from version 8 keeping the count it held, leaving every note at its usual halfway, and showing two decimals; version 10 let the chords that fit be ranked by two more columns, which a release that knows only the first two must not read as its own.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

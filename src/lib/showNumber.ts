@@ -13,6 +13,7 @@ export type ShowNumber = {
 };
 
 export const showingTo = (decimals: number): ShowNumber => ({
-    plain: (value) => value.toFixed(decimals),
+    // A value that rounds away to nothing reads as nothing, rather than as a signed zero.
+    plain: (value) => value.toFixed(decimals).replace(/^-(0(?:\.0+)?)$/, '$1'),
     signed: (value) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(decimals)}`,
 });
