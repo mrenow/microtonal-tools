@@ -109,6 +109,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, waveform, and decay are shared by every tab. **[test]**
+- A new project opens with its output volume set to leave room for a large chord; a saved project opens at the volume it holds. **[test]**
 
 ## A chord is offered on your scale before any ratio chord
 
@@ -216,7 +217,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord. **[test]** **[browser]**
 - A note stands halfway between silent and full until the reader moves it. **[test]**
 - Hovering a note's number gives that note's name. **[browser]**
-- The volumes are shares of the chord, so the chord is at full scale whatever they are and moving one note never makes the chord clip. **[browser]**
+- The note volumes set the balance between the notes of a chord without changing how loud the chord is: moving one note moves that note against the others, and the chord goes on sounding at the loudness its notes together ask for. **[browser]**
+- How loud a chord sounds does not depend on how many notes it has: chords of one, three, and six notes at their usual volumes are equally loud. **[test]** **[browser]**
+- A chord of three notes at their usual volumes is the point the loudness is anchored at, so it sounds exactly as loud as it did before chords were levelled. **[test]**
+- A chord where one note stands well above the others is as loud as the smaller chord it amounts to. **[test]**
+- A note outside hearing leaves the chord and is not counted, so a chord of four notes with one above hearing is as loud as any chord of three. **[test]**
+- A note rung from the plot sounds at one voice of a two-note chord. **[test]** **[browser]**
+- A large chord, above all on a rich sound and at a high output volume, can pass full scale and crackle. The output volume is what holds it back. **[browser]**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
 
 - Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**

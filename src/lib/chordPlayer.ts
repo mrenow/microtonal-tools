@@ -13,8 +13,14 @@ export type PlayerSettings = {
     decaySeconds: number;
 };
 
+/**
+ * The output settings a project opens with when nothing was saved.
+ *
+ * The volume leaves room for a large chord to reach past the loudness one note asks for without
+ * passing full scale.
+ */
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
-    volume: 0.6,
+    volume: 0.45,
     waveform: 'triangle',
     decaySeconds: 0.35,
 };
@@ -40,9 +46,6 @@ const ATTACK_SECONDS = 0.015;
 /** Seconds a note sounded on its own rings for. */
 const SINGLE_NOTE_SECONDS = 0.9;
 
-/** Loudness of a note sounded on its own, matching one voice of a two-note chord. */
-const SINGLE_NOTE_GAIN = 0.5;
-
 type Voices = {
     oscillators: OscillatorNode[];
     /** One gain per note, in the order the notes sound, so a note's volume can be changed alone. */
@@ -51,18 +54,56 @@ type Voices = {
 };
 
 /**
- * How loud each note stands against the others, as a share of the chord.
+ * The chord size the loudness of every chord is levelled to.
  *
- * The shares add to one, so the chord is at full scale whatever the volumes are and a chord can
- * never clip; a note left out of the volumes given is taken to be at its usual halfway.
+ * Notes at unrelated pitches drift out of step and add as power rather than as amplitude, so a
+ * chord of this many notes at equal volume is the size that comes out at the same loudness it
+ * had while volumes were read as shares of the chord.
  */
-const sharesOf = (volumes: number[], count: number): number[] => {
+const ANCHOR_NOTE_COUNT = 3;
+
+/**
+ * How loud each note of a chord sounds, one gain per note.
+ *
+ * The gains of a chord always carry the same power, so the volumes set the balance between the
+ * notes without changing how loud the chord is, however many notes it holds. Volumes all at zero
+ * are silence, and a note left out of the volumes given stands at its usual halfway.
+ */
+export const noteGains = (volumes: number[], count: number): number[] => {
     const wanted = Array.from({ length: count }, (_unused, note) =>
         Math.max(0, volumes[note] ?? DEFAULT_NOTE_VOLUME),
     );
-    const total = wanted.reduce((sum, volume) => sum + volume, 0);
-    return total > 0 ? wanted.map((volume) => volume / total) : wanted.map(() => 0);
+    const rootSumOfSquares = Math.sqrt(wanted.reduce((sum, volume) => sum + volume * volume, 0));
+    if (rootSumOfSquares === 0) return wanted.map(() => 0);
+    const levelling = Math.sqrt(ANCHOR_NOTE_COUNT) * rootSumOfSquares;
+    return wanted.map((volume) => volume / levelling);
 };
+
+/**
+ * How far a chord reaches past the output volume at the moment its notes line up.
+ *
+ * One for a chord of three notes at equal volume, and above one for larger chords, so the output
+ * volume times this is what says whether a chord can pass full scale.
+ */
+export const peakFactorOf = (volumes: number[], count: number): number =>
+    noteGains(volumes, count).reduce((sum, gain) => sum + gain, 0);
+
+/** Loudness of a note rung on its own, matching one voice of a two-note chord. */
+export const SINGLE_NOTE_GAIN = noteGains([], 2)[0];
+
+/**
+ * The notes of a chord that are within hearing, each under the volume it was given.
+ *
+ * A note outside hearing takes its volume out of the chord with it, so what is left keeps the
+ * balance it was given and is levelled as the smaller chord it now is.
+ */
+export const notesHeard = (
+    frequencies: number[],
+    volumes: number[],
+): { hz: number; volume: number }[] =>
+    frequencies
+        .map((hz, note) => ({ hz, volume: volumes[note] ?? DEFAULT_NOTE_VOLUME }))
+        .filter(({ hz }) => audibleOnly([hz]).length === 1);
 
 /** The most recent stretch of what reached the output. */
 export type WaveformWindow = {
@@ -98,6 +139,7 @@ export class ChordPlayer {
     private settings: PlayerSettings;
     /** Output time the chord now sounding began, so every play is drawn from the same place. */
     private startedAt = 0;
+    private soundingPeak = 0;
 
     constructor(settings: PlayerSettings) {
         this.settings = settings;
@@ -110,9 +152,7 @@ export class ChordPlayer {
      * with it, so the notes that are heard keep the balance they were given.
      */
     play(frequencies: number[], volumes: number[] = []): number[] | null {
-        const heard = frequencies
-            .map((hz, note) => ({ hz, volume: volumes[note] ?? DEFAULT_NOTE_VOLUME }))
-            .filter(({ hz }) => audibleOnly([hz]).length === 1);
+        const heard = notesHeard(frequencies, volumes);
         if (heard.length === 0) return null;
 
         const context = this.wake();
@@ -124,14 +164,15 @@ export class ChordPlayer {
         gain.gain.linearRampToValueAtTime(1, context.currentTime + ATTACK_SECONDS);
         gain.connect(this.master!);
 
-        const shares = sharesOf(
+        const gains = noteGains(
             heard.map((note) => note.volume),
             heard.length,
         );
+        this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
         const perNote: GainNode[] = [];
         const oscillators = heard.map(({ hz }, note) => {
             const own = context.createGain();
-            own.gain.setValueAtTime(shares[note], context.currentTime);
+            own.gain.setValueAtTime(gains[note], context.currentTime);
             own.connect(gain);
             perNote.push(own);
 
@@ -152,10 +193,20 @@ export class ChordPlayer {
         const { voices, context } = this;
         if (!voices || !context) return;
 
-        const shares = sharesOf(volumes, voices.perNote.length);
+        const gains = noteGains(volumes, voices.perNote.length);
+        this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
         voices.perNote.forEach((own, note) => {
-            own.gain.setTargetAtTime(shares[note], context.currentTime, 0.01);
+            own.gain.setTargetAtTime(gains[note], context.currentTime, 0.01);
         });
+    }
+
+    /**
+     * How far the chord now sounding reaches past the output volume at the moment its notes line up.
+     *
+     * Zero while nothing is sounding.
+     */
+    peakFactor(): number {
+        return this.soundingPeak;
     }
 
     stop(): void {
@@ -252,6 +303,7 @@ export class ChordPlayer {
         const { voices, context } = this;
         if (!voices || !context) return;
         this.voices = null;
+        this.soundingPeak = 0;
 
         const silentAt = context.currentTime + Math.max(this.settings.decaySeconds, 0.01);
         voices.gain.gain.cancelScheduledValues(context.currentTime);
