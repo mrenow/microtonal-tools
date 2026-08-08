@@ -176,3 +176,22 @@ describe('the chord a representation stands for', () => {
         expect(drawnScaleChord(fit, C4, 'C4').representation).toBe('19(0 6 11)@C4');
     });
 });
+
+describe('what a chord built from several terms is drawn as', () => {
+    it('is named by every part of the form it is written in', () => {
+        expect(drawnChordOfRepresentation('C4 (0 400)@G3', C4)?.name).toBe('C4 (0 400)@G3');
+        expect(drawnChordOfRepresentation('(0 400)@G3 C4', C4)?.name).toBe('(0 400)@G3 C4');
+        expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.name).toBe('19(0 6 11)@G3 C4');
+        expect(drawnChordOfRepresentation('C4 5/4@440Hz', C4)?.name).toBe('C4 5/4@440Hz');
+    });
+
+    it('names no scale where one of its terms stands outside the group', () => {
+        expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.scale).toBeNull();
+        expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.frequencies).toHaveLength(4);
+    });
+
+    it('goes on naming a chord that is one term counted from a pitch by its terms', () => {
+        expect(drawnChordOfRepresentation('(0 400 700)@C4', C4)?.name).toBe('0 400 700');
+        expect(drawnChordOfRepresentation('5/4@440Hz', C4)?.name).toBe('5/4');
+    });
+});
