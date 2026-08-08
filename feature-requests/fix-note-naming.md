@@ -100,7 +100,7 @@ Chord representation `19(0 6 11)@G3`, pinned on a tab whose base note is C4. Not
 
 ### Offsets of every kind
 
-Chord `C4+40-15, 0+34.23Hz, Fb4-3.0hz` against C4. Note representations `C4+25`, `C4+215.72`, `Fb4-16.30` — the chained offsets added up, the hertz offsets turned into the cents they span at their own pitch. The cents are written in full, not to two decimals; the decimals are the display name's business.
+Chord `C4+40-15, 0+34.23Hz, Fb4-3.0hz` against C4. Note representations `C4+25`, `C4+212.87…`, `Fb4-15.83…` — the chained offsets added up, and each hertz offset turned into the cents it spans at its own pitch: 34.23 Hz above C4 is 212.87 cents, and 3 Hz below F♭4 is 15.83 cents. The cents are written in full rather than to the two decimals shown here; the decimals are the display name's business.
 
 ## Questions and answers
 
