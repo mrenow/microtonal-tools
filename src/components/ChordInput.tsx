@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FIELD_ENTRIES } from '../store/fieldEntry';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDrafting } from '../hooks/useDrafting';
-import { useActiveTab, useDispatch } from '../store/useStore';
+import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 import { EnteredChordsMenu } from './EnteredChordsMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
@@ -19,6 +19,7 @@ type ChordInputProps = {
 
 export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputProps) {
     const tab = useActiveTab();
+    const { openedTabId } = useAppState();
     const dispatch = useDispatch();
     const show = useShowNumber();
     const field = useRef<HTMLInputElement | null>(null);
@@ -27,13 +28,14 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
     const draftingThePitch = useDrafting('referencePitch');
     const draftingTheBeats = useDrafting('beats');
 
-    // A tab opened on an empty field is waiting to be typed into, so the cursor is put there.
-    const openedOn = useRef<string | null>(null);
+    // A tab just opened is waiting to be typed into, so the caret goes to its chord field with the
+    // whole chord selected, and the page is told the field has taken it.
     useEffect(() => {
-        if (openedOn.current === tab.id) return;
-        openedOn.current = tab.id;
-        if (tab.chordText === '') field.current?.focus();
-    }, [tab.id, tab.chordText]);
+        if (openedTabId !== tab.id) return;
+        field.current?.focus();
+        field.current?.select();
+        dispatch({ type: 'takeOpenedFocus' });
+    }, [openedTabId, tab.id, dispatch]);
 
     return (
         <div className="controls">

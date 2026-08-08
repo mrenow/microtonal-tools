@@ -75,6 +75,11 @@ describe('reading a project back', () => {
         expect(readProject(writeProject(state))).toEqual(state);
     });
 
+    it('asks for the caret nowhere, a project opened being no tab opened', () => {
+        const asking = { ...workedOn(), openedTabId: 'a tab' };
+        expect(readProject(writeProject(asking))?.openedTabId).toBeNull();
+    });
+
     it('gives back the name it was written under', () => {
         const state = { ...workedOn(), projectName: 'just triad' };
         expect(readProject(writeProject(state))?.projectName).toBe('just triad');

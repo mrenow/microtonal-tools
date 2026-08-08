@@ -73,7 +73,7 @@ The name is read back from an entry in storage, so the page knows which project 
 - `playback` — volume, waveform, decay, whether arriving at a tab sounds its chord, whether a chord already sounding follows the chord field, and how fast the tabs play in turn in beats each minute. These belong to the page, not to a tab: one chord sounds at a time, through one output.
 - `soundView.windowSeconds` — how much sound the circle plot draws.
 
-Which tabs are picked out, and which were copied to be pasted, belong to the visit rather than to the work, so neither is written. A project opens with its tab in front picked out and nothing copied.
+Which tabs are picked out, which were copied to be pasted, and which tab was just opened all belong to the visit rather than to the work, so none of them is written. A project opens with its tab in front picked out, nothing copied, and the cursor in no field.
 - `results.sortColumn` — which column the chords that fit are ranked by: `rms`, `complexity`, `limit`, or `deviation`. This belongs to the page, not to a tab, so moving between tabs keeps one ranking.
 - `results.decimals` — how many decimals every number the page shows reads to.
 

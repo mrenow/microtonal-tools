@@ -16,7 +16,12 @@ export const apply = (state: AppState, ...actions: Action[]): AppState =>
 /** A chord of whole numbers written out in full, as everything that keeps a chord writes one. */
 export const MAJOR_TRIAD = '4:5:6@261.625565Hz';
 
-/** A page with a chord in the field, one chord pinned and sounded, and a second tab behind it. */
+/**
+ * A page with a chord in the field, one chord pinned and sounded, and a second tab behind it.
+ *
+ * The second tab opens as a copy of the first, so it carries that tab's pin, the chord it sounds
+ * and its colour before its own chord and base note are typed into it.
+ */
 export const workedOn = (): AppState =>
     apply(
         initialState(),
@@ -26,6 +31,7 @@ export const workedOn = (): AppState =>
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setSortColumn', sortColumn: 'complexity' },
         { type: 'addTab' },
+        { type: 'takeOpenedFocus' },
         { type: 'setChordText', chordText: '700, 1100' },
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setPlayOnTabChange', playOnTabChange: true },

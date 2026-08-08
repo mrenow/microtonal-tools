@@ -105,11 +105,18 @@ export type AppState = {
     draft: Draft | null;
     /** A field the caret belongs in, put there by a change being taken back or put forward. */
     focusDraftField: FieldName | null;
+    /**
+     * The tab just opened, whose chord field the caret belongs in with the whole chord selected.
+     *
+     * Opening a tab is the one thing that asks for the caret, so a tab merely arrived at leaves it
+     * where the reader put it. Which tab this names belongs to the visit, as the picking does.
+     */
+    openedTabId: TabId | null;
 };
 
 export type Action =
     | { type: 'replaceState'; state: AppState }
-    /** Opens a tab beside the one in front, or at the end of the strip. */
+    /** Opens a copy of the tab in front, beside it or at the end of the strip. */
     | { type: 'addTab'; where?: 'afterActive' | 'end' }
     | { type: 'closeActiveTab' }
     /**
@@ -158,4 +165,6 @@ export type Action =
     /** Escape in a field: what was typed is thrown away. */
     | { type: 'discardDraft'; field: FieldName }
     /** A field saying it has taken the caret that a change taken back asked it to take. */
-    | { type: 'takeDraftFocus' };
+    | { type: 'takeDraftFocus' }
+    /** The chord field saying it has taken the caret that opening a tab asked it to take. */
+    | { type: 'takeOpenedFocus' };

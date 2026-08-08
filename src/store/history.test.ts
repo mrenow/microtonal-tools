@@ -46,6 +46,26 @@ describe('taking a change back', () => {
         expect(activeTabOf(back.page).pinnedChords).toContain('4:5:6');
     });
 
+    it('takes a twin away whole, pins and all, and puts the tab it came from in front', () => {
+        const worked = from(typing('0, 386, 702'), { type: 'togglePinned', chord: MAJOR_TRIAD });
+        const source = worked.page.tabs[0].id;
+        const twinned = walk(worked, { type: 'addTab' });
+        const back = walk(twinned, { type: 'undo' });
+
+        expect(activeTabOf(twinned.page).pinnedChords).toContain(MAJOR_TRIAD);
+        expect(tabCount(back)).toBe(1);
+        expect(back.page.activeTabId).toBe(source);
+    });
+
+    it('asks for the caret nowhere once a tab opened is taken back or brought forward', () => {
+        const twinned = from({ type: 'addTab' });
+        expect(twinned.page.openedTabId).toBe(twinned.page.activeTabId);
+
+        const back = walk(twinned, { type: 'undo' });
+        expect(back.page.openedTabId).toBeNull();
+        expect(walk(back, { type: 'redo' }).page.openedTabId).toBeNull();
+    });
+
     it('brings the tab a change was made on to the front', () => {
         const two = from({ type: 'addTab' });
         const first = two.page.tabs[0].id;

@@ -33,8 +33,9 @@ export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
         'waveformWindowSeconds',
     ],
     // Restoring the picking would drag the picked-out tabs back from wherever the reader has
-    // since put them, and the caret is asked for by a restore rather than carried through one.
-    settledByARestore: ['selectedTabIds', 'focusDraftField'],
+    // since put them, and the caret is asked for by a restore, or by a tab being opened, rather
+    // than carried through one.
+    settledByARestore: ['selectedTabIds', 'focusDraftField', 'openedTabId'],
 } satisfies Record<string, (keyof AppState)[]>;
 
 /** What the store takes: a change to the page, or a move along the changes behind it. */
@@ -79,6 +80,8 @@ const pageWithWork = (page: AppState, work: Work): AppState =>
         // belongs to can take one. One waiting on another tab is asked for nothing.
         focusDraftField:
             work.draft?.tabId === work.activeTabId ? (work.draft?.field ?? null) : null,
+        // Only a tab being opened asks the chord field for the caret, which a restore is not.
+        openedTabId: null,
     });
 
 const sameWork = (page: AppState, work: Work): boolean =>
@@ -124,8 +127,9 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     visitTab: 'recordsNothing',
     // Fills the clipboard and changes nothing on the page.
     copySelectedTabs: 'recordsNothing',
-    // A field saying it has taken the caret a change taken back asked it to take.
+    // A field saying it has taken the caret a change taken back, or a tab opening, asked it to take.
     takeDraftFocus: 'recordsNothing',
+    takeOpenedFocus: 'recordsNothing',
     // Settings, which taking back a change leaves alone.
     setSortColumn: 'recordsNothing',
     setDecimals: 'recordsNothing',
