@@ -86,6 +86,8 @@ export type AppState = {
     decimals: number;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
+    /** Re-makes the chord now sounding whenever what it sounds at changes. */
+    soundFollowsTheField: boolean;
     /** How fast the picked-out tabs play in turn, in beats each minute. */
     beatsPerMinute: number;
     /** Output settings, shared by every tab. */
@@ -142,6 +144,7 @@ export type Action =
     | { type: 'togglePinned'; chord: string }
     | { type: 'setProjectName'; projectName: string | null }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
+    | { type: 'setSoundFollowsTheField'; soundFollowsTheField: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
     | { type: 'setDecimals'; decimals: number }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */

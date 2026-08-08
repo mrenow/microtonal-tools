@@ -29,6 +29,7 @@ export const workedOn = (): AppState =>
         { type: 'setChordText', chordText: '700, 1100' },
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setPlayOnTabChange', playOnTabChange: true },
+        { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
         { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
         { type: 'setWaveformWindowSeconds', seconds: 0.2 },
     );

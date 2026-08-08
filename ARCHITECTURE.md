@@ -33,6 +33,7 @@ One hook per job:
 
 - `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and what the plot holds.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
+- `useSoundFollowsTheField` — plays the chord now sounding again when what it sounds at moves.
 - `useTabNames` — names each tab after the note its chord is built on.
 - `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.
 - `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.

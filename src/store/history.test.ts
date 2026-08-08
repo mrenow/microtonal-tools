@@ -99,6 +99,7 @@ describe('what the history is left alone by', () => {
         { type: 'setDecimals', decimals: 5 },
         { type: 'setSortColumn', sortColumn: 'limit' },
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
+        { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
     ];
 
     it.each(settling)('records nothing for $type', (action) => {
@@ -112,6 +113,14 @@ describe('what the history is left alone by', () => {
 
         expect(walk(set, { type: 'undo' }).page.decimals).toBe(5);
         expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.decimals).toBe(5);
+    });
+
+    it('leaves the sound following the chord field where the reader put it, both ways', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, { type: 'setSoundFollowsTheField', soundFollowsTheField: true });
+
+        expect(walk(set, { type: 'undo' }).page.soundFollowsTheField).toBe(true);
+        expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.soundFollowsTheField).toBe(true);
     });
 
     it('leaves the picking where the reader put it', () => {
