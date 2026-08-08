@@ -1,6 +1,9 @@
 import { DEFAULT_BEATS } from '../lib/beats';
+import { canonicalChordText } from '../lib/canonicalChord';
 import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/chordKey';
+import { parseChordInput } from '../lib/parseChordInput';
+import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, RecordedChord, TabId } from './rememberedState';
 
@@ -73,7 +76,7 @@ const settingsOf = (tab: ChordTab): TabSettings => ({
 const EXAMPLE_CHORD = '100, 150, 500, 1200';
 
 export function initialState(): AppState {
-    const first = newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []);
+    const first = withChordRecorded(newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []));
     return {
         tabs: [first],
         activeTabId: first.id,
@@ -137,7 +140,9 @@ function keepThePickedWhole(state: AppState): AppState {
 function changed(state: AppState, action: Action): AppState {
     switch (action.type) {
         case 'replaceState':
-            return action.state;
+            // A project can arrive holding a pin of a length its chord never had, hand-written or
+            // saved by a release that let it happen.
+            return { ...action.state, tabs: action.state.tabs.map(withPinsFittingTheChord) };
 
         case 'addTab': {
             const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
@@ -228,7 +233,7 @@ function changed(state: AppState, action: Action): AppState {
         }
 
         case 'setChordText':
-            return patchTab(state, { chordText: action.chordText });
+            return keepInTheField(state, { chordText: action.chordText });
 
         case 'setTabName':
             return patchTab(state, { name: action.name });
@@ -248,7 +253,7 @@ function changed(state: AppState, action: Action): AppState {
             });
 
         case 'setReferenceText':
-            return patchTab(state, { referenceText: action.referenceText });
+            return keepInTheField(state, { referenceText: action.referenceText });
 
         case 'setIntegerLimit':
             return patchTab(state, { integerLimit: action.integerLimit });
@@ -265,18 +270,6 @@ function changed(state: AppState, action: Action): AppState {
         case 'setLastPlayed':
             return patchTab(state, { lastPlayed: action.chord });
 
-        case 'recordEnteredChord':
-            return patchActive(state, (tab) => {
-                // Arriving at a chord by undoing is not a new edit, so it records nothing and the
-                // chords ahead stay available to redo.
-                if (sameEntry(tab.enteredChords[tab.enteredChordsIndex], action.entry)) return tab;
-
-                // A fresh edit made after undoing drops the chords that were ahead.
-                const kept = tab.enteredChords.slice(0, tab.enteredChordsIndex + 1);
-                const enteredChords = [...kept, action.entry].slice(-MOST_ENTERED_CHORDS);
-                return { ...tab, enteredChords, enteredChordsIndex: enteredChords.length - 1 };
-            });
-
         case 'stepEnteredChords':
             return patchActive(state, (tab) => {
                 const to = tab.enteredChordsIndex + action.by;
@@ -287,7 +280,12 @@ function changed(state: AppState, action: Action): AppState {
         case 'pickEnteredChord':
             return patchActive(state, (tab) => {
                 if (action.index < 0 || action.index >= tab.enteredChords.length) return tab;
-                return { ...tab, enteredChordsIndex: action.index, ...heldBy(tab.enteredChords[action.index]) };
+                // Nothing is recorded: the chord picked is already in the record.
+                return withPinsFittingTheChord({
+                    ...tab,
+                    enteredChordsIndex: action.index,
+                    ...heldBy(tab.enteredChords[action.index]),
+                });
             });
 
         case 'togglePinned':
@@ -302,17 +300,6 @@ function changed(state: AppState, action: Action): AppState {
                 if (free < 0) return tab;
                 pinnedChords[free] = action.chord;
                 return { ...tab, pinnedChords };
-            });
-
-        // A pinned chord carries one part per note, so a chord of a different length releases it.
-        case 'releasePinsOfOtherNoteCount':
-            return patchActive(state, (tab) => {
-                const pinnedChords = tab.pinnedChords.map((chord) =>
-                    chord && noteCountOfKey(chord) === action.noteCount ? chord : null,
-                );
-                return pinnedChords.some((chord, index) => chord !== tab.pinnedChords[index])
-                    ? { ...tab, pinnedChords }
-                    : tab;
             });
 
         case 'setProjectName':
@@ -353,6 +340,66 @@ function changed(state: AppState, action: Action): AppState {
                 ),
             };
     }
+}
+
+/** The notes a tab's chord comes to against the pitch it is written on, or null while it will not read. */
+const notesOf = (tab: ChordTab): number[] | null =>
+    parseChordInput(tab.chordText, parseReferencePitch(tab.referenceText).hz).notes;
+
+/**
+ * Keeps a chord, or the pitch it is written against, and brings the rest of the tab into line.
+ *
+ * What the reader settles on is a chord they meant rather than one on the way to it, so it joins
+ * the tab's record; and a pin that no longer fits the notes is let go.
+ */
+const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
+    patchActive(state, (tab) =>
+        holdsAlready(tab, patch)
+            ? tab
+            : withChordRecorded(withPinsFittingTheChord({ ...tab, ...patch })),
+    );
+
+/**
+ * Lets go of every pinned chord that carries a different count of notes from the chord in the field.
+ *
+ * A pinned chord is drawn one part per note over the notes in the field, so a chord of another
+ * length has nothing to lay it over. A chord that will not read lets nothing go: the reader is on
+ * the way to one, and the pins are still theirs.
+ */
+function withPinsFittingTheChord(tab: ChordTab): ChordTab {
+    const notes = notesOf(tab);
+    if (!notes) return tab;
+
+    const pinnedChords = tab.pinnedChords.map((chord) =>
+        chord && noteCountOfKey(chord) === notes.length ? chord : null,
+    );
+    return pinnedChords.some((chord, index) => chord !== tab.pinnedChords[index])
+        ? { ...tab, pinnedChords }
+        : tab;
+}
+
+/**
+ * Adds the chord now in the field to the tab's record, with the pitch it was written against.
+ *
+ * The pitch is recorded beside the chord because the same chord means other notes against another
+ * pitch. A chord that will not read is recorded not at all.
+ */
+function withChordRecorded(tab: ChordTab): ChordTab {
+    if (!notesOf(tab)) return tab;
+
+    const entry: RecordedChord = {
+        chordText: canonicalChordText(tab.chordText),
+        referenceText: tab.referenceText.trim(),
+    };
+
+    // Arriving at a chord by stepping back is not a new edit, so it records nothing and the chords
+    // ahead stay available to step forward to.
+    if (sameEntry(tab.enteredChords[tab.enteredChordsIndex], entry)) return tab;
+
+    // A fresh edit made after stepping back drops the chords that were ahead.
+    const kept = tab.enteredChords.slice(0, tab.enteredChordsIndex + 1);
+    const enteredChords = [...kept, entry].slice(-MOST_ENTERED_CHORDS);
+    return { ...tab, enteredChords, enteredChordsIndex: enteredChords.length - 1 };
 }
 
 /** Whether a chord was entered against the same pitch as the one recorded before it. */

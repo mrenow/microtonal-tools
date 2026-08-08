@@ -105,11 +105,9 @@ export type Action =
     | { type: 'setSortColumn'; sortColumn: SortColumn }
     /** Remembers the chord this tab sounded, to be sounded again on returning to it. */
     | { type: 'setLastPlayed'; chord: string }
-    | { type: 'recordEnteredChord'; entry: RecordedChord }
     | { type: 'stepEnteredChords'; by: number }
     | { type: 'pickEnteredChord'; index: number }
     | { type: 'togglePinned'; chord: string }
-    | { type: 'releasePinsOfOtherNoteCount'; noteCount: number }
     | { type: 'setProjectName'; projectName: string | null }
     | { type: 'setPlayOnTabChange'; playOnTabChange: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }

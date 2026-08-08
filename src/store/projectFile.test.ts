@@ -46,8 +46,11 @@ describe('writing a project', () => {
         expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
         expect(tab.history).toEqual({
-            entries: [{ chord: '4:5:6@440Hz', referencePitch: 'C4' }],
-            at: 0,
+            entries: [
+                { chord: '100 150 500 1200', referencePitch: 'C4' },
+                { chord: '4:5:6@440Hz', referencePitch: 'C4' },
+            ],
+            at: 1,
         });
     });
 
@@ -303,9 +306,12 @@ describe('carrying an older project forward', () => {
     it('reads a version 4 project, taking each chord to have been written against its own pitch', () => {
         const state = workedOn();
         const carried = readProject(versionFour(state));
-        expect(carried?.tabs[0].enteredChords).toEqual([
-            { chordText: '4:5:6@440Hz', referenceText: state.tabs[0].referenceText },
-        ]);
+        expect(carried?.tabs[0].enteredChords).toEqual(
+            state.tabs[0].enteredChords.map((entry) => ({
+                chordText: entry.chordText,
+                referenceText: state.tabs[0].referenceText,
+            })),
+        );
     });
 
     /** Version 2 grouped the tab fields as they are grouped now, and held no name. */

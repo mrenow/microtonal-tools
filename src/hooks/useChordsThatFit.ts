@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { YOUR_CHORD } from '../lib/chordKey';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
@@ -8,7 +8,7 @@ import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
 import { fitChordInScale } from '../lib/scaleFit';
 import type { SortColumn } from '../store/rememberedState';
-import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
+import { useActiveTab, useAppState } from '../store/useStore';
 
 /** Where a row stands under one ranking, lower coming first. */
 const rankOf = (row: ChordRow, sortColumn: SortColumn): number => {
@@ -62,7 +62,6 @@ export type ChordsThatFit = {
 export function useChordsThatFit(): ChordsThatFit {
     const tab = useActiveTab();
     const { sortColumn } = useAppState();
-    const dispatch = useDispatch();
 
     const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
     const parsed = useMemo(
@@ -107,11 +106,6 @@ export function useChordsThatFit(): ChordsThatFit {
         ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.chord.rmsCents - b.chord.rmsCents);
         return [...scaleChords, ...ratioChords];
     }, [search, scaleFits, sortColumn, parsed.notes, reference.hz]);
-
-    useEffect(() => {
-        if (!parsed.notes) return;
-        dispatch({ type: 'releasePinsOfOtherNoteCount', noteCount: parsed.notes.length });
-    }, [parsed.notes, dispatch]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const notes = parsed.notes;

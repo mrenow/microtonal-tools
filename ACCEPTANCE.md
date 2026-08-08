@@ -171,7 +171,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
 - A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
-- A pinned chord is let go only when the chord in the field takes a different count of notes, since it carries one integer per note. **[test]** **[browser]**
+- A pinned chord is let go only when the chord in the field takes a different count of notes, since it carries one integer per note. Changing the reference pitch can change that count on its own, a pitch given in hertz or by name being read against it. **[test]** **[browser]**
+- A project that arrives holding a pin of a length its chord never had lets that pin go on opening, rather than leaving a plot colour spoken for and nothing drawn in it. **[test]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 

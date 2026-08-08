@@ -14,7 +14,6 @@ import { TabStrip } from './components/TabStrip';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useAutoplay } from './hooks/useAutoplay';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
-import { useChordRecording } from './hooks/useChordRecording';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
@@ -48,7 +47,6 @@ export default function App() {
         plotFull,
     } = useChordsThatFit();
 
-    useChordRecording(parsed.notes);
     const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
     // While the tabs are playing in turn, the sounding of each one is theirs to do.

@@ -31,7 +31,6 @@ Most unit tests live against `lib`; the reducer, the format, and storage carry t
 One hook per job:
 
 - `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and what the plot holds.
-- `useChordRecording` — records a chord as it is entered, with the pitch it was written against.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
 - `useTabNames` — names each tab after the note its chord is built on.
 - `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.
