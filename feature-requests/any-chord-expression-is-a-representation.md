@@ -12,3 +12,214 @@ Area: Global
 - The pitch anchors the relative terms only; an absolute term such as `G3` stays where it is, so a mixed chord writes faithfully.
 - What is missing is the writer: nothing turns a typed chord into that form, so it falls back to the `your chord` pointer. `your chord` should stop being a special case once every chord can be written down.
 - The pitch a representation is written against must be a fixed note expression, so the written form reads back to the same frequencies with nothing about the tab consulted.
+
+---
+
+## The reading that was agreed
+
+Every chord that reads in the chord field gains a written form of its own — a chord representation anchored to a pitch that stands on its own — so any typed chord can be pinned, stored, keyed and compared exactly as a ratio chord already can. And the bracketed group form is turned around: terms first, pitch after, divisions leading the brackets. `19@G3(0 6 11)` becomes `19(0 6 11)@G3`, the old spelling stops being accepted, and everything saved in it is rewritten.
+
+**This is one piece of work, not two.** The writer has to write in some form, and the form it would write in is the one being turned around; building it on the old shape and migrating twice would be wasted work. Both halves rewrite the same pattern in the chord parser and the same reader in the chord-representation library, and both need one saved-format step — the turnaround rewrites what is stored, and the writer gives a pinned chord and the chord a tab sounds a shape no earlier release could read.
+
+### The claims in the request, checked against the code on master
+
+- A representation today really is only those three things: the reader matches a ratio chord or a chord on a scale and calls everything else text naming no chord, which stands for no notes at all.
+- Nothing parses as brackets-then-`@` today. The group pattern requires a term to end with `)`, and once that fails nothing in the pitch reading can match a leading bracket. `(0 400 700)@C4`, `19(0 6 11)@G3` and `3(5)@(12(4))` all give *"is not a step, a note, a frequency, or a ratio"*. The syntax is free to take.
+- The pitch anchoring only the relative terms is already how a group's pitch works, so a mixed chord does write faithfully.
+- One thing the request does not say, found while reading: **there is no way at all to pin the chord in the field today.** The strip's entry for it carries no controls, and only a results row or an already-pinned chord can be pinned. So the headline needs a control that does not exist yet — see question 2.
+
+## Worked examples
+
+Base note C4 = 261.625565 Hz unless another is named.
+
+1. **`0, 400, 700` in the field.** Written form `(0 400 700)@261.625565Hz`, sounding 261.625565 / 329.627557 / 391.995436 Hz. Pin it, retune the field, move the base note: it stays where it was.
+2. **`C4, 400` against a base note of G3** (195.997718 Hz). Written form `(C4 400)@195.997718Hz` — 246.941651 and 261.625565 Hz. C4 stays C4; only the 400 hangs off the anchor. Move the base note to A4 and the pin does not move at all.
+3. **The turnaround.** `19@G3(0 6 11)` becomes `19(0 6 11)@G3`, the same chord: 0, 378.947368 and 694.736842 cents above G3 — 195.997718 / 243.956907 / 292.773348 Hz. Typing the old spelling is turned down and named back with the new one.
+4. **A typed ratio chord.** `4:5:6` against C4 is written `4:5:6@261.625565Hz` — 261.625565 / 327.031956 / 392.438347 Hz. That is character for character the representation a results row carries when the fit lands on the base note, so pinning from the field and pinning from the row are one pin rather than two.
+5. **A chord that already stands on its own.** `C4 E4 G4` is written `C4 E4 G4`, with no anchor added, because it needs none.
+6. **Two spellings of one sound.** Pin `4:5:6`, then type `1/1 5/4 3/2` and pin that. `4:5:6@261.625565Hz` and `(1/1 5/4 3/2)@261.625565Hz` sound the same three frequencies and are **two chords** — two colours, two rows drawn over each other. That follows from the rule the user fixed, and it is the visible price of it.
+7. **A single relative note anchored, unbracketed.** `5/4@440Hz` reads as a just third above 440 Hz, 550 Hz. This form does not read today. It is the shape `fix-note-naming` will write note names in, and this request carries the widening that makes it read.
+
+## What the equality rule comes to once every typed chord is written down
+
+Sameness stays exactly what it is — the same text, once written the one way a chord is written — and nothing about how two chords are compared changes. What changes is how much text there now is to differ.
+
+- The same pitches typed two ways are two pins (example 6). Typing the same chord twice is still one pin.
+- **The base note is part of the written form.** Pin `0 400 700` against C4, then move the base note to G3: the field's chord now writes as `(0 400 700)@195.997718Hz`, the old pin reads as unpinned, and pinning again puts a second chord on the plot. That matches what the app already does when a results row refits at another pitch.
+- Two base notes naming one pitch give one written form, since the anchor is always written as hertz — so `0 400 700` against `C4` and against `261.625565Hz` are one chord.
+- A chord the app writes and a chord a person types can now collide exactly (example 4), which is new and wanted.
+
+## Questions and answers
+
+**1. How far does `your chord` go?** Answered: it stops being a chord representation but stays a slot state. Pins, keying, storage and comparison never meet it again; the chord a tab sounds keeps a plain marker meaning "the chord field itself", because pointing at a field is genuinely not a chord. Nothing a reader can see changes, so `empty-input-is-a-rest` and the `pinned-chords-stay` criteria about a tab replaying whatever its field now holds are undisturbed.
+
+**2. How is the chord in the field pinned?** Answered, in the user's words: *"pin control in strip and also in the chord card, and the button should be disabled if there is already an equal matching chord."* So the field chord's entry in the strip gains a pin control, the chord card gains one too, and both are unavailable when a chord equal to the field's — equal by the same comparison every other chord uses, on the written form — is already pinned.
+
+**3. What does the writer write?** Answered: faithfully and anchored. Keep the terms as they were settled; leave a chord alone when it already names its pitches on its own; fill the anchor when a chord takes one and has none; otherwise wrap the terms in brackets and anchor them. Ratios stay ratios and note names stay names, so `fuzzy-ratio-syntax`'s offsets survive with no work.
+
+**4. Is the anchor always written as hertz?** Answered: yes, always, the one way hertz is written. The user drew the distinction that settles it: *"This is possibly a display name concern — if the @base-note is already equal to the reference pitch, then we drop the suffix."* So **the representation always carries its anchor and equality stays exact; the display text may drop an anchor that is already the reference pitch.** The dropping belongs to `chord-display-decimal-places`, not here.
+
+**5. How far does the migration reach?** Answered: all four places the old group form can be stored — a tab's pinned chords, the chord it sounds, its chord field text, and every chord history entry — rewritten wherever the old form sits, nested at any depth. A saved project that opens with a broken chord field is the worst outcome available.
+
+**6. What does a general chord read as on screen?** Answered: by its own written terms — `0 400 700` — with the scale named beside it where the divisions are not the usual 1200, and each note named by the pitch it lands on. This is a display-text question rather than a representation one, and `fix-note-naming` is being planned against it: a note's representation is relative by default and anchored where there is no base note to count from, so the notes of `4:5:6@440Hz` are `440Hz`, `5/4@440Hz`, `6/4@440Hz`. This plan does not decide naming; it leaves each note of a general chord standing at the pitch it lands on, which is what `fix-note-naming` replaces.
+
+**A clarification that arrived after the answers, in the user's words:** *"we are able to have `<relativeNoteExpr>@<relativeNoteExpr>` — it's just that the resulting expression is itself a relativeNoteExpr."*
+
+So the syntax never restricts what may follow an `@`. Any note expression may anchor any other, and **standing on its own propagates**: an expression stands on its own exactly when its chain of anchors ends in something absolute. `5/4@440Hz` stands on its own; `5/4@(12(4))` is a perfectly good expression and does not, because `(12(4))` counts from the base note.
+
+Two things follow, and both are already how this plan is written:
+
+- **The parser refuses no anchor.** It reads whatever it is given, and whether the result stands on its own is worked out afterwards from what it means, never checked at the `@`. This is the same thing `note-base-syntax` asked for — split at the top-level `@` and hand the pitch to the ordinary pitch reading, rather than writing a pattern that says what an anchor may hold.
+- **The rule for a representation is unchanged, and its test is compositional.** A chord representation must stand on its own, so its chain of anchors must end in something absolute. `(0 400 700)@261.625565Hz` qualifies; `(0 400 700)@(12(4))` does not, and stored text of that shape stands for no chord. The two-trial reading below decides it by meaning and gets this right at any depth for free. **A builder must not write a shape check here** — no pattern over the text can tell `@(12(4)@C4)` from `@(12(4))`.
+
+## Decided without asking
+
+- **Where the split at `@` happens, and what it means.** Any term may carry `@<pitch>` on its end: everything before the `@` is read as it would be read on its own, but counting from that pitch rather than from the pitch around it. That one rule gives the turnaround, keeps a ratio chord's anchor working, and makes example 7 read. Anything a term can be elsewhere it can be before an `@`.
+- **This request carries the unbracketed single relative expression before an `@`** — `5/4@440Hz`, `+700@C4`, `G@C4` — because it falls out of that split at no extra cost. `note-base-syntax` owns what may stand **after** the `@`; this owns what may stand **before** it.
+- **A whole number before an `@` stays a chord of whole numbers.** `1@209.300452Hz` is a one-note ratio chord and `4@C4` is C4, as the just-merged one-note-chord fix made them. The ratio-chord reading is tried before the general split, so that meaning is untouched — which is why the writer never writes a bare number before an `@` (see the writer's rule below).
+- **The old spelling is named back helpfully.** `19@G3(0 6 11)` gets a message giving the terms-first spelling, rather than the general "is not a step, a note, a frequency, or a ratio". A form that changed under the reader deserves to be told what it changed to.
+- **An offset after the anchor hangs on the anchor.** `(0 400)@C4+40` moves the relative terms and leaves an absolute term where it is, which is what a group's pitch has always meant. It is not the same thing as `Bend (c)`.
+- **A written form that names its pitches only against a base note is no representation at all**, so nothing stored can drift when the base note moves. Whether a written form stands on its own is settled by what it means, not by its shape: it is read against two trial pitches far apart and must give the same frequencies both times.
+- **The chord history is left alone.** It holds typed text and the base note it was written against, and `base-note-accepts-any-note-expression` owns how two entries are compared. Two requests changing that at once would be a mistake.
+- **A full plot behaves as it does for a results row.** The pin controls are unavailable only for the two reasons named in question 2; pressing one with six chords already pinned does what pressing a row's does, and the caption under the results says the plot is full.
+
+## The plan
+
+Base commit: `d8cadf0` (master's head, with the one-note-chord fix and the placeholder fix merged).
+
+### What the app does once this lands
+
+Any chord that reads in the chord field has a written form of its own, anchored to a pitch standing on its own, so it can be pinned, stored, keyed and compared like any other chord. The chord in the field is pinned from its entry in the strip above the plot and from a control in the chord card; both are unavailable while a chord equal to it is already pinned.
+
+A group is written terms first: `(0 400 700)@C4`, `19(0 6 11)@G3`, with the divisions leading the brackets and the pitch after the terms. More widely, any term may name the pitch it counts from after an `@` — `5/4@440Hz` is a just third above 440 Hz — and what follows the `@` anchors the relative terms only, so an absolute term such as `G3` stays where it is. The old spelling `19@G3(0 6 11)` is turned down and named back with the terms-first one, and every chord saved in the old spelling is rewritten when the project opens.
+
+`your chord` is no longer a chord. It stays as the marker the chord a tab sounds carries when the chord field itself is what sounded, so a tab still plays whatever its field now holds on arrival, and an empty field still falls silent for a tab that sounded its own typed chord.
+
+### The writer's rule, in full
+
+Given the chord field's text and the pitch its base note lands on:
+
+1. Settle the text the one way a chord is written — the tidying the chord history already does.
+2. If that text already names its pitches on its own, it is the written form. (`C4 E4 G4`, `4:5:6@440Hz`.)
+3. Otherwise, if it is a single term carrying no `@` of its own and is not a plain number, the written form is that term, an `@`, and the base note in hertz. (`4:5:6`, `19(0 6 11)`, `(0 400 700)`, `5/4`, `+700`, `G`.)
+4. Otherwise the written form is the text in brackets, an `@`, and the base note in hertz. (`0 400 700`, `C4 400`, `400`, `4:5:6@+700`.)
+
+A plain number is held back from rule 3 because `400@261.625565Hz` would read as a chord of one whole number sitting on that pitch rather than as 400 cents above it. It is wrapped instead, as `(400)@261.625565Hz`.
+
+Every form the writer produces reads back to the frequencies it was written from with nothing about the tab consulted. That is a property to assert over a spread of typed chords, not just to reason about.
+
+### Which files change
+
+**`src/lib/parseChordInput.ts`**
+
+- The group pattern drops its anchor and keeps the divisions: a group is a leading number, optional, then brackets.
+- A term is read in this order: a chord of whole numbers, as today, which keeps `4:5:6@C4`, `1@209.300452Hz` and `4@C4` meaning what they mean now; then a split at the first `@` outside brackets, where the pitch after it is read by the ordinary pitch reading in the surrounding context and everything before it is read as a term of its own, counting from that pitch and from no note before it; then a group; then a pitch.
+- Splitting at `@` and handing the pitch to the ordinary pitch reading is what `note-base-syntax` asked for, so its bracketed anchor for a group comes free and its own work drops to a ratio chord's anchor and a hung offset. Nothing here asks whether the pitch stands on its own: a relative pitch may anchor anything, and the result is then relative in its turn.
+- A term shaped as the old form — a leading number, an `@`, a pitch carrying no brackets, then brackets — is named back with its terms-first spelling.
+- The file's docstrings state the new form and the `@` rule.
+
+**`src/lib/chordRepresentation.ts`** — the heart of the change.
+
+- The literal `your chord` and its kind leave this file. What a chord representation is made of gains a **general** kind, carrying the whole written text, the terms as written, and the divisions where a number leads the brackets.
+- The chord-on-a-scale pattern turns around, and the writer for one writes `19(0 6 11)@261.625565Hz`.
+- A new exported writer turns a chord field's text and its base note into a written form by the four-step rule above.
+- What a written form sounds at is worked out for the general kind by reading it against two trial pitches far apart: the same frequencies both times makes it a chord representation, and it stands for those frequencies; different frequencies mean it names a chord only against a base note, so it is no representation and stands for no chord.
+
+**`src/lib/drawnChord.ts`** — a general chord drawn on its own notes: its terms as written are what it is called and what its steps read as, the scale is named where the divisions are not the usual 1200, its pitch is the anchor, and each note stands at the pitch it lands on. `fix-note-naming` replaces that last part.
+
+**`src/lib/soundedChord.ts`** — asks the store's marker whether the chord field itself is what sounds, rather than asking the representation reader.
+
+**`src/lib/noteName.ts`** — a note named as a step of a scale comes out terms-first, `12(2)@103.2Hz`, which follows from the scale writer alone.
+
+**`src/store/rememberedState.ts`** — the marker the chord a tab sounds carries when it points at the chord field is declared here, keeping its stored text `your chord` so nothing saved has to change for it.
+
+**`src/hooks/useChordsThatFit.ts`** — gives the page the written form of the chord in the field, or nothing while it does not read, and the pin slot holding a chord equal to it.
+
+**`src/App.tsx`, `src/components/CentsPlot.tsx`, `src/components/ChordInput.tsx`** — the two pin controls, and the marker imported from the store rather than from the representation library. `src/hooks/useSoundFollowsTheField.ts` and `src/hooks/useSoundTabInFront.ts` follow the same import move.
+
+**`src/styles/plot.css` and `src/styles/chord-field.css`** — the two pin controls, drawn as the × beside a pinned chord is drawn, and unavailable in the way the page already draws an unavailable control.
+
+**`src/store/projectFile.ts`** — the saved format steps by one (13 against master today; key it at whatever it reads when this is built, since several planned requests each step it). One migration rewrites the old group spelling into the terms-first one wherever it sits, at any depth, in each tab's pinned chords, the chord it sounds, its chord field text, and every chord history entry. The rewrite works on the text structurally — find a run of brackets, look at what stands before it, move the pitch behind — so a group inside a group is carried too.
+
+### Criteria in `ACCEPTANCE.md`
+
+**Rewritten.** The terms paragraph, line 5, where it defines a chord representation:
+
+> a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@261.625565Hz`, or `(0 400 700)@261.625565Hz`, which is how a chord is stored and how two chords are told apart, while a **chord display text** is that same chord as it is drawn on screen, to the decimals set
+
+Under **A chord is read as any mixture of cents, names, frequencies, and whole numbers**:
+
+> - A bracketed group reads its terms on a scale and from a pitch of its own, the terms first and the pitch after: `19(0, 4, 9)@G3` counts steps of nineteen to the octave from G3. **[test]** **[browser]**
+> - A plain list of cent values is that same thing with nothing changed, so `1200(100, 150)@C4` and `100, 150` agree when the reference pitch is C4. **[test]**
+
+**Added**, beside them:
+
+> - Any term may name the pitch it counts from after an `@`, so `5/4@440Hz` is a just third above 440 Hz and `(0 400 700)@C4` is a chord counted from C4. Whatever stands before the `@` is read as it would be read on its own. **[test]**
+> - The pitch after an `@` anchors the relative terms only, so an absolute term such as `G3` stays where it is and a mixed chord keeps its shape. **[test]**
+> - The divisions lead the brackets, and the pitch follows them: `19(0 6 11)@G3`. **[test]**
+> - The pitch after an `@` may itself be counted from something, so `5/4@(12(4))` reads and is a chord counted from the base note in its turn. **[test]**
+> - The spelling that put the pitch before the terms, `19@G3(0 6 11)`, is turned down and named back with the terms-first spelling. **[test]** **[browser]**
+
+**Added**, as a section of its own, **Any chord that reads is a chord written out in full**:
+
+> - Any chord that reads in the chord field has a written form of its own, anchored to a pitch standing on its own, so it can be pinned, stored, and compared like any other chord. **[test]**
+> - A written form keeps the terms as they were typed and settled: a chord of whole numbers stays whole numbers, a note name stays a name, a ratio stays a ratio. **[test]**
+> - A chord already naming its pitches on its own is its own written form, so a typed `4:5:6@440Hz` and the results row of that chord are one chord rather than two. **[test]**
+> - The pitch a chord is anchored to is written in hertz, so a chord typed against `C4` and the same chord typed against `261.625565Hz` are one chord. **[test]**
+> - Text naming a chord only against a base note is no chord written out in full and stands for no chord, so nothing stored moves when the base note moves. **[test]**
+> - A chord stands on its own exactly when its chain of anchors ends in something absolute, however deep that chain runs: `(0 400 700)@(12(4)@C4)` is a chord written out in full and `(0 400 700)@(12(4))` is not. **[test]**
+> - A written form sounds at the frequencies it was written from, whatever the tab's fields hold afterwards. **[test]**
+> - The chord in the field is pinned from its entry in the strip and from a control in the chord card. **[browser]**
+> - Both are unavailable while a chord equal to the one in the field is already pinned. **[test]** **[browser]**
+
+Under **Two chords are the same chord when they are written the same**:
+
+> - Two chords at the same pitches written differently are two chords, so pinning `4:5:6` and then `1/1 5/4 3/2` puts two chords on the plot. **[test]** **[browser]**
+
+Under **Naming one note of a chord**, rewritten:
+
+> - A note of a chord played on a scale is named as the pitch it sounds at, and as the step it stands on, as `12(2)@103.2Hz`, when no pitch name reaches it. **[test]**
+
+Under **Everything on the page comes back on the next visit**:
+
+> - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
+
+### Tests
+
+Following `CONTRIBUTING.md`, each beside the code it covers.
+
+- **`src/lib/parseChordInput.test.ts`** — every worked example above reads to the frequencies given; `19(0 6 11)@G3` and `19@G3(0 6 11)` no longer agree, the second being turned down with the terms-first spelling in the message; the divisions lead the brackets; a group inside a group, each carrying its own anchor; a term after a group still measured from the group's last note; `5/4@440Hz`, `+700@C4` and `G@C4`; `4:5:6@C4`, `1@209.300452Hz` and `4@C4` unchanged by the split; `(0 400)@C4+40` hanging the offset on the anchor; `()@C4` turned down as holding no notes; an anchor naming more than one note turned down; a relative anchor read rather than refused, `5/4@(12(4))` moving with the base note while `5/4@(12(4)@C4)` does not.
+- **`src/lib/chordRepresentation.test.ts`** — each of the writer's four rules on a worked example; the written form of a typed chord reading back to the frequencies it was written from, over a spread of typed chords and against a base note it was not written against; a written form naming its pitches only against a base note standing for no chord; a chain of anchors ending in something absolute standing for a chord at any depth, and the same chain ending in a relative pitch standing for none; the scale writer producing the terms-first spelling.
+- **`src/lib/canonicalChord.test.ts`** — `4:5:6` and `1/1 5/4 3/2` written against one base note being two chords; the same chord written against `C4` and against `261.625565Hz` being one.
+- **`src/lib/drawnChord.test.ts`** — a general chord drawn on its own notes, called by its terms, naming its scale where the divisions are not 1200 and naming none where they are.
+- **`src/lib/soundedChord.test.ts`** — the marker for the chord field still sounding what the field holds, and nothing when it holds no chord that reads.
+- **`src/hooks/useChordsThatFit.test.tsx`** — the field's written form offered while the chord reads and withheld while it does not; the pin slot found for a chord equal to it.
+- **`src/store/projectFile.test.ts`** — the new version joins the walk-forward test; a project of the version before it, holding the old spelling in all four places and nested inside a larger chord, reads back with every one rewritten and sounding the same frequencies.
+- **`src/store/reducer.test.ts`** — pinning the field's written form, and pinning it a second time taking it off, as any other pin does.
+
+### Criteria needing the running app, and how to drive them
+
+With `pnpm dev`:
+
+- **The two pin controls.** Base note `C4`, chord field `0, 400, 700`, Enter. Press the pin control in the chord card: a chord appears in the strip on its own colour and a row appears on the plot. Both pin controls are now unavailable. Press the × on the new pin: both come back. Repeat from the strip's own entry for the field chord.
+- **Two spellings, two chords.** Type `4:5:6`, pin it, type `1/1 5/4 3/2`, pin that: two entries in the strip, two colours, two rows at the same three pitches, and both pin controls available while the second is typed because the first is a different chord.
+- **The old spelling named back.** Type `19@G3(0 6 11)`: the message gives `19(0 6 11)@G3`. Type that: three notes are drawn at 195.997718, 243.956907 and 292.773348 Hz and the search runs from them.
+- **A project carried forward.** Save a project on the released build with a pinned scale chord and a chord field holding `19@G3(0 6 11)`, open it on this build, and confirm the field reads and the pin sounds the same frequencies.
+
+### Which other documents move
+
+- **`README.md`** — the paragraph on bracketed groups is rewritten terms-first, with `19(0, 4, 9, +13, G3, +-30hz, 20)@G3` as its example and the two things a group changes said the same way; the sentence about a plain list of cent values becomes `1200(100, 150)@C4`. A sentence is added saying any term may name the pitch it counts from after an `@`. The paragraph on pinned chords gains the two ways of pinning the chord in the field.
+- **`FORMAT.md`** — the new version joins the walk-forward paragraph and the six steps are followed; the description of a tab's pinned chords gains the general shape and the terms-first scale shape; the description of the chord a tab sounds says `your chord` is a marker pointing at the chord field rather than a chord written out.
+- **`ARCHITECTURE.md`** — the note on `chordRepresentation.ts` is rewritten: it is where any chord is written out in full and read back, rather than where two fixed shapes are told apart.
+- **`ACCEPTANCE.md`** — as above.
+
+### Where this meets the other live requests
+
+- **`note-base-syntax`** — settled both ways. This request owns the turnaround and lands first; that one lands on top. Its instruction is followed exactly — the split happens at the top-level `@` and the pitch goes to the ordinary pitch reading — so its bracketed anchor for a group comes free and its own work is a ratio chord's anchor and a hung offset. Its transcription of its own example is right: `3@(12(4))(5)` becomes `3(5)@(12(4))`.
+- **`fuzzy-ratio-syntax`** — the order does not matter, and the cost it named will not arise. Its worry was that this writer would flatten a ratio chord to cent values; under the writer's rule nothing is flattened, so `11+10:16:24+30` keeps its offsets whichever request lands first. Whoever is second rebases on the same two files.
+- **`base-note-accepts-any-note-expression`** — no conflict, one shared idea. Both settle whether an expression stands on its own by reading it against two trial pitches rather than by its shape; that request puts the reading for a single note in a new `noteExpression.ts`, this one puts the reading for a whole chord in `chordRepresentation.ts`. Whichever lands second should have the two share their trial pitches. The chord history stays that request's to change.
+- **`chord-display-decimal-places`** — carries the display rule the user drew here: a chord display text may drop an anchor that is already the reference pitch. **The representation never drops it.** A builder who collapses the two would make two chords at one pitch stop comparing equal and would break pinning, keying and the chord history at once.
+- **`fix-note-naming`** — this carries the widening its written names need. `5/4@440Hz` and `6/4@440Hz` read once this lands, unbracketed, because any term may take an `@`. What a note is called is left entirely to that request; a general chord's notes stand at the pitches they land on until it changes them.
+- **`empty-input-is-a-rest`** and **`pinned-chords-stay`** — untouched, because `your chord` keeps pointing at the chord field. That was question 1's answer and the reason it was asked.
+- **`fraction-syntax`** — merged as `2708c40`, and its fix is the reason a whole number before an `@` is read as a chord of whole numbers before the general split is tried. This plan is written against it.
+- **`chord-offset-slider`** — untouched. `Bend (c)` moves every note after its pitch is worked out and never rewrites the chord text, so it never meets the written form.
