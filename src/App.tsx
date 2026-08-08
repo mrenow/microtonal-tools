@@ -16,15 +16,14 @@ import { UndoButtons } from './components/UndoButtons';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useAutoplay } from './hooks/useAutoplay';
 import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
+import { useSoundKeepsItsChord } from './hooks/useSoundKeepsItsChord';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { YOUR_CHORD } from './lib/chordRepresentation';
-import { audibleOnly } from './lib/chordPlayer';
 import { canonicalChordText, sameChord } from './lib/canonicalChord';
 import { MAX_PINNED } from './lib/seriesColors';
-import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
 import { loudnessOf } from './store/rememberedState';
@@ -53,6 +52,9 @@ export default function App() {
 
     const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
+    // The sound changes hands before it is played again, so a sound that follows the field is
+    // called the field's chord throughout rather than passing through a chord of its own.
+    useSoundKeepsItsChord(parsed.notes, reference.hz, player);
     useSoundFollowsTheField(parsed.notes, reference.hz, player, autoplay.interrupt);
 
     // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
@@ -94,10 +96,9 @@ export default function App() {
     });
 
     // The button beside the field is the transport for the sound: it plays the chord typed there,
-    // and stops whatever is sounding once that is something else.
-    const soundIsYourChord =
-        player.sounding === YOUR_CHORD &&
-        sameFrequencies(audibleOnly(yourFrequencies), player.soundingFrequencies);
+    // and stops whatever is sounding once that is something else. What the sound is called is kept
+    // honest as the field moves, so the name alone says whether the sound is the field's chord.
+    const soundIsYourChord = player.sounding === YOUR_CHORD;
 
     // Reaching for a chord by hand is the reader taking the output back, so the walk through the
     // tabs gives way rather than talking over them.

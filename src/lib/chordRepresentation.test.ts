@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CHORD_WITH_NO_WRITTEN_FORM,
     frequenciesOfRepresentation,
     NO_OFFSETS,
     ratioChordRepresentation,
@@ -90,6 +91,11 @@ describe('writing a chord out in full', () => {
 describe('reading a chord written out in full', () => {
     it('knows the chord field by the stand-in that points at it', () => {
         expect(readChordRepresentation(YOUR_CHORD)).toEqual({ kind: 'yours' });
+    });
+
+    it('keeps the name for a chord with no written form apart from every chord written out', () => {
+        expect(readChordRepresentation(CHORD_WITH_NO_WRITTEN_FORM)).toEqual({ kind: 'other' });
+        expect(frequenciesOfRepresentation(CHORD_WITH_NO_WRITTEN_FORM)).toBeNull();
     });
 
     it('reads a chord of whole numbers with the pitch it stands on', () => {
