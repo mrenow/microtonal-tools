@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
+import { findChordRatios } from '../lib/findChordRatios';
+import { parseChordInput } from '../lib/parseChordInput';
+import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
 import { apply } from './statesUnderTest';
@@ -73,7 +76,24 @@ describe('tabs', () => {
     });
 
     it('opens the first tab of a first visit on an example chord', () => {
-        expect(activeTabOf(initialState()).chordText).toBe('100, 150, 500, 1200');
+        expect(activeTabOf(initialState()).chordText).toBe('0, 435, 702, 1137');
+    });
+
+    it('opens on a chord the search answers under the settings that come with it', () => {
+        const tab = activeTabOf(initialState());
+        const reference = parseReferencePitch(tab.referenceText);
+        const parsed = parseChordInput(tab.chordText, reference.hz);
+        expect(parsed.notes).not.toBeNull();
+
+        const { candidates } = findChordRatios(parsed.notes ?? [], {
+            integerLimit: tab.integerLimit,
+            toleranceCents: tab.toleranceCents,
+            referenceHz: reference.hz ?? 0,
+            maxResults: 5,
+        });
+
+        expect(candidates[0].integers.join(':')).toBe('14:18:21:27');
+        for (const off of candidates[0].residualsCents) expect(Math.abs(off)).toBeLessThan(0.1);
     });
 
     it('gives each tab its own colour', () => {
@@ -549,7 +569,7 @@ describe('decimals every number is shown to', () => {
 
 describe('a page asked for what it already shows', () => {
     const asking: Action[] = [
-        { type: 'setChordText', chordText: '100, 150, 500, 1200' },
+        { type: 'setChordText', chordText: '0, 435, 702, 1137' },
         { type: 'setReferenceText', referenceText: 'C4' },
         { type: 'setBeats', beats: '1' },
         { type: 'setTabName', name: null },

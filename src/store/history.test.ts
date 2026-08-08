@@ -31,7 +31,7 @@ describe('taking a change back', () => {
         const history = from(typing('0, 700'), typing('0, 400'));
         expect(chordOf(walk(history, { type: 'undo' }))).toBe('0, 700');
         expect(chordOf(walk(history, { type: 'undo' }, { type: 'undo' }))).toBe(
-            '100, 150, 500, 1200',
+            '0, 435, 702, 1137',
         );
     });
 
@@ -81,6 +81,15 @@ describe('taking a change back', () => {
         });
         expect(opened.behind).toEqual([]);
         expect(opened.ahead).toEqual([]);
+    });
+
+    it('reaches nothing after a new project, the work it replaced being off the page for good', () => {
+        const worked = from(typing('0, 700'), { type: 'addTab' }, typing('0, 400'));
+        const fresh = walk(worked, { type: 'replaceState', state: initialState() });
+
+        expect(fresh.behind).toEqual([]);
+        expect(walk(fresh, { type: 'undo' })).toBe(fresh);
+        expect(tabCount(fresh)).toBe(1);
     });
 });
 
@@ -335,7 +344,7 @@ describe('typing that has not been kept yet', () => {
         expect(draftOf(kept)).toBeNull();
 
         const back = walk(kept, { type: 'undo' });
-        expect(activeTabOf(back.page).chordText).toBe('100, 150, 500, 1200');
+        expect(activeTabOf(back.page).chordText).toBe('0, 435, 702, 1137');
         expect(draftOf(back)).toBeNull();
     });
 

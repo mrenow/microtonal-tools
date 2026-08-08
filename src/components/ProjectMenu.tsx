@@ -9,9 +9,11 @@ import {
     saveProject,
     type SavedProject,
 } from '../store/projectLibrary';
+import { initialState } from '../store/reducer';
 import type { AppState } from '../store/rememberedState';
 import type { ProjectMessage } from '../hooks/useProjectMessage';
 import { NameProjectDialog } from './NameProjectDialog';
+import { NewProjectDialog } from './NewProjectDialog';
 import { OpenProjectDialog } from './OpenProjectDialog';
 import { CopyProjectDialog, PasteProjectDialog } from './ProjectTextDialog';
 
@@ -26,7 +28,7 @@ type Naming =
     | { what: 'the project you brought'; suggested: string; opened: AppState };
 
 /** Which dialog over the page is open, if any. */
-type OpenDialog = 'projects' | 'copy' | 'paste' | null;
+type OpenDialog = 'new' | 'projects' | 'copy' | 'paste' | null;
 
 const UNNAMED = 'Unsaved project';
 
@@ -82,6 +84,12 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
         keepAs(name, state);
         dispatch({ type: 'setProjectName', projectName: name });
         setNaming(null);
+    };
+
+    const startFresh = () => {
+        setWindow(null);
+        dispatch({ type: 'replaceState', state: initialState() });
+        onMessage({ text: 'A new project is on the page.', problem: false });
     };
 
     const openKept = (name: string) => {
@@ -173,6 +181,20 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
 
                 {open && (
                     <ul className="project__options" data-testid="project-options">
+                        <li className="project__options-parted">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    closeMenu();
+                                    // Work kept under a name loses nothing, so it is not asked about.
+                                    if (state.projectName) startFresh();
+                                    else setWindow('new');
+                                }}
+                                data-testid="new-project"
+                            >
+                                New project
+                            </button>
+                        </li>
                         <li>
                             <button
                                 type="button"
@@ -281,6 +303,10 @@ export function ProjectMenu({ onMessage }: ProjectMenuProps) {
                 }}
                 data-testid="project-file"
             />
+
+            {openDialog === 'new' && (
+                <NewProjectDialog onConfirm={startFresh} onClose={() => setWindow(null)} />
+            )}
 
             {openDialog === 'projects' && (
                 <OpenProjectDialog

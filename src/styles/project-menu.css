@@ -36,6 +36,13 @@
   text-align: left;
 }
 
+/* Parts the item that puts work aside from the items below it, which keep it. */
+.project__options-parted {
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+
 .project__options button,
 .project__option {
   display: block;
