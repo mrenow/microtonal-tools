@@ -19,6 +19,7 @@ import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
 import { useSoundKeepsItsChord } from './hooks/useSoundKeepsItsChord';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
+import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { canonicalChordText } from './lib/chordRepresentation';
@@ -34,6 +35,7 @@ export default function App() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
     const player = usePlayer(state.player);
+    const showChord = useDisplayText();
 
     const [message, setMessage] = useProjectMessage();
     const namesById = useTabNames();
@@ -204,7 +206,9 @@ export default function App() {
                                 onLoudnessChanged={player.soundAtVolumes}
                             />
                             <NoteVolumes
-                                noteNames={yourNotes.map((note) => note.written.display)}
+                                noteNames={yourNotes.map((note) =>
+                                    showChord.written(note.written.display, reference.hz),
+                                )}
                                 onVolumesChanged={player.soundAtVolumes}
                             />
                         </div>
@@ -263,6 +267,7 @@ export default function App() {
                 <CandidateTable
                     rows={rows}
                     pinSlots={pinSlots}
+                    referenceHz={reference.hz}
                     sortColumn={state.sortColumn}
                     onSortColumnChange={(sortColumn) =>
                         dispatch({ type: 'setSortColumn', sortColumn })

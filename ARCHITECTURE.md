@@ -8,7 +8,7 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
-Ten files carry the vocabulary the rest of the app speaks in:
+Eleven files carry the vocabulary the rest of the app speaks in:
 
 - `chordGrammar.ts` — the shapes a chord may be written in, one kind of node per shape [GRAMMAR.md](GRAMMAR.md) names. Types only, read by everything below it.
 - `readChordExpression.ts` — chord text read into the shape it was written in, or the message naming why the text is no chord. The order the shapes are tried in is the app's one statement of the rule that a chord of whole numbers is tried before the split at `@`.
@@ -16,6 +16,7 @@ Ten files carry the vocabulary the rest of the app speaks in:
 - `parseChordInput.ts` — where a chord's notes land, in cents against the reference pitch, each carrying the written form of the term that produced it. Reading the text into a shape and folding that shape into notes are the two halves, and the messages divide the same way: a shape that is no chord comes from the reading, and a note that lands nowhere from the fold.
 - `chordRepresentation.ts` — where any chord is written out in full and read back, and where the one way a chord's text is settled lives. Any chord that reads gains a written form anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted; it reads chord text the one way the chord field reads it, and whether a written form names its pitches on its own is settled by reading it against two pitches far apart rather than by its shape.
 - `noteRepresentation.ts` — where one note of a chord is written down, from the term that produced it and the scale and pitch it was read against. A note is built as the shape it is written in and handed to the one writer, so brackets before an `@` are settled in one place for chords and notes alike. Two forms come out of it: a note representation, carrying every pitch the note counts from so it names one pitch on its own, and a note display name, that same name with an anchor the text around it already counts from left off.
+- `displayText.ts` — where a chord or a note written down becomes what is drawn: every number written to at most the decimals the reader has set, with no padding, and an anchor already standing on the reference pitch left off. Nothing here is ever kept, keyed, compared, or handed to a field.
 - `noteExpression.ts` — where the three kinds of written pitch are told apart, by what each of them means. A fixed note expression names one pitch on its own and is the only thing a base note may be; a note expression names one pitch and may be counted from another; a chord expression names more than one pitch. Two readings come out of it: where a note expression lands against a pitch, and the frequency a fixed note expression names.
 - `canonicalChord.ts` — where sameness is decided: two chords are the same chord, and two notes the same note, when they name the same pitches. It reads the representation library, and everything asking whether two chords are drawn or heard alike asks here. A tab's chord history asks its own question, being a record of what was written.
 - `drawnChord.ts` — a chord on its own notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from. An answer of the search is built from the numbers it already holds, and a pinned chord from the text it is stored as, which hands back nothing for text naming no chord.
@@ -43,6 +44,7 @@ One hook per job:
 - `useSoundKeepsItsChord` — calls the sound your chord while the chord field holds what is sounding, and a chord of its own once it does not, starting and stopping nothing.
 - `useTabNames` — names each tab after the note its chord is built on.
 - `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.
+- `useDisplayText` — draws a chord and a note to the decimals the reader has set, as `useShowNumber` does for a loose number, taking the pitch steps count from at each call since that pitch belongs to a tab.
 - `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.
 
 `App.tsx` calls these and lays out the page. Work that grows past a few lines there belongs in a hook.

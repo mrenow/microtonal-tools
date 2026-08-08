@@ -6,6 +6,7 @@ import type { ParsedNote } from '../lib/parseChordInput';
 import { formatPitchName } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
 import { useShowNumber } from '../hooks/useShowNumber';
+import { useDisplayText } from '../hooks/useDisplayText';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import type { AccidentalStyle } from '../lib/pitchNames';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
@@ -118,8 +119,14 @@ export function CentsPlot({
     const [hover, setHover] = useState<Hover | null>(null);
     const [accidentalStyle] = useState(supportedAccidentalStyle);
     const show = useShowNumber();
+    const showChord = useDisplayText();
 
-    const naming: Naming = { quarterToneStyle: accidentalStyle, show };
+    // Everything drawn here is drawn against this tab's own base note, which is what decides
+    // whether an anchor says anything.
+    const drawn = (written: string) => showChord.written(written, referenceHz);
+    const nameOf = (chord: DrawnChord) => showChord.name(chord, referenceHz);
+
+    const naming: Naming = { quarterToneStyle: accidentalStyle, show, drawn };
 
     // Notes are drawn and read against a chord's notes lowest first, while the place each one
     // carries is where its term stands in the chord as it was typed.
@@ -128,14 +135,16 @@ export function CentsPlot({
             place: at + 1,
             cents: note.cents,
             hz: centsToHz(note.cents, referenceHz),
-            name: note.written.display,
+            name: drawn(note.written.display),
+            representation: note.written.representation,
         }))
         .sort((one, other) => one.cents - other.cents);
     const yourFrequencies = yourNotes.map((note) => centsToHz(note.cents, referenceHz));
 
     // The chord in the field is called by its own notes, in the order its terms are written, so the
     // strip and the plot say what is there rather than that it is yours.
-    const yourChordName = yourNotes.map((note) => note.written.display).join(' ');
+    const yourChordName = yourNotes.map((note) => drawn(note.written.display)).join(' ');
+    const yourChordRepresentation = yourNotes.map((note) => note.written.representation).join(' ');
 
     const sounds = (chord: DrawnChord) =>
         selectedChord !== null && sameChord(selectedChord, chord.representation);
@@ -156,10 +165,16 @@ export function CentsPlot({
     // written out in full rather than named.
     const stripLabel = (chord: DrawnChord) =>
         sounds(chord) ? (
-            <span className="strip__notation">{chord.representation}</span>
+            <span className="strip__notation" title={chord.representation}>
+                {drawn(chord.representation)}
+            </span>
         ) : (
             <>
-                <ChordName steps={chord.steps} scale={chord.scale} />
+                <ChordName
+                    steps={drawn(chord.steps)}
+                    scale={chord.scale}
+                    title={chord.representation}
+                />
                 {carriesItsPitch(chord) && (
                     <span className="strip__pitch">{show.plain(chord.baseHz)} Hz</span>
                 )}
@@ -187,26 +202,35 @@ export function CentsPlot({
                             onToggle={() => onPlay(YOUR_CHORD, yourFrequencies)}
                         />
                         <span className="strip__key strip__key--yours" />
-                        <span className="strip__notation">
-                            {selectedChord === YOUR_CHORD ? yourChordText : yourChordName}
+                        <span
+                            className="strip__notation"
+                            title={
+                                selectedChord === YOUR_CHORD ? yourChordText : yourChordRepresentation
+                            }
+                        >
+                            {selectedChord === YOUR_CHORD ? drawn(yourChordText) : yourChordName}
                         </span>
                     </li>
                 )}
                 {pinned.map(({ chord, slot }) => (
                     <li className={stripItemClass(sounds(chord))} key={chord.representation}>
                         <PlayButton
-                            chord={chord.name}
+                            chord={nameOf(chord)}
                             sounding={makesTheSound(chord.representation)}
                             onToggle={() => onPlay(chord.representation, chord.frequencies)}
                         />
                         <span className="strip__key" style={{ background: seriesColor(slot) }} />
                         {stripLabel(chord)}
-                        <PutInFieldButton chord={chord} onPutInField={onPutInField} />
+                        <PutInFieldButton
+                            chord={chord}
+                            name={nameOf(chord)}
+                            onPutInField={onPutInField}
+                        />
                         <button
                             type="button"
                             className="strip__unpin"
-                            aria-label={`Take ${chord.name} off the plot`}
-                            title={`Take ${chord.name} off the plot`}
+                            aria-label={`Take ${nameOf(chord)} off the plot`}
+                            title={`Take ${nameOf(chord)} off the plot`}
                             onClick={() => onUnpin(chord.representation)}
                         >
                             ×
@@ -216,7 +240,7 @@ export function CentsPlot({
                 {selectedOffPlot && (
                     <li className={stripItemClass(sounds(selectedOffPlot))} data-testid="selected-chord">
                         <PlayButton
-                            chord={selectedOffPlot.name}
+                            chord={nameOf(selectedOffPlot)}
                             sounding={makesTheSound(selectedOffPlot.representation)}
                             onToggle={() =>
                                 onPlay(selectedOffPlot.representation, selectedOffPlot.frequencies)
@@ -224,7 +248,11 @@ export function CentsPlot({
                         />
                         <span className="strip__key strip__key--off-plot" />
                         {stripLabel(selectedOffPlot)}
-                        <PutInFieldButton chord={selectedOffPlot} onPutInField={onPutInField} />
+                        <PutInFieldButton
+                            chord={selectedOffPlot}
+                            name={nameOf(selectedOffPlot)}
+                            onPutInField={onPutInField}
+                        />
                     </li>
                 )}
             </ul>
@@ -232,6 +260,7 @@ export function CentsPlot({
             <PitchMap
                 plotted={plotted}
                 yourChordName={yourChordName}
+                yourChordRepresentation={yourChordRepresentation}
                 naming={naming}
                 lanes={lanes}
                 soundingChord={soundingChord}
@@ -278,6 +307,8 @@ type PanelProps = {
     plotted: PlottedNote[];
     /** What the chord in the field is called, which is its notes named one after another. */
     yourChordName: string;
+    /** The same chord as the representations of its notes, which its label gives on hovering. */
+    yourChordRepresentation: string;
     naming: Naming;
     lanes: Lane[];
     /** Chord making sound, whose row is drawn heavier than the rest. */
@@ -286,8 +317,18 @@ type PanelProps = {
     onSoundNote: (hz: number) => void;
 };
 
-/** One note in the field as the plot draws it: where it sits, what it is called, and its place. */
-type PlottedNote = { place: number; cents: number; hz: number; name: string };
+/**
+ * One note in the field as the plot draws it: where it sits, what it is called, and its place.
+ *
+ * The name is the display name as it is drawn; the representation is what hovering the note gives.
+ */
+type PlottedNote = {
+    place: number;
+    cents: number;
+    hz: number;
+    name: string;
+    representation: string;
+};
 
 /**
  * A hit area wider than its mark, reporting the same readout on hover and on focus.
@@ -343,11 +384,11 @@ function HitTarget({
 /**
  * The readout for one note of a chord on the plot.
  *
- * The note leads, called by where it stands in the chord and by that note's display name; which
- * chord it belongs to is the row it is drawn on and is left unsaid. Beneath it stand the quarter
- * tone nearest the note and the frequency it lands on. Your own note and the deviation come with it
- * only where the chord carries one note per note of yours, there being nothing to read a note
- * against otherwise.
+ * The note leads, called by where it stands in the chord and by that note's representation, which is
+ * how hovering a note gives back whatever its display name shortened; which chord it belongs to is
+ * the row it is drawn on and is left unsaid. Beneath it stand the quarter tone nearest the note and
+ * the frequency it lands on. Your own note and the deviation come with it only where the chord
+ * carries one note per note of yours, there being nothing to read a note against otherwise.
  */
 function noteReadout(
     chord: DrawnChord,
@@ -367,7 +408,7 @@ function noteReadout(
         );
     }
 
-    return { value: `${noteIndex + 1}: ${chord.noteDisplayNames[noteIndex]}`, rows };
+    return { value: `${noteIndex + 1}: ${chord.noteRepresentations[noteIndex]}`, rows };
 }
 
 /** What stands under a note's own name in a readout: the quarter tone nearest it, then its pitch. */
@@ -379,8 +420,16 @@ function beneathTheName(hz: number, naming: Naming): HoverRow[] {
     ];
 }
 
-/** How the plot spells a quarter tone and writes a number, which every readout on it agrees on. */
-type Naming = { quarterToneStyle: AccidentalStyle; show: ShowNumber };
+/**
+ * How the plot spells a quarter tone, writes a number, and draws a chord written down, which every
+ * readout on it agrees on.
+ */
+type Naming = {
+    quarterToneStyle: AccidentalStyle;
+    show: ShowNumber;
+    /** A chord or a note written down, as it is drawn against this tab's own base note. */
+    drawn: (written: string) => string;
+};
 
 /**
  * Where every note sits on an absolute cents axis.
@@ -392,6 +441,7 @@ type Naming = { quarterToneStyle: AccidentalStyle; show: ShowNumber };
 function PitchMap({
     plotted,
     yourChordName,
+    yourChordRepresentation,
     naming,
     lanes,
     soundingChord,
@@ -441,6 +491,7 @@ function PitchMap({
             {plotted.length > 0 && (
                 <g className={soundingChord === YOUR_CHORD ? 'lane lane--sounding' : 'lane'}>
                     <text x={GUTTER - 12} y={INPUT_ROW_Y + 4} className="lane-label" textAnchor="end">
+                        <title>{yourChordRepresentation}</title>
                         {yourChordName}
                     </text>
                 </g>
@@ -457,7 +508,7 @@ function PitchMap({
                     <HitTarget
                         cx={toX(note.cents)}
                         cy={INPUT_ROW_Y}
-                        value={`${note.place}: ${note.name}`}
+                        value={`${note.place}: ${note.representation}`}
                         rows={[
                             ...beneathTheName(note.hz, naming),
                             { text: `${naming.show.plain(note.cents)} c` },
@@ -478,7 +529,8 @@ function PitchMap({
                 return (
                     <g key={chord.representation} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
-                            {chord.steps}
+                            <title>{chord.representation}</title>
+                            {naming.drawn(chord.steps)}
                             {chord.scale && <tspan className="lane-label__scale"> {chord.scale}</tspan>}
                         </text>
                         {chord.centsPerNote.map((at, index) => {

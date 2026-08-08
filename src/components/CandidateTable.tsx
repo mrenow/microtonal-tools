@@ -3,6 +3,7 @@ import { sameChord } from '../lib/canonicalChord';
 import type { ChordRow } from '../lib/chordRow';
 
 import { useShowNumber } from '../hooks/useShowNumber';
+import { useDisplayText } from '../hooks/useDisplayText';
 import { seriesColor } from '../lib/seriesColors';
 import type { SortColumn } from '../store/rememberedState';
 import { ChordName } from './ChordName';
@@ -14,6 +15,8 @@ type CandidateTableProps = {
     rows: ChordRow[];
     /** Pin order of each row, or -1 when it is not on the plot. */
     pinSlots: number[];
+    /** The pitch bare steps are counted from, or null while the base note names none. */
+    referenceHz: number | null;
     sortColumn: SortColumn;
     onSortColumnChange: (column: SortColumn) => void;
     soundingChord: string | null;
@@ -31,6 +34,7 @@ const NOTHING_TO_SAY = '—';
 export function CandidateTable({
     rows,
     pinSlots,
+    referenceHz,
     sortColumn,
     onSortColumnChange,
     soundingChord,
@@ -40,6 +44,7 @@ export function CandidateTable({
     emptyMessage,
 }: CandidateTableProps) {
     const show = useShowNumber();
+    const showChord = useDisplayText();
 
     return (
         <div className="table-scroll">
@@ -112,7 +117,7 @@ export function CandidateTable({
                             >
                                 <td className="row-actions">
                                     <PlayButton
-                                        chord={chord.name}
+                                        chord={showChord.name(chord, referenceHz)}
                                         sounding={
                                             soundingChord !== null &&
                                             sameChord(soundingChord, chord.representation)
@@ -126,7 +131,11 @@ export function CandidateTable({
                                             className="chord-cell__key"
                                             style={pinned ? { background: seriesColor(slot) } : undefined}
                                         />
-                                        <ChordName steps={chord.steps} scale={chord.scale} />
+                                        <ChordName
+                                            steps={showChord.written(chord.steps, referenceHz)}
+                                            scale={chord.scale}
+                                            title={chord.representation}
+                                        />
                                     </span>
                                 </td>
                                 <td>{show.plain(row.rmsCents)}</td>
@@ -137,7 +146,11 @@ export function CandidateTable({
                                     {show.plain(row.deviation.highest)}
                                 </td>
                                 <td className="row-actions">
-                                    <PutInFieldButton chord={chord} onPutInField={onPutInField} />
+                                    <PutInFieldButton
+                                        chord={chord}
+                                        name={showChord.name(chord, referenceHz)}
+                                        onPutInField={onPutInField}
+                                    />
                                 </td>
                             </tr>
                         );
