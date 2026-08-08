@@ -215,4 +215,16 @@ describe('playing the picked-out tabs in turn', () => {
         expect(page.inFront()).toBe(order[0]);
         expect(page.sounded).toEqual([order[2], order[0]]);
     });
+
+    it('goes back to the first tab the run covers, not the first tab of the strip', () => {
+        const page = pageWith((order) => [
+            { type: 'selectTab', id: order[1] },
+            { type: 'selectTab', id: order[2], add: true },
+        ]);
+        const order = page.order();
+        page.fromTheStart();
+
+        expect(page.inFront()).toBe(order[1]);
+        expect(page.sounded).toEqual([order[1]]);
+    });
 });

@@ -21,26 +21,43 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
     const label = autoplay.running
         ? 'Stop playing the tabs'
         : `Play the ${what} in turn from this one`;
+    const fromTheFirst = `Play the ${what} from the first`;
 
     return (
         <div className="sound-bar" data-testid="sound-bar">
-            <button
-                type="button"
-                className="sound-bar__play"
-                aria-pressed={autoplay.running}
-                aria-label={label}
-                title={`${label} (${hotkeyTextFor('playFromTheStart')} from the first)`}
-                onClick={autoplay.toggle}
-                data-testid="autoplay"
-            >
-                <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-                    {autoplay.running ? (
-                        <rect x={2.5} y={2.5} width={7} height={7} rx={1} />
-                    ) : (
-                        <path d="M3.5 2.2 L10 6 L3.5 9.8 Z" />
-                    )}
-                </svg>
-            </button>
+            <div className="sound-bar__transport-group">
+                <button
+                    type="button"
+                    className="sound-bar__transport"
+                    aria-label={fromTheFirst}
+                    title={`${fromTheFirst} (${hotkeyTextFor('playFromTheStart')})`}
+                    onClick={autoplay.fromTheStart}
+                    data-testid="autoplay-from-start"
+                >
+                    <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                        <rect x={2} y={2.2} width={1.6} height={7.6} rx={0.6} />
+                        <path d="M10 2.2 L4.6 6 L10 9.8 Z" />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    className="sound-bar__transport sound-bar__play"
+                    aria-pressed={autoplay.running}
+                    aria-label={label}
+                    title={label}
+                    onClick={autoplay.toggle}
+                    data-testid="autoplay"
+                >
+                    <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                        {autoplay.running ? (
+                            <rect x={2.5} y={2.5} width={7} height={7} rx={1} />
+                        ) : (
+                            <path d="M3.5 2.2 L10 6 L3.5 9.8 Z" />
+                        )}
+                    </svg>
+                </button>
+            </div>
 
             <label className="field field--number field--tempo">
                 <span className="field__label">Beats a minute</span>
