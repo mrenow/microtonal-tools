@@ -7,7 +7,7 @@ import {
     type StoreAction,
 } from './history';
 import { activeTabOf, initialState } from './reducer';
-import type { Action, AppState } from './rememberedState';
+import type { Action, AppState, FieldName } from './rememberedState';
 
 /**
  * Puts a history through a run of actions, well apart in time so that none of them burst together.
@@ -433,5 +433,39 @@ describe('an entry the reader has finished with', () => {
 
         expect(kept.behind).toHaveLength(1);
         expect(typedAgain.behind).toHaveLength(2);
+    });
+});
+
+describe('a field the history cannot see', () => {
+    const typeIn = (field: FieldName, text: string): StoreAction => ({
+        type: 'typeInField',
+        field,
+        text,
+    });
+
+    /**
+     * Every field standing for part of the work hands its draft to the page.
+     *
+     * A field left holding its own goes on showing what was typed after a change is taken back, and
+     * keeps it on the way out — landing a change the reader never asked for at that moment, and
+     * putting what lay ahead out of reach.
+     */
+    it.each([
+        ['beats', { type: 'setBeats', beats: '7' }],
+        ['integerLimit', { type: 'setIntegerLimit', integerLimit: 9 }],
+        ['divisions', { type: 'setDivisions', divisions: 19 }],
+        ['toleranceCents', { type: 'setToleranceCents', toleranceCents: 9 }],
+    ] as [FieldName, Action][])('takes back typing in %s rather than the change before it', (field, keeping) => {
+        const edited = from(typing('0, 700'));
+        const halfTyped = historyReducer(edited, { action: typeIn(field, '7'), at: 0 });
+        const takenBack = walk(halfTyped, { type: 'undo' });
+
+        // The typing goes, and the chord entered before it stays.
+        expect(takenBack.page.draft).toBeNull();
+        expect(chordOf(takenBack)).toBe('0, 700');
+
+        // Nothing is left over to be kept on the way out, so what lies ahead stays reachable.
+        const leftAlone = historyReducer(takenBack, { action: keeping, at: 60 });
+        expect(chordOf(walk(leftAlone, { type: 'redo' }))).toBe('0, 700');
     });
 });

@@ -43,8 +43,20 @@ export type ChordTab = {
     colorSlot: number;
 };
 
-/** A field whose text the page holds while it is being typed, rather than the field itself. */
-export type FieldName = 'chord' | 'referencePitch';
+/**
+ * A field whose text the page holds while it is being typed, rather than the field itself.
+ *
+ * Every field standing for part of the work is one of these, however short. A field left holding
+ * its own draft keeps what was typed on the way out, landing a change after the reader has taken
+ * one back and putting what lay ahead out of reach.
+ */
+export type FieldName =
+    | 'chord'
+    | 'referencePitch'
+    | 'beats'
+    | 'integerLimit'
+    | 'divisions'
+    | 'toleranceCents';
 
 /** Text standing in a field before Enter or blur keeps it, and which field it stands in. */
 export type Draft = { field: FieldName; text: string };

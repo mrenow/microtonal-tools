@@ -219,8 +219,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## A field keeps what is typed only once the reader has finished with it
 
 - A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Nothing on the way to an entry is searched, drawn, sounded, or recorded. **[browser]**
-- The chord field's and the reference pitch field's half-typed text belongs to the page rather than to the field, so Ctrl+Z reaches it. Every other field keeps its own until it is kept, being too short for a mid-typing press to be worth anything. **[test]** **[browser]**
-- Each of the two is a run of its own, so typing in one and then the other is two changes. **[test]**
+- Every field standing for part of the work — the chord, the pitch it is written against, the beats, and the three search settings — hands its half-typed text to the page, so Ctrl+Z reaches it. A field holding its own draft would go on showing what was typed after a change was taken back, then keep it on leaving, landing a change the reader never asked for and putting what lay ahead out of reach. **[test]** **[browser]**
+- Each field is a run of its own, so typing in one and then another is two changes. **[test]**
+- The fields that stand for a setting rather than for the work — the decimals, the beats a minute, a project's name — keep their own drafts, undo not reaching them either way. **[test]**
 - A half-typed chord is not saved: a fresh visit opens on the last chord kept. **[test]** **[browser]**
 - A dead key or an input method builds its character in the field alone, and shortcuts pressed part-way through it are left to the composition. **[test]**
 - Escape puts back what the field held. **[browser]**

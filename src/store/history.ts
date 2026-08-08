@@ -157,6 +157,14 @@ const burstOf = (page: AppState, action: Action): Burst => {
             return foldingIntoTheDraft(page, 'chord');
         case 'setReferenceText':
             return foldingIntoTheDraft(page, 'referencePitch');
+        case 'setBeats':
+            return foldingIntoTheDraft(page, 'beats');
+        case 'setIntegerLimit':
+            return foldingIntoTheDraft(page, 'integerLimit');
+        case 'setDivisions':
+            return foldingIntoTheDraft(page, 'divisions');
+        case 'setToleranceCents':
+            return foldingIntoTheDraft(page, 'toleranceCents');
         case 'putFieldBack':
             return foldingIntoTheDraft(page, page.draft?.field);
         default:

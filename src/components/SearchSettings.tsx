@@ -1,3 +1,4 @@
+import { useDrafting } from '../hooks/useDrafting';
 import { wholeNumberIn } from '../lib/wholeNumberIn';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
@@ -11,6 +12,9 @@ const DIVISIONS = wholeNumberIn(1, 1200);
 export function SearchSettings() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
+    const draftingTheLimit = useDrafting('integerLimit');
+    const draftingTheDivisions = useDrafting('divisions');
+    const draftingTheTolerance = useDrafting('toleranceCents');
 
     return (
         <div className="search-settings">
@@ -23,6 +27,7 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.integerLimit)}
                     readTyped={INTEGER_LIMIT}
+                    drafting={draftingTheLimit}
                     onCommit={(integerLimit) =>
                         dispatch({ type: 'setIntegerLimit', integerLimit: Number(integerLimit) })
                     }
@@ -39,6 +44,7 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.divisions)}
                     readTyped={DIVISIONS}
+                    drafting={draftingTheDivisions}
                     onCommit={(divisions) =>
                         dispatch({ type: 'setDivisions', divisions: Number(divisions) })
                     }
@@ -55,6 +61,7 @@ export function SearchSettings() {
                     step={1}
                     value={String(tab.toleranceCents)}
                     readTyped={TOLERANCE}
+                    drafting={draftingTheTolerance}
                     onCommit={(toleranceCents) =>
                         dispatch({ type: 'setToleranceCents', toleranceCents: Number(toleranceCents) })
                     }
