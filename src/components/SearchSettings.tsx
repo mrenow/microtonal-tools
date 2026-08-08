@@ -7,26 +7,29 @@ import { CommittedInput } from './CommittedInput';
 export function SearchSettings() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
-    const draftingTheLimit = useDrafting('integerLimit');
+    const draftingTheLimit = useDrafting('lowestNumberLimit');
     const draftingTheDivisions = useDrafting('divisions');
     const draftingTheTolerance = useDrafting('toleranceCents');
 
     return (
         <div className="search-settings">
             <label className="field field--number">
-                <span className="field__label">Integer limit</span>
+                <span className="field__label">Lowest number limit</span>
                 <CommittedInput
                     type="number"
-                    min={FIELD_ENTRIES.integerLimit.range?.lowest}
-                    max={FIELD_ENTRIES.integerLimit.range?.highest}
+                    min={FIELD_ENTRIES.lowestNumberLimit.range?.lowest}
+                    max={FIELD_ENTRIES.lowestNumberLimit.range?.highest}
                     step={1}
-                    value={String(tab.integerLimit)}
-                    readTyped={FIELD_ENTRIES.integerLimit.readTyped}
+                    value={String(tab.lowestNumberLimit)}
+                    readTyped={FIELD_ENTRIES.lowestNumberLimit.readTyped}
                     drafting={draftingTheLimit}
-                    onCommit={(integerLimit) =>
-                        dispatch({ type: 'setIntegerLimit', integerLimit: Number(integerLimit) })
+                    onCommit={(limit) =>
+                        dispatch({
+                            type: 'setLowestNumberLimit',
+                            lowestNumberLimit: Number(limit),
+                        })
                     }
-                    data-testid="integer-limit"
+                    data-testid="lowest-number-limit"
                 />
             </label>
 

@@ -26,6 +26,7 @@ export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
         'projectName',
         'sortColumn',
         'decimals',
+        'resultCount',
         'playOnTabChange',
         'soundFollowsTheField',
         'beatsPerMinute',
@@ -112,7 +113,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setBeats: 'recorded',
     setNoteVolume: 'recorded',
     setChordVolume: 'recorded',
-    setIntegerLimit: 'recorded',
+    setLowestNumberLimit: 'recorded',
     setToleranceCents: 'recorded',
     setDivisions: 'recorded',
     typeInField: 'recorded',
@@ -134,6 +135,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     // Settings, which taking back a change leaves alone.
     setSortColumn: 'recordsNothing',
     setDecimals: 'recordsNothing',
+    setResultCount: 'recordsNothing',
     setPlayOnTabChange: 'recordsNothing',
     setSoundFollowsTheField: 'recordsNothing',
     setBeatsPerMinute: 'recordsNothing',
@@ -168,8 +170,8 @@ const burstOf = (page: AppState, action: Action): Burst | null => {
             return foldingIntoTheDraft(page, 'referencePitch');
         case 'setBeats':
             return foldingIntoTheDraft(page, 'beats');
-        case 'setIntegerLimit':
-            return foldingIntoTheDraft(page, 'integerLimit');
+        case 'setLowestNumberLimit':
+            return foldingIntoTheDraft(page, 'lowestNumberLimit');
         case 'setDivisions':
             return foldingIntoTheDraft(page, 'divisions');
         case 'setToleranceCents':

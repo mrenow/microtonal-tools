@@ -15,8 +15,11 @@ import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlay
 import {
     DEFAULT_BEATS_PER_MINUTE,
     DEFAULT_DECIMALS,
+    DEFAULT_RESULT_COUNT,
     FEWEST_DECIMALS,
+    FEWEST_RESULTS,
     MOST_DECIMALS,
+    MOST_RESULTS,
     DEFAULT_DIVISIONS,
     FASTEST_BEATS_PER_MINUTE,
     SLOWEST_BEATS_PER_MINUTE,
@@ -39,7 +42,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 16;
+export const FORMAT_VERSION = 17;
 
 type JsonObject = Record<string, unknown>;
 
@@ -160,6 +163,19 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 16,
         project: withEachTab(document.project, withEveryBaseNoteCarryingItsUnit),
     }),
+    // Version 16 ranked by how far a chord missed on the whole and by the largest prime it reached,
+    // and it bounded every whole number of a chord rather than the one under its lowest note. Both
+    // rankings are gone, so a project held by either opens ranked by how far a chord misses at its
+    // worst; the limit carries its value across, bounding the lowest whole number now; and how many
+    // chords are kept becomes the reader's, opening at the usual forty.
+    16: (document) => ({
+        ...document,
+        version: 17,
+        project: {
+            ...withEachTab(document.project, withTheLowestNumberBounded),
+            results: withRankingThatSurvives(asRecord(asRecord(document.project)?.results)),
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -190,7 +206,11 @@ export function writeProject(state: AppState): JsonObject {
                 beatsPerMinute: state.beatsPerMinute,
             },
             soundView: { windowSeconds: state.waveformWindowSeconds },
-            results: { sortColumn: state.sortColumn, decimals: state.decimals },
+            results: {
+                sortColumn: state.sortColumn,
+                decimals: state.decimals,
+                count: state.resultCount,
+            },
         },
     };
 }
@@ -231,7 +251,7 @@ function writeTab(tab: ChordTab) {
         colorSlot: tab.colorSlot,
         chord: { text: tab.chordText, referencePitch: tab.referenceText },
         search: {
-            integerLimit: tab.integerLimit,
+            lowestNumberLimit: tab.lowestNumberLimit,
             toleranceCents: tab.toleranceCents,
             divisions: tab.divisions,
         },
@@ -326,6 +346,36 @@ function onItsOwnPitch(
         NO_OFFSETS,
         fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
     );
+}
+
+/**
+ * One tab's search settings with the whole-number limit renamed to the one it now bounds.
+ *
+ * The value carries across untouched: the span is the same and every saved number is one the field
+ * still keeps. What the limit means is what changed, and that is what makes this a step rather than
+ * a rename.
+ */
+function withTheLowestNumberBounded(tab: JsonObject): JsonObject {
+    const search = asRecord(tab.search) ?? {};
+    const { integerLimit, ...rest } = search;
+    return { ...tab, search: { ...rest, lowestNumberLimit: integerLimit } };
+}
+
+/** Rankings version 16 offered that no longer rank, each carried forward to the one that stayed. */
+const RANKINGS_THAT_WENT = ['rms', 'limit'];
+
+/** A project's results settings with a ranking that no longer ranks carried to deviation. */
+function withRankingThatSurvives(results: JsonObject | null): JsonObject {
+    const held = results ?? {};
+    const written = held.sortColumn;
+    return {
+        ...held,
+        sortColumn:
+            typeof written === 'string' && RANKINGS_THAT_WENT.includes(written)
+                ? 'deviation'
+                : written,
+        count: DEFAULT_RESULT_COUNT,
+    };
 }
 
 /** A base note written as a plain number, which releases up to version 15 read as hertz. */
@@ -506,7 +556,7 @@ const asRecord = (value: unknown): JsonObject | null =>
         : null;
 
 /** Every column the chords that fit may be ranked by, as the format writes them. */
-const SORT_COLUMNS: SortColumn[] = ['rms', 'complexity', 'limit', 'deviation'];
+const SORT_COLUMNS: SortColumn[] = ['deviation', 'complexity', 'cycle'];
 
 const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
@@ -579,6 +629,14 @@ function readState(value: unknown): AppState | null {
     ) {
         return null;
     }
+    if (
+        !isFiniteNumber(results.count) ||
+        !Number.isInteger(results.count) ||
+        results.count < FEWEST_RESULTS ||
+        results.count > MOST_RESULTS
+    ) {
+        return null;
+    }
 
     const soundView = asRecord(project.soundView);
     if (
@@ -610,6 +668,7 @@ function readState(value: unknown): AppState | null {
         projectName: null,
         sortColumn: results.sortColumn,
         decimals: results.decimals,
+        resultCount: results.count,
         playOnTabChange: playback.playOnTabChange,
         soundFollowsTheField: playback.soundFollowsTheField,
         beatsPerMinute: playback.beatsPerMinute,
@@ -640,7 +699,7 @@ function readTab(value: unknown): ChordTab | null {
     const search = asRecord(tab.search);
     if (
         !search ||
-        !isKeptByItsField('integerLimit', search.integerLimit) ||
+        !isKeptByItsField('lowestNumberLimit', search.lowestNumberLimit) ||
         !isKeptByItsField('toleranceCents', search.toleranceCents) ||
         !isKeptByItsField('divisions', search.divisions)
     ) {
@@ -676,7 +735,7 @@ function readTab(value: unknown): ChordTab | null {
         chordVolume: tab.chordVolume,
         chordText: chord.text,
         referenceText: chord.referencePitch,
-        integerLimit: search.integerLimit,
+        lowestNumberLimit: search.lowestNumberLimit,
         toleranceCents: search.toleranceCents,
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],

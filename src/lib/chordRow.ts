@@ -19,10 +19,10 @@ export type ChordRow = {
     chord: DrawnChord;
     /** Whether the chord is one played on the tab's scale rather than one of whole numbers. */
     playedOnTheScale: boolean;
-    /** How far the chord misses the notes in the field overall. */
-    rmsCents: number;
-    /** The prime factors of the chord's whole numbers added up, or null for a chord built from none. */
+    /** Euler's gradus of the chord's whole numbers, or null for a chord built from none. */
     complexity: number | null;
+    /** Octaves up to the lowest overtone every note shares, or null for a chord built from none. */
+    cycleOctaves: number | null;
     /** The largest prime the chord's whole numbers reach, or null for a chord built from none. */
     limit: number | null;
     /** How far the chord's notes land either side of the notes in the field. */
@@ -38,8 +38,8 @@ export const ratioChordRow = (
     return {
         chord,
         playedOnTheScale: false,
-        rmsCents: candidate.rmsCents,
         complexity: candidate.complexity,
+        cycleOctaves: candidate.cycleOctaves,
         limit: candidate.primeLimit,
         deviation: deviationOf(chord, noteCents),
     };
@@ -50,8 +50,8 @@ export const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: stri
     return {
         chord,
         playedOnTheScale: true,
-        rmsCents: fit.rmsCents,
         complexity: null,
+        cycleOctaves: null,
         limit: null,
         // The realization's own residuals say what it missed, the notes themselves being what the
         // scale was fitted to.
@@ -67,7 +67,3 @@ const rangeOf = (missed: number[]): DeviationRange => ({
     lowest: Math.min(...missed),
     highest: Math.max(...missed),
 });
-
-/** How far a chord misses at its worst, whichever side that is, for ranking one row against another. */
-export const worstDeviation = ({ lowest, highest }: DeviationRange): number =>
-    Math.max(Math.abs(lowest), Math.abs(highest));

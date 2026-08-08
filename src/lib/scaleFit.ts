@@ -13,7 +13,6 @@ export type ScaleFit = {
     divisions: number;
     /** Note cents minus the step's cents, signed, one per note. */
     residualsCents: number[];
-    rmsCents: number;
     /** Frequencies the realization sounds at. */
     frequencies: number[];
     /** Whether every note lands on a step exactly. */
@@ -56,12 +55,10 @@ export function fitChordInScale(
 
     return chosen.map((degrees) => {
         const residualsCents = degrees.map((degree, index) => noteCents[index] - degree * step);
-        const squareSum = residualsCents.reduce((total, miss) => total + miss * miss, 0);
         return {
             degrees,
             divisions,
             residualsCents,
-            rmsCents: Math.sqrt(squareSum / degrees.length),
             frequencies: degrees.map((degree) => centsToHz(degree * step, referenceHz)),
             exact: residualsCents.every((miss) => Math.abs(miss) < A_TIE),
         };

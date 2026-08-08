@@ -5,11 +5,15 @@ import { fitChordInScale } from './scaleFit';
 
 const C4 = 261.6255653005986;
 
+/** How far a realization misses at its worst, whichever side that is. */
+const worstMiss = (residualsCents: number[]) =>
+    Math.max(...residualsCents.map((miss) => Math.abs(miss)));
+
 describe('fitting a chord onto a scale', () => {
     it('puts each note on the step nearest it', () => {
         const [fit] = fitChordInScale([0, 400, 700], 12, C4);
         expect(fit.degrees).toEqual([0, 4, 7]);
-        expect(fit.rmsCents).toBeCloseTo(0, 9);
+        expect(worstMiss(fit.residualsCents)).toBeCloseTo(0, 9);
         expect(fit.exact).toBe(true);
     });
 
@@ -18,7 +22,7 @@ describe('fitting a chord onto a scale', () => {
         expect(fit.degrees).toEqual([0, 4, 7]);
         expect(fit.residualsCents[1]).toBeCloseTo(-13.69, 2);
         expect(fit.residualsCents[2]).toBeCloseTo(1.96, 2);
-        expect(fit.rmsCents).toBeGreaterThan(0);
+        expect(worstMiss(fit.residualsCents)).toBeGreaterThan(0);
         expect(fit.exact).toBe(false);
     });
 
@@ -26,7 +30,8 @@ describe('fitting a chord onto a scale', () => {
         const [twelve] = fitChordInScale([0, 386.31, 701.96], 12, C4);
         const [nineteen] = fitChordInScale([0, 386.31, 701.96], 19, C4);
         expect(nineteen.degrees).toEqual([0, 6, 11]);
-        expect(nineteen.rmsCents).toBeLessThan(twelve.rmsCents);
+        expect(worstMiss(nineteen.residualsCents))
+            .toBeLessThan(worstMiss(twelve.residualsCents));
     });
 
     it('counts steps past the octave, and below the reference pitch', () => {
@@ -43,7 +48,8 @@ describe('fitting a chord onto a scale', () => {
     it('offers both steps when a note sits halfway between them', () => {
         const halfway = fitChordInScale([50], 12, C4);
         expect(halfway.map((fit) => fit.degrees)).toEqual([[0], [1]]);
-        expect(halfway[0].rmsCents).toBeCloseTo(halfway[1].rmsCents, 9);
+        expect(worstMiss(halfway[0].residualsCents))
+            .toBeCloseTo(worstMiss(halfway[1].residualsCents), 9);
     });
 
     it('offers every choice when more than one note sits between steps', () => {

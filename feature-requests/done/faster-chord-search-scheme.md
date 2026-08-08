@@ -254,3 +254,21 @@ Nothing about RMS survives, and the criterion that Limit ranks is removed.
 - **`chord-offset-slider`** and **`chord-master-volume-slider`** carry format steps keyed at build time; the steps are independent and any order of landing works.
 - **`fuzzy-ratio-syntax`** reads what is typed and does not reach the search.
 - Nothing else on the board reads the search's options or the ranking word.
+
+## What was built, and where it left the plan
+
+Built against `main` at `4654644`, seven requests after the plan's `8845671`. The plan stands: nothing that landed in between touched the search, the readings or the ranking. What follows is every place the build differs from the plan's text, and why.
+
+**The saved format is version 17, not 13.** Master had stepped to 16 by the time this was built, so the step was keyed at build time as the plan said. Everything the step does is what the plan set out: a project held by `rms` or by `limit` opens ranked by deviation, `tab.search.integerLimit` becomes `tab.search.lowestNumberLimit` carrying its value across, and `results.count` opens at forty.
+
+**`Results shown` is not a field entry.** The plan put it in `src/store/fieldEntry.ts` with a span of 1 to 200. That file holds the per-tab fields whose half-typed text the page drafts, and a draft belongs to a tab; a page-wide count has no tab to draft into. It follows the pattern Decimals shown already sits in — a span named in the reducer, read by the Settings window, and checked against that span when a project is read back. Everything the plan promised of it holds: 1 to 200, opening at 40, the same in every tab, kept with the project.
+
+**The walk gained a seeding pass, and it is what makes Deviation fast.** Before walking, the search rounds each note to the whole number nearest it for every starting number in turn — one chord per starting number, costing nothing beside the walk — and narrows to what a full list of those comes to. Without it a twenty-note chord ranked by deviation took 20 ms rather than the 4 ms it takes now, because the chords worth showing all sit at the top of the starting range and the walk reached them last. These chords are read only for the window they set; the walk reaches every one of them again and keeps them then, which is what the exactness check confirms. **This is not the look-ahead that did not survive the merge:** it asks nothing about the notes still to come, only what one whole chord already comes to.
+
+**Complexity and Cycle are dearer than the plan measured, and Cycle reaches the work limit sooner.** Measured here (Node 25, one machine), at 40 results and the widest settings the fields allow: the example chord 1 / 1 / 1 ms, twelve notes a semitone apart 3 / 22 / 51, sixteen notes a quarter-tone apart 4 / 92 / 189, twenty notes 60 cents apart 5 / 112 / 203, by Deviation / Complexity / Cycle. At 200 results: 2 / 1 / 1, 10 / 51 / 79, 14 / 205 / 221, 21 / 284 / 293. Deviation is where the plan measured it. The two readings off the lowest common multiple are two to five times dearer than the plan's figures, and a Cycle ranking reaches the work limit on sixteen and twenty notes at 512 and 100 cents — at 40 results, not only at 200. This is the plan's own finding in a sharper form, and the plan's own answer holds: the work limit stays, and a Complexity or Cycle ranking is the only way to reach it. The criterion says "under half a second" where the plan said a quarter.
+
+**Three smaller things.**
+
+- `worstDeviation` leaves `chordRow.ts` with the hook's `rankOf`, having no reader left once the search ranks its own results.
+- The criterion that each tab keeps its own "sort order" drops those words. The ranking has belonged to the page since format version 6, and the criterion beside it already said so.
+- A version 10 pinned chord carried forward lands at `4:5:6@262.513489Hz` where it landed at `4:5:6@262.21718Hz` before. Nothing about the migration changed; the slide did, 5.87 cents up rather than 3.91, that being the pitch making the chord's worst miss smallest.

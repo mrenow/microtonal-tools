@@ -29,7 +29,7 @@ function tableListing(rows: ChordRow[]) {
                     rows={rows}
                     pinSlots={rows.map(() => -1)}
                     referenceHz={C4}
-                    sortColumn="rms"
+                    sortColumn="deviation"
                     onSortColumnChange={() => {}}
                     soundingChord={null}
                     onPin={() => {}}

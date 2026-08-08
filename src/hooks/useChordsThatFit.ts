@@ -3,7 +3,7 @@ import { sameChord } from '../lib/canonicalChord';
 import { baseNoteAnchor, chordRepresentationOf } from '../lib/chordRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { noteFrequencies } from '../lib/chordPlayer';
-import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
+import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
 import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import {
@@ -15,25 +15,7 @@ import {
 } from '../lib/parseChordInput';
 import { readFixedNoteExpression, type FixedNoteExpressionReading } from '../lib/noteExpression';
 import { fitChordInScale } from '../lib/scaleFit';
-import type { SortColumn } from '../store/rememberedState';
 import { useActiveTab, useAppState } from '../store/useStore';
-
-/** Where a row stands under one ranking, lower coming first. */
-const rankOf = (row: ChordRow, sortColumn: SortColumn): number => {
-    switch (sortColumn) {
-        case 'rms':
-            return row.rmsCents;
-        case 'complexity':
-            return row.complexity ?? Number.POSITIVE_INFINITY;
-        case 'limit':
-            return row.limit ?? Number.POSITIVE_INFINITY;
-        case 'deviation':
-            return worstDeviation(row.deviation);
-    }
-};
-
-/** Ratio chords listed at most, the rest being too far off to be worth reading. */
-const MAX_RESULTS = 40;
 
 /**
  * What the chord card's pin control can do with the chord in the field, and why it can do neither.
@@ -91,7 +73,7 @@ export type ChordsThatFit = {
  */
 export function useChordsThatFit(): ChordsThatFit {
     const tab = useActiveTab();
-    const { sortColumn } = useAppState();
+    const { sortColumn, resultCount } = useAppState();
 
     const reference = useMemo(
         () => readFixedNoteExpression(tab.referenceText),
@@ -125,12 +107,20 @@ export function useChordsThatFit(): ChordsThatFit {
     const search = useMemo(() => {
         if (!centsInPitchOrder || reference.hz === null) return null;
         return findChordRatios(centsInPitchOrder, {
-            integerLimit: tab.integerLimit,
+            lowestNumberLimit: tab.lowestNumberLimit,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz,
-            maxResults: MAX_RESULTS,
+            resultCount,
+            rankBy: sortColumn,
         });
-    }, [centsInPitchOrder, tab.integerLimit, tab.toleranceCents, reference.hz]);
+    }, [
+        centsInPitchOrder,
+        tab.lowestNumberLimit,
+        tab.toleranceCents,
+        reference.hz,
+        resultCount,
+        sortColumn,
+    ]);
 
     // How the chord is played on the scale, which stands above the ratio chords as the answer for
     // someone playing on an instrument tuned to it.
@@ -147,18 +137,14 @@ export function useChordsThatFit(): ChordsThatFit {
         const hz = reference.hz;
         if (!notes || hz === null) return [];
 
-        const listed = [
+        // The chords played on the scale keep their place at the head of the list, the ranking
+        // being a way of reading the ratio chords against each other. The ratio chords stand in the
+        // order the search kept them in, that ranking being what it kept them by.
+        return [
             ...scaleFits.map((fit) => scaleChordRow(fit, hz, tab.referenceText.trim())),
             ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes, hz)),
         ];
-
-        // The chords played on the scale keep their place at the head of the list, the ranking
-        // being a way of reading the ratio chords against each other.
-        const scaleChords = listed.slice(0, scaleFits.length);
-        const ratioChords = listed.slice(scaleFits.length);
-        ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.rmsCents - b.rmsCents);
-        return [...scaleChords, ...ratioChords];
-    }, [search, scaleFits, sortColumn, centsInPitchOrder, reference.hz, tab.referenceText]);
+    }, [search, scaleFits, centsInPitchOrder, reference.hz, tab.referenceText]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
