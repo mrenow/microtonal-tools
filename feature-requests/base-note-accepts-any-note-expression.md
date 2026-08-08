@@ -107,6 +107,7 @@ The saved-project section gains:
 ### Tests
 
 - `src/lib/noteExpression.test.ts` — the three kinds. Fixed and accepted: names with octaves and accidentals, `261.63Hz` in either case of the unit, offsets in cents and in hertz, offsets following one another, a group on a scale, a group whose pitch itself carries an offset. Turned down: a plain number, and by the message naming the unit; `5/4`, `+700`, `G`, `C-1`, each by the message naming what it must be counted from; `4:5:6`, `C4 E4`, and `19@C4(0 4 9)`, each as a chord rather than a note; text naming nothing; an empty field; a pitch outside the usable span.
+- The same file covers composition, with a pitch anchored on another: taken when the chain ends in something absolute, turned down when it ends in the base note. Written against whatever anchoring the chord parser accepts on the day it is built — `19@C4(4)` against `19@(4)` today, and `5/4@440Hz` against `5/4@(12(4))` once `note-base-syntax` has landed. The case is a case about meaning, so it holds either way and grows rather than changes.
 - `src/lib/canonicalChord.test.ts` — `sameFixedNote` on `C4` against `261.625565Hz`, on `C4` against `C4+7`, and on text naming no single pitch.
 - `src/store/reducer.test.ts` — the same chord entered against `C4` and then against `261.625565Hz` leaves one history entry, holding the newer text.
 - `src/store/projectFile.test.ts` — the new version joins the walk-forward test, and a version-12 project holding `261.63` as a tab's base note and in a history entry reads back as `261.63Hz`, naming the same pitch.
@@ -128,7 +129,7 @@ The saved-project section gains:
 
 ### Where this meets the other live requests
 
-- **`note-base-syntax`** widens what a group's pitch may be, to `19@(<noteExpr>)(...)`. The base note field inherits it with no change here, and the fixed-or-relative rule still decides whether such a base note is accepted.
+- **`note-base-syntax`** widens what a pitch may be anchored on, to `19@(<noteExpr>)(...)`, and reached the compositional rule independently. It lands after `any-chord-expression-is-a-representation`. The base note field inherits its widening with no change here: an anchored pitch arrives, and the two-trial reading takes it or turns it down by where its chain of anchors ends.
 - **`fraction-syntax`** — a fraction is always relative to the base note, so it is a note expression and never a fixed one, and stays out of the base note field by the rule rather than by a special case. Its crash fix is in the chord parser, which this request does not touch.
 - **`fuzzy-ratio-syntax`** adds offsets inside ratios, which make chord expressions. They stay out of the base note field for naming more than one note.
 - **`fix-note-naming`** waits on this. One line of that request is superseded by the answer here: it says every note name it derives must be inputtable into the base note field, but the agreed rule is that a note name may be any note expression, and only a fixed one goes in the base note field. Its derived names `4/3-10` and `3@(12(4))(5)+600` are note expressions, not fixed ones. That request should be reworded before it is planned; this one does not settle it.

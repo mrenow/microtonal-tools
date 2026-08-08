@@ -49,6 +49,8 @@ Reference pitch C4 = 261.625565 Hz throughout.
 
 **4. Can a bracketed pitch appear in a chord representation, or only in what a person types?** Reopened by the turnaround and answered as follows.
 
+The user settled the general rule while this was being planned: any note expression may anchor any other, and the result is itself a note expression — fixed exactly when the chain of anchors ends in something absolute. The parser therefore accepts every anchor and judges none.
+
 A representation must read back to the same frequencies with nothing about the tab consulted, so the pitch it is written against must be a **fixed** note expression. Under this widening a bracketed pitch qualifies exactly when it names one note and names it fixedly: `(12(4)@C4)` and `(261.625565Hz)` qualify; `(12(4))` does not, since it sits 400 cents above whatever the base note is. Fixedness has to be settled by what the expression means, not by its shape — the two-trial reading `base-note-accepts-any-note-expression` introduces — because a shape check would wave `(12(4))` through and a pin would then drift when the base note moved, which is the one thing pinning promises never happens.
 
 So: a bracketed pitch **may** appear in a representation when it is fixed, and a person may type one. Nothing the app itself writes carries one — the writer keeps anchoring what it writes to a plain hertz pitch — so every representation the app produces stays in one normal form and equality by written text keeps working as it does today.
@@ -114,6 +116,7 @@ All in `src/lib/parseChordInput.test.ts`, beside the group tests already there:
 - Each of worked examples 1 to 5 reads to the cent values given.
 - Example 7 is turned down, with the message naming more than one note.
 - `19(0 6)@(12(4 4))` reads, one anchor from two terms landing together.
+- A relative anchor is read, not refused: `3(5)@(12(4))` reads against two different base notes and names a pitch that moves with them, while `3(5)@(12(4)@C4)` names the same pitch both times.
 - A bracketed anchor nested three deep reads, to fix that depth is not capped.
 - An unreadable term inside a bracketed anchor is named back by its own words, not by the anchor's.
 - `(0 400)(3)` is turned down by the ordinary message.
