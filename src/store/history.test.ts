@@ -730,3 +730,50 @@ describe('the caret a change taken back asks for', () => {
         expect(back.page.focusDraftField).toBeNull();
     });
 });
+
+describe('chords pinned to the plot', () => {
+    /** A three-note chord with one ratio chord pinned against it. */
+    const pinned = () => from(typing('0, 386, 702'), { type: 'togglePinned', chord: '4:5:6' });
+
+    it('come back when the edit that let them go is taken back', () => {
+        const held = pinned();
+        expect(activeTabOf(held.page).pinnedChords).toContain('4:5:6');
+
+        // A chord of another length has nothing to lay a three-note pin over.
+        const edited = walk(held, typing('0, 386, 702, 1200'));
+        expect(activeTabOf(edited.page).pinnedChords).not.toContain('4:5:6');
+
+        expect(activeTabOf(walk(edited, { type: 'undo' }).page).pinnedChords).toContain('4:5:6');
+    });
+
+    it('come back when the edit was typed rather than set, in the same one press', () => {
+        const held = pinned();
+        const typed = walk(
+            held,
+            { type: 'typeInField', field: 'chord', text: '0, 386, 702, 1200' },
+            typing('0, 386, 702, 1200'),
+        );
+        expect(activeTabOf(typed.page).pinnedChords).not.toContain('4:5:6');
+
+        const back = walk(typed, { type: 'undo' });
+        expect(activeTabOf(back.page).pinnedChords).toContain('4:5:6');
+        expect(activeTabOf(back.page).chordText).toBe('0, 386, 702');
+    });
+
+    it('come back when the pitch the chord is written against let them go', () => {
+        // Against C4 these two terms are the same pitch, so the chord is one note.
+        const one = from(typing('0, C4'), { type: 'togglePinned', chord: '1' });
+        expect(activeTabOf(one.page).pinnedChords).toContain('1');
+
+        const moved = walk(one, { type: 'setReferenceText', referenceText: 'A4' });
+        expect(activeTabOf(moved.page).pinnedChords).not.toContain('1');
+
+        expect(activeTabOf(walk(moved, { type: 'undo' }).page).pinnedChords).toContain('1');
+    });
+
+    it('go again when the edit is put forward', () => {
+        const edited = walk(pinned(), typing('0, 386, 702, 1200'));
+        const there = walk(edited, { type: 'undo' }, { type: 'redo' });
+        expect(activeTabOf(there.page).pinnedChords).not.toContain('4:5:6');
+    });
+});
