@@ -15,6 +15,7 @@ Order the queue yourself before the first planner starts, by reading each open r
 
 - Note the full path of the main checkout, the request files, and the board at `.feature-work/board.md`. Every agent gets full paths, because the builder runs in a different checkout where a relative path points at the wrong copy.
 - Create the board if it is missing, and make sure `.feature-work/` is in `.gitignore`.
+- **Empty the inbox first.** Everything jotted under a `##` heading in `FEATURE_REQUESTS.md` becomes its own file in `feature-requests/`, named after what it asks for, carrying the heading, the app area if the writer named one, and the text exactly as written. Then leave `FEATURE_REQUESTS.md` holding its opening lines and an empty `## New requests` heading. Change no wording on the way through: a heading and nothing else is a fine request, and its planner is what turns it into something buildable. If a jotted request is plainly the same as one already in `feature-requests/`, add the new wording to the existing file rather than making a second one, and say so.
 - List the open requests: everything in `feature-requests/` outside `done/`.
 
 ## How to start a planner here
