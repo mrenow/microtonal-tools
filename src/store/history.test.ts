@@ -124,7 +124,7 @@ describe('every field of the page is spoken for', () => {
         const named = [
             ...FIELDS_OF_THE_PAGE.work,
             ...FIELDS_OF_THE_PAGE.settings,
-            ...FIELDS_OF_THE_PAGE.mendedRatherThanRestored,
+            ...FIELDS_OF_THE_PAGE.neitherWorkNorSetting,
         ];
         expect([...named].sort()).toEqual(Object.keys(initialState()).sort());
         expect(new Set(named).size).toBe(named.length);
@@ -282,5 +282,99 @@ describe('a run of changes close together in time', () => {
             { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
         );
         expect(behind(parted)).toBe(3);
+    });
+});
+
+describe('typing that has not been kept yet', () => {
+    const keystroke = (text: string): StoreAction => ({ type: 'typeInField', field: 'chord', text });
+
+    const typedAt = (...at: number[]): History =>
+        at.reduce(
+            (held, moment, step) =>
+                historyReducer(held, { action: keystroke('4:5:6'.slice(0, step + 1)), at: moment }),
+            from(),
+        );
+
+    const draftOf = (history: History) => history.page.draft?.text ?? null;
+
+    it('makes one change of a run of keystrokes with no pause in it', () => {
+        const typed = typedAt(0, 60, 120, 180, 240);
+        expect(typed.behind).toHaveLength(1);
+        expect(draftOf(walk(typed, { type: 'undo' }))).toBeNull();
+    });
+
+    it('parts at a pause, so one press goes back to what stood before the pause', () => {
+        const typed = typedAt(0, 60, 120, 1000, 1060);
+        expect(typed.behind).toHaveLength(2);
+        expect(draftOf(walk(typed, { type: 'undo' }))).toBe('4:5');
+    });
+
+    it('is one change to type a chord and keep it, not two', () => {
+        const typed = typedAt(0, 60, 120, 180, 240);
+        const kept = historyReducer(typed, { action: typing('4:5:6'), at: 4000 });
+
+        expect(kept.behind).toHaveLength(1);
+        expect(activeTabOf(kept.page).chordText).toBe('4:5:6');
+        expect(draftOf(kept)).toBeNull();
+
+        const back = walk(kept, { type: 'undo' });
+        expect(activeTabOf(back.page).chordText).toBe('100, 150, 500, 1200');
+        expect(draftOf(back)).toBeNull();
+    });
+
+    it('is a change of its own to put a chord in the field from a button', () => {
+        const typed = typedAt(0, 60, 120, 180, 240);
+        const settled = historyReducer(typed, { action: typing('4:5:6'), at: 4000 });
+        const fromAButton = historyReducer(settled, { action: typing('0, 700'), at: 4100 });
+
+        expect(fromAButton.behind).toHaveLength(2);
+    });
+
+    it('is one change to retype what a field already holds, the entry being put back', () => {
+        const typed = typedAt(0, 60, 120, 180, 240);
+        const putBack = historyReducer(typed, { action: { type: 'putFieldBack' }, at: 4000 });
+
+        expect(putBack.behind).toHaveLength(1);
+        expect(draftOf(putBack)).toBeNull();
+        expect(draftOf(walk(putBack, { type: 'undo' }))).toBeNull();
+    });
+
+    it('brings back what was thrown away by Escape', () => {
+        const typed = typedAt(0, 60, 120);
+        const escaped = historyReducer(typed, { action: { type: 'discardDraft' }, at: 200 });
+
+        expect(draftOf(escaped)).toBeNull();
+        expect(draftOf(walk(escaped, { type: 'undo' }))).toBe('4:5');
+    });
+
+    it('does not let typing resumed after an Escape join the throwing away', () => {
+        const escaped = historyReducer(typedAt(0, 60, 120), {
+            action: { type: 'discardDraft' },
+            at: 200,
+        });
+        const again = historyReducer(escaped, { action: keystroke('0'), at: 260 });
+
+        expect(again.behind).toHaveLength(escaped.behind.length + 1);
+    });
+
+    it('leaves a half-typed chord standing while the tabs play and a chord sounds', () => {
+        const typed = typedAt(0, 60, 120);
+        const playing = walk(
+            typed,
+            { type: 'setLastPlayed', chord: '4:5:6' },
+            { type: 'visitTab', id: typed.page.tabs[0].id },
+        );
+        expect(draftOf(playing)).toBe('4:5');
+    });
+
+    it('asks the field for the caret when a change taken back puts a draft back in it', () => {
+        const typed = typedAt(0, 60, 120);
+        const settled = historyReducer(typed, { action: typing('9, 9'), at: 4000 });
+
+        expect(settled.page.focusDraftField).toBeNull();
+        expect(walk(settled, { type: 'undo' }).page.focusDraftField).toBeNull();
+
+        const paused = historyReducer(typed, { action: keystroke('4:5:6'), at: 4000 });
+        expect(walk(paused, { type: 'undo' }).page.focusDraftField).toBe('chord');
     });
 });

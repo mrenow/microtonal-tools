@@ -218,7 +218,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## A field keeps what is typed only once the reader has finished with it
 
-- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Typing on the way to an entry changes nothing on the page. **[browser]**
+- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Nothing on the way to an entry is searched, drawn, sounded, or recorded. **[browser]**
+- The chord field's half-typed text belongs to the page rather than to the field, so Ctrl+Z reaches it. Every other field keeps its own until it is kept. **[test]** **[browser]**
+- A half-typed chord is not saved: a fresh visit opens on the last chord kept. **[test]** **[browser]**
+- A dead key or an input method builds its character in the field alone, and shortcuts pressed part-way through it are left to the composition. **[test]**
 - Escape puts back what the field held. **[browser]**
 - A change from elsewhere — undoing, opening a project, moving tab, putting a chord in the field from a row — takes the field with it. **[browser]**
 - A number field writes what it keeps plainly, so `00032` settles as `32`. **[test]** **[browser]**
@@ -262,6 +265,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The history is not saved: a fresh visit starts with nothing behind it. **[browser]**
 - Taking a change back stops a run through the tabs, which would otherwise move off the tab the change was made on at the next beat. **[browser]**
 - Ctrl+Z reaches the page while a field has the caret, rather than the field's own text. **[test]**
+- Typing into the chord field is taken back one burst at a time: letters typed without a pause of about half a second go together, and one press puts back what stood before the burst, with the caret back in the field. **[test]** **[browser]**
+- Typing a chord and pressing Enter is one press of Ctrl+Z, not two: keeping a field belongs to the typing that led to it. The same chord put in the field from a button is a change of its own. **[test]** **[browser]**
+- Retyping what a field already holds is one change, not a burst followed by a discard, and leaving such a field lets the caret go. **[test]** **[browser]**
+- Escape throws what was typed away as a change of its own, so one press of Ctrl+Z brings it back. Typing resumed afterwards does not join it. **[test]** **[browser]**
+- A half-typed chord stands through playing a chord, moving tab, and a run through the tabs. **[test]** **[browser]**
 - Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut. **[browser]**
 - Each is unavailable when there is nothing behind or nothing ahead, so a press that reached something out of sight is told apart from one that reached nothing. **[browser]**
 

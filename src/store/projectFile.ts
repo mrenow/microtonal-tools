@@ -339,9 +339,12 @@ function readState(value: unknown): AppState | null {
     return {
         tabs,
         activeTabId,
-        // Neither what is picked out nor what was taken to be pasted belongs to a saved project.
+        // What is picked out, what was taken to be pasted, and a chord half typed belong to the
+        // visit rather than to a saved project. A half-typed chord coming back would be a puzzle.
         selectedTabIds: [activeTabId],
         copiedTabs: [],
+        draft: null,
+        focusDraftField: null,
         // The name belongs to the document, not to the project inside it.
         projectName: null,
         sortColumn: results.sortColumn,

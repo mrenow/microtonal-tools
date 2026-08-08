@@ -1,5 +1,5 @@
 import { keepThePickedWhole, reducer } from './reducer';
-import type { Action, AppState } from './rememberedState';
+import type { Action, AppState, FieldName } from './rememberedState';
 
 /** Changes kept behind the page at most, being about as far back as a reader means to reach. */
 const MOST_CHANGES_KEPT = 200;
@@ -14,16 +14,18 @@ export const BURST_PAUSE_MS = 500;
  * forward to show it happening. Everything outside it is a setting, and stays where the reader put
  * it however far back they go.
  */
-export type Work = Pick<AppState, 'tabs' | 'activeTabId'>;
+export type Work = Pick<AppState, 'tabs' | 'activeTabId' | 'draft'>;
 
 /**
  * Every field of the page, told apart by what taking back a change does to it.
  *
- * The picking is in neither list: restoring it would drag the picked-out tabs back from wherever
- * the reader has since put them, so it is mended after a restore rather than restored.
+ * Two are in neither list. Restoring the picking would drag the picked-out tabs back from wherever
+ * the reader has since put them, so it is mended after a restore rather than restored. Which field
+ * the caret belongs in is asked for by a restore and answered once, so restoring it would pull the
+ * caret into a field the reader is not in every time a later change landed on the same page.
  */
 export const FIELDS_OF_THE_PAGE = {
-    work: ['tabs', 'activeTabId'],
+    work: ['tabs', 'activeTabId', 'draft'],
     settings: [
         'copiedTabs',
         'projectName',
@@ -34,7 +36,7 @@ export const FIELDS_OF_THE_PAGE = {
         'player',
         'waveformWindowSeconds',
     ],
-    mendedRatherThanRestored: ['selectedTabIds'],
+    neitherWorkNorSetting: ['selectedTabIds', 'focusDraftField'],
 } satisfies Record<string, (keyof AppState)[]>;
 
 /** What the store takes: a change to the page, or a move along the changes behind it. */
@@ -69,20 +71,19 @@ export const startingFrom = (page: AppState): History => ({
     lastChange: null,
 });
 
-const workOf = ({ tabs, activeTabId }: AppState): Work => ({ tabs, activeTabId });
+const workOf = ({ tabs, activeTabId, draft }: AppState): Work => ({ tabs, activeTabId, draft });
 
+/** A restored draft is only there to be read with the caret in it, so the field is asked to take it. */
 const pageWithWork = (page: AppState, work: Work): AppState =>
-    keepThePickedWhole({ ...page, ...work });
+    keepThePickedWhole({ ...page, ...work, focusDraftField: work.draft?.field ?? null });
 
 const sameWork = (page: AppState, work: Work): boolean =>
-    page.tabs === work.tabs && page.activeTabId === work.activeTabId;
+    page.tabs === work.tabs && page.activeTabId === work.activeTabId && page.draft === work.draft;
 
 /** What an action does to the history. */
 type ChangeKind =
-    /** One press of Ctrl+Z takes it back. */
+    /** It is recorded, either as a change of its own or folded into the one before it. */
     | 'ownChange'
-    /** A run of them close enough together makes one change. */
-    | 'burst'
     /** It changes the page and leaves the history as it stands. */
     | 'recordsNothing';
 
@@ -106,11 +107,13 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setChordText: 'ownChange',
     setReferenceText: 'ownChange',
     setBeats: 'ownChange',
-    // A drag emits one of these per pixel crossed, so a drag is one change rather than hundreds.
-    setNoteVolume: 'burst',
+    setNoteVolume: 'ownChange',
     setIntegerLimit: 'ownChange',
     setToleranceCents: 'ownChange',
     setDivisions: 'ownChange',
+    typeInField: 'ownChange',
+    putFieldBack: 'ownChange',
+    discardDraft: 'ownChange',
 
     // Moving between tabs is not an edit, and a run through the tabs moves once a beat.
     selectTab: 'recordsNothing',
@@ -120,6 +123,8 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setLastPlayed: 'recordsNothing',
     // Fills the clipboard and changes nothing on the page.
     copySelectedTabs: 'recordsNothing',
+    // A field saying it has taken the caret a change taken back asked it to take.
+    takeDraftFocus: 'recordsNothing',
     // Settings, which taking back a change leaves alone.
     setSortColumn: 'recordsNothing',
     setDecimals: 'recordsNothing',
@@ -130,25 +135,42 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setProjectName: 'recordsNothing',
 };
 
+/** What a recorded action folds into, so that a run of them makes one change and two runs make two. */
+type Burst = { joins: string; whateverThePause: boolean } | null;
+
 /**
- * What a burst of an action joins, so that a run of them makes one change and two runs make two.
+ * Which run of changes an action belongs to, or null for one that stands alone.
  *
  * The volume of one note on one tab is its own run: the action names no tab, so the tab is read off
- * the page as it stood before it.
+ * the page as it stood before the action. Keeping a field belongs to the typing that led to it,
+ * whatever the pause, since the wait before pressing Enter is the reader thinking rather than a
+ * fresh edit — but only where a draft was open, which is what tells a typed entry from the same
+ * action dispatched by a button.
  */
-const burstJoins = (page: AppState, action: Action): string => {
+const burstOf = (page: AppState, action: Action): Burst => {
     switch (action.type) {
         case 'setNoteVolume':
-            return `volume:${page.activeTabId}:${action.note}`;
+            return { joins: `volume:${page.activeTabId}:${action.note}`, whateverThePause: false };
+        case 'typeInField':
+            return { joins: `field:${action.field}`, whateverThePause: false };
+        case 'setChordText':
+            return foldingIntoTheDraft(page, 'chord');
+        case 'putFieldBack':
+            return foldingIntoTheDraft(page, page.draft?.field);
         default:
-            return action.type;
+            return null;
     }
 };
 
-const continuesTheChangeBefore = (history: History, joins: string, at: number): boolean =>
+const foldingIntoTheDraft = (page: AppState, field: FieldName | undefined): Burst =>
+    field !== undefined && page.draft?.field === field
+        ? { joins: `field:${field}`, whateverThePause: true }
+        : null;
+
+const continuesTheChangeBefore = (history: History, burst: NonNullable<Burst>, at: number): boolean =>
     history.lastChange !== null &&
-    history.lastChange.joins === joins &&
-    at - history.lastChange.at < BURST_PAUSE_MS;
+    history.lastChange.joins === burst.joins &&
+    (burst.whateverThePause || at - history.lastChange.at < BURST_PAUSE_MS);
 
 /**
  * Holds the page and the work behind and ahead of it, so that any run of changes can be walked back.
@@ -186,27 +208,31 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
     // Opening a project puts other work on the page, which nothing recorded before it belongs to.
     if (action.type === 'replaceState') return startingFrom(page);
 
-    const kind = changeKindOf[action.type];
-
     // Leaving the last change as it stands, so that a play button pressed part-way through typing
-    // neither puts what lies ahead out of reach nor breaks the burst in two.
-    if (kind === 'recordsNothing') return { ...history, page };
+    // neither puts what lies ahead out of reach, nor wipes the draft, nor breaks the burst in two.
+    if (changeKindOf[action.type] === 'recordsNothing') return { ...history, page };
+
+    // Anything recorded settles the field it came from, one keystroke aside.
+    const settled = action.type === 'typeInField' ? page : withNoDraft(page);
 
     // A page asked for what it already shows has nothing to take back.
     const was = workOf(history.page);
-    if (sameWork(page, was)) return { ...history, page };
+    if (sameWork(settled, was)) return { ...history, page: settled };
 
-    const joins = kind === 'burst' ? burstJoins(history.page, action) : null;
+    const burst = burstOf(history.page, action);
 
     // The change already behind the page is the one to go back to, so this adds none of its own.
-    if (joins !== null && continuesTheChangeBefore(history, joins, at)) {
-        return { ...history, page, lastChange: { joins, at } };
+    if (burst && continuesTheChangeBefore(history, burst, at)) {
+        return { ...history, page: settled, lastChange: { joins: burst.joins, at } };
     }
 
     return {
-        page,
+        page: settled,
         behind: [...history.behind, was].slice(-MOST_CHANGES_KEPT),
         ahead: [],
-        lastChange: joins === null ? null : { joins, at },
+        lastChange: burst && { joins: burst.joins, at },
     };
 }
+
+const withNoDraft = (page: AppState): AppState =>
+    page.draft === null ? page : { ...page, draft: null };

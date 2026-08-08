@@ -43,6 +43,12 @@ export type ChordTab = {
     colorSlot: number;
 };
 
+/** A field whose text the page holds while it is being typed, rather than the field itself. */
+export type FieldName = 'chord';
+
+/** Text standing in a field before Enter or blur keeps it, and which field it stands in. */
+export type Draft = { field: FieldName; text: string };
+
 export type AppState = {
     tabs: ChordTab[];
     activeTabId: TabId;
@@ -69,6 +75,15 @@ export type AppState = {
     player: PlayerSettings;
     /** Seconds of sound the circle plot draws. */
     waveformWindowSeconds: number;
+    /**
+     * Text standing in a field before it is kept, or null while no field is part-way typed into.
+     *
+     * One slot is enough: only one field can hold the caret. It belongs to the tab in front, which
+     * is put back alongside it when a change is taken back.
+     */
+    draft: Draft | null;
+    /** A field the caret belongs in, put there by a change being taken back or put forward. */
+    focusDraftField: FieldName | null;
 };
 
 export type Action =
@@ -113,4 +128,12 @@ export type Action =
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }
-    | { type: 'setWaveformWindowSeconds'; seconds: number };
+    | { type: 'setWaveformWindowSeconds'; seconds: number }
+    /** Holds what has been typed into a field so far, before the reader has finished with it. */
+    | { type: 'typeInField'; field: FieldName; text: string }
+    /** The field could not keep what was typed, or it was what the field already held. */
+    | { type: 'putFieldBack' }
+    /** Escape in a field: what was typed is thrown away. */
+    | { type: 'discardDraft' }
+    /** A field saying it has taken the caret that a change taken back asked it to take. */
+    | { type: 'takeDraftFocus' };

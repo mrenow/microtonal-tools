@@ -97,3 +97,84 @@ describe('a field that keeps what is typed once the reader has finished', () => 
         expect(field().value).toBe('12');
     });
 });
+
+/** A field whose draft the page holds, as the chord field does. */
+function DraftedField({ wanted = false }: { wanted?: boolean }) {
+    const [kept, setKept] = useState('12');
+    const [draft, setDraft] = useState<string | null>(null);
+    const [tookFocus, setTookFocus] = useState(0);
+
+    return (
+        <>
+            <CommittedInput
+                value={kept}
+                onCommit={(value) => {
+                    setKept(value);
+                    setDraft(null);
+                }}
+                drafting={{
+                    text: draft,
+                    onType: setDraft,
+                    onPutBack: () => setDraft(null),
+                    onDiscard: () => setDraft(null),
+                    wanted,
+                    onTakeFocus: () => setTookFocus((count) => count + 1),
+                }}
+                data-testid="field"
+            />
+            <output data-testid="kept">{kept}</output>
+            <output data-testid="draft">{draft ?? 'none'}</output>
+            <output data-testid="took-focus">{tookFocus}</output>
+        </>
+    );
+}
+
+const draft = () => screen.getByTestId('draft').textContent;
+
+describe('a field whose draft the page holds', () => {
+    it('hands each keystroke over rather than keeping it', () => {
+        render(<DraftedField />);
+        type('34');
+
+        expect(draft()).toBe('34');
+        expect(kept()).toBe('12');
+        expect(field().value).toBe('34');
+    });
+
+    it('shows what it holds again once the draft is let go', () => {
+        render(<DraftedField />);
+        type('34');
+        fireEvent.keyDown(field(), { key: 'Escape' });
+
+        expect(draft()).toBe('none');
+        expect(field().value).toBe('12');
+    });
+
+    it('lets the draft go when what was typed is what it already held', () => {
+        render(<DraftedField />);
+        type('12');
+        fireEvent.blur(field());
+
+        expect(draft()).toBe('none');
+        expect(field().value).toBe('12');
+    });
+
+    it('takes the caret when it is asked for, and says it has taken it', () => {
+        render(<DraftedField wanted />);
+
+        expect(document.activeElement).toBe(field());
+        expect(screen.getByTestId('took-focus').textContent).toBe('1');
+    });
+
+    it('keeps a half-built character to itself until the composition is finished', () => {
+        render(<DraftedField />);
+        fireEvent.compositionStart(field());
+        fireEvent.change(field(), { target: { value: '`' } });
+
+        expect(draft()).toBe('none');
+        expect(field().value).toBe('`');
+
+        fireEvent.compositionEnd(field(), { target: { value: 'è' } });
+        expect(draft()).toBe('è');
+    });
+});

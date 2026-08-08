@@ -88,6 +88,8 @@ export function initialState(): AppState {
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
         player: DEFAULT_PLAYER_SETTINGS,
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
+        draft: null,
+        focusDraftField: null,
     };
 }
 
@@ -318,6 +320,16 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setPlayerSettings':
             return { ...state, player: action.player };
+
+        case 'typeInField':
+            return { ...state, draft: { field: action.field, text: action.text } };
+
+        case 'putFieldBack':
+        case 'discardDraft':
+            return state.draft === null ? state : { ...state, draft: null };
+
+        case 'takeDraftFocus':
+            return state.focusDraftField === null ? state : { ...state, focusDraftField: null };
 
         case 'setWaveformWindowSeconds':
             return {
