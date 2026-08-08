@@ -184,7 +184,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that no pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
 - That row points at the chord field when the field's own chord is what sounded, so arriving at the tab plays whatever the field now holds. **[test]** **[browser]**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
-- The row of the chord making sound is drawn heavier than the rest. **[browser]**
+- The row of the chord making sound is drawn heavier than the rest. No row is heavier while nothing drawn is what is sounding, which is where a chord of its own stands until something on the plot names its pitches. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
 - Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
@@ -251,9 +251,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Opening a tab puts the cursor in its chord field with the whole chord selected, so typing replaces it. **[test]** **[browser]**
 - With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
-- Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
+- Your typed chord plays from two controls: the square control beside the chord field, and one at the left of the strip's first entry, which is the chord in the field. **[browser]**
 - The play control beside the chord field is unavailable while the field holds nothing to play and nothing is sounding, and stops the sound while something is. **[test]** **[browser]**
-- That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit. **[browser]**
+- That control shows a stop while anything is sounding. It is grey rather than the sounding colour while what is sounding is a pinned chord or a chord of its own rather than the chord the field holds, and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit and stayed the field's chord. **[browser]**
+- The strip's first entry is the chord in the field, and carries a play control at its left, named after the notes it will sound. The entry and its control appear together whenever the field holds a chord that reads. **[test]** **[browser]**
+- That control plays the field's chord straight away whatever else is sounding, as every other entry in the strip does, so a pinned chord and your own chord are flipped between in one press each way. **[browser]**
+- It shows a stop only while what is sounding is the chord the field holds, and pressing it then silences the sound. **[test]** **[browser]**
+- Pressing it is reaching for the output by hand: it stops a run through the tabs, and the tab remembers your chord as what it sounds on arrival. **[browser]**
 - Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding untouched. **[browser]**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
@@ -275,6 +279,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Moving to another tab is not the field changing, so it plays no chord again and stops no run. **[test]** **[browser]**
 - With the setting off, a chord goes on sounding the pitches it started on however the field is edited. **[test]** **[browser]**
 - A chord chosen by hand while the setting is on is played once, the choosing having played it. **[test]** **[browser]**
+
+- The sound is called your chord exactly while the chord field in front of the reader holds what is sounding. Once that field holds a different chord — edited, its base note moved, a change taken back, or another tab come to — what is sounding is a chord of its own, belonging to no field and no pin. **[test]** **[browser]**
+- A chord of its own is called by a name kept apart from every chord written out, no typed chord having a written form to be called by. **[test]**
+- A sound becoming a chord of its own, or becoming your chord again, is silent: the same pitches go on sounding from the moment they started, so the drawing of the sound does not jump. **[test]** **[browser]**
+- A field coming back to the pitches that are sounding calls the sound your chord again, so taking an edit back puts the sound back in the field's hands. **[test]** **[browser]**
+- A field holding no chord that reads leaves the sound called what it was called, there being no other chord for the field to hold. **[test]**
+- A chord of its own is never remembered as what a tab sounds on arrival, that slot going on pointing at the chord field, so arriving at the tab plays whatever the field then holds. **[test]**
 
 ## A field keeps what is typed only once the reader has finished with it
 
@@ -413,7 +424,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Putting a ratio chord in the chord field
 
 - Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off. **[test]** **[browser]**
-- Every chord in the strip above the plot carries the same control. **[browser]**
+- Every pinned chord in the strip above the plot carries the same control, as does the chord the tab sounds. The strip's first entry is the chord field itself, so it carries none. **[browser]**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
 - Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
 - Using that control does not also pin the row. **[browser]**

@@ -15,6 +15,14 @@ import { writeHertz, writeOffsetCents } from './writeChordText';
 /** The representation standing for the chord field itself, kept apart from every chord written out. */
 export const YOUR_CHORD = 'your chord';
 
+/**
+ * What a chord sounding is called while there is no way to write it down.
+ *
+ * Kept apart from every chord written out, as the chord field's own name is, and never written into
+ * a project, so text reaching a reader by any other route names no chord this app writes.
+ */
+export const CHORD_WITH_NO_WRITTEN_FORM = 'a chord with no written form';
+
 /** What a chord representation is made of. */
 export type ChordRepresentationMeaning =
     /** The chord in the field, whatever it now holds. */

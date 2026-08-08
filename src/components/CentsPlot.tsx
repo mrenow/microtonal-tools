@@ -161,6 +161,11 @@ export function CentsPlot({
             <ul className="strip">
                 {noteCents.length > 0 && (
                     <li className={stripItemClass(selectedChord === YOUR_CHORD)}>
+                        <PlayButton
+                            chord={yourChordName}
+                            sounding={soundingChord === YOUR_CHORD}
+                            onToggle={() => onPlay(YOUR_CHORD, yourFrequencies)}
+                        />
                         <span className="strip__key strip__key--yours" />
                         <span className="strip__notation">
                             {selectedChord === YOUR_CHORD ? yourChordText : yourChordName}

@@ -17,6 +17,13 @@ export type Player = {
     toggle: (key: string, frequencies: number[], loudness?: ChordLoudness) => void;
     /** Sounds these frequencies whatever is already sounding. */
     play: (key: string, frequencies: number[], loudness?: ChordLoudness) => void;
+    /**
+     * Calls the sound now playing by another key, leaving what is heard untouched.
+     *
+     * The same notes go on sounding from the moment they started, so nothing restarts and no phase
+     * resets. With nothing sounding there is nothing to give a key to.
+     */
+    callSoundingBy: (key: string) => void;
     /** Resets how loud the chord now sounding is, so a volume moved is heard while it moves. */
     soundAtVolumes: (loudness: ChordLoudness) => void;
     /** Silences whatever chord is sounding. */
@@ -55,6 +62,10 @@ export function usePlayer(settings: PlayerSettings): Player {
         [],
     );
 
+    const callSoundingBy = useCallback((key: string) => {
+        setSounding((was) => (was === null ? null : key));
+    }, []);
+
     const stop = useCallback(() => {
         playerRef.current?.stop();
         setSounding(null);
@@ -90,6 +101,7 @@ export function usePlayer(settings: PlayerSettings): Player {
         soundingFrequencies,
         toggle,
         play,
+        callSoundingBy,
         soundAtVolumes,
         stop,
         soundNote,

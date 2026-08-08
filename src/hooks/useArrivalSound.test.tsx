@@ -25,6 +25,7 @@ function playerUnderTest(): Player & { played: string[]; playedAt: number[][]; s
         sounding: null,
         soundingFrequencies: [],
         toggle: (key: string) => played.push(key),
+        callSoundingBy: () => {},
         play: (key: string, frequencies: number[]) => {
             played.push(key);
             playedAt.push(frequencies);
