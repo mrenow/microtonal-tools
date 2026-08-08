@@ -260,6 +260,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The history is not saved: a fresh visit starts with nothing behind it. **[browser]**
 - Taking a change back stops a run through the tabs, which would otherwise move off the tab the change was made on at the next beat. **[browser]**
 - Ctrl+Z reaches the page while a field has the caret, rather than the field's own text. **[test]**
+- Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut. **[browser]**
+- Each is unavailable when there is nothing behind or nothing ahead, so a press that reached something out of sight is told apart from one that reached nothing. **[browser]**
 
 ## Everything on the page comes back on the next visit
 

@@ -25,7 +25,12 @@ export function AppStore({ children }: { children: ReactNode }) {
         startingFrom(loadState() ?? initialState()),
     );
     const state = history.page;
-    const store = useMemo(() => ({ state, dispatch }), [state]);
+    const behind = history.behind.length > 0;
+    const ahead = history.ahead.length > 0;
+    const store = useMemo(
+        () => ({ state, dispatch, changesEitherSide: { behind, ahead } }),
+        [state, behind, ahead],
+    );
 
     const latestState = useRef(state);
     latestState.current = state;

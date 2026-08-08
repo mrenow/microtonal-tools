@@ -64,3 +64,50 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.undo-buttons {
+  display: flex;
+  gap: 4px;
+  /* These act on the page; the buttons beside them open windows. */
+  margin-right: 8px;
+}
+
+.undo-buttons__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.undo-buttons__button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.undo-buttons__button:hover:enabled {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.undo-buttons__button:disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.undo-buttons__button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

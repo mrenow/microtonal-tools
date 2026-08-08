@@ -47,7 +47,7 @@ function pageWith(...actions: Action[]) {
         );
         const state = history.page;
         dispatchTo = dispatch;
-        return <StoreContext.Provider value={{ state, dispatch }}>{children}</StoreContext.Provider>;
+        return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
     }
 
     render(

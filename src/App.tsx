@@ -11,6 +11,7 @@ import { SearchSettings } from './components/SearchSettings';
 import { SoundView } from './components/SoundView';
 import { SoundBar } from './components/SoundBar';
 import { TabStrip } from './components/TabStrip';
+import { UndoButtons } from './components/UndoButtons';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useAutoplay } from './hooks/useAutoplay';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
@@ -24,7 +25,7 @@ import { MAX_PINNED } from './lib/seriesColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
-import { useActiveTab, useAppState, useDispatch } from './store/useStore';
+import { useActiveTab, useAppState, useChangesEitherSide, useDispatch } from './store/useStore';
 
 export default function App() {
     const state = useAppState();
@@ -49,6 +50,19 @@ export default function App() {
 
     const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
+
+    // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
+    // move straight off it on the next beat.
+    const changesEitherSide = useChangesEitherSide();
+    const takeBack = () => {
+        autoplay.interrupt();
+        dispatch({ type: 'undo' });
+    };
+    const putBack = () => {
+        autoplay.interrupt();
+        dispatch({ type: 'redo' });
+    };
+
     // While the tabs are playing in turn, the sounding of each one is theirs to do.
     useArrivalSound(state.playOnTabChange && !autoplay.running, soundTabInFront);
     useHotkeys({
@@ -71,16 +85,8 @@ export default function App() {
             soundTabInFront();
         },
         playFromTheStart: autoplay.fromTheStart,
-        // Taking a change back brings its tab to the front, so a run through the tabs would move
-        // straight off it on the next beat.
-        undo: () => {
-            autoplay.interrupt();
-            dispatch({ type: 'undo' });
-        },
-        redo: () => {
-            autoplay.interrupt();
-            dispatch({ type: 'redo' });
-        },
+        undo: takeBack,
+        redo: putBack,
     });
 
     // The button beside the field is the transport for the sound: it plays the chord typed there,
@@ -138,6 +144,11 @@ export default function App() {
             <header className="app__header">
                 <h1>Chord ratio finder</h1>
                 <div className="app__menus">
+                    <UndoButtons
+                        changesEitherSide={changesEitherSide}
+                        onUndo={takeBack}
+                        onRedo={putBack}
+                    />
                     <HelpMenu />
                     <SettingsMenu />
                     <ProjectMenu onMessage={setMessage} />
