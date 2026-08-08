@@ -561,3 +561,37 @@ describe('a chord bent by the tab', () => {
         expect(reading(inCents, bentBy(7)).yourChordRepresentation).toBe('(0 400 700)@C4');
     });
 });
+
+describe('the concert pitch the reader sets', () => {
+    const at432: Action = { type: 'setConcertPitch', hz: 432 };
+    const onC4: Action = { type: 'setReferenceText', referenceText: 'C4' };
+
+    it('finds the same chords missing by the same amounts, whatever it stands at', () => {
+        const standard = reading(onC4, justTriad);
+        const baroque = reading(onC4, justTriad, at432);
+
+        expect(baroque.rows.map(chordOf)).toEqual(standard.rows.map(chordOf));
+        baroque.rows.forEach((row, at) => {
+            expect(worstMiss(row)).toBeCloseTo(worstMiss(standard.rows[at]), 9);
+        });
+    });
+
+    it('sounds the chord 31.77 cents lower where A4 stands at 432 Hz', () => {
+        const standard = reading(onC4, justTriad);
+        const baroque = reading(onC4, justTriad, at432);
+
+        baroque.yourFrequencies.forEach((hz, note) => {
+            expect(1200 * Math.log2(standard.yourFrequencies[note] / hz)).toBeCloseTo(31.77, 2);
+        });
+    });
+
+    it('leaves a chord written in hertz sounding where it says it does', () => {
+        const written: Action = { type: 'setChordText', chordText: '4:5:6@440Hz' };
+        const standard = reading(onC4, written);
+        const baroque = reading(onC4, written, at432);
+
+        baroque.yourFrequencies.forEach((hz, note) => {
+            expect(hz).toBeCloseTo(standard.yourFrequencies[note], 9);
+        });
+    });
+});

@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { readFixedNoteExpression } from './noteExpression';
-import { formatPitchName, HALF_FLAT, HALF_SHARP, midiToHz, SHARP } from './pitchNames';
+import {
+    formatPitchName as formatPitchNameAgainst,
+    HALF_FLAT,
+    HALF_SHARP,
+    midiToHz as midiToHzAgainst,
+    SHARP,
+    type AccidentalStyle,
+} from './pitchNames';
 
-const hzOf = (text: string) => readFixedNoteExpression(text).hz;
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const midiToHz = (midi: number) => midiToHzAgainst(midi, CONCERT_PITCH_HZ);
+const formatPitchName = (hz: number, style?: AccidentalStyle) =>
+    formatPitchNameAgainst(hz, CONCERT_PITCH_HZ, style);
+
+const hzOf = (text: string) => readFixedNoteExpression(text, CONCERT_PITCH_HZ).hz;
 
 describe('quarter tones in a note name', () => {
     it('reads z as a half sharp and d as a half flat', () => {
@@ -78,5 +92,37 @@ describe('formatPitchName', () => {
             const name = formatPitchName(hz, 'typed')!;
             expect(hzOf(name)).toBeCloseTo(hz, 6);
         }
+    });
+});
+
+describe('note names against the concert pitch the reader sets', () => {
+    /** A pitch this app's names would give a Baroque instrument. */
+    const BAROQUE = 415;
+
+    it('reads a name at the pitch the concert pitch puts it', () => {
+        expect(readFixedNoteExpression('A4', 432).hz).toBeCloseTo(432, 9);
+        expect(readFixedNoteExpression('C4', 440).hz).toBeCloseTo(261.6255653, 6);
+        expect(readFixedNoteExpression('C4', 432).hz).toBeCloseTo(256.8687368, 6);
+    });
+
+    it('leaves a pitch written in hertz where it is at every concert pitch', () => {
+        for (const concertPitch of [BAROQUE, 432, 440]) {
+            expect(readFixedNoteExpression('440Hz', concertPitch).hz).toBe(440);
+        }
+    });
+
+    it('writes a name back to the pitch it was read from, at every concert pitch', () => {
+        for (const concertPitch of [BAROQUE, 432, 440]) {
+            for (let step = 0; step < 24; step++) {
+                const hz = midiToHzAgainst(60 + step / 2, concertPitch);
+                const name = formatPitchNameAgainst(hz, concertPitch, 'typed')!;
+                expect(readFixedNoteExpression(name, concertPitch).hz).toBeCloseTo(hz, 6);
+            }
+        }
+    });
+
+    it('names 440 Hz A4 where A4 stands there, and the half sharp above A where it stands at 432', () => {
+        expect(formatPitchNameAgainst(440, 440)).toBe('A4');
+        expect(formatPitchNameAgainst(440, 432)).toBe(`A${HALF_SHARP}4`);
     });
 });

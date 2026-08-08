@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { sameChord, sameNote } from './canonicalChord';
+import { sameChord as sameChordAgainst, sameNote as sameNoteAgainst } from './canonicalChord';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const sameChord = (one: string, other: string) => sameChordAgainst(one, other, CONCERT_PITCH_HZ);
+const sameNote = (one: string, other: string, referenceHz: number) =>
+    sameNoteAgainst(one, other, referenceHz, CONCERT_PITCH_HZ);
+
 
 const C4 = 261.6255653005986;
 

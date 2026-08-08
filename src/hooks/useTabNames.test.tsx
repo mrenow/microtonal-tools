@@ -124,3 +124,18 @@ describe('what a tab is called', () => {
         ).toBe('rest');
     });
 });
+
+describe('a tab named against the concert pitch the reader sets', () => {
+    const at432: Action = { type: 'setConcertPitch', hz: 432 };
+
+    it('names the notes of a chord of steps as it always did, the whole grid having moved', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '0, 386, 702' }, at432)).toBe('C4-G4');
+    });
+
+    // The half sharp is written `z` where the font cannot draw the quarter-tone symbol, which is
+    // what a test page falls back to.
+    it('names a chord written in hertz by the quarter tone nearest it on the new grid', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '440Hz' })).toBe('A4');
+        expect(nameInFront({ type: 'setChordText', chordText: '440Hz' }, at432)).toBe('Az4');
+    });
+});

@@ -33,9 +33,10 @@ export const ratioChordRow = (
     candidate: Candidate,
     noteCents: number[],
     referenceHz: number,
+    concertPitchHz: number,
     standsOnYourNote: string | null,
 ): ChordRow => {
-    const chord = drawnRatioChord(candidate, referenceHz, standsOnYourNote);
+    const chord = drawnRatioChord(candidate, referenceHz, concertPitchHz, standsOnYourNote);
     return {
         chord,
         playedOnTheScale: false,
@@ -46,8 +47,13 @@ export const ratioChordRow = (
     };
 };
 
-export const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: string): ChordRow => {
-    const chord = drawnScaleChord(fit, referenceHz, baseNote);
+export const scaleChordRow = (
+    fit: ScaleFit,
+    referenceHz: number,
+    concertPitchHz: number,
+    baseNote: string,
+): ChordRow => {
+    const chord = drawnScaleChord(fit, referenceHz, concertPitchHz, baseNote);
     return {
         chord,
         playedOnTheScale: true,

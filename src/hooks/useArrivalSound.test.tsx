@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { YOUR_CHORD } from '../lib/soundedChord';
-import { parseChordInput } from '../lib/parseChordInput';
+import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
@@ -12,6 +12,14 @@ import { StoreContext, useAppState } from '../store/useStore';
 import { useArrivalSound } from './useArrivalSound';
 import { useSoundTabInFront } from './useSoundTabInFront';
 import { useStartChord } from './useStartChord';
+import type { FieldReading } from '../lib/parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { canonicalChordText, fixedPitchOf } from '../lib/chordRepresentation';
 import { useDismiss } from '../lib/useDismiss';
 import { useDisplayText } from '../hooks/useDisplayText';
-import { useActiveTab, useDispatch } from '../store/useStore';
+import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
 /**
  * Opens this tab's chord history for picking, newest first.
@@ -14,6 +14,7 @@ import { useActiveTab, useDispatch } from '../store/useStore';
  */
 export function EnteredChordsMenu() {
     const tab = useActiveTab();
+    const { concertPitchHz } = useAppState();
     const dispatch = useDispatch();
     const showChord = useDisplayText();
     const [open, setOpen] = useState(false);
@@ -56,7 +57,7 @@ export function EnteredChordsMenu() {
                     {entries.map(({ recorded, index }) => {
                         // Each entry is drawn against its own pitch rather than against the tab's,
                         // that pitch being what the chord was written from.
-                        const entryHz = fixedPitchOf(recorded.referenceText);
+                        const entryHz = fixedPitchOf(recorded.referenceText, concertPitchHz);
                         return (
                             <li key={`${index}:${recorded.chordText}`}>
                                 <button

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { centsToHz } from './cents';
-import { parseChordInput } from './parseChordInput';
+import { parseChordInput as parseChordInputAgainst } from './parseChordInput';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 
@@ -187,5 +195,15 @@ describe('every name reads back as the pitch it was written for', () => {
     it('sounds a display name elsewhere only where the base note agrees', () => {
         expect(soundsAt('4:5:6@440Hz')?.[1]).toBeCloseTo(550, 6);
         expect(soundsAt('5/4', 440, '440Hz')?.[0]).toBeCloseTo(550, 6);
+    });
+});
+
+describe('a note named against the concert pitch the reader sets', () => {
+    /** Where C4 sounds when A4 stands at 432 Hz. */
+    const C4_AT_432 = 256.8687368405878;
+
+    it('gives a name carrying no octave the octave it landed in against that pitch', () => {
+        const named = parseChordInputAgainst('C4, E, G', C4_AT_432, 432, { baseNote: 'C4' }).notes;
+        expect(named?.map((note) => note.written.representation)).toEqual(['C4', 'E4', 'G4']);
     });
 });

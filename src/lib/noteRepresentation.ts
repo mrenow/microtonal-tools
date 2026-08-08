@@ -14,7 +14,6 @@
  */
 
 import type { ChordNode, HertzNode, LiteralNode, PitchNode, TermNode } from './chordGrammar';
-import { hzToMidi } from './pitchNames';
 import { writeHertz, writeOffsetCents } from './writeChordText';
 import { writeChordExpression } from './writeChordExpression';
 
@@ -230,5 +229,5 @@ const inBrackets = (term: TermNode, bracketed: boolean): TermNode =>
  * A name typed without an octave takes the first note of that name above the note before it, so the
  * octave it landed in is what makes the name stand for that note on its own.
  */
-export const withTheOctaveItLandedIn = (name: string, semitones: number, hz: number): string =>
-    `${name}${Math.round((hzToMidi(hz) - semitones) / 12) - 1}`;
+export const withTheOctaveItLandedIn = (name: string, semitones: number, midi: number): string =>
+    `${name}${Math.round((midi - semitones) / 12) - 1}`;

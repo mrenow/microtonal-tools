@@ -47,9 +47,13 @@ const NOTHING_WRITTEN = 'Give a frequency in Hz or a note like C4';
  * Text naming more than one note is turned down as the chord expression it is, and text naming
  * nothing is named back in the words the chord field would use for it.
  */
-export function readNoteExpression(text: string, referenceHz: number | null): NoteExpressionReading {
+export function readNoteExpression(
+    text: string,
+    referenceHz: number | null,
+    concertPitchHz: number,
+): NoteExpressionReading {
     const written = text.trim();
-    const { notes, error } = parseChordInput(written, referenceHz);
+    const { notes, error } = parseChordInput(written, referenceHz, concertPitchHz);
     if (error !== null) return { cents: null, error };
     if (notes === null) return { cents: null, error: NOTHING_WRITTEN };
     if (notes.length !== 1) return { cents: null, error: namesAChord(written) };
@@ -64,18 +68,21 @@ export function readNoteExpression(text: string, referenceHz: number | null): No
  * A pitch outside the span this app works in is turned down as well, so nothing downstream has to
  * check it again.
  */
-export function readFixedNoteExpression(text: string): FixedNoteExpressionReading {
+export function readFixedNoteExpression(
+    text: string,
+    concertPitchHz: number,
+): FixedNoteExpressionReading {
     const written = text.trim();
     if (written.length === 0) return { hz: null, error: NOTHING_WRITTEN };
     if (BARE_NUMBER.test(written)) {
         return { hz: null, error: `"${written}" needs its unit: write ${written}Hz` };
     }
 
-    const named = readNoteExpression(written, A_TRIAL_PITCH);
+    const named = readNoteExpression(written, A_TRIAL_PITCH, concertPitchHz);
     if (named.error !== null) return { hz: null, error: named.error };
 
     // Read against two pitches far apart, so what is taken here is what stands on its own.
-    const frequencies = fixedFrequenciesOf(written);
+    const frequencies = fixedFrequenciesOf(written, concertPitchHz);
     if (frequencies === null) {
         return { hz: null, error: `"${written}" needs a pitch to count from` };
     }

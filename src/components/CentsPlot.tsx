@@ -22,6 +22,8 @@ type CentsPlotProps = {
     /** Every chord the strip lists, one entry per chord, in the order they are claimed. */
     entries: ChordInTheStrip[];
     referenceHz: number;
+    /** What pitch the note name A4 stands at, which the nearest quarter tone is named against. */
+    concertPitchHz: number;
     onPlay: (chord: string, frequencies: number[]) => void;
     /** Puts a chord on the plot on the first free colour. */
     onPin: (chord: string) => void;
@@ -99,6 +101,7 @@ export function CentsPlot({
     yourNotes,
     entries,
     referenceHz,
+    concertPitchHz,
     onPlay,
     onPin,
     onUnpin,
@@ -114,7 +117,7 @@ export function CentsPlot({
     // whether an anchor says anything.
     const drawn = (written: string) => showChord.written(written, referenceHz);
 
-    const naming: Naming = { quarterToneStyle: accidentalStyle, show, drawn };
+    const naming: Naming = { quarterToneStyle: accidentalStyle, concertPitchHz, show, drawn };
 
     // Notes are drawn and read against a chord's notes lowest first, while the place each one
     // carries is where its term stands in the chord as it was typed.
@@ -320,7 +323,7 @@ function noteReadout(
 
 /** What stands under a note's own name in a readout: the quarter tone nearest it, then its pitch. */
 function beneathTheName(hz: number, naming: Naming): TooltipRow[] {
-    const nearest = formatPitchName(hz, naming.quarterToneStyle);
+    const nearest = formatPitchName(hz, naming.concertPitchHz, naming.quarterToneStyle);
     return [
         ...(nearest === null ? [] : [{ text: `nearest ${nearest}` }]),
         { text: `${naming.show.plain(hz)} Hz` },
@@ -333,6 +336,8 @@ function beneathTheName(hz: number, naming: Naming): TooltipRow[] {
  */
 type Naming = {
     quarterToneStyle: AccidentalStyle;
+    /** What pitch the note name A4 stands at, which the nearest quarter tone is named against. */
+    concertPitchHz: number;
     show: ShowNumber;
     /** A chord or a note written down, as it is drawn against this tab's own base note. */
     drawn: (written: string) => string;

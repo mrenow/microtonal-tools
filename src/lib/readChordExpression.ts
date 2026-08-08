@@ -20,7 +20,7 @@ import type {
     TermNode,
     WholeNumberNode,
 } from './chordGrammar';
-import { noteNameSemitones, noteNameToHz } from './pitchNames';
+import { noteNameMidi, noteNameSemitones } from './pitchNames';
 
 /** A group of terms carrying a scale of its own, the divisions leading the brackets: `19(0, 4, 9)`. */
 const GROUP = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
@@ -313,8 +313,8 @@ function readPitch(term: string): PitchNode | string {
         return { kind: 'hertz', text: term, hz };
     }
 
-    const named = noteNameToHz(term);
-    if (named !== null) return { kind: 'noteName', text: term, hz: named };
+    const named = noteNameMidi(term);
+    if (named !== null) return { kind: 'noteName', text: term, midi: named };
 
     const semitones = noteNameSemitones(term);
     if (semitones !== null) return { kind: 'noteClass', text: term, semitones };

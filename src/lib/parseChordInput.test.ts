@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ratioToCents } from './cents';
-import { parseChordInput } from './parseChordInput';
+import { centsToHz, ratioToCents } from './cents';
+import { parseChordInput as parseChordInputAgainst } from './parseChordInput';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 
@@ -774,5 +782,45 @@ describe('every way a chord is turned down, word for word', () => {
         expect(errorOf('@C4(100 150)')).toBe(
             '"@C4(100 150)" is now written "(100 150)@C4"',
         );
+    });
+});
+
+describe('reading a chord against the concert pitch the reader sets', () => {
+    /** Where C4 sounds when A4 stands at 432 Hz. */
+    const C4_AT_432 = 256.8687368405878;
+
+    it('moves a chord of note names with the concert pitch', () => {
+        const at = (concertPitchHz: number) =>
+            parseChordInputAgainst('C4, E4, G4', C4_AT_432, concertPitchHz).notes?.map((note) =>
+                centsToHz(note.cents, C4_AT_432),
+            );
+
+        expect(at(432)![0]).toBeCloseTo(C4_AT_432, 6);
+        expect(at(440)![0]).toBeCloseTo(261.6255653, 6);
+    });
+
+    it('leaves a chord standing on a pitch written in hertz where it is', () => {
+        const at = (concertPitchHz: number) =>
+            parseChordInputAgainst('4:5:6@440Hz', C4_AT_432, concertPitchHz).notes?.map((note) =>
+                centsToHz(note.cents, C4_AT_432),
+            );
+
+        expect(at(432)!.map((hz) => Math.round(hz))).toEqual([440, 550, 660]);
+        expect(at(440)!.map((hz) => Math.round(hz))).toEqual([440, 550, 660]);
+    });
+
+    it('leaves the intervals of a chord of steps alone at every concert pitch', () => {
+        for (const concertPitchHz of [415, 432, 440]) {
+            const notes = parseChordInputAgainst('0, 386.3, 702', C4_AT_432, concertPitchHz).notes;
+            expect(notes?.map((note) => note.cents)).toEqual([0, 386.3, 702]);
+        }
+    });
+
+    it('climbs a name carrying no octave against the concert pitch in force', () => {
+        const cents = parseChordInputAgainst('C4, E, G', C4_AT_432, 432).notes ?? [];
+        expect(cents.map((note) => note.written.representation)).toEqual(['C4', 'E4', 'G4']);
+        [0, 400, 700].forEach((expected, note) => {
+            expect(cents[note].cents).toBeCloseTo(expected, 6);
+        });
     });
 });

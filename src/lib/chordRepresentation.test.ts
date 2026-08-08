@@ -1,19 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import {
-    chordInTheFields,
-    chordRepresentationOf,
-    fixedFrequenciesOf,
-    frequenciesOfRepresentation,
+    chordInTheFields as chordInTheFieldsAgainst,
+    chordRepresentationOf as chordRepresentationOfAgainst,
+    fixedFrequenciesOf as fixedFrequenciesOfAgainst,
+    frequenciesOfRepresentation as frequenciesOfRepresentationAgainst,
     NO_OFFSETS,
     ratioChordRepresentation,
-    readChordRepresentation,
+    readChordRepresentation as readChordRepresentationAgainst,
     scaleChordRepresentation,
 } from './chordRepresentation';
 import { centsToHz } from './cents';
 import { findChordRatios } from './findChordRatios';
-import { centsOfNotes, parseChordInput } from './parseChordInput';
-import { readFixedNoteExpression } from './noteExpression';
+import { centsOfNotes, parseChordInput as parseChordInputAgainst } from './parseChordInput';
+import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from './noteExpression';
 import { noteRepresentation } from './noteRepresentation';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const chordInTheFields = (
+    representation: string,
+    baseNoteText: string,
+    anchorInBaseNoteField: boolean,
+) =>
+    chordInTheFieldsAgainst(representation, baseNoteText, anchorInBaseNoteField, CONCERT_PITCH_HZ);
+const chordRepresentationOf = (chordText: string, baseNoteText: string) =>
+    chordRepresentationOfAgainst(chordText, baseNoteText, CONCERT_PITCH_HZ);
+const fixedFrequenciesOf = (text: string) => fixedFrequenciesOfAgainst(text, CONCERT_PITCH_HZ);
+const frequenciesOfRepresentation = (representation: string) =>
+    frequenciesOfRepresentationAgainst(representation, CONCERT_PITCH_HZ);
+const readChordRepresentation = (representation: string) =>
+    readChordRepresentationAgainst(representation, CONCERT_PITCH_HZ);
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+const readFixedNoteExpression = (text: string) =>
+    readFixedNoteExpressionAgainst(text, CONCERT_PITCH_HZ);
+
 
 const REFERENCE_HZ = 261.6256;
 

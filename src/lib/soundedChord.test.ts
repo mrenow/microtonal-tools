@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { frequenciesOfChord, sameFrequencies, YOUR_CHORD } from './soundedChord';
+import {
+    frequenciesOfChord as frequenciesOfChordAgainst,
+    sameFrequencies,
+    YOUR_CHORD,
+} from './soundedChord';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const frequenciesOfChord = (
+    representation: string,
+    noteCents: number[] | null,
+    referenceHz: number | null,
+) =>
+    frequenciesOfChordAgainst(representation, noteCents, referenceHz, CONCERT_PITCH_HZ);
+
 
 describe('frequenciesOfChord', () => {
     it('sounds the typed chord at the reference pitch shifted by each note', () => {

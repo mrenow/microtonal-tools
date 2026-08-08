@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { readFixedNoteExpression, readNoteExpression } from './noteExpression';
+import {
+    readFixedNoteExpression as readFixedNoteExpressionAgainst,
+    readNoteExpression as readNoteExpressionAgainst,
+} from './noteExpression';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const readNoteExpression = (text: string, referenceHz: number | null) =>
+    readNoteExpressionAgainst(text, referenceHz, CONCERT_PITCH_HZ);
+const readFixedNoteExpression = (text: string) =>
+    readFixedNoteExpressionAgainst(text, CONCERT_PITCH_HZ);
+
 
 const hzOf = (text: string) => readFixedNoteExpression(text).hz;
 const turnedDown = (text: string) => readFixedNoteExpression(text).error ?? '';
@@ -119,5 +131,30 @@ describe('a note expression names one pitch, counted from the pitch it is read a
     it('turns down text naming no note at all', () => {
         expect(readNoteExpression('H4', 440).cents).toBeNull();
         expect(readNoteExpression('', 440).cents).toBeNull();
+    });
+});
+
+describe('a note expression read against the concert pitch', () => {
+    it('reads a name at the pitch the concert pitch puts it', () => {
+        expect(readFixedNoteExpressionAgainst('A4', 432).hz).toBe(432);
+        expect(readFixedNoteExpressionAgainst('A4', 415).hz).toBe(415);
+    });
+
+    it('reads a frequency as itself at every concert pitch', () => {
+        for (const concertPitchHz of [415, 432, 440]) {
+            expect(readFixedNoteExpressionAgainst('440Hz', concertPitchHz).hz).toBe(440);
+        }
+    });
+
+    it('decides what stands on its own the same way at every concert pitch', () => {
+        for (const concertPitchHz of [415, 432, 440]) {
+            expect(readFixedNoteExpressionAgainst('5/4@440Hz', concertPitchHz).hz).toBeCloseTo(550, 6);
+            expect(readFixedNoteExpressionAgainst('5/4@(12(4))', concertPitchHz).error).toBe(
+                '"5/4@(12(4))" needs a pitch to count from',
+            );
+            expect(readFixedNoteExpressionAgainst('5/4', concertPitchHz).error).toBe(
+                '"5/4" needs a pitch to count from',
+            );
+        }
     });
 });

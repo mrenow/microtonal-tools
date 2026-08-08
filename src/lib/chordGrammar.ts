@@ -67,8 +67,14 @@ export type RatioNode = { kind: 'ratio'; text: string; top: number; bottom: numb
 /** A pitch given as a frequency, which names that pitch wherever it is read. */
 export type HertzNode = { kind: 'hertz'; text: string; hz: number };
 
-/** A note name carrying its octave, which names one pitch wherever it is read. */
-export type NoteNameNode = { kind: 'noteName'; text: string; hz: number };
+/**
+ * A note name carrying its octave, which names one pitch wherever it is read.
+ *
+ * The pitch is held as its step of the semitone numbering rather than as a frequency, since which
+ * frequency that step stands at is settled by the concert pitch the reader has set, while this is
+ * settled about the text alone.
+ */
+export type NoteNameNode = { kind: 'noteName'; text: string; midi: number };
 
 /** A note name carrying no octave, which takes the first note of that name above the one before it. */
 export type NoteClassNode = { kind: 'noteClass'; text: string; semitones: number };

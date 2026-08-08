@@ -7,6 +7,7 @@ import {
     YOUR_CHORD,
 } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
+import { useAppState } from '../store/useStore';
 
 /**
  * Calls the sound your chord while the chord field in front of the reader holds what is sounding,
@@ -30,6 +31,7 @@ export function useSoundKeepsItsChord(
     player: Player,
 ) {
     const { sounding, soundingFrequencies } = player;
+    const { concertPitchHz } = useAppState();
 
     // The name this page gave the sound when the field let go of it, so a field coming back to those
     // pitches takes the sound back rather than leaving it standing on its own.
@@ -43,7 +45,9 @@ export function useSoundKeepsItsChord(
         sounding === CHORD_WITH_NO_WRITTEN_FORM ||
         (sounding !== null && sounding === givenWhenTheFieldLetGo.current);
 
-    const fieldFrequencies = audibleOnly(frequenciesOfChord(YOUR_CHORD, notes, referenceHz) ?? []);
+    const fieldFrequencies = audibleOnly(
+        frequenciesOfChord(YOUR_CHORD, notes, referenceHz, concertPitchHz) ?? [],
+    );
     const theFieldHoldsIt =
         fieldFrequencies.length > 0 && sameFrequencies(fieldFrequencies, soundingFrequencies);
 

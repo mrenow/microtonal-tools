@@ -9,6 +9,6 @@ import { useAppState } from '../store/useStore';
  * belonging to a tab while the decimals belong to the page.
  */
 export function useDisplayText(): ShowChord {
-    const { decimals } = useAppState();
-    return useMemo(() => showingChordsTo(decimals), [decimals]);
+    const { decimals, concertPitchHz } = useAppState();
+    return useMemo(() => showingChordsTo(decimals, concertPitchHz), [decimals, concertPitchHz]);
 }

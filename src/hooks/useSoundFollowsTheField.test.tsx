@@ -2,16 +2,18 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
-import { parseChordInput } from '../lib/parseChordInput';
-import { readFixedNoteExpression } from '../lib/noteExpression';
+import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
+import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
-import { StoreContext, useActiveTab } from '../store/useStore';
+import { StoreContext, useActiveTab, useAppState } from '../store/useStore';
 import { useSoundFollowsTheField } from './useSoundFollowsTheField';
 import { useStartChord } from './useStartChord';
+
+
 
 /** What the stand-in player was asked to sound, in place of the Web Audio graph. */
 type Sounded = { chord: string; frequencies: number[] };
@@ -53,8 +55,12 @@ function pageWith(...actions: Action[]) {
 
     function Following() {
         const tab = useActiveTab();
-        const referenceHz = readFixedNoteExpression(tab.referenceText).hz;
-        const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
+        const { concertPitchHz } = useAppState();
+        const referenceHz = readFixedNoteExpressionAgainst(tab.referenceText, concertPitchHz).hz;
+        const notes =
+            parseChordInputAgainst(tab.chordText, referenceHz, concertPitchHz).notes?.map(
+                (note) => note.cents,
+            ) ?? null;
         useSoundFollowsTheField(notes, referenceHz, player, useStartChord(player), () => {
             runStopped.times += 1;
         });
@@ -234,5 +240,42 @@ describe('following the chord field while a chord is playing', () => {
 
         expect(page.player.slid).toEqual([]);
         expect(toATenth(page.player.sounded[1].frequencies)).toEqual(RETUNED_HZ);
+    });
+});
+
+describe('the concert pitch moving while a chord is sounding', () => {
+    it('plays the chord again at its new pitches with the setting off', () => {
+        const page = pageWith(yourTriad);
+        page.startTheFieldsChord(YOUR_TRIAD_HZ);
+        page.act({ type: 'setConcertPitch', hz: 432 });
+
+        expect(page.player.sounded.length).toBe(2);
+        expect(toATenth(page.player.sounded[1].frequencies)).toEqual([256.9, 323.6, 384.9]);
+    });
+
+    it('leaves a run through the tabs to step on in the new tuning', () => {
+        const page = pageWith(yourTriad);
+        page.startTheFieldsChord(YOUR_TRIAD_HZ);
+        page.act({ type: 'setConcertPitch', hz: 432 });
+
+        expect(page.runStopped.times).toBe(0);
+    });
+
+    it('leaves a sounding chord written in hertz alone, its pitches not having moved', () => {
+        const page = pageWith(
+            { type: 'setChordText', chordText: '4:5:6@440Hz' },
+            { type: 'setLastPlayed', chord: '4:5:6@440Hz' },
+        );
+        page.startTheFieldsChord([440, 550, 660]);
+        page.act({ type: 'setConcertPitch', hz: 432 });
+
+        expect(page.player.sounded.length).toBe(1);
+    });
+
+    it('starts no sound while nothing is sounding', () => {
+        const page = pageWith(yourTriad);
+        page.act({ type: 'setConcertPitch', hz: 432 });
+
+        expect(page.player.sounded).toEqual([]);
     });
 });

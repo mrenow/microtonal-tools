@@ -173,6 +173,9 @@ type Reading = { notes: ReadNote[]; previous: ReadNote | null };
  * The base note is the written form a note landing on the pitch bare steps are counted from carries,
  * and the form every relative note is anchored to.
  *
+ * Every note name is read against the concert pitch, which is the pitch the note name A4 stands at,
+ * while a pitch written in hertz sounds where it says it does whatever that pitch is.
+ *
  * The bend moves every note once its own pitch has been worked out, so it reaches a note that names
  * its own pitch exactly as it reaches one counted from the base note, and each note is called by
  * where the bend leaves it.
@@ -180,10 +183,11 @@ type Reading = { notes: ReadNote[]; previous: ReadNote | null };
 export function soundNotes(
     chord: ChordNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     baseNote: string | null,
     bendCents = 0,
 ): ParsedNote[] | string {
-    const read = soundChord(chord, referenceHz, startingContext(baseNote), null);
+    const read = soundChord(chord, referenceHz, concertPitchHz, startingContext(baseNote), null);
     if (typeof read === 'string') return read;
 
     const notes: ParsedNote[] = [];
@@ -214,6 +218,8 @@ export function soundNotes(
  *
  * The base note is left unsaid where the reference pitch is its own name, written as hertz.
  *
+ * Every note name is read against the concert pitch, which is the pitch the note name A4 stands at.
+ *
  * Text carrying no term at all is a rest, so spaces or commas alone are as empty as nothing typed.
  *
  * Every note is moved by the bend once its own pitch has been worked out.
@@ -221,6 +227,7 @@ export function soundNotes(
 export function parseChordInput(
     text: string,
     referenceHz: number | null,
+    concertPitchHz: number,
     { baseNote, bendCents = 0 }: FieldReading = {},
 ): ChordInputParse {
     const chord = readChord(text);
@@ -228,7 +235,7 @@ export function parseChordInput(
     if (chord.terms.length === 0) return { notes: null, error: null, rest: true };
 
     const anchor = baseNote ?? (referenceHz === null ? null : noteRepresentation(referenceHz));
-    const notes = soundNotes(chord, referenceHz, anchor, bendCents);
+    const notes = soundNotes(chord, referenceHz, concertPitchHz, anchor, bendCents);
     if (typeof notes === 'string') return { notes: null, error: notes, rest: false };
 
     return { notes, error: null, rest: false };
@@ -238,6 +245,7 @@ export function parseChordInput(
 function soundChord(
     chord: ChordNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     context: Context,
     previous: ReadNote | null,
 ): Reading | string {
@@ -245,7 +253,7 @@ function soundChord(
     let from = previous;
 
     for (const term of chord.terms) {
-        const read = soundTerm(term, referenceHz, context, from);
+        const read = soundTerm(term, referenceHz, concertPitchHz, context, from);
         if (typeof read === 'string') return read;
         notes.push(...read.notes);
         from = read.previous ?? from;
@@ -258,20 +266,22 @@ function soundChord(
 function soundTerm(
     term: TermNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     context: Context,
     previous: ReadNote | null,
 ): Reading | string {
     if (term.kind === 'ratioChord') {
-        return soundRatioChord(term, referenceHz, context, previous);
+        return soundRatioChord(term, referenceHz, concertPitchHz, context, previous);
     }
 
     if (term.kind === 'anchored') {
-        const pitch = soundAsOnePitch(term.pitch, referenceHz, context, previous);
+        const pitch = soundAsOnePitch(term.pitch, referenceHz, concertPitchHz, context, previous);
         if (typeof pitch === 'string') return pitch;
         const written = shapeOf(pitch.note);
         return soundChord(
             term.terms,
             referenceHz,
+            concertPitchHz,
             countingFrom(context, written, pitch.cents, namesTheReference(pitch.cents, referenceHz)),
             null,
         );
@@ -283,12 +293,13 @@ function soundTerm(
         return soundChord(
             term.chord,
             referenceHz,
+            concertPitchHz,
             insideGroup(context, divisions, term.divisions),
             null,
         );
     }
 
-    const pitch = soundPitch(term, referenceHz, context, previous);
+    const pitch = soundPitch(term, referenceHz, concertPitchHz, context, previous);
     if (typeof pitch === 'string') return pitch;
     const note = { cents: pitch.cents, note: context.lift(pitch.note) };
     return { notes: [note], previous: note };
@@ -303,10 +314,11 @@ function soundTerm(
 function soundAsOnePitch(
     term: TermNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     context: Context,
     previous: ReadNote | null,
 ): ReadNote | string {
-    const read = soundTerm(term, referenceHz, context, previous);
+    const read = soundTerm(term, referenceHz, concertPitchHz, context, previous);
     if (typeof read === 'string') return read;
     if (new Set(read.notes.map((note) => note.cents)).size !== 1) {
         return `"${writeChordExpression(term)}" names more than one note`;
@@ -327,6 +339,7 @@ function soundAsOnePitch(
 function soundRatioChord(
     chord: RatioChordNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     context: Context,
     previous: ReadNote | null,
 ): Reading | string {
@@ -337,7 +350,7 @@ function soundRatioChord(
     const stands =
         chord.pitch === null
             ? { cents: context.baseCents, note: standingOnTheBase(context) }
-            : soundPitch(chord.pitch, referenceHz, context, previous);
+            : soundPitch(chord.pitch, referenceHz, concertPitchHz, context, previous);
     if (typeof stands === 'string') return stands;
 
     const anchor = shapeOf(stands.note);
@@ -388,10 +401,13 @@ function soundRatioChord(
 function soundPitch(
     pitch: PitchNode,
     referenceHz: number | null,
+    concertPitchHz: number,
     context: Context,
     previous: ReadNote | null,
 ): ReadNote | string {
-    if (pitch.kind === 'group') return soundAsOnePitch(pitch, referenceHz, context, previous);
+    if (pitch.kind === 'group') {
+        return soundAsOnePitch(pitch, referenceHz, concertPitchHz, context, previous);
+    }
 
     const from = previous ?? { cents: context.baseCents, note: standingOnTheBase(context) };
 
@@ -422,32 +438,38 @@ function soundPitch(
         };
     }
 
-    if (pitch.kind === 'hertz' || pitch.kind === 'noteName') {
+    if (pitch.kind === 'hertz') {
         if (referenceHz === null) return `"${pitch.text}" ${NEEDS_REFERENCE}`;
         return { cents: ratioToCents(pitch.hz / referenceHz), note: asAPitchOfItsOwn(pitch) };
     }
 
+    if (pitch.kind === 'noteName') {
+        if (referenceHz === null) return `"${pitch.text}" ${NEEDS_REFERENCE}`;
+        const hz = midiToHz(pitch.midi, concertPitchHz);
+        return { cents: ratioToCents(hz / referenceHz), note: asAPitchOfItsOwn(pitch) };
+    }
+
     if (pitch.kind === 'noteClass') {
         if (referenceHz === null) return `"${pitch.text}" ${NEEDS_REFERENCE}`;
-        const cents = centsOfNoteAbove(
+        const midi = midiOfNoteAbove(
             pitch.semitones,
             previous?.cents ?? context.baseCents,
             referenceHz,
+            concertPitchHz,
             previous === null,
         );
-        const hz = centsToHz(cents, referenceHz);
         return {
-            cents,
+            cents: ratioToCents(midiToHz(midi, concertPitchHz) / referenceHz),
             note: asAPitchOfItsOwn({
                 kind: 'noteName',
-                text: withTheOctaveItLandedIn(pitch.text, pitch.semitones, hz),
-                hz,
+                text: withTheOctaveItLandedIn(pitch.text, pitch.semitones, midi),
+                midi,
             }),
         };
     }
 
     if (pitch.kind === 'tweaked') {
-        const base = soundPitch(pitch.pitch, referenceHz, context, previous);
+        const base = soundPitch(pitch.pitch, referenceHz, concertPitchHz, context, previous);
         if (typeof base === 'string') return base;
         const moved = shiftedFrom(
             base.cents,
@@ -489,19 +511,20 @@ function shiftedFrom(
 }
 
 /**
- * Cents of the first note of a given name above a pitch.
+ * Where the first note of a given name above a pitch stands in the semitone numbering.
  *
  * A name that comes first may sit on the pitch it is counted from; after that the note has to rise,
  * so a name repeated climbs an octave each time rather than standing still.
  */
-function centsOfNoteAbove(
+function midiOfNoteAbove(
     semitones: number,
     fromCents: number,
     referenceHz: number,
+    concertPitchHz: number,
     mayStay: boolean,
 ): number {
-    const from = hzToMidi(centsToHz(fromCents, referenceHz));
+    const from = hzToMidi(centsToHz(fromCents, referenceHz), concertPitchHz);
     const lowest = mayStay ? from - A_HAIR : from + A_HAIR;
     const octave = Math.ceil((lowest - semitones - 12) / 12);
-    return ratioToCents(midiToHz(12 * (octave + 1) + semitones) / referenceHz);
+    return 12 * (octave + 1) + semitones;
 }

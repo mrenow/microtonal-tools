@@ -17,9 +17,9 @@ import { writeHertz } from './writeChordText';
  */
 
 /** Whether two chord representations name the same pitches. */
-export function sameChord(one: string, other: string): boolean {
-    const key = keyOfChordRepresentation(one);
-    return key !== null && key === keyOfChordRepresentation(other);
+export function sameChord(one: string, other: string, concertPitchHz: number): boolean {
+    const key = keyOfChordRepresentation(one, concertPitchHz);
+    return key !== null && key === keyOfChordRepresentation(other, concertPitchHz);
 }
 
 /**
@@ -28,12 +28,21 @@ export function sameChord(one: string, other: string): boolean {
  * The one-note case of the same rule, so `C4` and `261.625565Hz` are one note. Text naming anything
  * other than a single note is the same note as nothing, itself included.
  */
-export function sameNote(one: string, other: string, referenceHz: number): boolean {
-    const key = oneNoteKey(one, referenceHz);
-    return key !== null && key === oneNoteKey(other, referenceHz);
+export function sameNote(
+    one: string,
+    other: string,
+    referenceHz: number,
+    concertPitchHz: number,
+): boolean {
+    const key = oneNoteKey(one, referenceHz, concertPitchHz);
+    return key !== null && key === oneNoteKey(other, referenceHz, concertPitchHz);
 }
 
-const oneNoteKey = (note: string, referenceHz: number): string | null => {
-    const { cents } = readNoteExpression(note, referenceHz);
+const oneNoteKey = (
+    note: string,
+    referenceHz: number,
+    concertPitchHz: number,
+): string | null => {
+    const { cents } = readNoteExpression(note, referenceHz, concertPitchHz);
     return cents === null ? null : writeHertz(centsToHz(cents, referenceHz));
 };

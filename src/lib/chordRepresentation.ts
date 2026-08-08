@@ -27,6 +27,9 @@ import { hertzAsWritten, writeHertz, writeOffsetCents } from './writeChordText';
  * against two pitches far apart and must give the same frequencies both times. So a chain of
  * anchors ending in something absolute qualifies however deep it runs, and no pattern over the text
  * decides it.
+ *
+ * A written form is kept as written, so one holding a note name is read against the concert pitch
+ * the project now stands at and moves with it, while one written in hertz stays where it is.
  */
 
 /** What a chord representation is made of. */
@@ -159,18 +162,22 @@ export const scaleChordRepresentation = (
  * holding no chord that reads, and for a base note that does not name a pitch on its own, there
  * being no pitch to anchor the chord to.
  */
-export function chordRepresentationOf(chordText: string, baseNoteText: string): string | null {
+export function chordRepresentationOf(
+    chordText: string,
+    baseNoteText: string,
+    concertPitchHz: number,
+): string | null {
     const chord = readChord(chordText);
     if (typeof chord === 'string' || chord.terms.length === 0) return null;
 
     const terms = writeChordExpression(chord);
-    if (fixedFrequenciesOf(terms)) return terms;
+    if (fixedFrequenciesOf(terms, concertPitchHz)) return terms;
 
-    const anchor = baseNoteAnchor(baseNoteText);
+    const anchor = baseNoteAnchor(baseNoteText, concertPitchHz);
     if (anchor === null) return null;
 
-    const baseHz = fixedPitchOf(anchor);
-    if (baseHz === null || !parseChordInput(terms, baseHz).notes) return null;
+    const baseHz = fixedPitchOf(anchor, concertPitchHz);
+    if (baseHz === null || !parseChordInput(terms, baseHz, concertPitchHz).notes) return null;
 
     const pitch = onlyTerm(readChord(anchor));
     if (pitch === null) return null;
@@ -198,12 +205,13 @@ export function chordInTheFields(
     representation: string,
     baseNoteText: string,
     anchorInBaseNoteField: boolean,
+    concertPitchHz: number,
 ): ChordInTheFields {
     const parted = termsAndTheirPitch(representation);
     if (parted === null) return { chordText: representation, baseNoteText: null };
 
-    const standsOn = fixedPitchOf(parted.pitch);
-    if (standsOn !== null && standsOn === fixedPitchOf(baseNoteText.trim())) {
+    const standsOn = fixedPitchOf(parted.pitch, concertPitchHz);
+    if (standsOn !== null && standsOn === fixedPitchOf(baseNoteText.trim(), concertPitchHz)) {
         return { chordText: parted.terms, baseNoteText: null };
     }
 
@@ -262,13 +270,16 @@ const withoutIdleBrackets = (term: TermNode): TermNode =>
  * The base note goes in exactly as it was written, a base note being a fixed note expression and so
  * already naming its pitch on its own.
  */
-export function baseNoteAnchor(baseNoteText: string): string | null {
+export function baseNoteAnchor(baseNoteText: string, concertPitchHz: number): string | null {
     const baseNote = baseNoteText.trim();
-    return fixedPitchOf(baseNote) === null ? null : baseNote;
+    return fixedPitchOf(baseNote, concertPitchHz) === null ? null : baseNote;
 }
 
 /** What a chord representation is made of, or other for text naming no chord this app writes. */
-export function readChordRepresentation(representation: string): ChordRepresentationMeaning {
+export function readChordRepresentation(
+    representation: string,
+    concertPitchHz: number,
+): ChordRepresentationMeaning {
     const written = canonicalChordText(representation);
     const chord = readChord(written);
     if (typeof chord === 'string') return { kind: 'other' };
@@ -280,7 +291,7 @@ export function readChordRepresentation(representation: string): ChordRepresenta
     if (anchored !== null && group !== null && group.divisions !== null) {
         const divisions = Number(group.divisions);
         const degrees = wholeSteps(group.chord);
-        const baseHz = fixedPitchOf(writeChordExpression(anchored.pitch));
+        const baseHz = fixedPitchOf(writeChordExpression(anchored.pitch), concertPitchHz);
         // A scale of 1200 is what plain cent values already count on, so such a chord stands on no
         // scale worth naming and is read as any other chord is.
         if (degrees !== null && divisions !== CENTS_PER_OCTAVE && baseHz !== null) {
@@ -289,7 +300,7 @@ export function readChordRepresentation(representation: string): ChordRepresenta
     }
 
     if (only !== null && only.kind === 'ratioChord' && only.pitch !== null) {
-        const baseHz = fixedPitchOf(writeChordExpression(only.pitch));
+        const baseHz = fixedPitchOf(writeChordExpression(only.pitch), concertPitchHz);
         // An offset in hertz is not what a chord written out in full carries, its offsets having
         // been folded into cents, so such a chord is read as any other chord is.
         if (baseHz !== null && everyOffsetIsInCents(only)) {
@@ -302,7 +313,7 @@ export function readChordRepresentation(representation: string): ChordRepresenta
         }
     }
 
-    const frequencies = fixedFrequenciesOf(written);
+    const frequencies = fixedFrequenciesOf(written, concertPitchHz);
     if (frequencies) {
         return {
             kind: 'general',
@@ -355,8 +366,11 @@ const offsetCentsOf = (number: RatioChordNode['numbers'][number]): number =>
  * The pitch comes from the representation itself, so no field of the tab is read and none of them
  * can move it.
  */
-export function frequenciesOfRepresentation(representation: string): number[] | null {
-    const chord = readChordRepresentation(representation);
+export function frequenciesOfRepresentation(
+    representation: string,
+    concertPitchHz: number,
+): number[] | null {
+    const chord = readChordRepresentation(representation, concertPitchHz);
 
     if (chord.kind === 'ratio') {
         return chord.integers.map((integer, index) =>
@@ -384,12 +398,12 @@ export function frequenciesOfRepresentation(representation: string): number[] | 
  * ends in something absolute is a consequence of the rule rather than the rule itself, and settling
  * it by shape is how a pinned chord starts drifting when the base note moves.
  */
-export function fixedFrequenciesOf(text: string): number[] | null {
+export function fixedFrequenciesOf(text: string, concertPitchHz: number): number[] | null {
     const chord = readChord(text);
     if (typeof chord === 'string' || chord.terms.length === 0) return null;
 
-    const here = soundedAt(chord, TRIAL_PITCHES[0]);
-    const there = soundedAt(chord, TRIAL_PITCHES[1]);
+    const here = soundedAt(chord, TRIAL_PITCHES[0], concertPitchHz);
+    const there = soundedAt(chord, TRIAL_PITCHES[1], concertPitchHz);
     if (here === null || there === null || here.length === 0) return null;
     if (here.length !== there.length) return null;
     return here.every((hz, note) => Math.abs(hz - there[note]) <= hz * A_HAIR)
@@ -398,20 +412,24 @@ export function fixedFrequenciesOf(text: string): number[] | null {
 }
 
 /** The pitch one written form names on its own, in hertz, or null for text naming no single pitch. */
-export function fixedPitchOf(text: string): number | null {
+export function fixedPitchOf(text: string, concertPitchHz: number): number | null {
     const hertz = HERTZ.exec(text.trim());
     if (hertz) {
         const hz = Number(hertz[1]);
         return hz > 0 ? hz : null;
     }
 
-    const frequencies = fixedFrequenciesOf(text);
+    const frequencies = fixedFrequenciesOf(text, concertPitchHz);
     return frequencies && frequencies.length === 1 ? frequencies[0] : null;
 }
 
 /** Where a chord's notes sound against one reference pitch. */
-function soundedAt(chord: ChordNode, referenceHz: number): number[] | null {
-    const notes = soundNotes(chord, referenceHz, noteRepresentation(referenceHz));
+function soundedAt(
+    chord: ChordNode,
+    referenceHz: number,
+    concertPitchHz: number,
+): number[] | null {
+    const notes = soundNotes(chord, referenceHz, concertPitchHz, noteRepresentation(referenceHz));
     return typeof notes === 'string' ? null : notes.map((note) => centsToHz(note.cents, referenceHz));
 }
 
@@ -433,25 +451,31 @@ export const pitchKey = (frequencies: number[]): string =>
  * to the decimals a pitch is written to before the terms are counted from it, so `@C4` and
  * `@261.625565Hz` — the app's own two spellings of one pitch — count from exactly the same place.
  */
-export function keyOfChordRepresentation(representation: string): string | null {
-    const frequencies = fixedFrequenciesOf(withTheAnchorAsAPitch(canonicalChordText(representation)));
+export function keyOfChordRepresentation(
+    representation: string,
+    concertPitchHz: number,
+): string | null {
+    const frequencies = fixedFrequenciesOf(
+        withTheAnchorAsAPitch(canonicalChordText(representation), concertPitchHz),
+        concertPitchHz,
+    );
     return frequencies ? pitchKey(frequencies) : null;
 }
 
 /** A written form with the pitch it is anchored to written as that pitch, in hertz. */
-function withTheAnchorAsAPitch(representation: string): string {
+function withTheAnchorAsAPitch(representation: string, concertPitchHz: number): string {
     const only = onlyTerm(readChord(representation));
     if (only === null) return representation;
 
     if (only.kind === 'anchored') {
-        const pitch = fixedPitchOf(writeChordExpression(only.pitch));
+        const pitch = fixedPitchOf(writeChordExpression(only.pitch), concertPitchHz);
         return pitch === null
             ? representation
             : writeChordExpression({ ...only, pitch: pitchInHertz(pitch) });
     }
 
     if (only.kind === 'ratioChord' && only.pitch !== null) {
-        const pitch = fixedPitchOf(writeChordExpression(only.pitch));
+        const pitch = fixedPitchOf(writeChordExpression(only.pitch), concertPitchHz);
         return pitch === null
             ? representation
             : writeChordExpression({ ...only, pitch: pitchInHertz(pitch) });

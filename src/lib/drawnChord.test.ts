@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { centsToHz, ratioToCents } from './cents';
-import { findChordRatios } from './findChordRatios';
-import { drawnChordOfRepresentation, drawnRatioChord, drawnScaleChord } from './drawnChord';
+import { findChordRatios, type Candidate } from './findChordRatios';
+import {
+    drawnChordOfRepresentation as drawnChordOfRepresentationAgainst,
+    drawnRatioChord as drawnRatioChordAgainst,
+    drawnScaleChord as drawnScaleChordAgainst,
+} from './drawnChord';
 import { scaleChordRepresentation } from './chordRepresentation';
 import { YOUR_CHORD } from './soundedChord';
-import { fitChordInScale } from './scaleFit';
+import { fitChordInScale, type ScaleFit } from './scaleFit';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const drawnRatioChord = (
+    candidate: Candidate,
+    referenceHz: number,
+    standsOnYourNote: string | null,
+) =>
+    drawnRatioChordAgainst(candidate, referenceHz, CONCERT_PITCH_HZ, standsOnYourNote);
+const drawnScaleChord = (fit: ScaleFit, referenceHz: number, baseNote: string) =>
+    drawnScaleChordAgainst(fit, referenceHz, CONCERT_PITCH_HZ, baseNote);
+const drawnChordOfRepresentation = (representation: string, referenceHz: number) =>
+    drawnChordOfRepresentationAgainst(representation, referenceHz, CONCERT_PITCH_HZ);
+
 
 const C4 = 261.6255653005986;
 const JUST_TRIAD = [0, 386.31, 701.96];
@@ -215,5 +234,26 @@ describe('what a chord built from several terms is drawn as', () => {
         expect(chord.frequencies[1]).toBeCloseTo((centsToHz(700, C4) * 4) / 6, 4);
         expect(chord.frequencies[2]).toBeCloseTo((centsToHz(700, C4) * 5) / 6, 4);
         expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
+    });
+});
+
+describe('a chord drawn against the concert pitch the reader sets', () => {
+    it('names and draws a chord written in hertz the same at every concert pitch', () => {
+        const at = (concertPitchHz: number) =>
+            drawnChordOfRepresentationAgainst('4:5:6@440Hz', C4, concertPitchHz)!;
+
+        for (const concertPitchHz of [415, 432, 440]) {
+            expect(at(concertPitchHz).frequencies).toEqual(at(440).frequencies);
+            expect(at(concertPitchHz).noteRepresentations).toEqual(at(440).noteRepresentations);
+        }
+    });
+
+    it('moves a chord standing on a note name with the concert pitch', () => {
+        const at = (concertPitchHz: number) =>
+            drawnChordOfRepresentationAgainst('4:5:6@C4', C4, concertPitchHz)!;
+
+        expect(at(440).frequencies[0]).toBeCloseTo(261.6255653, 6);
+        expect(at(432).frequencies[0]).toBeCloseTo(256.8687368, 6);
+        expect(at(432).noteRepresentations).toEqual(at(440).noteRepresentations);
     });
 });

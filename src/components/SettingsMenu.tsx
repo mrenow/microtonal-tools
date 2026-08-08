@@ -1,8 +1,12 @@
 import { useState } from 'react';
+import { numberIn } from '../lib/numberIn';
 import { wholeNumberIn } from '../lib/wholeNumberIn';
 import {
+    CONCERT_PITCH_DECIMALS,
     FEWEST_DECIMALS,
     FEWEST_RESULTS,
+    HIGHEST_CONCERT_PITCH_HZ,
+    LOWEST_CONCERT_PITCH_HZ,
     MOST_DECIMALS,
     MOST_RESULTS,
 } from '../store/reducer';
@@ -12,10 +16,18 @@ import { Modal } from './Modal';
 
 const DECIMALS = wholeNumberIn(FEWEST_DECIMALS, MOST_DECIMALS);
 const RESULTS = wholeNumberIn(FEWEST_RESULTS, MOST_RESULTS);
+const CONCERT_PITCH = numberIn(
+    LOWEST_CONCERT_PITCH_HZ,
+    HIGHEST_CONCERT_PITCH_HZ,
+    CONCERT_PITCH_DECIMALS,
+);
+
+/** The smallest step the field moves by, as fine as it reads. */
+const CONCERT_PITCH_STEP = 1 / 10 ** CONCERT_PITCH_DECIMALS;
 
 /** How the page is shown, as against what it holds. */
 export function SettingsMenu() {
-    const { decimals, resultCount, anchorInBaseNoteField } = useAppState();
+    const { decimals, concertPitchHz, resultCount, anchorInBaseNoteField } = useAppState();
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
 
@@ -53,6 +65,29 @@ export function SettingsMenu() {
                         cut rather than padded, with a pitch already standing on the base note left
                         off. Hovering anything shortened gives it back in full, and a chord handed
                         back to the chord field is handed in full, whatever is shown.
+                    </p>
+
+                    <label className="field field--number">
+                        <span className="field__label">A4 (Hz)</span>
+                        <CommittedInput
+                            type="number"
+                            min={LOWEST_CONCERT_PITCH_HZ}
+                            max={HIGHEST_CONCERT_PITCH_HZ}
+                            step={CONCERT_PITCH_STEP}
+                            value={String(concertPitchHz)}
+                            readTyped={CONCERT_PITCH}
+                            onCommit={(typed) =>
+                                dispatch({ type: 'setConcertPitch', hz: Number(typed) })
+                            }
+                            data-testid="concert-pitch"
+                        />
+                    </label>
+                    <p className="help__aside">
+                        What pitch the note name A4 stands at, from 380 to 500 Hz. Every note name is
+                        read and written against it, so a chord typed as names moves with it, while a
+                        pitch written in hertz stays where it is and the intervals of a chord never
+                        move. It is kept with the project, and a chord already sounding is played
+                        again at its new pitches.
                     </p>
 
                     <label className="field field--number">
