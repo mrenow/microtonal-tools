@@ -5,7 +5,7 @@ import { parseChordInput } from './parseChordInput';
 const C4 = 261.6255653005986;
 
 const notesOf = (text: string, referenceHz: number | null = C4) =>
-    parseChordInput(text, referenceHz).notes;
+    parseChordInput(text, referenceHz).notes?.map((note) => note.cents) ?? null;
 
 const errorOf = (text: string, referenceHz: number | null = C4) =>
     parseChordInput(text, referenceHz).error;
@@ -19,8 +19,8 @@ describe('cent values', () => {
         expect(notesOf('0, 702, 702')).toEqual([0, 702]);
     });
 
-    it('gives the same notes whatever order they are typed in', () => {
-        expect(notesOf('1200, 100, 500')).toEqual(notesOf('100, 500, 1200'));
+    it('keeps the notes in the order the terms are written', () => {
+        expect(notesOf('1200, 100, 500')).toEqual([1200, 100, 500]);
     });
 
     it('names the term it could not read', () => {
@@ -30,6 +30,25 @@ describe('cent values', () => {
 
     it('reads cent values without any reference pitch', () => {
         expect(notesOf('0, 700', null)).toEqual([0, 700]);
+    });
+});
+
+describe('the order a chord\'s notes come back in', () => {
+    const writtenOf = (text: string) =>
+        parseChordInput(text, C4, 'C4').notes?.map((note) => note.written.representation);
+
+    it('is the order the terms are written, whatever pitch each lands on', () => {
+        expect(notesOf('700, 0, 400')).toEqual([700, 0, 400]);
+        expect(writtenOf('G4, C4, E4')).toEqual(['G4', 'C4', 'E4']);
+    });
+
+    it('gives a term landing on an earlier term\'s pitch no place and no name of its own', () => {
+        expect(notesOf('700, 0, 700')).toEqual([700, 0]);
+        expect(writtenOf('G4, C4, 700')).toEqual(['G4', 'C4']);
+    });
+
+    it('names each note from the term that placed it rather than from where it landed', () => {
+        expect(writtenOf('C4, 5/4, 700')).toEqual(['C4', '5/4@C4', '(700)@C4']);
     });
 });
 
@@ -142,11 +161,11 @@ describe('a step from the note before it', () => {
     });
 
     it('steps down when the value behind the plus is negative', () => {
-        expect(notesOf('100, +-30')).toEqual([70, 100]);
+        expect(notesOf('100, +-30')).toEqual([100, 70]);
     });
 
     it('reads a plain negative value as the pitch it names rather than a step down', () => {
-        expect(notesOf('100, -30')).toEqual([-30, 100]);
+        expect(notesOf('100, -30')).toEqual([100, -30]);
         expect(notesOf('-50 386.3, 702')).toEqual([-50, 386.3, 702]);
     });
 
@@ -155,7 +174,7 @@ describe('a step from the note before it', () => {
         expect(lowest).toBe(0);
         expect(next).toBeCloseTo(ratioToCents(134.23 / 100), 9);
 
-        const [down] = notesOf('0, +-34.23Hz', 100) ?? [];
+        const [, down] = notesOf('0, +-34.23Hz', 100) ?? [];
         expect(down).toBeCloseTo(ratioToCents(65.77 / 100), 9);
     });
 
@@ -179,7 +198,7 @@ describe('a step from the note before it', () => {
     });
 
     it('leaves an unsigned value as the pitch it names', () => {
-        expect(notesOf('100, 50')).toEqual([50, 100]);
+        expect(notesOf('100, 50')).toEqual([100, 50]);
     });
 });
 
@@ -229,7 +248,7 @@ describe('a group carrying a scale of its own', () => {
 
     it('reads a step in hertz inside a group as hertz', () => {
         // The group counts from the reference pitch, so its first step sounds at 1000 Hz.
-        const [lowest, next] = notesOf('19(0, +-300hz)', 1000) ?? [];
+        const [next, lowest] = notesOf('19(0, +-300hz)', 1000) ?? [];
         expect(next).toBe(0);
         expect(lowest).toBeCloseTo(ratioToCents(700 / 1000), 9);
     });
@@ -362,8 +381,8 @@ describe('ratios', () => {
     it('counts a fraction from the base note rather than from the note before it', () => {
         const notes = notesOf('G4, 5/4') ?? [];
         expect(notes).toHaveLength(2);
-        expect(notes[0]).toBeCloseTo(ratioToCents(1.25), 9);
-        expect(notes[1]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+        expect(notes[0]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+        expect(notes[1]).toBeCloseTo(ratioToCents(1.25), 9);
     });
 
     it('counts a fraction inside a group from the pitch the group counts from', () => {

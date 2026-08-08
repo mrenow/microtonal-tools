@@ -234,8 +234,26 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 14 gave a tab's note volumes lowest note first rather than in the written order. */
+    const versionFourteen = (state: AppState): JsonObject => ({ ...written(state), version: 14 });
+
+    it('reads a version 14 project, leaving its note volumes exactly where they stand', () => {
+        const document = versionFourteen(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        const carried = readProject({
+            ...document,
+            project: { ...project, tabs: [{ ...tab, volumes: [0.2, 0.8, 0.4] }] },
+        });
+
+        expect(carried?.tabs[0].noteVolumes).toEqual([0.2, 0.8, 0.4]);
+    });
+
     /** Version 13 put a bracketed group's pitch before its terms, `19@G3(0 6 11)`. */
-    const versionThirteen = (state: AppState): JsonObject => ({ ...written(state), version: 13 });
+    const versionThirteen = (state: AppState): JsonObject => ({
+        ...versionFourteen(state),
+        version: 13,
+    });
 
     it('reads a version 13 project, turning every group round to its terms first', () => {
         const document = versionThirteen(workedOn());

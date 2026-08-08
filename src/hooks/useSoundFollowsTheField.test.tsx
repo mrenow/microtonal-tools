@@ -46,7 +46,7 @@ function pageWith(...actions: Action[]) {
     function Following() {
         const tab = useActiveTab();
         const referenceHz = parseReferencePitch(tab.referenceText).hz;
-        const notes = parseChordInput(tab.chordText, referenceHz).notes;
+        const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
         useSoundFollowsTheField(notes, referenceHz, player, () => {
             runStopped.times += 1;
         });

@@ -10,7 +10,7 @@ import {
 } from './chordRepresentation';
 import { centsToHz } from './cents';
 import { findChordRatios } from './findChordRatios';
-import { parseChordInput } from './parseChordInput';
+import { centsOfNotes, parseChordInput } from './parseChordInput';
 import { parseReferencePitch } from './parseReferencePitch';
 
 const REFERENCE_HZ = 261.6256;
@@ -70,8 +70,8 @@ describe('writing a chord out in full', () => {
 
         const readBack = parseChordInput(written, REFERENCE_HZ).notes!;
         expect(readBack).toHaveLength(notes.length);
-        readBack.forEach((cents, index) => {
-            expect(cents).toBeCloseTo(notes[index] - best.residualsCents[index], 4);
+        readBack.forEach((note, index) => {
+            expect(note.cents).toBeCloseTo(notes[index] - best.residualsCents[index], 4);
         });
     });
 
@@ -84,7 +84,7 @@ describe('writing a chord out in full', () => {
             best.fundamentalHz * best.integers[0],
         );
 
-        const reanalysed = search(parseChordInput(written, REFERENCE_HZ).notes!);
+        const reanalysed = search(centsOfNotes(parseChordInput(written, REFERENCE_HZ).notes!));
         expect(reanalysed.candidates[0].integers).toEqual(best.integers);
         expect(reanalysed.candidates[0].rmsCents).toBeLessThan(1e-9);
     });
@@ -257,7 +257,7 @@ const soundsAt = (representation: string) => frequenciesOfRepresentation(represe
 
 /** Where a typed chord's notes sound against one base note. */
 const typedAt = (chordText: string, referenceHz: number) =>
-    parseChordInput(chordText, referenceHz).notes!.map((cents) => centsToHz(cents, referenceHz));
+    parseChordInput(chordText, referenceHz).notes!.map((note) => centsToHz(note.cents, referenceHz));
 
 describe('writing the chord in the field out in full', () => {
     it('leaves a chord already naming its pitches on its own exactly as it was typed', () => {

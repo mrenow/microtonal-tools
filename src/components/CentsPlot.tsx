@@ -1,21 +1,26 @@
 import { useState } from 'react';
-import { noteFrequencies } from '../lib/chordPlayer';
+import { centsToHz } from '../lib/cents';
 import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
-import { noteName, type NoteToName } from '../lib/noteName';
+import { noteRepresentation } from '../lib/noteRepresentation';
+import type { ParsedNote } from '../lib/parseChordInput';
+import { formatPitchName } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
+import type { AccidentalStyle } from '../lib/pitchNames';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
 import { sameChord, sameNote } from '../lib/canonicalChord';
-import { noteRepresentation } from '../lib/chordRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
 
 type CentsPlotProps = {
-    /** Cents of the notes in the field, or none while the field holds no chord that reads. */
-    noteCents: number[];
+    /**
+     * The notes in the field, in the order its terms are written, or none while the field holds no
+     * chord that reads.
+     */
+    yourNotes: ParsedNote[];
     pinned: PinnedChord[];
     referenceHz: number;
     soundingChord: string | null;
@@ -98,7 +103,7 @@ function anchorWithinPlot(mark: SVGElement): { left: number; top: number } | nul
 }
 
 export function CentsPlot({
-    noteCents,
+    yourNotes,
     pinned,
     referenceHz,
     soundingChord,
@@ -114,14 +119,23 @@ export function CentsPlot({
     const [accidentalStyle] = useState(supportedAccidentalStyle);
     const show = useShowNumber();
 
-    const yourFrequencies = noteFrequencies(noteCents, referenceHz);
-    const naming: Naming = { name: (note) => noteName(note, accidentalStyle), show };
+    const naming: Naming = { quarterToneStyle: accidentalStyle, show };
 
-    // The chord in the field is called by its own notes, so the strip and the plot say what is
-    // there rather than that it is yours.
-    const yourChordName = yourFrequencies
-        .map((hz) => naming.name({ at: 'pitch', hz }))
-        .join(' ');
+    // Notes are drawn and read against a chord's notes lowest first, while the place each one
+    // carries is where its term stands in the chord as it was typed.
+    const plotted: PlottedNote[] = [...yourNotes]
+        .map((note, at) => ({
+            place: at + 1,
+            cents: note.cents,
+            hz: centsToHz(note.cents, referenceHz),
+            name: note.written.display,
+        }))
+        .sort((one, other) => one.cents - other.cents);
+    const yourFrequencies = yourNotes.map((note) => centsToHz(note.cents, referenceHz));
+
+    // The chord in the field is called by its own notes, in the order its terms are written, so the
+    // strip and the plot say what is there rather than that it is yours.
+    const yourChordName = yourNotes.map((note) => note.written.display).join(' ');
 
     const sounds = (chord: DrawnChord) =>
         selectedChord !== null && sameChord(selectedChord, chord.representation);
@@ -165,7 +179,7 @@ export function CentsPlot({
     return (
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
             <ul className="strip">
-                {noteCents.length > 0 && (
+                {plotted.length > 0 && (
                     <li className={stripItemClass(selectedChord === YOUR_CHORD)}>
                         <PlayButton
                             chord={yourChordName}
@@ -216,12 +230,11 @@ export function CentsPlot({
             </ul>
 
             <PitchMap
-                noteCents={noteCents}
+                plotted={plotted}
                 yourChordName={yourChordName}
                 naming={naming}
                 lanes={lanes}
                 soundingChord={soundingChord}
-                yourFrequencies={yourFrequencies}
                 onHover={setHover}
                 onSoundNote={onSoundNote}
             />
@@ -261,17 +274,20 @@ export function PlotPlaceholder({ message }: { message: string }) {
 type Lane = { chord: DrawnChord; color: string };
 
 type PanelProps = {
-    noteCents: number[];
+    /** The notes in the field lowest first, each carrying the place its term stands in the chord. */
+    plotted: PlottedNote[];
     /** What the chord in the field is called, which is its notes named one after another. */
     yourChordName: string;
     naming: Naming;
     lanes: Lane[];
     /** Chord making sound, whose row is drawn heavier than the rest. */
     soundingChord: string | null;
-    yourFrequencies: number[];
     onHover: (hover: Hover | null) => void;
     onSoundNote: (hz: number) => void;
 };
+
+/** One note in the field as the plot draws it: where it sits, what it is called, and its place. */
+type PlottedNote = { place: number; cents: number; hz: number; name: string };
 
 /**
  * A hit area wider than its mark, reporting the same readout on hover and on focus.
@@ -324,24 +340,22 @@ function HitTarget({
     );
 }
 
-/** One note of your own to read a chord's note against, or null when there is none to match it. */
-type YourNote = { hz: number; cents: number };
-
 /**
  * The readout for one note of a chord on the plot.
  *
- * The note leads, called by where it stands in the chord and what it is named; which chord it
- * belongs to is the row it is drawn on and is left unsaid. Your own note and the deviation come
- * with it only where the chord carries one note per note of yours, there being nothing to read a
- * note against otherwise.
+ * The note leads, called by where it stands in the chord and by that note's display name; which
+ * chord it belongs to is the row it is drawn on and is left unsaid. Beneath it stand the quarter
+ * tone nearest the note and the frequency it lands on. Your own note and the deviation come with it
+ * only where the chord carries one note per note of yours, there being nothing to read a note
+ * against otherwise.
  */
 function noteReadout(
     chord: DrawnChord,
     noteIndex: number,
-    yourNote: YourNote | null,
+    yourNote: PlottedNote | null,
     naming: Naming,
 ): { value: string; rows: HoverRow[] } {
-    const rows: HoverRow[] = [{ text: `${naming.show.plain(chord.frequencies[noteIndex])} Hz` }];
+    const rows = beneathTheName(chord.frequencies[noteIndex], naming);
 
     if (yourNote) {
         const deviation = chord.centsPerNote[noteIndex] - yourNote.cents;
@@ -353,11 +367,20 @@ function noteReadout(
         );
     }
 
-    return { value: `${noteIndex + 1}: ${naming.name(chord.namedNotes[noteIndex])}`, rows };
+    return { value: `${noteIndex + 1}: ${chord.noteDisplayNames[noteIndex]}`, rows };
 }
 
-/** How the plot names a note and writes a number, which every readout on it agrees on. */
-type Naming = { name: (note: NoteToName) => string; show: ShowNumber };
+/** What stands under a note's own name in a readout: the quarter tone nearest it, then its pitch. */
+function beneathTheName(hz: number, naming: Naming): HoverRow[] {
+    const nearest = formatPitchName(hz, naming.quarterToneStyle);
+    return [
+        ...(nearest === null ? [] : [{ text: `nearest ${nearest}` }]),
+        { text: `${naming.show.plain(hz)} Hz` },
+    ];
+}
+
+/** How the plot spells a quarter tone and writes a number, which every readout on it agrees on. */
+type Naming = { quarterToneStyle: AccidentalStyle; show: ShowNumber };
 
 /**
  * Where every note sits on an absolute cents axis.
@@ -367,19 +390,21 @@ type Naming = { name: (note: NoteToName) => string; show: ShowNumber };
  * own and every chord's, so nothing drawn falls off it.
  */
 function PitchMap({
-    noteCents,
+    plotted,
     yourChordName,
     naming,
     lanes,
     soundingChord,
-    yourFrequencies,
     onHover,
     onSoundNote,
 }: PanelProps) {
     const plotBottom = PITCH_MAP_BOTTOM;
     const height = PITCH_MAP_HEIGHT;
 
-    const drawnCents = [...noteCents, ...lanes.flatMap(({ chord }) => chord.centsPerNote)];
+    const drawnCents = [
+        ...plotted.map((note) => note.cents),
+        ...lanes.flatMap(({ chord }) => chord.centsPerNote),
+    ];
     const lowest = drawnCents.length > 0 ? Math.min(...drawnCents) : 0;
     const highest = drawnCents.length > 0 ? Math.max(...drawnCents) : 0;
     const pad = Math.max((highest - lowest) * 0.06, 30);
@@ -402,7 +427,7 @@ function PitchMap({
                 </g>
             ))}
 
-            {noteCents.map((cents) => (
+            {plotted.map(({ cents }) => (
                 <line
                     key={cents}
                     x1={toX(cents)}
@@ -413,31 +438,31 @@ function PitchMap({
                 />
             ))}
 
-            {noteCents.length > 0 && (
+            {plotted.length > 0 && (
                 <g className={soundingChord === YOUR_CHORD ? 'lane lane--sounding' : 'lane'}>
                     <text x={GUTTER - 12} y={INPUT_ROW_Y + 4} className="lane-label" textAnchor="end">
                         {yourChordName}
                     </text>
                 </g>
             )}
-            {noteCents.map((cents, index) => (
-                <g key={cents}>
+            {plotted.map((note) => (
+                <g key={note.cents}>
                     <line
-                        x1={toX(cents)}
-                        x2={toX(cents)}
+                        x1={toX(note.cents)}
+                        x2={toX(note.cents)}
                         y1={INPUT_ROW_Y - 8}
                         y2={INPUT_ROW_Y + 8}
                         className="input-tick"
                     />
                     <HitTarget
-                        cx={toX(cents)}
+                        cx={toX(note.cents)}
                         cy={INPUT_ROW_Y}
-                        value={`${index + 1}: ${naming.name({ at: 'pitch', hz: yourFrequencies[index] })}`}
+                        value={`${note.place}: ${note.name}`}
                         rows={[
-                            { text: `${naming.show.plain(yourFrequencies[index])} Hz` },
-                            { text: `${naming.show.plain(cents)} c` },
+                            ...beneathTheName(note.hz, naming),
+                            { text: `${naming.show.plain(note.cents)} c` },
                         ]}
-                        hz={yourFrequencies[index]}
+                        hz={note.hz}
                         onHover={onHover}
                         onSoundNote={onSoundNote}
                     />
@@ -449,7 +474,7 @@ function PitchMap({
                 const sounding = soundingChord !== null && sameChord(soundingChord, chord.representation);
                 // A chord carrying one note per note of yours is read against them note by note;
                 // one carrying another count of notes stands on its own.
-                const alongside = chord.centsPerNote.length === noteCents.length;
+                const alongside = chord.centsPerNote.length === plotted.length;
                 return (
                     <g key={chord.representation} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
@@ -460,9 +485,7 @@ function PitchMap({
                             const readout = noteReadout(
                                 chord,
                                 index,
-                                alongside
-                                    ? { hz: yourFrequencies[index], cents: noteCents[index] }
-                                    : null,
+                                alongside ? plotted[index] : null,
                                 naming,
                             );
                             return (

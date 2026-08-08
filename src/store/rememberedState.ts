@@ -20,7 +20,10 @@ export type ChordTab = {
     name: string | null;
     /** Beats this tab is held for while the tabs play in turn, as the reader wrote the count. */
     beats: string;
-    /** How loud each note of this tab's chord stands against the others, lowest note first. */
+    /**
+     * How loud each note of this tab's chord stands against the others, in the order the chord's
+     * terms are written.
+     */
     noteVolumes: number[];
     /**
      * How loud everything this tab sounds is, between silent and four times its notes alone.

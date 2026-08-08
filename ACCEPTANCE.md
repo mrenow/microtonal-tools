@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -31,8 +31,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The note an offset lands on is what the term after it is read against. **[test]**
 - A step or an offset that would land below any pitch is turned down. **[test]**
 - A pitch that cannot be read under an offset is named back to you. **[test]**
-- The order terms are typed in does not change the result. **[test]**
-- Two terms landing on the same pitch count as one note. **[test]**
+- A chord's notes stand in the order its terms are written, so note 1 is the first term typed even where a later term sounds lower. **[test]**
+- Two terms landing on one pitch are one note, keeping the place and the name of the earlier term. **[test]**
+- The ratio search and the fit onto a scale read a chord's notes in pitch order, so the order the terms are typed in does not change which chords are found. **[test]**
 - Cent values and unanchored ratio chords are read with no reference pitch; a note name or frequency asks for one that reads. **[test]**
 - A bracketed group reads its terms on a scale and from a pitch of its own, the terms first and the pitch after: `19(0, 4, 9)@G3` counts steps of nineteen to the octave from G3. **[test]** **[browser]**
 - Any term may name the pitch it counts from after an `@`, so `5/4@440Hz` is a just third above 440 Hz and `(0 400 700)@C4` is a chord counted from C4. Whatever stands before the `@` is read as it would be read on its own. **[test]**
@@ -169,10 +170,19 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Naming one note of a chord
 
-- A note of a ratio chord is named by the whole number it stands on, as `:5`. **[test]**
-- A note at a pitch is named after the quarter tone nearest it, as `A♯3`, carrying the cents it misses that name by when it misses, as `A♯3-4.50`. **[test]**
-- A note of a chord played on a scale is named as the pitch it sounds at, and as the step it stands on, as `12(2)@103.2Hz`, when no pitch name reaches it. **[test]**
-- Every name reads back into the chord field as the pitch it was written for. **[test]**
+- A note is named from the chord as it is written rather than from the frequency it lands on, so the name says which term of the chord the note came from. **[test]** **[browser]**
+- A note representation carries every pitch the note counts from, so it names one pitch on its own and reads back with nothing about the tab consulted. **[test]**
+- A note typed as a note name keeps that name, gaining the octave of the note it landed on where it was written without one, so `C4, E, G` names `C4`, `E4`, `G4`. **[test]**
+- A note typed as a cent value, a frequency, or a step of a group keeps that form: `0, 435, 702` against C4 names `C4`, `(435)@C4`, `(702)@C4`, and a note of `19(0 6 11)@G3` names `19(6)@G3`. **[test]**
+- Alphabetical note names appear only where one was typed. A note that was not typed as a note name is never named after the quarter tone nearest it. **[test]** **[browser]**
+- A note of a chord of whole numbers is named as its fraction of the first whole number, left unreduced, anchored where that chord stands: the notes of `4:5:6@440Hz` are `440Hz`, `5/4@440Hz`, `6/4@440Hz`. **[test]** **[browser]**
+- The first whole number of such a chord is named by the pitch the chord stands on, written as zero counted on that pitch where the pitch is one the chord counts from rather than one that stands alone. **[test]**
+- A note that names no pitch of its own — a step of zero, or the first whole number of a chord standing where the chord stands — is named by the pitch the chord is written against, in the written form that pitch carries. **[test]**
+- A term read inside a group is named with its context restored around it, so a step of a three-division group counted from the fourth step of a twelve-division group is named `3(5)@(12(4)@C4)`. **[test]**
+- A term a chord of whole numbers would swallow whole is bracketed before its anchor, since `400@C4` names C4 rather than 400 cents above it. **[test]**
+- Offsets fold into one offset in cents hung on the end of the name, whether they were typed in cents, in steps of a group, or in hertz, so `C4+40-15` names `C4+25`. **[test]**
+- A note display name drops an anchor the text around it already counts from, so the note representation `4/3@C4-10` reads as `4/3-10` on a tab whose base note is C4 and reads in full on any other. **[test]** **[browser]**
+- Every note representation reads back as the pitch it was written for, whatever base note it is read against, so a name taken off the page and typed back into a chord sounds the note it named. **[test]** **[browser]**
 
 ## Every number is shown to the same decimals
 
@@ -217,7 +227,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
 - The row of the chord making sound is drawn heavier than the rest. No row is heavier while nothing drawn is what is sounding, which is where a chord of its own stands until something on the plot names its pitches. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
-- Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
+- Hovering or focusing any note leads with where it stands in the chord and that note's display name, as `1: 4/3-10`, and gives beneath that the quarter tone nearest it and the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
 - The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
 - The sound is drawn on a square, and the readings beneath it hold their room whether they take one line or two, so the drawing keeps its size however many decimals are shown. **[browser]**
@@ -258,9 +268,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Hearing a chord
 
-- Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord. **[test]** **[browser]**
+- Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord, the places running in the order the chord's terms are written. **[test]** **[browser]**
 - A note stands halfway between silent and full until the reader moves it. **[test]**
-- Hovering a note's number gives that note's name. **[browser]**
+- Hovering a note's number gives that note's display name. **[test]** **[browser]**
 - The note volumes set the balance between the notes of a chord without changing how loud the chord is: moving one note moves that note against the others, and the chord goes on sounding at the loudness its notes together ask for. **[browser]**
 - How loud a chord sounds does not depend on how many notes it has: chords of one, three, and six notes at their usual volumes are equally loud. **[test]** **[browser]**
 - A chord of three notes at their usual volumes is the point the loudness is anchored at, so it sounds exactly as loud as it did before chords were levelled. **[test]**

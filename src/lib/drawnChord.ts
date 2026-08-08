@@ -1,5 +1,6 @@
 import { CENTS_PER_OCTAVE, centsToHz, ratioToCents } from './cents';
-import type { NoteToName } from './noteName';
+import { asWhereItLanded, finished, type NoteWritten } from './noteRepresentation';
+import { parseChordInput } from './parseChordInput';
 import {
     canonicalChordText,
     NO_OFFSETS,
@@ -41,8 +42,10 @@ export type DrawnChord = {
     centsPerNote: number[];
     /** Where each of its notes sounds. */
     frequencies: number[];
-    /** What each note stands on, so it can be named where it is drawn. */
-    namedNotes: NoteToName[];
+    /** What each note is called in full, so it names one pitch on its own wherever it is put. */
+    noteRepresentations: string[];
+    /** What each note is called where it is drawn, the base note being known there. */
+    noteDisplayNames: string[];
 };
 
 /** A chord held on the plot, and the place in pin order that fixes its colour. */
@@ -138,13 +141,12 @@ function ratioChordDrawn(
     );
     const written = ratioChordNotes(integers, offsetCents);
     return {
-        ...onEveryNote(frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz),
         representation,
         name: written,
         steps: written,
         scale: null,
         baseHz: lowestHz,
-        namedNotes: integers.map((integer): NoteToName => ({ at: 'integer', integer })),
     };
 }
 
@@ -159,15 +161,12 @@ function scaleChordDrawn(
     const baseHz = hertzAsWritten(pitch);
     const frequencies = degrees.map((degree) => centsToHz(stepsToCents(degree, divisions), baseHz));
     return {
-        ...onEveryNote(frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz),
         representation,
         name: scaleChordName(divisions, degrees),
         steps: scaleSteps(degrees),
         scale: scaleLabel(divisions),
         baseHz,
-        namedNotes: degrees.map(
-            (degree): NoteToName => ({ at: 'scaleStep', divisions, degree, referenceHz: baseHz }),
-        ),
     };
 }
 
@@ -188,20 +187,42 @@ function generalChordDrawn(
     const scale =
         divisions !== null && divisions !== CENTS_PER_OCTAVE ? scaleLabel(divisions) : null;
     return {
-        ...onEveryNote(frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz),
         representation,
         name: scale === null ? terms : `${terms} ${scale}`,
         steps: terms,
         scale,
         baseHz: Math.min(...frequencies),
-        namedNotes: frequencies.map((hz): NoteToName => ({ at: 'pitch', hz })),
     };
 }
 
 const onEveryNote = (
+    representation: string,
     frequencies: number[],
     referenceHz: number,
-): Pick<DrawnChord, 'centsPerNote' | 'frequencies'> => ({
-    centsPerNote: frequencies.map((hz) => ratioToCents(hz / referenceHz)),
-    frequencies,
-});
+): Pick<DrawnChord, 'centsPerNote' | 'frequencies' | 'noteRepresentations' | 'noteDisplayNames'> => {
+    const named = namedFromItsOwnWrittenForm(representation, frequencies, referenceHz);
+    return {
+        centsPerNote: frequencies.map((hz) => ratioToCents(hz / referenceHz)),
+        frequencies,
+        noteRepresentations: named.map((note) => note.representation),
+        noteDisplayNames: named.map((note) => note.display),
+    };
+};
+
+/**
+ * What each note of a chord is called, taken from the chord's own written form.
+ *
+ * Both kinds of answer and every pinned chord are named the same way, so a note says which term of
+ * the chord it came from wherever the chord came from. A note the written form cannot account for is
+ * named by the pitch it landed on, in hertz, which names that note on its own like any other name.
+ */
+function namedFromItsOwnWrittenForm(
+    representation: string,
+    frequencies: number[],
+    referenceHz: number,
+): NoteWritten[] {
+    const { notes } = parseChordInput(representation, referenceHz);
+    if (notes && notes.length === frequencies.length) return notes.map((note) => note.written);
+    return frequencies.map((hz) => finished(asWhereItLanded(hz)));
+}

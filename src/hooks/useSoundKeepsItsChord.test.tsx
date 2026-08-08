@@ -51,7 +51,7 @@ function pageWith(...actions: Action[]) {
         const tab = useActiveTab();
         lastPlayed = tab.lastPlayed;
         const referenceHz = parseReferencePitch(tab.referenceText).hz;
-        const notes = parseChordInput(tab.chordText, referenceHz).notes;
+        const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
         useSoundKeepsItsChord(notes, referenceHz, player);
         return null;
     }

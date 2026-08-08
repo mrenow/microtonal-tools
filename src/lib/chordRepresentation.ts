@@ -1,12 +1,7 @@
 import { CENTS_PER_OCTAVE, centsToHz } from './cents';
-import {
-    isOneTerm,
-    parseChordInput,
-    readsAsOneWholeNumber,
-    splitAtTheAnchor,
-    withoutExtraColons,
-} from './parseChordInput';
+import { isOneTerm, parseChordInput, splitAtTheAnchor, withoutExtraColons } from './parseChordInput';
 import { stepsToCents } from './scaleFit';
+import { noteRepresentation, readsAsOneWholeNumber } from './noteRepresentation';
 import { hertzAsWritten, writeHertz, writeOffsetCents } from './writeChordText';
 
 /**
@@ -129,9 +124,6 @@ export const scaleChordRepresentation = (
     baseNote: string,
 ): string => `${divisions}(${degrees.join(' ')})@${baseNote}`;
 
-/** One note written out in full, as the pitch it sounds at. */
-export const noteRepresentation = (hz: number): string => `${writeHertz(hz)}Hz`;
-
 /**
  * The chord field's own text written out in full, anchored to the base note as the reader wrote it,
  * or null while it has no written form.
@@ -148,7 +140,7 @@ export function chordRepresentationOf(chordText: string, baseNoteText: string): 
 
     if (fixedFrequenciesOf(terms)) return terms;
 
-    const anchor = anchorFor(baseNoteText.trim());
+    const anchor = baseNoteAnchor(baseNoteText);
     if (anchor === null) return null;
 
     const baseHz = fixedPitchOf(anchor);
@@ -158,13 +150,15 @@ export function chordRepresentationOf(chordText: string, baseNoteText: string): 
 }
 
 /**
- * The base note as a chord is anchored to it, or null for a base note naming no pitch of its own.
+ * The base note as a chord is anchored to it and as a note landing on it is named, or null for a
+ * base note naming no pitch of its own.
  *
  * A base note naming its pitch on its own goes in as it was written. A bare number, which the base
  * note field reads as hertz, gains that unit, since a bare number counted from anything else would
  * be a number of cents.
  */
-function anchorFor(baseNote: string): string | null {
+export function baseNoteAnchor(baseNoteText: string): string | null {
+    const baseNote = baseNoteText.trim();
     if (fixedPitchOf(baseNote) !== null) return baseNote;
 
     const hz = Number(baseNote);
@@ -282,7 +276,7 @@ export function fixedPitchOf(text: string): number | null {
 /** Where a chord's notes sound against one reference pitch. */
 function soundedAt(text: string, referenceHz: number): number[] | null {
     const { notes } = parseChordInput(text, referenceHz);
-    return notes ? notes.map((cents) => centsToHz(cents, referenceHz)) : null;
+    return notes ? notes.map((note) => centsToHz(note.cents, referenceHz)) : null;
 }
 
 /**
@@ -322,5 +316,5 @@ function withTheAnchorAsAPitch(representation: string): string {
 /** The pitches a typed chord names against the base note it was written on, or null while it will not read. */
 export function keyOfTypedChord(chordText: string, referenceHz: number): string | null {
     const { notes } = parseChordInput(chordText, referenceHz);
-    return notes ? pitchKey(notes.map((cents) => centsToHz(cents, referenceHz))) : null;
+    return notes ? pitchKey(notes.map((note) => centsToHz(note.cents, referenceHz))) : null;
 }

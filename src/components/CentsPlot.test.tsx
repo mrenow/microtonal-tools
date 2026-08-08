@@ -7,12 +7,16 @@ import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import { MAJOR_TRIAD, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
+import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
 import { CentsPlot } from './CentsPlot';
 
 const C4 = 261.6255653005986;
 
-/** 0, 400 and 700 cents above C4, which read as C4, E4 and G4. */
-const YOUR_TRIAD_CENTS = [0, 400, 700];
+/** C4, E4 and G4 typed as the names they are, so each note is named by the term that placed it. */
+const YOUR_TRIAD = 'C4, E4, G4';
+
+const notesOf = (chordText: string): ParsedNote[] =>
+    parseChordInput(chordText, C4, 'C4').notes ?? [];
 
 const majorTriadPinned = (): PinnedChord => {
     const chord = drawnChordOfRepresentation(MAJOR_TRIAD, C4);
@@ -21,13 +25,13 @@ const majorTriadPinned = (): PinnedChord => {
 };
 
 type PlotState = {
-    noteCents?: number[];
+    yourChordText?: string;
     pinned?: PinnedChord[];
     soundingChord?: string | null;
 };
 
 /** The frequency comparison plot over a page of work, with what it was asked to play recorded. */
-function plotShowing({ noteCents = YOUR_TRIAD_CENTS, pinned = [], soundingChord = null }: PlotState = {}) {
+function plotShowing({ yourChordText = YOUR_TRIAD, pinned = [], soundingChord = null }: PlotState = {}) {
     const played: { chord: string; frequencies: number[] }[] = [];
 
     function Page() {
@@ -37,13 +41,13 @@ function plotShowing({ noteCents = YOUR_TRIAD_CENTS, pinned = [], soundingChord 
         return (
             <StoreContext.Provider value={storeHolding(history, stamping(stamp))}>
                 <CentsPlot
-                    noteCents={noteCents}
+                    yourNotes={notesOf(yourChordText)}
                     pinned={pinned}
                     referenceHz={C4}
                     soundingChord={soundingChord}
                     selectedChord={null}
                     selectedOffPlot={null}
-                    yourChordText="0, 400, 700"
+                    yourChordText={yourChordText}
                     onPlay={(chord, frequencies) => played.push({ chord, frequencies })}
                     onUnpin={() => {}}
                     onPutInField={() => {}}
@@ -107,7 +111,7 @@ describe('the play control on the chord in the field', () => {
     });
 
     it('goes with the entry while the field holds no chord that reads', () => {
-        const plot = plotShowing({ noteCents: [], pinned: [majorTriadPinned()] });
+        const plot = plotShowing({ yourChordText: '', pinned: [majorTriadPinned()] });
 
         expect(plot.yourPlayControl()).toBe(null);
         expect(screen.getByRole('button', { name: `Play ${majorTriadPinned().chord.name}` })).not.toBe(

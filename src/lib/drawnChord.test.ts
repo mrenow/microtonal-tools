@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { noteName } from './noteName';
 import { centsToHz, ratioToCents } from './cents';
 import { findChordRatios } from './findChordRatios';
 import { drawnChordOfRepresentation, drawnRatioChord, drawnScaleChord } from './drawnChord';
@@ -10,16 +9,52 @@ import { fitChordInScale } from './scaleFit';
 const C4 = 261.6255653005986;
 const JUST_TRIAD = [0, 386.31, 701.96];
 
+describe('what a chord on the plot calls its notes', () => {
+    it('names them from the chord\'s own written form, whichever kind of chord it is', () => {
+        expect(drawnChordOfRepresentation('4:5:6@440Hz', C4)!.noteRepresentations).toEqual([
+            '440Hz',
+            '5/4@440Hz',
+            '6/4@440Hz',
+        ]);
+        expect(drawnChordOfRepresentation('19(0 6 11)@G3', C4)!.noteRepresentations).toEqual([
+            '19(0)@G3',
+            '19(6)@G3',
+            '19(11)@G3',
+        ]);
+    });
+
+    it('keeps a pinned chord\'s names where they are while the tab\'s base note moves', () => {
+        const onC4 = drawnChordOfRepresentation('4:5:6@440Hz', C4)!;
+        const onA4 = drawnChordOfRepresentation('4:5:6@440Hz', 440)!;
+
+        expect(onA4.noteRepresentations).toEqual(onC4.noteRepresentations);
+    });
+
+    it('drops the anchor from what is drawn only where the tab already stands there', () => {
+        expect(drawnChordOfRepresentation('4:5:6@440Hz', C4)!.noteDisplayNames).toEqual([
+            '440Hz',
+            '5/4@440Hz',
+            '6/4@440Hz',
+        ]);
+        expect(drawnChordOfRepresentation('4:5:6@440Hz', 440)!.noteDisplayNames).toEqual([
+            '440Hz',
+            '5/4',
+            '6/4',
+        ]);
+    });
+});
+
 describe('the chord a representation stands for', () => {
     it('lands on its own notes and its own pitch, with no notes of yours given', () => {
         const chord = drawnChordOfRepresentation('4:5:6@261.625565Hz', C4)!;
 
         expect(chord.name).toBe('4:5:6');
-        expect(chord.namedNotes).toEqual([
-            { at: 'integer', integer: 4 },
-            { at: 'integer', integer: 5 },
-            { at: 'integer', integer: 6 },
+        expect(chord.noteRepresentations).toEqual([
+            '261.625565Hz',
+            '5/4@261.625565Hz',
+            '6/4@261.625565Hz',
         ]);
+        expect(chord.noteDisplayNames).toEqual(['261.625565Hz', '5/4', '6/4']);
         expect(chord.frequencies[0]).toBeCloseTo(C4, 5);
         expect(chord.frequencies[1] / chord.frequencies[0]).toBeCloseTo(1.25, 9);
         expect(chord.baseHz).toBeCloseTo(C4, 5);
@@ -40,10 +75,10 @@ describe('the chord a representation stands for', () => {
         expect(chord.name).toBe('0 6 11 19-EDO');
         expect(chord.steps).toBe('0 6 11');
         expect(chord.scale).toBe('19-EDO');
-        expect(chord.namedNotes.map((note) => noteName(note, 'typed'))).toEqual([
-            'C4',
-            'E4-21.05',
-            'G4-5.26',
+        expect(chord.noteRepresentations).toEqual([
+            '19(0)@261.625565Hz',
+            '19(6)@261.625565Hz',
+            '19(11)@261.625565Hz',
         ]);
         expect(chord.centsPerNote[1]).toBeCloseTo((6 * 1200) / 19, 5);
         expect(chord.frequencies[0]).toBeCloseTo(C4, 5);
@@ -86,7 +121,7 @@ describe('the chord a representation stands for', () => {
         expect(chord.name).toBe('1');
         expect(chord.frequencies).toHaveLength(1);
         expect(chord.frequencies[0]).toBeCloseTo(C4 * 0.8, 6);
-        expect(chord.namedNotes).toEqual([{ at: 'integer', integer: 1 }]);
+        expect(chord.noteRepresentations).toEqual([`${chord.baseHz}Hz`]);
         expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
     });
 
@@ -116,11 +151,8 @@ describe('the chord a representation stands for', () => {
         expect(chord.scale).toBeNull();
         expect(chord.representation).toBe('(0 400 700)@C4');
         expect(chord.centsPerNote[1]).toBeCloseTo(400, 6);
-        expect(chord.namedNotes.map((note) => noteName(note, 'typed'))).toEqual([
-            'C4',
-            'E4',
-            'G4',
-        ]);
+        expect(chord.noteRepresentations).toEqual(['C4', '(400)@C4', '(700)@C4']);
+        expect(chord.noteDisplayNames).toEqual(['C4', '400', '700']);
     });
 
     it('names the scale of a chord whose divisions are not the usual 1200, and none where they are', () => {
