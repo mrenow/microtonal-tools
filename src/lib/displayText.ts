@@ -26,9 +26,12 @@ export type ShowChord = {
     written: (written: string, referenceHz: number | null) => string;
 };
 
-export const showingChordsTo = (decimals: number): ShowChord => ({
+export const showingChordsTo = (decimals: number, concertPitchHz: number): ShowChord => ({
     written: (text, referenceHz) =>
-        toAtMostDecimals(withoutAnAnchorOnTheReference(text, referenceHz), decimals),
+        toAtMostDecimals(
+            withoutAnAnchorOnTheReference(text, referenceHz, concertPitchHz),
+            decimals,
+        ),
 });
 
 /** A number written out with a decimal point, which is the only part of a chord's text to shorten. */
@@ -50,7 +53,11 @@ const withoutTrailingZeros = (written: string): string =>
  * reference pitch typed as a name and one typed as a frequency drop the same anchors. Text this
  * reader cannot account for is left as it stands, there being no anchor it can point at.
  */
-function withoutAnAnchorOnTheReference(text: string, referenceHz: number | null): string {
+function withoutAnAnchorOnTheReference(
+    text: string,
+    referenceHz: number | null,
+    concertPitchHz: number,
+): string {
     if (referenceHz === null) return text;
 
     const chord = readChord(text);
@@ -58,7 +65,7 @@ function withoutAnAnchorOnTheReference(text: string, referenceHz: number | null)
 
     const reference = noteRepresentation(referenceHz);
     const standsOnTheReference = (anchor: TermNode) =>
-        sameNote(writeChordExpression(anchor), reference, referenceHz);
+        sameNote(writeChordExpression(anchor), reference, referenceHz, concertPitchHz);
     const terms = chord.terms.flatMap((term) => countedFromTheReference(term, standsOnTheReference));
     return writeChordExpression({ kind: 'chord', terms });
 }

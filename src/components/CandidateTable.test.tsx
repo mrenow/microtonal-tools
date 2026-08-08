@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { describe, expect, it } from 'vitest';
-import { scaleChordRow, type ChordRow } from '../lib/chordRow';
+import { scaleChordRow as scaleChordRowAgainst, type ChordRow } from '../lib/chordRow';
 import { fitChordInScale } from '../lib/scaleFit';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
@@ -10,12 +10,15 @@ import { StoreContext } from '../store/useStore';
 import { CandidateTable } from './CandidateTable';
 
 const C4 = 261.6255653005986;
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
 const JUST_TRIAD = [0, 386.31, 701.96];
 
 /** The just major triad as the given divisions of the octave play it, counted from C4. */
 const rowOnTheScale = (divisions: number, noteCents = JUST_TRIAD): ChordRow => {
     const [fit] = fitChordInScale(noteCents, divisions, C4);
-    return scaleChordRow(fit, C4, 'C4');
+    return scaleChordRowAgainst(fit, C4, CONCERT_PITCH_HZ, 'C4');
 };
 
 function tableListing(rows: ChordRow[]) {
@@ -29,6 +32,7 @@ function tableListing(rows: ChordRow[]) {
                     rows={rows}
                     pinSlots={rows.map(() => -1)}
                     referenceHz={C4}
+                    concertPitchHz={CONCERT_PITCH_HZ}
                     sortColumn="deviation"
                     onSortColumnChange={() => {}}
                     soundingChord={null}

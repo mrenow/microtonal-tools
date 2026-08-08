@@ -17,8 +17,11 @@ import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
     NO_BEND,
+    DEFAULT_CONCERT_PITCH_HZ,
     DEFAULT_DECIMALS,
     DEFAULT_RESULT_COUNT,
+    HIGHEST_CONCERT_PITCH_HZ,
+    LOWEST_CONCERT_PITCH_HZ,
     FEWEST_DECIMALS,
     FEWEST_RESULTS,
     MOST_DECIMALS,
@@ -45,7 +48,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 21;
+export const FORMAT_VERSION = 22;
 
 type JsonObject = Record<string, unknown>;
 
@@ -227,6 +230,17 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
     // Version 20 knew four sounds and no more. A project naming one of the five added since must
     // not be read by a release that would find no such sound, so it carries a version of its own.
     20: (document) => ({ ...document, version: 21 }),
+    // Version 21 read every note name against A4 at 440 Hz, that being the only pitch it could
+    // stand at. A project carried forward stands at 440 Hz, where every name reads as it always
+    // did and nothing saved before this sounds different.
+    21: (document) => ({
+        ...document,
+        version: 22,
+        project: {
+            ...(asRecord(document.project) ?? {}),
+            tuning: { concertPitchHz: DEFAULT_CONCERT_PITCH_HZ },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -258,6 +272,7 @@ export function writeProject(state: AppState): JsonObject {
                 beatsPerMinute: state.beatsPerMinute,
             },
             soundView: { windowSeconds: state.waveformWindowSeconds },
+            tuning: { concertPitchHz: state.concertPitchHz },
             results: {
                 sortColumn: state.sortColumn,
                 decimals: state.decimals,
@@ -342,16 +357,19 @@ function withChordsWrittenOutInFull(tab: JsonObject): JsonObject {
     const chord = asRecord(tab.chord) ?? {};
     const referenceHz =
         typeof chord.referencePitch === 'string'
-            ? readFixedNoteExpression(withItsUnit(chord.referencePitch)).hz
+            ? readFixedNoteExpression(withItsUnit(chord.referencePitch), DEFAULT_CONCERT_PITCH_HZ).hz
             : null;
     const notes =
         typeof chord.text === 'string' && referenceHz !== null
-            ? (parseChordInput(chord.text, referenceHz).notes?.map((note) => note.cents) ?? null)
+            ? (parseChordInput(chord.text, referenceHz, DEFAULT_CONCERT_PITCH_HZ).notes?.map(
+                  (note) => note.cents,
+              ) ?? null)
             : null;
 
     const writtenOut = (held: unknown): string | null => {
         if (typeof held !== 'string') return null;
-        if (held === YOUR_CHORD || readChordRepresentation(held).kind !== 'other') return held;
+        const known = readChordRepresentation(held, DEFAULT_CONCERT_PITCH_HZ).kind !== 'other';
+        if (held === YOUR_CHORD || known) return held;
         return onItsOwnPitch(held, notes, referenceHz);
     };
 
@@ -708,6 +726,16 @@ function readState(value: unknown): AppState | null {
         return null;
     }
 
+    const tuning = asRecord(project.tuning);
+    if (
+        !tuning ||
+        !isFiniteNumber(tuning.concertPitchHz) ||
+        tuning.concertPitchHz < LOWEST_CONCERT_PITCH_HZ ||
+        tuning.concertPitchHz > HIGHEST_CONCERT_PITCH_HZ
+    ) {
+        return null;
+    }
+
     const soundView = asRecord(project.soundView);
     if (
         !soundView ||
@@ -738,6 +766,7 @@ function readState(value: unknown): AppState | null {
         projectName: null,
         sortColumn: results.sortColumn,
         decimals: results.decimals,
+        concertPitchHz: tuning.concertPitchHz,
         resultCount: results.count,
         anchorInBaseNoteField: results.anchorInBaseNoteField,
         playOnTabChange: playback.playOnTabChange,

@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
 import { findChordRatios } from '../lib/findChordRatios';
-import { centsOfNotes, parseChordInput } from '../lib/parseChordInput';
-import { readFixedNoteExpression } from '../lib/noteExpression';
+import { centsOfNotes, parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
+import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
 import { MAJOR_TRIAD, apply } from './statesUnderTest';
 import type { Action, AppState } from './rememberedState';
+import type { FieldReading } from '../lib/parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+const readFixedNoteExpression = (text: string) =>
+    readFixedNoteExpressionAgainst(text, CONCERT_PITCH_HZ);
+
 
 const withTabs = (count: number): AppState =>
     apply(initialState(), ...Array.from({ length: count - 1 }, () => ({ type: 'addTab' }) as Action));
@@ -1039,5 +1049,21 @@ describe('a page asked for what it already shows', () => {
         const coloured = apply(two, { type: 'setTabColor', colorSlot: 7 });
         expect(coloured.tabs[0]).toBe(two.tabs[0]);
         expect(coloured.tabs[1].colorSlot).toBe(7);
+    });
+});
+
+describe('the pitch the note name A4 stands at', () => {
+    it('opens at 440 Hz', () => {
+        expect(initialState().concertPitchHz).toBe(440);
+    });
+
+    it('keeps a pitch inside the span', () => {
+        expect(apply(initialState(), { type: 'setConcertPitch', hz: 432 }).concertPitchHz).toBe(432);
+        expect(apply(initialState(), { type: 'setConcertPitch', hz: 442.5 }).concertPitchHz).toBe(442.5);
+    });
+
+    it('holds a pitch outside the span at the end it passed', () => {
+        expect(apply(initialState(), { type: 'setConcertPitch', hz: 43 }).concertPitchHz).toBe(380);
+        expect(apply(initialState(), { type: 'setConcertPitch', hz: 4400 }).concertPitchHz).toBe(500);
     });
 });

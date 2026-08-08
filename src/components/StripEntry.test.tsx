@@ -1,10 +1,20 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChordInTheStrip, HeldBySlots } from '../hooks/useChordsThatFit';
-import { drawnChordOfRepresentation } from '../lib/drawnChord';
-import { parseChordInput } from '../lib/parseChordInput';
+import { drawnChordOfRepresentation as drawnChordOfRepresentationAgainst } from '../lib/drawnChord';
+import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
 import { MAJOR_TRIAD } from '../store/statesUnderTest';
 import { StripEntry } from './StripEntry';
+import type { FieldReading } from '../lib/parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const drawnChordOfRepresentation = (representation: string, referenceHz: number) =>
+    drawnChordOfRepresentationAgainst(representation, referenceHz, CONCERT_PITCH_HZ);
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 

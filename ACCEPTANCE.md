@@ -63,7 +63,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Setting the reference pitch
 
 - The base note takes any fixed note expression — one naming a pitch on its own, needing nothing to count from. **[test]**
-- A note name in scientific pitch notation names its pitch, against A4 at 440 Hz in twelve-tone equal temperament. **[test]**
+- A note name in scientific pitch notation names its pitch, against the pitch A4 stands at in the Settings window, in twelve-tone equal temperament. **[test]**
 - A frequency carries its unit: `261.63Hz` names a frequency, and a plain `261.63` is turned down, naming the unit it needs. **[test]** **[browser]**
 - Offsets may be hung on a pitch, in cents or in hertz, so `C4+7`, `A4-3.5hz`, and `A4+40-15` each place the base note. **[test]** **[browser]**
 - A group places the base note on a step of a scale: `19(4)@C4` is four steps of nineteen to the octave above C4, and the divisions beside the results are left alone by it. **[test]** **[browser]**
@@ -103,6 +103,20 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A pitch falling between two quarter tones takes the name of the nearer one. **[test]**
 - Names round-trip: reading back a displayed name gives the pitch it came from. **[test]**
 - Sharps and flats always show as their own signs. Quarter tones show as the proper symbols where the font can draw them, and fall back to the letters you would type where it cannot, so a name never renders as an empty box. **[test]** **[browser]**
+
+## Note names are read against the concert pitch the reader sets
+
+- The Settings window holds `A4 (Hz)`, what pitch the note name A4 stands at, at 440 Hz until the reader says otherwise. **[test]** **[browser]**
+- Every note name is read against that pitch in twelve-tone equal temperament, so with A4 at 432 Hz the base note `C4` reads 256.868737 Hz and the chord `0, 386.3, 702` written against it sounds 31.77 cents lower than it does at 440 Hz. **[test]**
+- Every name the app writes is worked out against that same pitch, so a name read back gives the pitch it came from at every concert pitch. **[test]**
+- A pitch written in hertz is left where it is: a pinned `4:5:6@440Hz` sounds 440, 550 and 660 Hz at every concert pitch, and the quarter tone nearest its lowest note is the half sharp above A where A4 stands at 432 Hz. **[test]**
+- The intervals of a chord are left alone, so the chords that fit, their deviations, their complexity and their limit are the same at every concert pitch. **[test]**
+- A concert pitch from 380 to 500 Hz is kept, to a hundredth of a hertz, so `442.5` stands; anything else is turned down and the field puts back what it held. **[test]** **[browser]**
+- A chord already sounding is played again at its new pitches the moment the concert pitch is kept, whether or not the sound follows the chord field. **[test]** **[browser]**
+- A run through the tabs carries on when the concert pitch is kept, the tuning having moved without what is played changing. **[test]**
+- A sounding chord written in hertz is not played again, since the pitches it sounds have not moved. **[test]**
+- The concert pitch is kept with the project, so a project written at 415 Hz opens at 415 Hz and sounds as it did. **[test]**
+- A project written before the concert pitch could be set opens at 440 Hz, so nothing saved before this sounds different. **[test]**
 
 ## Working in tabs
 
@@ -487,7 +501,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Dragging a note's volume, or a tab's chord volume, is one change however far the fader travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, a chord volume's is apart from any note's, and one tab's is apart from another's. **[test]** **[browser]**
 - A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
-- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, whether the anchor note goes in the base note field, the output settings, the bpm, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
+- Settings are left alone by taking a change back: the decimals, the concert pitch, the column the chords are ranked by, whether the anchor note goes in the base note field, the output settings, the bpm, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
 - Whether the sound follows the chord field is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 - Moving between tabs is not itself a change, and neither is filling the clipboard or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
 - Playing a chord is a change of its own that Ctrl+Z reaches. Taking it back changes what the tab sounds on arrival and leaves the sound exactly as it is, neither starting nor stopping it. **[test]** **[browser]**

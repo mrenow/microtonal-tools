@@ -16,6 +16,8 @@ type CandidateTableProps = {
     pinSlots: number[];
     /** The pitch bare steps are counted from, or null while the base note names none. */
     referenceHz: number | null;
+    /** What pitch the note name A4 stands at, which every note name is read against. */
+    concertPitchHz: number;
     sortColumn: SortColumn;
     onSortColumnChange: (column: SortColumn) => void;
     soundingChord: string | null;
@@ -34,6 +36,7 @@ export function CandidateTable({
     rows,
     pinSlots,
     referenceHz,
+    concertPitchHz,
     sortColumn,
     onSortColumnChange,
     soundingChord,
@@ -112,7 +115,11 @@ export function CandidateTable({
                                         chord={name}
                                         sounding={
                                             soundingChord !== null &&
-                                            sameChord(soundingChord, chord.representation)
+                                            sameChord(
+                                                soundingChord,
+                                                chord.representation,
+                                                concertPitchHz,
+                                            )
                                         }
                                         onToggle={() => onPlay(chord.representation, chord.frequencies)}
                                     />

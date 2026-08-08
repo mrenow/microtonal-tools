@@ -36,6 +36,7 @@ function plotShowing({ yourChordText = YOUR_TRIAD, actions = [], soundingChord =
                 yourNotes={yourNotes}
                 entries={entries}
                 referenceHz={reference.hz ?? 0}
+                concertPitchHz={440}
                 onPlay={(chord, frequencies) => played.push({ chord, frequencies })}
                 onPin={(chord) => pinnedByPressing.push(chord)}
                 onUnpin={() => {}}

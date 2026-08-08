@@ -23,6 +23,21 @@ export const DEFAULT_DECIMALS = 2;
 export const FEWEST_DECIMALS = 0;
 export const MOST_DECIMALS = 6;
 
+/**
+ * What pitch the note name A4 stands at until the reader says otherwise, and the span they may set
+ * it within.
+ *
+ * Every concert pitch anyone has played at sits inside the span — Baroque 392 and 415, classical
+ * 430, modern 440 to 448 — so a number outside it is a typo rather than a tuning. Nothing musical
+ * is lost by the span, since the base note field names any frequency directly.
+ */
+export const DEFAULT_CONCERT_PITCH_HZ = 440;
+
+/** How fine a concert pitch may be set, a hundredth of a hertz being finer than any tuning named. */
+export const CONCERT_PITCH_DECIMALS = 2;
+export const LOWEST_CONCERT_PITCH_HZ = 380;
+export const HIGHEST_CONCERT_PITCH_HZ = 500;
+
 /** How many ratio chords the search keeps, and the span the reader may set it within. */
 export const DEFAULT_RESULT_COUNT = 40;
 export const FEWEST_RESULTS = 1;
@@ -110,7 +125,7 @@ const firstTab = (): ChordTab => ({
 export const EXAMPLE_CHORD = '0, 435, 702, 1137';
 
 export function initialState(): AppState {
-    const first = withChordEntered(firstTab());
+    const first = withChordEntered(firstTab(), DEFAULT_CONCERT_PITCH_HZ);
     return {
         tabs: [first],
         activeTabId: first.id,
@@ -119,6 +134,7 @@ export function initialState(): AppState {
         projectName: null,
         sortColumn: 'deviation',
         decimals: DEFAULT_DECIMALS,
+        concertPitchHz: DEFAULT_CONCERT_PITCH_HZ,
         anchorInBaseNoteField: false,
         resultCount: DEFAULT_RESULT_COUNT,
         playOnTabChange: false,
@@ -389,13 +405,14 @@ function changed(state: AppState, action: Action): AppState {
                 if (holdsAlready(tab, held)) return tab;
                 // Picking comes to what typing the same chord comes to: the entry picked moves to
                 // the newest end, so nothing is added to the record.
-                return withChordEntered({ ...tab, ...held });
+                return withChordEntered({ ...tab, ...held }, state.concertPitchHz);
             });
 
         case 'togglePinned':
             return patchActive(state, (tab) => {
                 const held = tab.pinnedChords.findIndex(
-                    (pinned) => pinned !== null && sameChord(pinned, action.chord),
+                    (pinned) =>
+                        pinned !== null && sameChord(pinned, action.chord, state.concertPitchHz),
                 );
                 const pinnedChords = [...tab.pinnedChords];
                 if (held >= 0) {
@@ -424,6 +441,15 @@ function changed(state: AppState, action: Action): AppState {
             return {
                 ...state,
                 decimals: Math.max(FEWEST_DECIMALS, Math.min(action.decimals, MOST_DECIMALS)),
+            };
+
+        case 'setConcertPitch':
+            return {
+                ...state,
+                concertPitchHz: Math.max(
+                    LOWEST_CONCERT_PITCH_HZ,
+                    Math.min(action.hz, HIGHEST_CONCERT_PITCH_HZ),
+                ),
             };
 
         case 'setResultCount':
@@ -481,8 +507,12 @@ const holdsTheDraft = (state: AppState, field: FieldName): boolean =>
     state.draft !== null && state.draft.field === field && state.draft.tabId === state.activeTabId;
 
 /** The notes a tab's chord comes to against the pitch it is written on, or null while it will not read. */
-const notesOf = (tab: ChordTab): ParsedNote[] | null =>
-    parseChordInput(tab.chordText, readFixedNoteExpression(tab.referenceText).hz).notes;
+const notesOf = (tab: ChordTab, concertPitchHz: number): ParsedNote[] | null =>
+    parseChordInput(
+        tab.chordText,
+        readFixedNoteExpression(tab.referenceText, concertPitchHz).hz,
+        concertPitchHz,
+    ).notes;
 
 /**
  * Keeps a chord, or the pitch it is written against, and brings the rest of the tab into line.
@@ -492,7 +522,9 @@ const notesOf = (tab: ChordTab): ParsedNote[] | null =>
  */
 const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
     patchActive(state, (tab) =>
-        holdsAlready(tab, patch) ? tab : withChordEntered({ ...tab, ...patch }),
+        holdsAlready(tab, patch)
+            ? tab
+            : withChordEntered({ ...tab, ...patch }, state.concertPitchHz),
     );
 
 /**
@@ -504,8 +536,8 @@ const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
  * The pitch goes in beside the chord because the same chord means other notes against another
  * pitch. Only a chord that reads joins the record.
  */
-function withChordEntered(tab: ChordTab): ChordTab {
-    if (!notesOf(tab)) return tab;
+function withChordEntered(tab: ChordTab, concertPitchHz: number): ChordTab {
+    if (!notesOf(tab, concertPitchHz)) return tab;
 
     const entry: EnteredChord = {
         chordText: canonicalChordText(tab.chordText),

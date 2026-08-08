@@ -43,11 +43,12 @@ export function frequenciesOfChord(
     representation: string,
     noteCents: number[] | null,
     referenceHz: number | null,
+    concertPitchHz: number,
 ): number[] | null {
     if (representation === YOUR_CHORD) {
         return noteCents && referenceHz !== null ? noteFrequencies(noteCents, referenceHz) : null;
     }
-    return frequenciesOfRepresentation(representation);
+    return frequenciesOfRepresentation(representation, concertPitchHz);
 }
 
 /**
@@ -57,5 +58,5 @@ export function frequenciesOfChord(
  * The chord a tab sounds may be a chord written out in full or a marker pointing at the chord field,
  * so sameness here covers both.
  */
-export const sameSoundedChord = (one: string, other: string): boolean =>
-    one === other || sameChord(one, other);
+export const sameSoundedChord = (one: string, other: string, concertPitchHz: number): boolean =>
+    one === other || sameChord(one, other, concertPitchHz);

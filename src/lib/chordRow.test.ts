@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { ratioChordRow, scaleChordRow } from './chordRow';
-import { drawnChordOfRepresentation } from './drawnChord';
-import { findChordRatios } from './findChordRatios';
-import { fitChordInScale } from './scaleFit';
+import {
+    ratioChordRow as ratioChordRowAgainst,
+    scaleChordRow as scaleChordRowAgainst,
+} from './chordRow';
+import { drawnChordOfRepresentation as drawnChordOfRepresentationAgainst } from './drawnChord';
+import { findChordRatios, type Candidate } from './findChordRatios';
+import { fitChordInScale, type ScaleFit } from './scaleFit';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const ratioChordRow = (
+    candidate: Candidate,
+    noteCents: number[],
+    referenceHz: number,
+    standsOnYourNote: string | null,
+) => ratioChordRowAgainst(candidate, noteCents, referenceHz, CONCERT_PITCH_HZ, standsOnYourNote);
+const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: string) =>
+    scaleChordRowAgainst(fit, referenceHz, CONCERT_PITCH_HZ, baseNote);
+const drawnChordOfRepresentation = (representation: string, referenceHz: number) =>
+    drawnChordOfRepresentationAgainst(representation, referenceHz, CONCERT_PITCH_HZ);
+
 
 const C4 = 261.6255653005986;
 const JUST_TRIAD = [0, 386.31, 701.96];

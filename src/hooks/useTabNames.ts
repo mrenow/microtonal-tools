@@ -24,9 +24,12 @@ export function useTabNames(): Record<string, string> {
 
     return useMemo(() => {
         const names: Record<string, string> = {};
-        for (const tab of state.tabs) names[tab.id] = tab.name ?? spanOfChord(tab, accidentalStyle);
+        for (const tab of state.tabs) {
+            names[tab.id] =
+                tab.name ?? spanOfChord(tab, state.concertPitchHz, accidentalStyle);
+        }
         return names;
-    }, [state.tabs, accidentalStyle]);
+    }, [state.tabs, state.concertPitchHz, accidentalStyle]);
 }
 
 /**
@@ -36,15 +39,20 @@ export function useTabNames(): Record<string, string> {
  * field is a rest whatever the tab's base note reads as, since a rest names no note to count from
  * that pitch.
  */
-function spanOfChord(tab: ChordTab, accidentalStyle: AccidentalStyle): string {
-    const hz = readFixedNoteExpression(tab.referenceText).hz;
-    const parsed = parseChordInput(tab.chordText, hz, { bendCents: tab.bendCents });
+function spanOfChord(
+    tab: ChordTab,
+    concertPitchHz: number,
+    accidentalStyle: AccidentalStyle,
+): string {
+    const hz = readFixedNoteExpression(tab.referenceText, concertPitchHz).hz;
+    const parsed = parseChordInput(tab.chordText, hz, concertPitchHz, { bendCents: tab.bendCents });
     if (parsed.rest) return REST;
 
     const notes = parsed.notes;
     if (!notes || hz === null) return NO_CHORD;
 
-    const named = (cents: number) => formatPitchName(centsToHz(cents, hz), accidentalStyle);
+    const named = (cents: number) =>
+        formatPitchName(centsToHz(cents, hz), concertPitchHz, accidentalStyle);
     const cents = notes.map((note) => note.cents).sort((one, other) => one - other);
     const bottom = named(cents[0]);
     const top = named(cents[cents.length - 1]);

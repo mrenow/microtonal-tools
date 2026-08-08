@@ -2,9 +2,12 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
-import { parseChordInput } from '../lib/parseChordInput';
-import { chordRepresentationOf, frequenciesOfRepresentation } from '../lib/chordRepresentation';
-import { readFixedNoteExpression } from '../lib/noteExpression';
+import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
+import {
+    chordRepresentationOf as chordRepresentationOfAgainst,
+    frequenciesOfRepresentation as frequenciesOfRepresentationAgainst,
+} from '../lib/chordRepresentation';
+import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
 import { initialState } from '../store/reducer';
@@ -12,6 +15,23 @@ import type { Action } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext, useActiveTab } from '../store/useStore';
 import { useSoundKeepsItsChord } from './useSoundKeepsItsChord';
+import type { FieldReading } from '../lib/parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const frequenciesOfRepresentation = (representation: string) =>
+    frequenciesOfRepresentationAgainst(representation, CONCERT_PITCH_HZ);
+
+
+
+const chordRepresentationOf = (chordText: string, baseNoteText: string) =>
+    chordRepresentationOfAgainst(chordText, baseNoteText, CONCERT_PITCH_HZ);
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+const readFixedNoteExpression = (text: string) =>
+    readFixedNoteExpressionAgainst(text, CONCERT_PITCH_HZ);
+
 
 /** What the stand-in player was asked to sound, in place of the Web Audio graph. */
 type Sounded = { chord: string; frequencies: number[] };

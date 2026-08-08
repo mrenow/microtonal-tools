@@ -117,6 +117,7 @@ describe('taking a change back', () => {
 describe('what the history is left alone by', () => {
     const settling: StoreAction[] = [
         { type: 'setDecimals', decimals: 5 },
+        { type: 'setConcertPitch', hz: 432 },
         { type: 'setSortColumn', sortColumn: 'cycle' },
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
@@ -134,6 +135,28 @@ describe('what the history is left alone by', () => {
 
         expect(walk(set, { type: 'undo' }).page.decimals).toBe(5);
         expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.decimals).toBe(5);
+    });
+
+    it('leaves the concert pitch where the reader put it, going back and coming forward alike', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, { type: 'setConcertPitch', hz: 432 });
+
+        expect(walk(set, { type: 'undo' }).page.concertPitchHz).toBe(432);
+        expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.concertPitchHz).toBe(432);
+    });
+
+    it('runs a burst on through a change to the concert pitch', () => {
+        const halfTyped = (text: string): Action => ({ type: 'typeInField', field: 'chord', text });
+        const carried = historyReducer(
+            historyReducer(
+                historyReducer(from(), { action: halfTyped('0, 4'), at: 0 }),
+                { action: { type: 'setConcertPitch', hz: 432 }, at: 60 },
+            ),
+            { action: halfTyped('0, 40'), at: 120 },
+        );
+
+        expect(carried.behind).toHaveLength(1);
+        expect(carried.page.concertPitchHz).toBe(432);
     });
 
     it('leaves the anchor note in the base note field where the reader put it, both ways', () => {

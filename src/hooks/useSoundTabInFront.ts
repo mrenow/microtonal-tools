@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { frequenciesOfChord, YOUR_CHORD } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
-import { useActiveTab } from '../store/useStore';
+import { useActiveTab, useAppState } from '../store/useStore';
 import type { StartChord } from './useStartChord';
 
 /**
@@ -23,14 +23,20 @@ export function useSoundTabInFront(
     startChord: StartChord,
 ): () => void {
     const tab = useActiveTab();
+    const { concertPitchHz } = useAppState();
 
-    const held = useRef({ notes, referenceHz, player, tab, startChord });
-    held.current = { notes, referenceHz, player, tab, startChord };
+    const held = useRef({ notes, referenceHz, player, tab, startChord, concertPitchHz });
+    held.current = { notes, referenceHz, player, tab, startChord, concertPitchHz };
 
     return useCallback(() => {
         const now = held.current;
         const wanted = now.tab.lastPlayed ?? YOUR_CHORD;
-        const frequencies = frequenciesOfChord(wanted, now.notes, now.referenceHz);
+        const frequencies = frequenciesOfChord(
+            wanted,
+            now.notes,
+            now.referenceHz,
+            now.concertPitchHz,
+        );
 
         if (!frequencies) {
             now.player.stop();

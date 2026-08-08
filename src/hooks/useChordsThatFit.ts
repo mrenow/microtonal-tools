@@ -153,6 +153,7 @@ type WhatTheStripLists = {
     /** That same sound where it is a chord written out in full. */
     soundingRepresentation: string | null;
     plotFull: boolean;
+    concertPitchHz: number;
 };
 
 /**
@@ -172,13 +173,16 @@ function stripEntries({
     soundingChord,
     soundingRepresentation,
     plotFull,
+    concertPitchHz,
 }: WhatTheStripLists): ChordInTheStrip[] {
     if (referenceHz === null) return [];
 
     const entries: ChordInTheStrip[] = [];
     const listing = (representation: string): ChordInTheStrip | undefined =>
         entries.find(
-            (entry) => entry.representation !== null && sameChord(entry.representation, representation),
+            (entry) =>
+                entry.representation !== null &&
+                sameChord(entry.representation, representation, concertPitchHz),
         );
 
     if (fieldNotes) {
@@ -221,7 +225,7 @@ function stripEntries({
         const shown = listing(soundedOnArrival);
         if (shown) shown.held.soundedOnArrival = true;
         else {
-            const chord = drawnChordOfRepresentation(soundedOnArrival, referenceHz);
+            const chord = drawnChordOfRepresentation(soundedOnArrival, referenceHz, concertPitchHz);
             if (chord) {
                 entries.push({
                     representation: chord.representation,
@@ -240,14 +244,19 @@ function stripEntries({
     const sounded = (entry: ChordInTheStrip) =>
         soundingChord !== null &&
         (soundingChord === entry.soundsAs ||
-            (entry.representation !== null && sameChord(soundingChord, entry.representation)));
+            (entry.representation !== null &&
+                sameChord(soundingChord, entry.representation, concertPitchHz)));
 
     for (const entry of entries) entry.held.nowSounding = sounded(entry);
 
     // A chord belonging to no field and no pin is listed while it sounds, that entry being the only
     // handle on it.
     if (soundingRepresentation !== null && !entries.some((entry) => entry.held.nowSounding)) {
-        const chord = drawnChordOfRepresentation(soundingRepresentation, referenceHz);
+        const chord = drawnChordOfRepresentation(
+            soundingRepresentation,
+            referenceHz,
+            concertPitchHz,
+        );
         if (chord) {
             entries.push({
                 representation: chord.representation,
@@ -288,11 +297,11 @@ function stripEntries({
  */
 export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     const tab = useActiveTab();
-    const { sortColumn, resultCount } = useAppState();
+    const { sortColumn, resultCount, concertPitchHz } = useAppState();
 
     const reference = useMemo(
-        () => readFixedNoteExpression(tab.referenceText),
-        [tab.referenceText],
+        () => readFixedNoteExpression(tab.referenceText, concertPitchHz),
+        [tab.referenceText, concertPitchHz],
     );
     // A note landing on the base note is named by the base note as the reader wrote it, so the
     // reader is told where the base note stands as well as what it sounds at. The tab's bend moves
@@ -300,11 +309,11 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     // nothing has to remember to bend them again.
     const parsed = useMemo(
         () =>
-            parseChordInput(tab.chordText, reference.hz, {
-                baseNote: baseNoteAnchor(tab.referenceText) ?? undefined,
+            parseChordInput(tab.chordText, reference.hz, concertPitchHz, {
+                baseNote: baseNoteAnchor(tab.referenceText, concertPitchHz) ?? undefined,
                 bendCents: tab.bendCents,
             }),
-        [tab.chordText, tab.referenceText, tab.bendCents, reference.hz],
+        [tab.chordText, tab.referenceText, tab.bendCents, reference.hz, concertPitchHz],
     );
 
     const yourNotes = parsed.notes ?? [];
@@ -373,21 +382,33 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         // being a way of reading the ratio chords against each other. The ratio chords stand in the
         // order the search kept them in, that ranking being what it kept them by.
         return [
-            ...scaleFits.map((fit) => scaleChordRow(fit, hz, tab.referenceText.trim())),
+            ...scaleFits.map((fit) =>
+                scaleChordRow(fit, hz, concertPitchHz, tab.referenceText.trim()),
+            ),
             ...(search?.candidates ?? []).map((candidate) =>
-                ratioChordRow(candidate, notes, hz, heldOn.note),
+                ratioChordRow(candidate, notes, hz, concertPitchHz, heldOn.note),
             ),
         ];
-    }, [search, scaleFits, centsInPitchOrder, reference.hz, tab.referenceText, heldOn.note]);
+    }, [
+        search,
+        scaleFits,
+        centsInPitchOrder,
+        reference.hz,
+        tab.referenceText,
+        heldOn.note,
+        concertPitchHz,
+    ]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
         if (hz === null) return [];
         return tab.pinnedChords.flatMap((representation, slot) => {
-            const chord = representation ? drawnChordOfRepresentation(representation, hz) : null;
+            const chord = representation
+                ? drawnChordOfRepresentation(representation, hz, concertPitchHz)
+                : null;
             return chord ? [{ chord, slot }] : [];
         });
-    }, [tab.pinnedChords, reference.hz]);
+    }, [tab.pinnedChords, reference.hz, concertPitchHz]);
 
     const yourFrequencies = useMemo(
         () =>
@@ -398,8 +419,8 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     // The chord in the field is written against the base note as the reader wrote it, so the pin it
     // makes holds that base note rather than the frequency it reads as.
     const yourChordRepresentation = useMemo(
-        () => chordRepresentationOf(tab.chordText, tab.referenceText),
-        [tab.chordText, tab.referenceText],
+        () => chordRepresentationOf(tab.chordText, tab.referenceText, concertPitchHz),
+        [tab.chordText, tab.referenceText, concertPitchHz],
     );
 
     const plotFull = tab.pinnedChords.every((chord) => chord !== null);
@@ -408,7 +429,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         (): PinningTheFieldsChord => {
             if (yourChordRepresentation !== null) {
                 const held = tab.pinnedChords.some(
-                    (pin) => pin !== null && sameChord(pin, yourChordRepresentation),
+                    (pin) => pin !== null && sameChord(pin, yourChordRepresentation, concertPitchHz),
                 );
                 if (held) return { state: 'unpin', chord: yourChordRepresentation };
             }
@@ -417,7 +438,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
             if (plotFull) return { state: 'plotFull' };
             return { state: 'pin', chord: yourChordRepresentation };
         },
-        [yourChordRepresentation, tab.pinnedChords, parsed.notes, plotFull],
+        [yourChordRepresentation, tab.pinnedChords, parsed.notes, plotFull, concertPitchHz],
     );
 
     // The sound is called a chord written out in full only once it belongs to no field and no pin,
@@ -441,6 +462,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
                 soundingChord,
                 soundingRepresentation,
                 plotFull,
+                concertPitchHz,
             }),
         [
             reference.hz,
@@ -452,6 +474,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
             soundingChord,
             soundingRepresentation,
             plotFull,
+            concertPitchHz,
         ],
     );
 
@@ -469,7 +492,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         entries,
         pinSlots: rows.map((row) =>
             tab.pinnedChords.findIndex(
-                (pin) => pin !== null && sameChord(pin, row.chord.representation),
+                (pin) => pin !== null && sameChord(pin, row.chord.representation, concertPitchHz),
             ),
         ),
         plotFull,

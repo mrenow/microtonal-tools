@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { sameChord } from './canonicalChord';
-import { showingChordsTo } from './displayText';
-import { parseChordInput } from './parseChordInput';
+import { sameChord as sameChordAgainst } from './canonicalChord';
+import { showingChordsTo as showingChordsToAgainst } from './displayText';
+import { parseChordInput as parseChordInputAgainst } from './parseChordInput';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const sameChord = (one: string, other: string) => sameChordAgainst(one, other, CONCERT_PITCH_HZ);
+
+
+
+const showingChordsTo = (decimals: number) => showingChordsToAgainst(decimals, CONCERT_PITCH_HZ);
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 const A4 = 440;

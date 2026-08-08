@@ -8,7 +8,19 @@ import {
     type RankBy,
     type SearchOptions,
 } from './findChordRatios';
-import { centsOfNotes, notesInPitchOrder, parseChordInput } from './parseChordInput';
+import {
+    centsOfNotes,
+    notesInPitchOrder,
+    parseChordInput as parseChordInputAgainst,
+} from './parseChordInput';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const REFERENCE_HZ = 261.6256;
 

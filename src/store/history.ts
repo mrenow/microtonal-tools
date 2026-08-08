@@ -26,6 +26,7 @@ export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
         'projectName',
         'sortColumn',
         'decimals',
+        'concertPitchHz',
         'anchorInBaseNoteField',
         'resultCount',
         'playOnTabChange',
@@ -141,6 +142,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     // Settings, which taking back a change leaves alone.
     setSortColumn: 'recordsNothing',
     setDecimals: 'recordsNothing',
+    setConcertPitch: 'recordsNothing',
     setAnchorInBaseNoteField: 'recordsNothing',
     setResultCount: 'recordsNothing',
     setPlayOnTabChange: 'recordsNothing',

@@ -133,6 +133,13 @@ export type AppState = {
     /** Decimals every number on the page is shown to. */
     decimals: number;
     /**
+     * What pitch the note name A4 stands at, which every note name is read and written against.
+     *
+     * A pitch written in hertz is left where it is, and the intervals of a chord never move, so
+     * only what the page sounds and the frequencies it reports follow this.
+     */
+    concertPitchHz: number;
+    /**
      * Whether putting a chord in the fields writes the pitch it stands on into the base note field.
      *
      * With this off, that pitch stays in the chord text and the base note field is left alone.
@@ -226,6 +233,7 @@ export type Action =
     | { type: 'setSoundFollowsTheField'; soundFollowsTheField: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
     | { type: 'setDecimals'; decimals: number }
+    | { type: 'setConcertPitch'; hz: number }
     | { type: 'setAnchorInBaseNoteField'; anchorInBaseNoteField: boolean }
     | { type: 'setResultCount'; resultCount: number }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */

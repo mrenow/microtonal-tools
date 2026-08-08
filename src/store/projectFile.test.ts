@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { centsToHz } from '../lib/cents';
-import { frequenciesOfRepresentation } from '../lib/chordRepresentation';
-import { readFixedNoteExpression } from '../lib/noteExpression';
+import {
+    frequenciesOfRepresentation as frequenciesOfRepresentationAgainst,
+} from '../lib/chordRepresentation';
+import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './rememberedState';
 import { oneRatioChord as workedOn } from './statesUnderTest';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const frequenciesOfRepresentation = (representation: string) =>
+    frequenciesOfRepresentationAgainst(representation, CONCERT_PITCH_HZ);
+
+
+
+const readFixedNoteExpression = (text: string) =>
+    readFixedNoteExpressionAgainst(text, CONCERT_PITCH_HZ);
+
 
 type JsonObject = Record<string, unknown>;
 
@@ -155,6 +169,19 @@ describe('reading a project back', () => {
         expect(readProject({ ...written(), version: 1.5 })).toBeNull();
     });
 
+    it('keeps the concert pitch with the project, so it opens where it was written', () => {
+        const at415 = { ...workedOn(), concertPitchHz: 415 };
+        expect(readProject(written(at415))?.concertPitchHz).toBe(415);
+    });
+
+    it('turns down a project holding a concert pitch outside the span the field keeps', () => {
+        const outside = (concertPitchHz: number) =>
+            withProject((project) => ({ ...project, tuning: { concertPitchHz } }));
+        expect(readProject(outside(43))).toBeNull();
+        expect(readProject(outside(4400))).toBeNull();
+        expect(readProject(withProject(({ tuning: _none, ...rest }) => rest))).toBeNull();
+    });
+
     it('refuses a project with no tabs', () => {
         expect(readProject(withProject((project) => ({ ...project, tabs: [] })))).toBeNull();
     });
@@ -270,8 +297,24 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 21 read every note name against A4 at 440 Hz, that being the only pitch it stood at. */
+    const versionTwentyOne = (state: AppState): JsonObject => {
+        const document: JsonObject = { ...written(state), version: 21 };
+        const project = document.project as JsonObject;
+        const { tuning: _alwaysFourForty, ...rest } = project;
+        return { ...document, project: rest };
+    };
+
+    it('opens a version 21 project with A4 at 440 Hz, where every name reads as it did', () => {
+        const state = { ...workedOn(), concertPitchHz: 440 };
+        expect(readProject(versionTwentyOne(state))).toEqual(state);
+    });
+
     /** Version 20 offered four sounds, so a project of it names one of those four. */
-    const versionTwenty = (state: AppState): JsonObject => ({ ...written(state), version: 20 });
+    const versionTwenty = (state: AppState): JsonObject => ({
+        ...versionTwentyOne(state),
+        version: 20,
+    });
 
     it('opens a version 20 project on the sound it named', () => {
         const state = workedOn();

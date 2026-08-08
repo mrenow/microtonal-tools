@@ -4,6 +4,11 @@
  * Quarter tones are written with the Stein-Zimmermann half-sharp and half-flat symbols, and every
  * name carries exactly one accidental — three-halves spellings are always expressible as a half
  * step from the neighbouring letter.
+ *
+ * Which letters a name is spelled with is settled here; what pitch it stands at is not. Every name
+ * is read and written in twelve-tone equal temperament against the concert pitch handed in at each
+ * call — the pitch the note name A4 stands at — so the whole naming grid moves with that setting
+ * and no frequency of its own is held here.
  */
 
 export const SHARP = '♯';
@@ -93,13 +98,20 @@ const accidentalGlyph = (step: QuarterStep, style: AccidentalStyle): string => {
 
 const QUARTER_STEPS_PER_OCTAVE = 24;
 
-const A4_HZ = 440;
+/** Where A4 stands in the semitone numbering every note name is placed on. */
 const A4_MIDI = 69;
 
-/** Semitones above the note that A4 names, fractional between semitones. */
-export const hzToMidi = (hz: number): number => A4_MIDI + 12 * Math.log2(hz / A4_HZ);
+/**
+ * Where a frequency stands in the semitone numbering, fractional between semitones.
+ *
+ * The numbering puts A4 at 69, so it is the concert pitch that says which frequency that is.
+ */
+export const hzToMidi = (hz: number, concertPitchHz: number): number =>
+    A4_MIDI + 12 * Math.log2(hz / concertPitchHz);
 
-export const midiToHz = (midi: number): number => A4_HZ * Math.pow(2, (midi - A4_MIDI) / 12);
+/** The frequency a place in the semitone numbering stands at, against the concert pitch. */
+export const midiToHz = (midi: number, concertPitchHz: number): number =>
+    concertPitchHz * Math.pow(2, (midi - A4_MIDI) / 12);
 
 const ACCIDENTALS = `#${SHARP}sb${FLAT}z${HALF_SHARP}d${HALF_FLAT}`;
 const NOTE_NAME = new RegExp(`^([A-Ga-g])([${ACCIDENTALS}]*)(\\d{1,2})$`, 'u');
@@ -123,19 +135,19 @@ export function noteNameSemitones(text: string): number | null {
 }
 
 /**
- * Hertz a note name stands for, or null for text that names no note.
+ * Where a note name stands in the semitone numbering, or null for text that names no note.
  *
  * Names are scientific pitch notation — letter, any run of accidentals, then the octave written
  * against them, as in `C4`, `F♯3`, `Bb5`. Accidentals add up, so a half sharp beside a sharp reads
- * as three quarter tones. They are read in twelve-tone equal temperament against A4 at 440 Hz,
- * which is the tuning the names themselves come from.
+ * as three quarter tones. Which frequency the place stands at needs the concert pitch and is settled
+ * wherever the name is sounded.
  */
-export function noteNameToHz(text: string): number | null {
+export function noteNameMidi(text: string): number | null {
     const named = NOTE_NAME.exec(text.trim());
     if (!named) return null;
 
     const [, letter, accidentals, octave] = named;
-    return midiToHz((Number(octave) + 1) * 12 + semitonesOf(letter, accidentals));
+    return (Number(octave) + 1) * 12 + semitonesOf(letter, accidentals);
 }
 
 /**
@@ -143,10 +155,14 @@ export function noteNameToHz(text: string): number | null {
  *
  * Returns null for a frequency no note names, which a caller reads as having no name to show.
  */
-export function formatPitchName(hz: number, style: AccidentalStyle = 'symbol'): string | null {
+export function formatPitchName(
+    hz: number,
+    concertPitchHz: number,
+    style: AccidentalStyle = 'symbol',
+): string | null {
     if (!Number.isFinite(hz) || hz <= 0) return null;
 
-    const quarterSteps = Math.round(hzToMidi(hz) * 2);
+    const quarterSteps = Math.round(hzToMidi(hz, concertPitchHz) * 2);
     const withinOctave =
         ((quarterSteps % QUARTER_STEPS_PER_OCTAVE) + QUARTER_STEPS_PER_OCTAVE) %
         QUARTER_STEPS_PER_OCTAVE;

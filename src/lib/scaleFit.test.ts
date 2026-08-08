@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { parseChordInput } from './parseChordInput';
+import { parseChordInput as parseChordInputAgainst } from './parseChordInput';
 import { scaleChordRepresentation } from './chordRepresentation';
 import { fitChordInScale } from './scaleFit';
+import type { FieldReading } from './parseChordInput';
+
+/** What the note name A4 stands at while these tests read and write note names. */
+const CONCERT_PITCH_HZ = 440;
+
+const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
+    parseChordInputAgainst(text, referenceHz, CONCERT_PITCH_HZ, reading);
+
 
 const C4 = 261.6255653005986;
 

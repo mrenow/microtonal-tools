@@ -53,6 +53,12 @@ Two things travel with a term while it is read: the **divisions** the octave is 
 
 Two kinds of term are measured from the note before them rather than from the pitch: an offset behind a plus, and a note name carrying no octave, which takes the first note of that name above the note before it. Where either comes first in its list it is measured from the pitch instead. A term after a group, or after a ratio chord, is measured from that chord's last note.
 
+## What a note name is measured against
+
+A note name names a place on the twelve-tone equal-tempered grid — the letter, the accidentals written on it, and the octave against them. What pitch that place stands at is the **concert pitch**, `A4 (Hz)` in the Settings window, which says what the note name A4 stands at and opens at 440 Hz. So `C4` is 261.625565 Hz where A4 stands at 440 and 256.868737 Hz where it stands at 432, and every name the app writes is worked out against that same pitch.
+
+A frequency in hertz sounds where it says it does at every concert pitch, and every relative term — a step, a ratio, an offset behind a plus — measures from the pitch around it and so never asks. That is why a chord typed as note names moves with the concert pitch while `4:5:6@440Hz` stands still, and why the intervals of a chord never move whatever it is set to.
+
 ## The reading order, and the two places it matters
 
 A term is read as the first of these it matches:

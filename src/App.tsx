@@ -129,6 +129,7 @@ export default function App() {
             representation,
             tab.referenceText,
             state.anchorInBaseNoteField,
+            state.concertPitchHz,
         );
         dispatch({
             type: 'putChordInFields',
@@ -156,7 +157,10 @@ export default function App() {
     const playChord = (chord: string, frequencies: number[]) => {
         autoplay.interrupt();
         startChord.toggle(chord, frequencies);
-        if (tab.lastPlayed === null || !sameSoundedChord(chord, tab.lastPlayed)) {
+        const already =
+            tab.lastPlayed !== null &&
+            sameSoundedChord(chord, tab.lastPlayed, state.concertPitchHz);
+        if (!already) {
             dispatch({ type: 'setLastPlayed', chord });
         }
     };
@@ -261,6 +265,7 @@ export default function App() {
                         yourNotes={yourNotes}
                         entries={entries}
                         referenceHz={reference.hz}
+                        concertPitchHz={state.concertPitchHz}
                         onPlay={playChord}
                         onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
@@ -300,6 +305,7 @@ export default function App() {
                     rows={rows}
                     pinSlots={pinSlots}
                     referenceHz={reference.hz}
+                    concertPitchHz={state.concertPitchHz}
                     sortColumn={state.sortColumn}
                     onSortColumnChange={(sortColumn) =>
                         dispatch({ type: 'setSortColumn', sortColumn })

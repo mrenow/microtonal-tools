@@ -61,6 +61,7 @@ export type PinnedChord = {
 export function drawnRatioChord(
     candidate: Candidate,
     referenceHz: number,
+    concertPitchHz: number,
     standsOnYourNote: string | null,
 ): DrawnChord {
     const heldAt = standsOnYourNote === null ? null : candidate.anchorNote;
@@ -74,8 +75,9 @@ export function drawnRatioChord(
         ratioChordRepresentation(candidate.integers, NO_OFFSETS, standsOn, heldAt),
         turnedToStandOn(candidate.integers, heldAt),
         NO_OFFSETS,
-        fixedPitchOf(standsOn) ?? leadingHz,
+        fixedPitchOf(standsOn, concertPitchHz) ?? leadingHz,
         referenceHz,
+        concertPitchHz,
     );
 }
 
@@ -88,6 +90,7 @@ export function drawnRatioChord(
 export function drawnScaleChord(
     fit: ScaleFit,
     referenceHz: number,
+    concertPitchHz: number,
     baseNote: string,
 ): DrawnChord {
     return scaleChordDrawn(
@@ -96,6 +99,7 @@ export function drawnScaleChord(
         fit.degrees,
         referenceHz,
         referenceHz,
+        concertPitchHz,
     );
 }
 
@@ -109,9 +113,10 @@ export function drawnScaleChord(
 export function drawnChordOfRepresentation(
     representation: string,
     referenceHz: number,
+    concertPitchHz: number,
 ): DrawnChord | null {
     const written = canonicalChordText(representation);
-    const chord = readChordRepresentation(written);
+    const chord = readChordRepresentation(written, concertPitchHz);
 
     if (chord.kind === 'ratio') {
         return ratioChordDrawn(
@@ -120,13 +125,21 @@ export function drawnChordOfRepresentation(
             chord.offsetCents,
             chord.baseHz,
             referenceHz,
+            concertPitchHz,
         );
     }
     if (chord.kind === 'scale') {
-        return scaleChordDrawn(written, chord.divisions, chord.degrees, chord.baseHz, referenceHz);
+        return scaleChordDrawn(
+            written,
+            chord.divisions,
+            chord.degrees,
+            chord.baseHz,
+            referenceHz,
+            concertPitchHz,
+        );
     }
     if (chord.kind === 'general') {
-        return generalChordDrawn(written, chord.frequencies, referenceHz);
+        return generalChordDrawn(written, chord.frequencies, referenceHz, concertPitchHz);
     }
 
     return null;
@@ -142,13 +155,14 @@ function ratioChordDrawn(
     offsetCents: readonly number[],
     pitch: number,
     referenceHz: number,
+    concertPitchHz: number,
 ): DrawnChord {
     const lowestHz = hertzAsWritten(pitch);
     const frequencies = integers.map((integer, index) =>
         centsToHz(offsetCents[index] ?? 0, (lowestHz * integer) / integers[0]),
     );
     return {
-        ...onEveryNote(representation, frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz, concertPitchHz),
         representation,
         baseHz: lowestHz,
     };
@@ -161,11 +175,12 @@ function scaleChordDrawn(
     degrees: number[],
     pitch: number,
     referenceHz: number,
+    concertPitchHz: number,
 ): DrawnChord {
     const baseHz = hertzAsWritten(pitch);
     const frequencies = degrees.map((degree) => centsToHz(stepsToCents(degree, divisions), baseHz));
     return {
-        ...onEveryNote(representation, frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz, concertPitchHz),
         representation,
         baseHz,
     };
@@ -181,9 +196,10 @@ function generalChordDrawn(
     representation: string,
     frequencies: number[],
     referenceHz: number,
+    concertPitchHz: number,
 ): DrawnChord {
     return {
-        ...onEveryNote(representation, frequencies, referenceHz),
+        ...onEveryNote(representation, frequencies, referenceHz, concertPitchHz),
         representation,
         baseHz: Math.min(...frequencies),
     };
@@ -193,8 +209,14 @@ const onEveryNote = (
     representation: string,
     frequencies: number[],
     referenceHz: number,
+    concertPitchHz: number,
 ): Pick<DrawnChord, 'centsPerNote' | 'frequencies' | 'noteRepresentations' | 'noteDisplayNames'> => {
-    const named = namedFromItsOwnWrittenForm(representation, frequencies, referenceHz);
+    const named = namedFromItsOwnWrittenForm(
+        representation,
+        frequencies,
+        referenceHz,
+        concertPitchHz,
+    );
     return {
         centsPerNote: frequencies.map((hz) => ratioToCents(hz / referenceHz)),
         frequencies,
@@ -214,8 +236,9 @@ function namedFromItsOwnWrittenForm(
     representation: string,
     frequencies: number[],
     referenceHz: number,
+    concertPitchHz: number,
 ): NoteWritten[] {
-    const { notes } = parseChordInput(representation, referenceHz);
+    const { notes } = parseChordInput(representation, referenceHz, concertPitchHz);
     if (notes && notes.length === frequencies.length) return notes.map((note) => note.written);
     return frequencies.map((hz) => finished(asWhereItLanded(hz)));
 }
