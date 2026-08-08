@@ -58,7 +58,7 @@ export default function App() {
         autoplay.interrupt();
         dispatch({ type: 'undo' });
     };
-    const putBack = () => {
+    const bringForward = () => {
         autoplay.interrupt();
         dispatch({ type: 'redo' });
     };
@@ -86,7 +86,7 @@ export default function App() {
         },
         playFromTheStart: autoplay.fromTheStart,
         undo: takeBack,
-        redo: putBack,
+        redo: bringForward,
     });
 
     // The button beside the field is the transport for the sound: it plays the chord typed there,
@@ -147,7 +147,7 @@ export default function App() {
                     <UndoButtons
                         changesEitherSide={changesEitherSide}
                         onUndo={takeBack}
-                        onRedo={putBack}
+                        onRedo={bringForward}
                     />
                     <HelpMenu />
                     <SettingsMenu />

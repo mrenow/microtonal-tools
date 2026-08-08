@@ -2,11 +2,11 @@ import { DEFAULT_BEATS } from '../lib/beats';
 import { canonicalChordText } from '../lib/canonicalChord';
 import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/chordKey';
-import { DRAFTED_FIELDS } from './draftedField';
+import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
-import type { Action, AppState, ChordTab, FieldName, RecordedChord, TabId } from './rememberedState';
+import type { Action, AppState, ChordTab, FieldName, EnteredChord, TabId } from './rememberedState';
 
 /** Chord entries one tab keeps before the oldest drop off. */
 const MOST_ENTERED_CHORDS = 40;
@@ -76,7 +76,7 @@ const settingsOf = (tab: ChordTab): TabSettings => ({
 const EXAMPLE_CHORD = '100, 150, 500, 1200';
 
 export function initialState(): AppState {
-    const first = withChordRecorded(newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []));
+    const first = withChordEntered(newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []));
     return {
         tabs: [first],
         activeTabId: first.id,
@@ -129,7 +129,7 @@ const wrap = (index: number, length: number): number => ((index % length) + leng
  * A run through the tabs is not among them: it moves the tab in front without the reader having
  * left anything, so what they are typing waits for its own tab rather than being kept on a beat.
  */
-const THE_READER_LEAVES_THE_TAB: ReadonlySet<Action['type']> = new Set([
+const LEAVING_THE_TAB: ReadonlySet<Action['type']> = new Set([
     'selectTab',
     'stepTab',
     'addTab',
@@ -138,25 +138,37 @@ const THE_READER_LEAVES_THE_TAB: ReadonlySet<Action['type']> = new Set([
 ]);
 
 export function reducer(state: AppState, action: Action): AppState {
-    const from = THE_READER_LEAVES_THE_TAB.has(action.type) ? settledBeforeLeaving(state) : state;
-    return keepThePickedWhole(changed(from, action));
+    const from = LEAVING_THE_TAB.has(action.type) ? withTheFieldSettled(state) : state;
+    return keepThePickedWhole(withNothingHalfTypedIn(action, changed(from, action)));
 }
 
 /**
  * Keeps what stands half typed in a field before another tab comes to the front.
  *
- * Moving tab is leaving the field, so an entry lands on the tab it was typed in — a draft carried
- * over would show against the arriving tab's chord and be kept against that tab instead. An entry
- * the field will not keep is thrown away, as it is on leaving the field any other way.
+ * Leaving a tab is leaving the field, so an entry lands on the tab it was typed in and comes to
+ * exactly what pressing Enter would have made of it — it makes the field's own change. An entry the
+ * field will not keep is thrown away, as it is on leaving the field any other way.
  */
-function settledBeforeLeaving(state: AppState): AppState {
+function withTheFieldSettled(state: AppState): AppState {
     if (state.draft === null || state.draft.tabId !== state.activeTabId) return state;
 
-    const { readTyped, keeping } = DRAFTED_FIELDS[state.draft.field];
+    const { readTyped, keptBy } = FIELD_ENTRIES[state.draft.field];
     const kept = readTyped ? readTyped(state.draft.text) : state.draft.text;
     const settled: AppState = { ...state, draft: null };
-    return kept === null ? settled : keepInTheField(settled, keeping(kept));
+    return kept === null ? settled : changed(settled, keptBy(kept));
 }
+
+/**
+ * Clears what stands half typed in a field once that field is finished with.
+ *
+ * Only the field's own change settles it. Anything else the page does — a chord sounding, a run
+ * moving to the next tab, a tab moved along the strip — leaves an entry standing where the reader
+ * left it, and an entry belonging to another tab is that tab's to settle.
+ */
+const withNothingHalfTypedIn = (action: Action, state: AppState): AppState =>
+    FINISHES_A_FIELD.has(action.type) && state.draft?.tabId === state.activeTabId
+        ? { ...state, draft: null }
+        : state;
 
 /**
  * Keeps the picked-out tabs to tabs that are still open, and always among them the tab in front.
@@ -307,7 +319,9 @@ function changed(state: AppState, action: Action): AppState {
             return patchActive(state, (tab) => {
                 if (action.index < 0 || action.index >= tab.enteredChords.length) return tab;
                 // Nothing is recorded: the chord picked is already in the record.
-                return withPinsFittingTheChord({ ...tab, ...heldBy(tab.enteredChords[action.index]) });
+                const held = heldBy(tab.enteredChords[action.index]);
+                if (holdsAlready(tab, held)) return tab;
+                return withPinsFittingTheChord({ ...tab, ...held });
             });
 
         case 'togglePinned':
@@ -361,7 +375,7 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'putFieldBack':
         case 'discardDraft':
-            return standsInFront(state, action.field) ? { ...state, draft: null } : state;
+            return holdsTheDraft(state, action.field) ? { ...state, draft: null } : state;
 
         case 'takeDraftFocus':
             return state.focusDraftField === null ? state : { ...state, focusDraftField: null };
@@ -377,8 +391,8 @@ function changed(state: AppState, action: Action): AppState {
     }
 }
 
-/** Whether the draft is this field's, on the tab in front — another tab's is not this one's to touch. */
-const standsInFront = (state: AppState, field: FieldName): boolean =>
+/** Whether what stands half typed is this field's, on the tab in front. */
+const holdsTheDraft = (state: AppState, field: FieldName): boolean =>
     state.draft !== null && state.draft.field === field && state.draft.tabId === state.activeTabId;
 
 /** The notes a tab's chord comes to against the pitch it is written on, or null while it will not read. */
@@ -395,7 +409,7 @@ const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
     patchActive(state, (tab) =>
         holdsAlready(tab, patch)
             ? tab
-            : withChordRecorded(withPinsFittingTheChord({ ...tab, ...patch })),
+            : withChordEntered(withPinsFittingTheChord({ ...tab, ...patch })),
     );
 
 /**
@@ -420,13 +434,13 @@ function withPinsFittingTheChord(tab: ChordTab): ChordTab {
 /**
  * Adds the chord now in the field to the tab's record, with the pitch it was written against.
  *
- * The pitch is recorded beside the chord because the same chord means other notes against another
- * pitch. A chord that will not read is recorded not at all.
+ * The pitch goes in beside the chord because the same chord means other notes against another
+ * pitch. Only a chord that reads is added.
  */
-function withChordRecorded(tab: ChordTab): ChordTab {
+function withChordEntered(tab: ChordTab): ChordTab {
     if (!notesOf(tab)) return tab;
 
-    const entry: RecordedChord = {
+    const entry: EnteredChord = {
         chordText: canonicalChordText(tab.chordText),
         referenceText: tab.referenceText.trim(),
     };
@@ -437,14 +451,14 @@ function withChordRecorded(tab: ChordTab): ChordTab {
     return { ...tab, enteredChords: [...tab.enteredChords, entry].slice(-MOST_ENTERED_CHORDS) };
 }
 
-/** Whether a chord was entered against the same pitch as the one recorded before it. */
-const sameEntry = (recorded: RecordedChord | undefined, entry: RecordedChord): boolean =>
+/** Whether a chord was entered against the same pitch as the one before it in the record. */
+const sameEntry = (recorded: EnteredChord | undefined, entry: EnteredChord): boolean =>
     recorded !== undefined &&
     recorded.chordText === entry.chordText &&
     recorded.referenceText === entry.referenceText;
 
 /** What the fields hold when a recorded chord is put back in front of the reader. */
-const heldBy = (entry: RecordedChord) => ({
+const heldBy = (entry: EnteredChord) => ({
     chordText: entry.chordText,
     referenceText: entry.referenceText,
 });

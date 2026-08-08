@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-    FIELDS_OF_THE_PAGE,
+    WHAT_UNDO_DOES_TO_EACH_FIELD,
     historyReducer,
     startingFrom,
     type History,
     type StoreAction,
 } from './history';
+import { FIELD_ENTRIES } from './fieldEntry';
 import { activeTabOf, initialState } from './reducer';
 import type { Action, AppState, FieldName } from './rememberedState';
 
@@ -122,9 +123,9 @@ describe('what the history is left alone by', () => {
 describe('every field of the page is spoken for', () => {
     it('names each one exactly once', () => {
         const named = [
-            ...FIELDS_OF_THE_PAGE.work,
-            ...FIELDS_OF_THE_PAGE.settings,
-            ...FIELDS_OF_THE_PAGE.neitherWorkNorSetting,
+            ...WHAT_UNDO_DOES_TO_EACH_FIELD.work,
+            ...WHAT_UNDO_DOES_TO_EACH_FIELD.settings,
+            ...WHAT_UNDO_DOES_TO_EACH_FIELD.settledByARestore,
         ];
         expect([...named].sort()).toEqual(Object.keys(initialState()).sort());
         expect(new Set(named).size).toBe(named.length);
@@ -132,7 +133,7 @@ describe('every field of the page is spoken for', () => {
 
     it('takes back the work and no more', () => {
         const takenBack = walk(from(typing('0, 700')), { type: 'undo' });
-        const settings = FIELDS_OF_THE_PAGE.settings as (keyof AppState)[];
+        const settings = WHAT_UNDO_DOES_TO_EACH_FIELD.settings as (keyof AppState)[];
         for (const field of settings) {
             expect(takenBack.page[field]).toEqual(initialState()[field]);
         }
@@ -164,6 +165,9 @@ describe('a run of changes walked back and forward again', () => {
         { type: 'setNoteVolume', note: 0, volume: 0.8 },
         // Recording nothing themselves, these are what a run has to survive between changes.
         { type: 'selectTab', id: page.tabs[0].id },
+        { type: 'visitTab', id: page.tabs[0].id },
+        { type: 'moveActiveTab', by: 1 },
+        { type: 'putFieldBack', field: 'chord' },
         { type: 'setLastPlayed', chord: '4:5:6' },
         { type: 'setDecimals', decimals: 4 },
         { type: 'copySelectedTabs' },
@@ -171,7 +175,11 @@ describe('a run of changes walked back and forward again', () => {
 
     /** The part of the page the round trip is about, as one string to compare. */
     const workOf = (history: History) =>
-        JSON.stringify({ tabs: history.page.tabs, activeTabId: history.page.activeTabId });
+        JSON.stringify({
+            tabs: history.page.tabs,
+            activeTabId: history.page.activeTabId,
+            draft: history.page.draft,
+        });
 
     for (const seed of [1, 2, 3, 5, 8, 13, 21, 34]) {
         it(`comes back to the same work, run ${seed}`, () => {
@@ -627,5 +635,98 @@ describe('a draft waiting on the tab it was typed in', () => {
         const awayAgain = walk(back, { type: 'selectTab', id: tabs[0] });
         expect(awayAgain.page.tabs[1].chordText).toBe('9, 9');
         expect(awayAgain.page.draft).toBeNull();
+    });
+});
+
+describe('leaving a tab and pressing Enter come to the same thing', () => {
+    const twoTabs = () => {
+        const opened = from(typing('0, 700'), { type: 'addTab' }, typing('4:5:6'));
+        return { history: opened, tabs: opened.page.tabs.map((tab) => tab.id) };
+    };
+
+    /** Every field, entered by finishing with it and by walking away from it. */
+    const entering: [FieldName, string][] = [
+        ['chord', '0, 400'],
+        ['referencePitch', 'A4'],
+        ['beats', '3/2'],
+        ['integerLimit', '0096'],
+        ['divisions', '19'],
+        ['toleranceCents', '5'],
+    ];
+
+    it.each(entering)('leaves the tab holding the same thing for %s', (field, text) => {
+        const { history, tabs } = twoTabs();
+        const halfTyped = walk(history, { type: 'typeInField', field, text });
+
+        const byEnter = walk(halfTyped, FIELD_ENTRIES[field].keptBy(
+            FIELD_ENTRIES[field].readTyped ? (FIELD_ENTRIES[field].readTyped(text) as string) : text,
+        ));
+        const byLeaving = walk(halfTyped, { type: 'selectTab', id: tabs[0] });
+
+        expect(byLeaving.page.tabs[1]).toEqual(byEnter.page.tabs[1]);
+    });
+});
+
+describe('what leaves an entry standing where the reader left it', () => {
+    const halfTyped = () => walk(from(typing('0, 700')), { type: 'typeInField', field: 'chord', text: '9, 9' });
+
+    const leaveItStanding: StoreAction[] = [
+        // Moving a tab along the strip is not leaving the field the caret is in.
+        { type: 'moveActiveTab', by: 1 },
+        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'copySelectedTabs' },
+        { type: 'setDecimals', decimals: 4 },
+    ];
+
+    it.each(leaveItStanding)('leaves it standing through $type', (action) => {
+        expect(walk(halfTyped(), action).page.draft?.text).toBe('9, 9');
+    });
+
+    it('is cleared by the field it stands in being finished with', () => {
+        expect(walk(halfTyped(), typing('9, 9')).page.draft).toBeNull();
+    });
+});
+
+describe('picking the chord the fields already show', () => {
+    it('records no change, so Ctrl+Z never appears to do nothing', () => {
+        // Written the one way every chord is recorded, so the record ends on what the fields hold.
+        const entered = from(typing('0 700'), typing('4:5:6'));
+        const picked = walk(entered, {
+            type: 'pickEnteredChord',
+            index: activeTabOf(entered.page).enteredChords.length - 1,
+        });
+
+        expect(picked.behind).toEqual(entered.behind);
+    });
+
+    it('still records one for a chord written another way, which the fields do take', () => {
+        const entered = from(typing('0 700'), typing('0, 400'));
+        const picked = walk(entered, {
+            type: 'pickEnteredChord',
+            index: activeTabOf(entered.page).enteredChords.length - 1,
+        });
+
+        expect(activeTabOf(picked.page).chordText).toBe('0 400');
+        expect(picked.behind).toHaveLength(entered.behind.length + 1);
+    });
+});
+
+describe('the caret a change taken back asks for', () => {
+    it('is asked of no field while the entry restored waits on another tab', () => {
+        const opened = from(typing('0, 700'), { type: 'addTab' }, typing('4:5:6'));
+        const tabs = opened.page.tabs.map((tab) => tab.id);
+
+        // Typed on the second tab, then a run moves to the first, then a change is made there.
+        const parked = walk(
+            opened,
+            { type: 'typeInField', field: 'chord', text: '9, 9' },
+            { type: 'visitTab', id: tabs[0] },
+            { type: 'togglePinned', chord: '4:5:6' },
+        );
+        const back = walk(parked, { type: 'undo' });
+
+        expect(back.page.draft?.tabId).toBe(tabs[1]);
+        expect(back.page.activeTabId).toBe(tabs[0]);
+        expect(back.page.focusDraftField).toBeNull();
     });
 });

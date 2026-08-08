@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { DRAFTED_FIELDS } from '../store/draftedField';
+import { FIELD_ENTRIES } from '../store/fieldEntry';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDrafting } from '../hooks/useDrafting';
 import { useActiveTab, useDispatch } from '../store/useStore';
@@ -89,7 +89,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                 <span className="field__label">Beats</span>
                 <CommittedInput
                     value={tab.beats}
-                    readTyped={DRAFTED_FIELDS.beats.readTyped}
+                    readTyped={FIELD_ENTRIES.beats.readTyped}
                     drafting={draftingTheBeats}
                     onCommit={(beats) => dispatch({ type: 'setBeats', beats })}
                     placeholder="1 or 3/2"

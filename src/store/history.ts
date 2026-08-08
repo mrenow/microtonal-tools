@@ -7,6 +7,8 @@ const MOST_CHANGES_KEPT = 200;
 /** Quiet time that ends a burst, so that what follows it is a change of its own. */
 export const BURST_PAUSE_MS = 500;
 
+const WORK_FIELDS = ['tabs', 'activeTabId', 'draft'] as const;
+
 /**
  * The part of the page taking back a change puts back.
  *
@@ -14,17 +16,10 @@ export const BURST_PAUSE_MS = 500;
  * forward to show it happening. Everything outside it is a setting, and stays where the reader put
  * it however far back they go.
  */
-export type Work = Pick<AppState, 'tabs' | 'activeTabId' | 'draft'>;
+export type Work = Pick<AppState, (typeof WORK_FIELDS)[number]>;
 
-/**
- * Every field of the page, told apart by what taking back a change does to it.
- *
- * Two are in neither list. Restoring the picking would drag the picked-out tabs back from wherever
- * the reader has since put them, so it is mended after a restore rather than restored. Which field
- * the caret belongs in is asked for by a restore and answered once, so restoring it would pull the
- * caret into a field the reader is not in every time a later change landed on the same page.
- */
-export const FIELDS_OF_THE_PAGE = {
+/** Every field of the page, told apart by what taking back a change does to it. */
+export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
     work: ['tabs', 'activeTabId', 'draft'],
     settings: [
         'copiedTabs',
@@ -36,7 +31,9 @@ export const FIELDS_OF_THE_PAGE = {
         'player',
         'waveformWindowSeconds',
     ],
-    neitherWorkNorSetting: ['selectedTabIds', 'focusDraftField'],
+    // Restoring the picking would drag the picked-out tabs back from wherever the reader has
+    // since put them, and the caret is asked for by a restore rather than carried through one.
+    settledByARestore: ['selectedTabIds', 'focusDraftField'],
 } satisfies Record<string, (keyof AppState)[]>;
 
 /** What the store takes: a change to the page, or a move along the changes behind it. */
@@ -73,19 +70,21 @@ export const startingFrom = (page: AppState): History => ({
 
 const workOf = ({ tabs, activeTabId, draft }: AppState): Work => ({ tabs, activeTabId, draft });
 
-/** A restored draft is only there to be read with the caret in it, so the field is asked to take it. */
 const pageWithWork = (page: AppState, work: Work): AppState =>
-    keepThePickedWhole({ ...page, ...work, focusDraftField: work.draft?.field ?? null });
+    keepThePickedWhole({
+        ...page,
+        ...work,
+        // A restored entry is only there to be read with the caret in it, and only the field it
+        // belongs to can take one. One waiting on another tab is asked for nothing.
+        focusDraftField:
+            work.draft?.tabId === work.activeTabId ? (work.draft?.field ?? null) : null,
+    });
 
 const sameWork = (page: AppState, work: Work): boolean =>
-    page.tabs === work.tabs && page.activeTabId === work.activeTabId && page.draft === work.draft;
+    WORK_FIELDS.every((field) => page[field] === work[field]);
 
-/** What an action does to the history. */
-type ChangeKind =
-    /** It is recorded, either as a change of its own or folded into the one before it. */
-    | 'ownChange'
-    /** It changes the page and leaves the history as it stands. */
-    | 'recordsNothing';
+/** What an action does to the history: it is written into it, or it leaves it as it stands. */
+type ChangeKind = 'recorded' | 'recordsNothing';
 
 /**
  * What each action does to the history.
@@ -95,25 +94,25 @@ type ChangeKind =
  * on the page, and is answered before this is read.
  */
 const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> = {
-    addTab: 'ownChange',
-    closeActiveTab: 'ownChange',
-    moveActiveTab: 'ownChange',
-    moveTab: 'ownChange',
-    setTabColor: 'ownChange',
-    pasteTabs: 'ownChange',
-    togglePinned: 'ownChange',
-    pickEnteredChord: 'ownChange',
-    setTabName: 'ownChange',
-    setChordText: 'ownChange',
-    setReferenceText: 'ownChange',
-    setBeats: 'ownChange',
-    setNoteVolume: 'ownChange',
-    setIntegerLimit: 'ownChange',
-    setToleranceCents: 'ownChange',
-    setDivisions: 'ownChange',
-    typeInField: 'ownChange',
-    putFieldBack: 'ownChange',
-    discardDraft: 'ownChange',
+    addTab: 'recorded',
+    closeActiveTab: 'recorded',
+    moveActiveTab: 'recorded',
+    moveTab: 'recorded',
+    setTabColor: 'recorded',
+    pasteTabs: 'recorded',
+    togglePinned: 'recorded',
+    pickEnteredChord: 'recorded',
+    setTabName: 'recorded',
+    setChordText: 'recorded',
+    setReferenceText: 'recorded',
+    setBeats: 'recorded',
+    setNoteVolume: 'recorded',
+    setIntegerLimit: 'recorded',
+    setToleranceCents: 'recorded',
+    setDivisions: 'recorded',
+    typeInField: 'recorded',
+    putFieldBack: 'recorded',
+    discardDraft: 'recorded',
 
     // Moving between tabs is not an edit, and a run through the tabs moves once a beat.
     selectTab: 'recordsNothing',
@@ -136,7 +135,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
 };
 
 /** What a recorded action folds into, so that a run of them makes one change and two runs make two. */
-type Burst = { joins: string; whateverThePause: boolean } | null;
+type Burst = { joins: string; whateverThePause: boolean };
 
 /**
  * Which run of changes an action belongs to, or null for one that stands alone.
@@ -147,7 +146,7 @@ type Burst = { joins: string; whateverThePause: boolean } | null;
  * fresh edit — but only where a draft was open, which is what tells a typed entry from the same
  * action dispatched by a button.
  */
-const burstOf = (page: AppState, action: Action): Burst => {
+const burstOf = (page: AppState, action: Action): Burst | null => {
     switch (action.type) {
         case 'setNoteVolume':
             return { joins: `volume:${page.activeTabId}:${action.note}`, whateverThePause: false };
@@ -172,12 +171,12 @@ const burstOf = (page: AppState, action: Action): Burst => {
     }
 };
 
-const foldingIntoTheDraft = (page: AppState, field: FieldName | undefined): Burst =>
+const foldingIntoTheDraft = (page: AppState, field: FieldName | undefined): Burst | null =>
     field !== undefined && page.draft?.field === field
         ? { joins: `field:${field}`, whateverThePause: true }
         : null;
 
-const continuesTheChangeBefore = (history: History, burst: NonNullable<Burst>, at: number): boolean =>
+const continuesTheChangeBefore = (history: History, burst: Burst, at: number): boolean =>
     history.lastChange !== null &&
     history.lastChange.joins === burst.joins &&
     (burst.whateverThePause || at - history.lastChange.at < BURST_PAUSE_MS);
@@ -226,12 +225,9 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
         return { ...history, page, lastChange: movedTab ? null : history.lastChange };
     }
 
-    // Anything recorded settles the field it came from, one keystroke aside.
-    const settled = action.type === 'typeInField' ? page : withNoDraft(page);
-
     // A page asked for what it already shows has nothing to take back.
     const was = workOf(history.page);
-    if (sameWork(settled, was)) return { ...history, page: settled };
+    if (sameWork(page, was)) return { ...history, page };
 
     const burst = burstOf(history.page, action);
 
@@ -241,19 +237,13 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
 
     // The change already behind the page is the one to go back to, so this adds none of its own.
     if (burst && continuesTheChangeBefore(history, burst, at)) {
-        return { ...history, page: settled, lastChange: carriesOn };
+        return { ...history, page, lastChange: carriesOn };
     }
 
     return {
-        page: settled,
+        page,
         behind: [...history.behind, was].slice(-MOST_CHANGES_KEPT),
         ahead: [],
         lastChange: carriesOn,
     };
 }
-
-/** A draft waiting on another tab is that tab's, so a change made here leaves it standing. */
-const withNoDraft = (page: AppState): AppState =>
-    page.draft === null || page.draft.tabId !== page.activeTabId
-        ? page
-        : { ...page, draft: null };

@@ -8,11 +8,11 @@ type UndoButtonsProps = {
 };
 
 /**
- * Takes back the last change made anywhere on the page, and puts it back.
+ * Two buttons in the header, for taking a change back and bringing it forward.
  *
  * These stand on the page as well as on the keyboard because a change can be taken back out of
- * sight — a pin on a tab scrolled off the strip, a colour, a volume with nothing sounding — and
- * without them a press that reached something invisible reads the same as one that reached nothing.
+ * sight, and a press that reached something invisible would otherwise read the same as one that
+ * reached nothing.
  */
 export function UndoButtons({ changesEitherSide, onUndo, onRedo }: UndoButtonsProps) {
     return (
@@ -35,7 +35,7 @@ export function UndoButtons({ changesEitherSide, onUndo, onRedo }: UndoButtonsPr
 
             <button
                 type="button"
-                className="undo-buttons__button undo-buttons__button--forward"
+                className="undo-buttons__button"
                 aria-label="Redo"
                 title={`Redo (${hotkeyTextFor('redo')})`}
                 disabled={!changesEitherSide.ahead}

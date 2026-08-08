@@ -6,7 +6,7 @@ export type TabId = string;
 export type SortColumn = 'rms' | 'complexity' | 'limit' | 'deviation';
 
 /** One chord as it was entered, with the pitch it was written against. */
-export type RecordedChord = {
+export type EnteredChord = {
     /** The chord as it was typed, written the one way every chord is kept. */
     chordText: string;
     /** What 0 cents meant at the time, as it was typed. */
@@ -38,18 +38,12 @@ export type ChordTab = {
     /** Chord this tab sounded most recently, played again on returning to the tab. */
     lastPlayed: string | null;
     /** Chords entered in this tab that read as a chord, oldest first. */
-    enteredChords: RecordedChord[];
+    enteredChords: EnteredChord[];
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;
 };
 
-/**
- * A field whose text the page holds while it is being typed, rather than the field itself.
- *
- * Every field standing for part of the work is one of these, however short. A field left holding
- * its own draft keeps what was typed on the way out, landing a change after the reader has taken
- * one back and putting what lay ahead out of reach.
- */
+/** The fields whose half-typed text the page holds. */
 export type FieldName =
     | 'chord'
     | 'referencePitch'
@@ -96,7 +90,10 @@ export type AppState = {
     /**
      * Text standing in a field before it is kept, or null while no field is part-way typed into.
      *
-     * One slot is enough: only one field can hold the caret.
+     * One slot is enough: only one field can hold the caret. Every field standing for part of the
+     * work hands its text over, however short. A field left holding its own would keep what was
+     * typed on the way out, landing a change after the reader had taken one back and putting what
+     * lay ahead out of reach.
      */
     draft: Draft | null;
     /** A field the caret belongs in, put there by a change being taken back or put forward. */

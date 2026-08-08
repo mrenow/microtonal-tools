@@ -12,7 +12,7 @@ import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
-import type { AppState, ChordTab, RecordedChord, SortColumn } from './rememberedState';
+import type { AppState, ChordTab, EnteredChord, SortColumn } from './rememberedState';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -277,7 +277,7 @@ const isWrittenChords = (value: unknown): value is WrittenChord[] =>
         );
     });
 
-const readRecordedChord = (written: WrittenChord): RecordedChord => ({
+const readEnteredChord = (written: WrittenChord): EnteredChord => ({
     chordText: written.chord,
     referenceText: written.referencePitch,
 });
@@ -398,8 +398,8 @@ function readTab(value: unknown): ChordTab | null {
         return null;
     }
 
-    const history = asRecord(tab.history);
-    if (!history || !isWrittenChords(history.entries) || !isFiniteNumber(history.at)) return null;
+    const entered = asRecord(tab.history);
+    if (!entered || !isWrittenChords(entered.entries) || !isFiniteNumber(entered.at)) return null;
 
     return {
         id: tab.id,
@@ -413,7 +413,7 @@ function readTab(value: unknown): ChordTab | null {
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
-        enteredChords: history.entries.map(readRecordedChord),
+        enteredChords: entered.entries.map(readEnteredChord),
         colorSlot: tab.colorSlot,
     };
 }

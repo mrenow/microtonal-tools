@@ -372,7 +372,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
-- The page is the same height however many chords have been recorded, since stepping through them replaces the field's contents rather than adding to the page. **[browser]**
+- The page is the same height however many chords a tab has recorded, since they are opened in a menu over the page rather than added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone
 

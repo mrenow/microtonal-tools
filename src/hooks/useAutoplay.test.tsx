@@ -5,7 +5,7 @@ import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
-import { apply } from '../store/statesUnderTest';
+import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useAutoplay, type Autoplay } from './useAutoplay';
 
@@ -61,7 +61,7 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
         const state = history.page;
         const dispatch = stamping(stamp);
         held = state;
-        return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
+        return <StoreContext.Provider value={storeHolding(history, dispatch)}>{children}</StoreContext.Provider>;
     }
 
     render(

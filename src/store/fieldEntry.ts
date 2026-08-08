@@ -1,0 +1,55 @@
+import { canonicalBeats } from '../lib/beats';
+import { wholeNumberIn } from '../lib/wholeNumberIn';
+import type { Action, FieldName } from './rememberedState';
+
+type FieldEntry = {
+    /** Reads what was typed as the value the field will keep, or null for one it will not. */
+    readTyped?: (typed: string) => string | null;
+    /** The change the field makes on keeping what was typed. */
+    keptBy: (kept: string) => Action;
+    /** The span a number field offers and will keep within. */
+    range?: { lowest: number; highest: number };
+};
+
+const INTEGERS = { lowest: 1, highest: 512 };
+const DIVISIONS = { lowest: 1, highest: 1200 };
+const TOLERANCE = { lowest: 0, highest: 100 };
+
+/**
+ * How each field reads what was typed, and the change it makes on keeping it.
+ *
+ * One place for both, so that pressing Enter and leaving the tab mid-entry cannot come to different
+ * things: leaving makes the very change the field itself would have made.
+ */
+export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
+    chord: {
+        keptBy: (chordText) => ({ type: 'setChordText', chordText }),
+    },
+    referencePitch: {
+        keptBy: (referenceText) => ({ type: 'setReferenceText', referenceText }),
+    },
+    beats: {
+        readTyped: canonicalBeats,
+        keptBy: (beats) => ({ type: 'setBeats', beats }),
+    },
+    integerLimit: {
+        readTyped: wholeNumberIn(INTEGERS.lowest, INTEGERS.highest),
+        keptBy: (kept) => ({ type: 'setIntegerLimit', integerLimit: Number(kept) }),
+        range: INTEGERS,
+    },
+    divisions: {
+        readTyped: wholeNumberIn(DIVISIONS.lowest, DIVISIONS.highest),
+        keptBy: (kept) => ({ type: 'setDivisions', divisions: Number(kept) }),
+        range: DIVISIONS,
+    },
+    toleranceCents: {
+        readTyped: wholeNumberIn(TOLERANCE.lowest, TOLERANCE.highest),
+        keptBy: (kept) => ({ type: 'setToleranceCents', toleranceCents: Number(kept) }),
+        range: TOLERANCE,
+    },
+};
+
+/** The changes by which a field is finished with, after which nothing stands half typed in it. */
+export const FINISHES_A_FIELD: ReadonlySet<Action['type']> = new Set(
+    Object.values(FIELD_ENTRIES).map((field) => field.keptBy('').type),
+);

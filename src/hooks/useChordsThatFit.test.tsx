@@ -5,7 +5,7 @@ import { worstDeviation } from '../lib/chordRow';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
-import { apply } from '../store/statesUnderTest';
+import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
 
@@ -22,9 +22,8 @@ function reading(...actions: Action[]): ChordsThatFit {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
-        const state = history.page;
         const dispatch = stamping(stamp);
-        return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
+        return <StoreContext.Provider value={storeHolding(history, dispatch)}>{children}</StoreContext.Provider>;
     }
 
     render(

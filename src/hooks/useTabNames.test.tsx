@@ -5,7 +5,7 @@ import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import { activeTabOf } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
-import { apply } from '../store/statesUnderTest';
+import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useTabNames } from './useTabNames';
 
@@ -24,9 +24,8 @@ function nameInFront(...actions: Action[]): string {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
-        const state = history.page;
         const dispatch = stamping(stamp);
-        return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
+        return <StoreContext.Provider value={storeHolding(history, dispatch)}>{children}</StoreContext.Provider>;
     }
 
     render(

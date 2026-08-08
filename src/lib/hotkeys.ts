@@ -79,8 +79,8 @@ export const HOTKEYS: Hotkey[] = [
         standsAsideForFields: true,
         description: 'Paste the copied tabs',
     },
-    { action: 'undo', keys: ['z'], mod: true, description: 'Undo' },
-    { action: 'redo', keys: ['z'], mod: true, shift: true, description: 'Redo' },
+    { action: 'undo', keys: ['z'], mod: true, description: 'Take back the last change' },
+    { action: 'redo', keys: ['z'], mod: true, shift: true, description: 'Bring the change forward' },
 ];
 
 const pressesMod = (event: KeyboardEvent): boolean => event.ctrlKey || event.metaKey;

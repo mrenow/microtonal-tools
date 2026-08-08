@@ -1,5 +1,13 @@
+import type { History, StoreAction } from './history';
 import { initialState, reducer } from './reducer';
 import type { Action, AppState } from './rememberedState';
+
+/** The store as the page holds it, for a test that renders a hook or a card against it. */
+export const storeHolding = (history: History, dispatch: (action: StoreAction) => void) => ({
+    state: history.page,
+    dispatch,
+    changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 },
+});
 
 /** Puts a page through a run of changes, as working in it would. */
 export const apply = (state: AppState, ...actions: Action[]): AppState =>

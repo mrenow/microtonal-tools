@@ -1,6 +1,6 @@
 /** Beats a tab may be held for, either side of which a count is turned down. */
-export const FEWEST_BEATS = 1 / 64;
-export const MOST_BEATS = 64;
+const FEWEST_BEATS = 1 / 64;
+const MOST_BEATS = 64;
 
 /** Beats a tab is held for until the reader says otherwise. */
 export const DEFAULT_BEATS = '1';

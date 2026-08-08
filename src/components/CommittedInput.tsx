@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type Ref } from 'react';
 
-/**
- * Where the text being typed into a field is held, for a field whose draft the page keeps.
- *
- * A field given none keeps its own draft, which suits one too short for taking back a keystroke to
- * be worth anything.
- */
+/** Where the text being typed into a field is held, for a field whose draft the page keeps. */
 export type Drafting = {
     /** Text standing in the field now, or null while it holds what was last kept. */
     text: string | null;
     onType: (text: string) => void;
-    /** The field could not keep what was typed, or it was what the field already held. */
+    /** Puts back what the field last kept. */
     onPutBack: () => void;
     /** Escape: what was typed is thrown away. */
     onDiscard: () => void;

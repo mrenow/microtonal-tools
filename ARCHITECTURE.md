@@ -18,7 +18,7 @@ The hooks that know nothing of the store live here too: `usePlayer` drives the a
 
 ## `src/store` — what the page remembers
 
-The tabs, their chords, what is pinned, and the settings, held in one reducer (`reducer.ts`) over one set of types (`rememberedState.ts`), which names every change a tab can undergo. A second reducer wraps it (`history.ts`) and keeps the work behind and ahead of the page, so any run of changes can be walked back; it is the only part that knows what Ctrl+Z reaches and what it leaves alone. `AppStore.tsx` holds that history for the page and writes the page out once the typing stops; `useStore.ts` is how everything else reads it, through `useAppState`, `useDispatch`, and `useActiveTab`.
+The tabs, their chords, what is pinned, and the settings, held in one reducer (`reducer.ts`) over one set of types (`rememberedState.ts`), which names every change a tab can undergo. A second reducer wraps it (`history.ts`) and keeps the work behind and ahead of the page, so any run of changes can be walked back; it is the only part that knows what Ctrl+Z reaches and what it leaves alone. Beside them, `fieldEntry.ts` says how each field reads what is typed into it and what change keeping that makes, so pressing Enter and walking away from a field cannot come to different things. `AppStore.tsx` holds the changes behind and ahead of the page and writes the page out once the typing stops; `useStore.ts` is how everything else reads it, through `useAppState`, `useDispatch`, and `useActiveTab`.
 
 Beside them: the saved-project format and its migrations (`projectFile.ts`), the working copy and files (`persistence.ts`), projects kept by name (`projectLibrary.ts`), the one way to reach the browser's storage (`browserStorage.ts`), and a stand-in for that storage used by the tests (`memoryStorage.ts`).
 
@@ -33,6 +33,7 @@ One hook per job:
 - `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and what the plot holds.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
 - `useTabNames` — names each tab after the note its chord is built on.
+- `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.
 - `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.
 
 `App.tsx` calls these and lays out the page. Work that grows past a few lines there belongs in a hook.
