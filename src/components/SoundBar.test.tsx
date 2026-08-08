@@ -118,3 +118,11 @@ describe('how long a chord takes to slide into the next', () => {
         expect(bar.glide().closest('label')?.textContent).toBe('Glide 120 ms');
     });
 });
+
+describe('how fast the tabs play in turn', () => {
+    it('is labelled bpm, short enough to sit on one line over its field', () => {
+        barOver();
+
+        expect((screen.getByLabelText('bpm') as HTMLInputElement).value).toBe('100');
+    });
+});

@@ -430,7 +430,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Nothing on the way to an entry is searched, drawn, sounded, or kept in the chord history. **[browser]**
 - Every field standing for part of the work — the chord, the pitch it is written against, the beats, and the three search settings — hands its half-typed text to the page, so Ctrl+Z reaches it. A field holding its own draft would go on showing what was typed after a change was taken back, then keep it on leaving, landing a change the reader never asked for and putting what lay ahead out of reach. **[test]** **[browser]**
 - Each field is a run of its own, so typing in one and then another is two changes. **[test]**
-- The fields that stand for a setting rather than for the work — the decimals, the beats a minute, a project's name — keep their own drafts, undo not reaching them either way. **[test]**
+- The fields that stand for a setting rather than for the work — the decimals, the bpm, a project's name — keep their own drafts, undo not reaching them either way. **[test]**
 - A half-typed chord is not saved: a fresh visit opens on the last chord kept. **[test]** **[browser]**
 - A dead key or an input method builds its character in the field alone, and shortcuts pressed part-way through it are left to the composition. **[test]**
 - Escape puts back what the field held. **[browser]**
@@ -470,7 +470,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Dragging a note's volume, or a tab's chord volume, is one change however far the fader travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, a chord volume's is apart from any note's, and one tab's is apart from another's. **[test]** **[browser]**
 - A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
-- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, whether the anchor note goes in the base note field, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
+- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, whether the anchor note goes in the base note field, the output settings, the bpm, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
 - Whether the sound follows the chord field is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 - Moving between tabs is not itself a change, and neither is filling the clipboard or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
 - Playing a chord is a change of its own that Ctrl+Z reaches. Taking it back changes what the tab sounds on arrival and leaves the sound exactly as it is, neither starting nor stopping it. **[test]** **[browser]**
@@ -608,6 +608,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
 - The chord card is no taller for carrying the bend and the glide-in choice: its fields hold one line at the usual window width and at a narrowed one. **[browser]**
 - The Sound Bar is no taller for carrying how long a slide takes. **[browser]**
+- The Sound Bar is one control tall: every label in it sits on one line above its control, so no control in the bar stands taller than the rest. A label too long for its field would wrap and lift the whole page. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone

@@ -60,7 +60,7 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
             </div>
 
             <label className="field field--number field--tempo">
-                <span className="field__label">Beats a minute</span>
+                <span className="field__label">bpm</span>
                 <CommittedInput
                     type="number"
                     min={SLOWEST_BEATS_PER_MINUTE}
