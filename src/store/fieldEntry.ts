@@ -49,6 +49,17 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
     },
 };
 
+/**
+ * Whether a number is one this field would keep, for a value arriving from a saved project.
+ *
+ * A field the reader types into keeps only what it will keep; a project holding anything else was
+ * written by no release of this app.
+ */
+export const wouldKeep = (field: FieldName, value: number): boolean => {
+    const { readTyped } = FIELD_ENTRIES[field];
+    return readTyped ? readTyped(String(value)) !== null : true;
+};
+
 /** The changes by which a field is finished with, after which nothing stands half typed in it. */
 export const FINISHES_A_FIELD: ReadonlySet<Action['type']> = new Set(
     Object.values(FIELD_ENTRIES).map((field) => field.keptBy('').type),

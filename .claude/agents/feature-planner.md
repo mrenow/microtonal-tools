@@ -55,7 +55,7 @@ Hold the design in your own head while you work it out; write it down once it is
 
 ## What you hand back
 
-End your turn with one of these, and nothing else after it.
+Every turn you take ends with one of these, and nothing else after it. A turn that ends without one is read as a dead planner and your request is given to someone else, so hand back `BLOCKED` rather than nothing at all — including when the very first thing you tried, reading your request file, did not work.
 
 **QUESTIONS** — followed by your restatement, examples, and a numbered list of questions. For each question, give two to four concrete answers you would accept, with what each one would mean for the feature.
 

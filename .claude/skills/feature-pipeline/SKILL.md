@@ -15,24 +15,42 @@ If the user named a request when starting, that one goes first. Otherwise take r
 - Create the board if it is missing, and make sure `.feature-work/` is in `.gitignore`.
 - List the open requests: everything in `feature-requests/` outside `done/`.
 
+## How to start a planner here
+
+Three rules, each of which was found the hard way:
+
+- **Do not give a planner a name.** A named agent is spawned through a mailbox that never delivers the prompt: the spawn reports success, the agent appears nowhere in the agent list or the task list, and it goes idle within seconds having read nothing. Unnamed planners run immediately and come back with their verdict.
+- **Start all three in one message.** Several agent calls in a single message run at the same time and their results arrive together, which is the round you want anyway. Started one message at a time, they run one after another.
+- **Keep the agent id from each spawn result and resume with that.** That is the address for sending a planner its answers, since it has no name. Resuming picks it up with everything it had already read.
+
 ## The board
 
-You are the only writer. One block per request, kept current as things move:
+You are the only writer. It opens with the queue of requests nobody has picked up, in the order they will be taken, and then carries one block per request that is under way:
 
 ```
+# Open, unclaimed
+- <slug>
+- <slug>
+...
+
 ## <slug>
-- state: planning | awaiting-answers | ready | building | done | halted
+- state: planning | awaiting-answers | ready | building | done | stalled | halted
 - planner: <agent name>
+- attempts: <how many planners have been started on this>
 - base commit: <short hash>
 - touches: <the areas and files this would change, in plain words>
 - note: <anything the next agent should know>
 ```
 
-Agents read it to see what everyone else is up to. Update it as soon as a state changes, not at the end of a round.
+Agents read it to see what everyone else is up to. Update it as soon as a state changes, not at the end of a round. Move a slug out of the queue at the moment you claim it, so no two planners can take the same request.
 
 ## The loop
 
-**Keep three planners alive.** Whenever fewer than three are running and open requests remain, start another `feature-planner` in the background, named after its slug, with the full paths of its request file and the board. Record the claim on the board before you start it.
+**Start one planner first and see it come back.** The first planner of a run is the smoke test: wait for its restatement and questions before starting any others. If it comes back with nothing, you have found out at the cost of one request instead of three.
+
+**Then keep three planners alive.** Whenever fewer than three are running and open requests remain, start another `feature-planner` in the background, named after its slug, with the full paths of its request file and the board. Record the claim on the board before you start it.
+
+**Check the work before you believe the report.** A planner going quiet is not evidence that it did anything. Every time a planner comes back — with a verdict or with nothing — look at its request file: `git status --short feature-requests/` and the file's modified time. A planner that has read its request and asked its questions has left the file alone so far, which is fine on the first round; a planner claiming `READY` that has not written its file has not planned anything, whatever it says.
 
 **Carry the questions.** A planner ends its turn with `QUESTIONS`, `READY`, or `BLOCKED`.
 
@@ -40,6 +58,10 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 - Do not sit on a question while other planners are still thinking; they keep working through the round either way. But do not interrupt the user once per planner either — one round of questions covering everyone beats three.
 - On `READY`, mark it `ready` and record its base commit and what it touches.
 - On `BLOCKED`, tell the user why in one line and leave the request where it is.
+
+**A planner that produces nothing is a failure, not a wait.** Ending a turn with no verdict, or with `READY` over an untouched request file, counts as a failed attempt — record it in `attempts` and never sit waiting for a verdict that is not coming. Send that planner one message asking for its verdict. If the next reply is empty too, start one fresh planner on the same request. A second empty planner means the request is `stalled`: leave it, and take the next one from the queue.
+
+**Two stalled requests mean planning itself is broken.** One request that goes nowhere is that request's problem; two is the machinery. Stop the run, say which requests stalled and what you checked to decide they had done nothing, and ask the user how to go on. Do not keep starting planners into a hole, and do not start planning yourself to keep things moving — your context is the only one that lasts the whole run, and a run that quietly turns into you writing plans is worse than a run that stops.
 
 **Keep exactly one builder running.** When a plan is ready and nothing is building, start `feature-implementer` in the background on the oldest ready plan, with the full paths of its request file, the board, and the main checkout. Mark it `building`.
 
@@ -51,7 +73,8 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 
 ## Things that go wrong if you forget them
 
-- **Never plan or build yourself.** Your context is the only one that survives the whole run; spend it on the board and the questions.
+- **Never plan or build yourself**, even when the planners are failing and the run has stopped moving. Your context is the only one that survives the whole run; spend it on the board and the questions. When there is no way forward, stop and ask.
+- **An idle agent is not a finished agent.** Believe the request file and `git status`, not the fact that something went quiet.
 - **The user is only asked about meaning and technical calls.** Nobody confirms that a finished feature was built correctly, so the questions during planning have to be thorough enough that nothing needs checking afterwards.
 - **Each request file has one writer** — its own planner, and then the builder that retires it. You write the board, and nothing else.
 - **A planner that has gone quiet is still addressable.** Send it a message rather than starting a fresh one, which would lose everything it read.

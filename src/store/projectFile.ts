@@ -12,7 +12,8 @@ import {
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
-import type { AppState, ChordTab, EnteredChord, SortColumn } from './rememberedState';
+import { wouldKeep } from './fieldEntry';
+import type { AppState, ChordTab, EnteredChord, FieldName, SortColumn } from './rememberedState';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -256,6 +257,10 @@ const SORT_COLUMNS: SortColumn[] = ['rms', 'complexity', 'limit', 'deviation'];
 const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
 
+/** Whether a saved number is one its own field would keep, so a project cannot hold what typing cannot. */
+const isKeptByItsField = (field: FieldName, value: unknown): value is number =>
+    isFiniteNumber(value) && wouldKeep(field, value);
+
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
@@ -375,10 +380,14 @@ function readTab(value: unknown): ChordTab | null {
     }
 
     const search = asRecord(tab.search);
-    if (!search || !isFiniteNumber(search.integerLimit) || !isFiniteNumber(search.toleranceCents)) {
+    if (
+        !search ||
+        !isKeptByItsField('integerLimit', search.integerLimit) ||
+        !isKeptByItsField('toleranceCents', search.toleranceCents) ||
+        !isKeptByItsField('divisions', search.divisions)
+    ) {
         return null;
     }
-    if (!isFiniteNumber(search.divisions) || search.divisions <= 0) return null;
 
     const plot = asRecord(tab.plot);
     if (

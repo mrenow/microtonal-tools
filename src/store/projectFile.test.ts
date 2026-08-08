@@ -110,6 +110,18 @@ describe('reading a project back', () => {
         ['no reference pitch', { chord: { text: '0' } }],
         ['an integer limit that is not a number', { search: { integerLimit: 'lots' } }],
         ['a scale of no divisions', { search: { integerLimit: 64, toleranceCents: 25, divisions: 0 } }],
+        [
+            'an integer limit wider than the field would keep',
+            { search: { integerLimit: 1000, toleranceCents: 25, divisions: 12 } },
+        ],
+        [
+            'a tolerance below nothing',
+            { search: { integerLimit: 64, toleranceCents: -1, divisions: 12 } },
+        ],
+        [
+            'a scale of part of a division',
+            { search: { integerLimit: 64, toleranceCents: 25, divisions: 12.5 } },
+        ],
         ['a record that is not a list of chords', { history: { entries: [1, 2], at: 0 } }],
         [
             'a recorded chord with no pitch behind it',

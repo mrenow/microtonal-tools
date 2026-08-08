@@ -286,6 +286,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
 - A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
+- A number a project holds is turned down unless its own field would keep it, so a hand-written integer limit of a thousand or a scale of half a division cannot get in where typing one could not. **[test]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 

@@ -62,7 +62,7 @@ The name is read back from an entry in storage, so the page knows which project 
 - `colorSlot` — fixes the tab's colour for as long as it exists.
 - `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
 - `chord.referencePitch` — the pitch 0 cents means, as typed.
-- `search` — how wide a net the ratio search casts, and how many divisions of the octave the scale the chord is played on has.
+- `search` — how wide a net the ratio search casts, and how many divisions of the octave the scale the chord is played on has. Each is a whole number within the span its own control offers, and a project holding anything else is turned down.
 - `plot.pinnedChords` — one entry per plot colour, or `null` for a colour nothing holds. An entry is a ratio chord written `4:5:6`, or a chord played on a scale written `19edo:0,6,11` — the divisions, then the steps it stands on. The length is the number of colours the plot has.
 - `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a chord written the way a pinned one is. `null` before the tab has sounded anything.
 - `history.entries` — the chords recorded in this tab, oldest first. Each entry holds the chord as it was typed and the pitch it was written against, since the same chord means other notes against another pitch.
