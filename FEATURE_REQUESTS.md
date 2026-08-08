@@ -9,3 +9,5 @@ This page is where a request starts. Jot it down here under a `##` heading, in a
 # New requests
 
 Nothing waiting.
+
+Everything written here up to 8 August 2026 has its own file under [feature-requests](feature-requests) — including the six that were written here a second time. One of those, allowing accidentals to be written either way round, is already retired: the app does it, and the tests already assert both of the request's own examples.
