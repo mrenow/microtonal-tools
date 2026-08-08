@@ -18,7 +18,7 @@ Base note C4 = 261.625565 Hz, field holds `0, 400, 700`.
 
 1. **Nothing sounding.** The strip's first entry reads `C4 E4 G4`. A square play control now sits at its left, named after those notes. Press it: 261.625565, 329.627557, 392.437589 Hz sound, the control shows a stop, the plot's top row draws heavier, a run through the tabs stops, and the tab remembers your chord as what it sounds on arrival. Press it again: silence.
 2. **A pinned chord is sounding.** `4:5:6@261.625565Hz` is pinned and playing 261.625565, 327.031956, 392.438348 Hz. The field's control is grey. One press of the new strip control swaps straight to 261.625565, 329.627557, 392.437589, the pin's own control goes back to showing a play, and the new control shows a stop.
-3. **Your chord sounding, then edited, with Follow the chord field while playing off.** `0, 400, 700` is sounding. You retype `0, 386, 702` and press Enter. The same three oscillators go on sounding the same pitches, untouched. What is sounding stops being called your chord and becomes **a chord of its own**, belonging to no field and no pin: the field's control is grey, no row of the plot is drawn heavier, and the new strip control shows a play. One press of it sounds 261.625565, 327.098107, 392.581586 — the chord the field now holds.
+3. **Your chord sounding, then edited, with Follow the chord field while playing off.** `0, 400, 700` is sounding. You retype `0, 386, 702` and press Enter. The same three oscillators go on sounding the same pitches, untouched. What is sounding stops being called your chord and becomes **a chord of its own**, belonging to no field and no pin: the field's control is grey, no row of the plot is drawn heavier, and the new strip control shows a play. One press of it sounds 261.625565, 327.098107, 392.581586 — the chord the field now holds. A chord of its own is listed nowhere and drawn nowhere on the day this lands, exactly as today, the only sign of it being the grey control; `pin-the-playing-chord-from-the-plot` gives it an entry in the strip, and it is drawn only once pinned from there.
 4. **The edit taken back.** Ctrl+Z puts `0, 400, 700` back. The field's chord is again what is sounding, so the sound is called your chord once more: the field's control loses its grey, the top row draws heavier, and the new strip control shows a stop. Nothing was started, stopped or retuned — the same oscillators have been sounding throughout.
 5. **Field emptied.** The strip's first entry is not drawn at all, so the new control goes with it. Pinned chords keep their entries and their controls. A sound already playing is left exactly as it was, and goes on being called your chord, there being no other chord for the field to hold.
 
@@ -40,7 +40,15 @@ The answer removes the softness rather than working around it. The key becomes t
 
 **Is that a new slot, or a value the slot from `pinned-chords-stay` can hold?** Neither, and the reason matters. `pinned-chords-stay` gave each tab a stored slot for the chord it sounds on arrival, holding either a chord written out in full or the pointer `your chord`. What the user is describing is not that slot: it is which chord is **sounding**, which is not stored at all and is a separate thing from what the tab will sound on arrival. So no field is added, no saved-format step is needed, and the tab's arrival slot goes on pointing at the chord field, so arriving at the tab still plays whatever the field now holds.
 
-That separation is not a dodge but a hard limit: a chord of its own **cannot** be written into the arrival slot today, because a typed chord of cent values has no written form — a representation is only a ratio chord, a chord on a scale, or the pointer `your chord`. Writing an arbitrary typed chord out in full is exactly what `any-chord-expression-is-a-representation` delivers. Once it lands, a chord of its own could be written out, given its own entry in the strip with its own play control, and remembered as what the tab sounds; that is theirs to do, and this request leaves the room for it.
+That separation is not a dodge but a hard limit: a chord of its own **cannot** be written into the arrival slot today, because a typed chord of cent values has no written form — a representation is only a ratio chord, a chord on a scale, or the pointer `your chord`. Writing an arbitrary typed chord out in full is exactly what `any-chord-expression-is-a-representation` delivers. Once it lands, a chord of its own could be written out and given its own entry in the strip with its own play control; that is `pin-the-playing-chord-from-the-plot`'s to do, and this request leaves the room for it and takes none of it.
+
+### What names a chord of its own, and for how long
+
+On the day this lands a chord of its own is named by a **marker** — a name kept apart from every chord written out, as `your chord` already is. It has to be: what is sounding is the field's previous typed chord, and on this base no typed chord has a written form at all, so there is nothing else to call it. The marker is never stored, never parsed, and never drawn.
+
+`pin-the-playing-chord-from-the-plot` replaces the marker with **the written form of the chord being sounded**, taken at the moment the sound stops being your chord, so that the chord can be pinned by pressing its written-out text in the strip — a marker is not a chord and cannot be pinned. That change lands in this request's own hook, after `any-chord-expression-is-a-representation` has given typed chords a written form, and it keeps the marker as the fallback for a chord whose written form cannot be worked out. Everything designed here holds either way: the sound is called your chord exactly while the field holds what is sounding and something else once it does not, the move is reversible, and the key comparison is honest. Only what that something else is changes.
+
+**A fault the marker leaves standing**, named here so it is not mistaken for one this request introduces: while a chord of its own is sounding, a pinned chord that names those same pitches shows a play rather than a stop, its own written form not being what the sound is called. That is exactly the state on `main` today, where the same sound is still called your chord and the same pin shows a play; this request neither creates it nor cures it. The written form cures it, in the request that brings it.
 
 **What shows a stop while a chord of its own is sounding:** the field's control, grey, as it does today for a sounding pinned chord. Nothing else — the new strip control shows a play, each pinned chord's control shows a play, and no row of the plot is drawn heavier, since what is sounding is not drawn.
 
@@ -50,7 +58,7 @@ That separation is not a dodge but a hard limit: a chord of its own **cannot** b
 
 ## The plan
 
-Base commit: `d45295b` (master's head).
+Base commit: `9264bae` (`main`'s head; the branch is `main`, `master` no longer resolves, and `fuzzy-ratio-syntax`'s merge `d45295b` is in).
 
 ### What the app does once this lands
 
@@ -60,7 +68,7 @@ Underneath, what is sounding is called your chord exactly while the chord field 
 
 ### Files that change
 
-- **`src/lib/chordRepresentation.ts`** — a second name beside `YOUR_CHORD`: the chord now sounding when neither the chord field nor any pin holds it. Never written into a project, so it reads as text naming no chord this app writes, as any other unwritable text does.
+- **`src/lib/chordRepresentation.ts`** — a second name beside `YOUR_CHORD`: the marker for the chord now sounding when neither the chord field nor any pin holds it. Never written into a project, so it reads as text naming no chord this app writes, as any other unwritable text does. It is the fallback name once `pin-the-playing-chord-from-the-plot` gives such a chord a written form, so it is written as the name for a chord that cannot be written down rather than as the name for this state.
 - **`src/lib/usePlayer.ts`** — one call added to the player: call the sound now playing by another name, leaving what is heard untouched. It reaches no part of the audio graph, so nothing restarts and no phase resets — which the circle plot depends on, its angles being measured from the moment the chord began.
 - **`src/hooks/useSoundKeepsItsChord.ts`** — new. Calls the sound your chord while the chord field in front of the reader holds what is sounding, and a chord of its own once it does not. It works whether or not the sound is set to follow the field, and it starts and stops nothing. Kept apart from `useSoundFollowsTheField`, whose guards — a tab arrived at, a chord given way to — are about replaying and would wrongly hold this back.
 - **`src/App.tsx`** — calls the new hook. The grey test becomes a comparison of the sound's name rather than of its frequencies, so the frequency comparison written there goes.
@@ -79,9 +87,9 @@ Rewritten — the grey rule:
 
 > - That control shows a stop while anything is sounding. It is grey rather than the sounding colour while what is sounding is a pinned chord or a chord of its own rather than the chord the field holds, and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit and stayed the field's chord. **[browser]**
 
-Rewritten — the heavy row:
+Rewritten — the heavy row. Worded by its reason rather than as an absolute, so it goes on holding once `pin-the-playing-chord-from-the-plot` lets a chord of its own be pinned and drawn:
 
-> - The row of the chord making sound is drawn heavier than the rest, and no row is heavier while a chord of its own is sounding, what is sounding then not being drawn. **[browser]**
+> - The row of the chord making sound is drawn heavier than the rest. No row is heavier while nothing drawn is what is sounding, which is where a chord of its own stands until something on the plot names its pitches. **[browser]**
 
 Rewritten — the put-in-field control, which never held for the first entry:
 
@@ -97,6 +105,9 @@ Added, on the new control:
 Added, on which chord the sound is:
 
 > - The sound is called your chord exactly while the chord field in front of the reader holds what is sounding. Once that field holds a different chord — edited, its base note moved, a change taken back, or another tab come to — what is sounding is a chord of its own, belonging to no field and no pin. **[test]** **[browser]**
+> - A chord of its own is called by a name kept apart from every chord written out, no typed chord having a written form to be called by. **[test]**
+
+`pin-the-playing-chord-from-the-plot` rewrites that second criterion into the written form once one exists, and rewrites the first to say what a chord of its own is called. The rest of these stand under both.
 > - A sound becoming a chord of its own, or becoming your chord again, is silent: the same pitches go on sounding from the moment they started, so the drawing of the sound does not jump. **[test]** **[browser]**
 > - A field coming back to the pitches that are sounding calls the sound your chord again, so taking an edit back puts the sound back in the field's hands. **[test]** **[browser]**
 > - A field holding no chord that reads leaves the sound called what it was called, there being no other chord for the field to hold. **[test]**
@@ -117,7 +128,10 @@ Added, on which chord the sound is:
 
 ### Where this meets the other live requests
 
-- **`any-chord-expression-is-a-representation`** adds a pin control to this same strip entry, a few lines from mine. Settled with its planner and accepted: **this lands first**, touching no store field, no format step and no parser; theirs adds the pin beside the play control. It is also the request that could later write a chord of its own out in full and give it an entry of its own — this request deliberately leaves that room and takes none of it.
+**Three requests work on the strip, and the order is settled: this one, then `any-chord-expression-is-a-representation`, then `pin-the-playing-chord-from-the-plot`.** This one is first because it depends on neither of them: one control on one entry, no store field, no format step, no parser change. The other two each need what the one before it lands.
+
+- **`any-chord-expression-is-a-representation`** is second. It gives a typed chord a written form, which is what a chord of its own must have before it can be named by one or pinned. Its own planned pin control on the strip's first entry is dropped by the third request, which has the user's answer that a chord is pinned by pressing its written-out text; nothing of mine turns on which of those two ways wins.
+- **`pin-the-playing-chord-from-the-plot`** is third, and it is the one that changes my work. It replaces the three hand-written strip entries in the plot component with one entry component fed by an entry list worked out beside the plot's lanes — so my play control moves into that component unchanged, and my `CentsPlot.test.tsx` becomes theirs to point at the entry list. It also replaces my marker with the written form of what is sounding, in my own hook, which fixes the fault named above. **What each of us does about the other:** I build the control and the honest name on today's code and leave a chord of its own listed nowhere and drawn nowhere, as it is today; they take the entry over, give a chord of its own an entry behind a dashed key, and keep it off the plot until it is pinned. Neither of us has to wait on the other's wording: their rewrites of my two criteria are written out in their file and I have matched my wording to them.
 - **`chord-display-decimal-places`** rewrites the label inside that entry. Different lines, no clash.
 - **`glide-between-back-to-back-chords`** decides what happens when one chord replaces another that is already sounding, which is what the new control does whenever a pinned chord is playing. Nothing here to build; their criteria should read as any play control rather than naming the ones that exist today.
 - **`empty-input-is-a-rest`** (building) covers a field holding no chord. The strip's first entry is already absent then, and the new control goes with it, so nothing of theirs is contradicted. Their point that a tab still sounds a pin it last sounded is untouched: this request never writes what a tab sounds on arrival.
