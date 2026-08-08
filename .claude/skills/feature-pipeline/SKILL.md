@@ -36,7 +36,7 @@ You are the only writer. It opens with the queue of requests nobody has picked u
 ...
 
 ## <slug>
-- state: planning | awaiting-answers | ready | building | done | stalled | halted
+- state: planning | awaiting-answers | ready | building | done | unconfirmed | stalled | halted
 - planner: <agent id from its spawn result>
 - attempts: <how many planners have been started on this>
 - base commit: <short hash>
@@ -67,9 +67,14 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 
 **Keep exactly one builder running.** When a plan is ready and nothing is building, start `feature-implementer` on the oldest ready plan — unnamed, in the background, since it runs far longer than a planner and you carry questions while it works — with the full paths of its request file, the board, and the main checkout. Mark it `building`.
 
+**Check the browser is free before you hand out a build.** A build ends in the running app, and the browser profile is shared by everything on this machine, so it takes one holder at a time. Open a page yourself and close it again before starting the builder. Held browsers should cost seconds at the front, not a finished build that cannot be confirmed at the back.
+
+If it is held, say so and let the build go ahead anyway — the code, the tests, the gates and the documents are all still worth doing. Expect `UNCONFIRMED` back, and tell the user which criteria are waiting on a browser and that the branch is sitting unmerged.
+
 Its worktree appearing at `../microtonal-tools-<slug>` is how you know it really started. If that directory has not appeared and nothing has come back, it never ran: say so and stop, rather than waiting on a build that is not happening.
 
 - On `DONE`, mark it `done`, say in one line what the app now does, and start the next ready plan.
+- On `UNCONFIRMED`, the work is done but the app was never driven. Leave the branch unmerged, mark it `unconfirmed`, tell the user what needs looking at, and carry on with the next ready plan. A run may end with several of these waiting on a free browser.
 - On `REPLAN`, send the planner back with what changed, and give the builder to the next ready plan meanwhile.
 - On `HALTED`, stop the whole run. Tell the user what failed, how many attempts were made, and where the worktree and branch were left. Start nothing else.
 

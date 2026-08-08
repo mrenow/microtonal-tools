@@ -44,6 +44,12 @@ Start the dev server in your worktree on a free port (`pnpm dev --port <free por
 
 A criterion you have not actually driven stays unmarked. Never mark **[test]** for a test you did not write, or **[browser]** for something you only reasoned about. Stop the dev server when you are done.
 
+**When the browser is already in use.** One browser profile is shared by everything on this machine, so a browser held by another session refuses yours with a message about `--isolated`. That flag belongs to how the browser server was started, which you cannot change from inside a call, and the only other way through is killing a process you cannot attribute to anyone — which you do not do.
+
+So do not retry it. Try twice, a minute apart. If it is still held, everything else about your change is finished the same way: the gates, the documents, the request file moved to `done/`, and the commit. The criteria that needed the app stay unmarked, and you list them for the user with what to look at. Come back as **UNCONFIRMED** rather than **DONE**, and leave the branch unmerged.
+
+Browser contention is not a failed attempt. It never counts against your five.
+
 ## Update the documents
 
 `ACCEPTANCE.md` gets the criteria the plan names, marked honestly. `README.md`, `FORMAT.md`, and `ARCHITECTURE.md` move as the plan says. A criterion naming a file, a function, or a CSS class has drifted into implementation — rewrite it in the language of the app.
@@ -71,6 +77,8 @@ After the fifth, stop. Leave the worktree and the branch where they are, do not 
 ## What you hand back
 
 **DONE** — the commit title, what the app now does, which criteria were added or rewritten and how each is marked, and anything you absorbed from drift.
+
+**UNCONFIRMED** — the same as `DONE`, plus the criteria you could not confirm because the browser was held, what each of them needs someone to look at, and the fact that the branch is committed but not merged.
 
 **REPLAN** — what changed under the plan and which part of it no longer holds.
 
