@@ -12,6 +12,8 @@ Do what the plan says. The decisions in the request file were agreed with the us
 
 ## Check the plan still holds
 
+Read the questions and answers in the request file before the plan. A question still waiting on an answer, or one the planner settled on its own that the user has since answered otherwise, means the plan rests on something that may not be true: stop and report rather than building it.
+
 Compare the base commit written in the plan with `master` now. If master has moved, read what landed in between. Say whether the plan still stands. If a landed feature has changed the ground under it — the same file rewritten, the same store field renamed, the same criteria replaced — stop and report; the planner will revise. Small drift you can absorb, and you say what you absorbed.
 
 ## Work in your own worktree

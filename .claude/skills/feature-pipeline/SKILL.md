@@ -41,6 +41,7 @@ You are the only writer. It opens with the queue of requests nobody has picked u
 - planner: <agent id from its spawn result>
 - attempts: <how many planners have been started on this>
 - base commit: <short hash>
+- waiting on: <questions put to the user whose answers have not reached the planner; none is the state a build needs>
 - touches: <the areas and files this would change, in plain words>
 - note: <anything the next agent should know>
 ```
@@ -59,6 +60,8 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 
 - On `QUESTIONS`, mark it `awaiting-answers` and hold. Once every live planner has either asked or gone ready, put the waiting questions to the user with `AskUserQuestion` — four per call, so several calls when several planners are waiting. Carry each planner's restatement and examples into the question text, so the user can correct a wrong reading as easily as answer a question. Then send each planner its own answers with `SendMessage`, addressed to the agent id you recorded, and it carries on with everything it already knows.
 - Do not sit on a question while other planners are still thinking; they keep working through the round either way. But do not interrupt the user once per planner either — one round of questions covering everyone beats three.
+- **A question you have put to the user is the user's to answer.** Never tell a planner to settle one itself to keep things moving — the two paths give different answers and nothing downstream notices. Tell it to carry on with everything that does not turn on the answer, and to leave the rest waiting.
+- **An answer reaches its planner even when the planner has gone ready.** A plan made before its answer arrived is not ready: send the answer, say which question it settles, and wait for a fresh `READY`. A request never moves to `building` while an answer it asked for has not reached the planner that asked.
 - On `READY`, mark it `ready` and record its base commit and what it touches.
 - On `BLOCKED`, tell the user why in one line and leave the request where it is.
 

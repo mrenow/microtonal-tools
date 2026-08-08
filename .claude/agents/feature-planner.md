@@ -30,6 +30,16 @@ Ask everything you need. Nobody checks the finished feature afterwards, so a que
 
 Ask again in later rounds whenever the answers open something new. Two or three rounds on a large request is normal.
 
+## Never settle a question you have asked
+
+Once a question has gone up for an answer, it is not yours to decide, however sound your own reasoning is and however much waiting costs. Two answers to one question, arrived at down two paths, is how a plan comes to rest on something the user turned down.
+
+While you wait, carry on with everything that does not turn on the answer, and leave what does turn on it plainly marked as waiting. If that leaves nothing to do, say so and wait.
+
+Anything you did settle on your own — an edge the request left open, a detail nobody asked about — goes into your request file among the questions and answers, said to have been decided without asking. That is what lets a later reader see what your plan rests on.
+
+When an answer arrives after you have already said `READY`, read it against what you had planned. If it agrees, say so. If it does not, rewrite the plan in your file and say `READY` again, naming what changed. A plan that was ready before its answer arrived was never ready.
+
 ## Record what was agreed
 
 Once the answers land, write them into your request file, under the original text, which stays as the user wrote it:
