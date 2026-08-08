@@ -54,6 +54,13 @@ export type SearchResult = {
     allThatFit: boolean;
     /** True when the search stopped at its work limit before covering every ratio chord. */
     stoppedAtWorkLimit: boolean;
+    /**
+     * Whole numbers the walk tried, which is the count the work limit stops the search at.
+     *
+     * The same on every machine, so how narrowly the walk runs can be read without a clock. The pass
+     * that sets the opening window is not counted; it takes one turn per starting number.
+     */
+    wholeNumbersTried: number;
 };
 
 /** Whole numbers tried before the search gives up and says it stopped at its work limit. */
@@ -102,7 +109,12 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
     const noteCount = noteCents.length;
 
     if (noteCount === 0 || lowestNumberLimit < 1 || toleranceCents < 0 || resultCount < 1) {
-        return { candidates: [], allThatFit: true, stoppedAtWorkLimit: false };
+        return {
+            candidates: [],
+            allThatFit: true,
+            stoppedAtWorkLimit: false,
+            wholeNumbersTried: 0,
+        };
     }
 
     const anchor =
@@ -452,6 +464,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         candidates: held,
         allThatFit: !stoppedAtWorkLimit && held.length < resultCount,
         stoppedAtWorkLimit,
+        wholeNumbersTried: work,
     };
 }
 
