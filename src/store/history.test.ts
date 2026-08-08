@@ -9,6 +9,7 @@ import {
 import { FIELD_ENTRIES } from './fieldEntry';
 import { activeTabOf, initialState } from './reducer';
 import type { Action, AppState, FieldName } from './rememberedState';
+import { MAJOR_TRIAD } from './statesUnderTest';
 
 /**
  * Puts a history through a run of actions, well apart in time so that none of them burst together.
@@ -97,19 +98,12 @@ describe('what the history is left alone by', () => {
     const settling: StoreAction[] = [
         { type: 'setDecimals', decimals: 5 },
         { type: 'setSortColumn', sortColumn: 'limit' },
-        { type: 'setLastPlayed', chord: '4:5:6' },
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
     ];
 
     it.each(settling)('records nothing for $type', (action) => {
         const history = from(typing('0, 700'));
         expect(walk(history, action).behind).toEqual(history.behind);
-    });
-
-    it('leaves what lies ahead reachable, so playing after an undo does not kill the redo', () => {
-        const undone = from(typing('0, 700'), { type: 'undo' });
-        const played = walk(undone, { type: 'setLastPlayed', chord: '4:5:6' });
-        expect(chordOf(walk(played, { type: 'redo' }))).toBe('0, 700');
     });
 
     it('leaves a setting where the reader put it, going back and coming forward alike', () => {
@@ -289,7 +283,7 @@ describe('a run of changes close together in time', () => {
                     action: { type: 'setNoteVolume', note: 0, volume: 0.2 },
                     at: 0,
                 }),
-                { action: { type: 'setLastPlayed', chord: '4:5:6' }, at: 100 },
+                { action: { type: 'setSortColumn', sortColumn: 'limit' }, at: 100 },
             ),
             { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
         );
@@ -765,48 +759,56 @@ describe('the caret a change taken back asks for', () => {
 });
 
 describe('chords pinned to the plot', () => {
-    /** A three-note chord with one ratio chord pinned against it. */
-    const pinned = () => from(typing('0, 386, 702'), { type: 'togglePinned', chord: '4:5:6' });
+    /** A three-note chord with one chord of whole numbers pinned against it. */
+    const pinned = () =>
+        from(typing('0, 386, 702'), { type: 'togglePinned', chord: MAJOR_TRIAD });
 
-    it('come back when the edit that let them go is taken back', () => {
+    it('stay through every edit to the fields, and go when the pinning is taken back', () => {
         const held = pinned();
-        expect(activeTabOf(held.page).pinnedChords).toContain('4:5:6');
+        expect(activeTabOf(held.page).pinnedChords).toContain(MAJOR_TRIAD);
 
-        // A chord of another length has nothing to lay a three-note pin over.
-        const edited = walk(held, typing('0, 386, 702, 1200'));
-        expect(activeTabOf(edited.page).pinnedChords).not.toContain('4:5:6');
-
-        expect(activeTabOf(walk(edited, { type: 'undo' }).page).pinnedChords).toContain('4:5:6');
-    });
-
-    it('come back when the edit was typed rather than set, in the same one press', () => {
-        const held = pinned();
-        const typed = walk(
+        const edited = walk(
             held,
-            { type: 'typeInField', field: 'chord', text: '0, 386, 702, 1200' },
             typing('0, 386, 702, 1200'),
+            { type: 'setReferenceText', referenceText: 'A4' },
         );
-        expect(activeTabOf(typed.page).pinnedChords).not.toContain('4:5:6');
+        expect(activeTabOf(edited.page).pinnedChords).toContain(MAJOR_TRIAD);
 
-        const back = walk(typed, { type: 'undo' });
-        expect(activeTabOf(back.page).pinnedChords).toContain('4:5:6');
-        expect(activeTabOf(back.page).chordText).toBe('0, 386, 702');
+        const unpinned = walk(edited, { type: 'togglePinned', chord: MAJOR_TRIAD });
+        expect(activeTabOf(unpinned.page).pinnedChords).not.toContain(MAJOR_TRIAD);
+        expect(activeTabOf(walk(unpinned, { type: 'undo' }).page).pinnedChords).toContain(
+            MAJOR_TRIAD,
+        );
     });
 
-    it('come back when the pitch the chord is written against let them go', () => {
-        // Against C4 these two terms are the same pitch, so the chord is one note.
-        const one = from(typing('0, C4'), { type: 'togglePinned', chord: '1' });
-        expect(activeTabOf(one.page).pinnedChords).toContain('1');
-
-        const moved = walk(one, { type: 'setReferenceText', referenceText: 'A4' });
-        expect(activeTabOf(moved.page).pinnedChords).not.toContain('1');
-
-        expect(activeTabOf(walk(moved, { type: 'undo' }).page).pinnedChords).toContain('1');
-    });
-
-    it('go again when the edit is put forward', () => {
+    it('stay where they are while the edit around them is taken back', () => {
         const edited = walk(pinned(), typing('0, 386, 702, 1200'));
-        const there = walk(edited, { type: 'undo' }, { type: 'redo' });
-        expect(activeTabOf(there.page).pinnedChords).not.toContain('4:5:6');
+        const back = walk(edited, { type: 'undo' });
+
+        expect(activeTabOf(back.page).chordText).toBe('0, 386, 702');
+        expect(activeTabOf(back.page).pinnedChords).toContain(MAJOR_TRIAD);
+    });
+});
+
+describe('the chord a tab sounds on arrival', () => {
+    it('is a change of its own that can be taken back', () => {
+        const played = from(typing('0, 386, 702'), { type: 'setLastPlayed', chord: MAJOR_TRIAD });
+        expect(activeTabOf(played.page).lastPlayed).toBe(MAJOR_TRIAD);
+
+        const back = walk(played, { type: 'undo' });
+        expect(activeTabOf(back.page).lastPlayed).toBeNull();
+        expect(activeTabOf(walk(back, { type: 'redo' }).page).lastPlayed).toBe(MAJOR_TRIAD);
+    });
+
+    it('leaves the pinned chords alone when it is taken back', () => {
+        const played = from(
+            typing('0, 386, 702'),
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'setLastPlayed', chord: '9:11:13@440Hz' },
+        );
+        const back = walk(played, { type: 'undo' });
+
+        expect(activeTabOf(back.page).pinnedChords).toContain(MAJOR_TRIAD);
+        expect(activeTabOf(back.page).lastPlayed).toBeNull();
     });
 });

@@ -18,9 +18,9 @@ import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
-import { YOUR_CHORD } from './lib/chordKey';
+import { YOUR_CHORD } from './lib/chordRepresentation';
 import { audibleOnly } from './lib/chordPlayer';
-import { canonicalChordText } from './lib/canonicalChord';
+import { canonicalChordText, sameChord } from './lib/canonicalChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
@@ -100,7 +100,7 @@ export default function App() {
     const playChord = (chord: string, frequencies: number[]) => {
         autoplay.interrupt();
         player.toggle(chord, frequencies, tab.noteVolumes);
-        if (chord !== tab.lastPlayed) {
+        if (tab.lastPlayed === null || !sameChord(chord, tab.lastPlayed)) {
             dispatch({ type: 'setLastPlayed', chord });
         }
     };
@@ -126,6 +126,11 @@ export default function App() {
             integer limit or the tolerance.
         </span>
     ) : null;
+
+    // The plot draws whatever there is to draw: the chord in the field, the pinned chords, and the
+    // chord this tab sounds. Only a page with none of them falls back to its message.
+    const somethingToDraw =
+        reference.hz !== null && (parsed.notes !== null || pinned.length > 0 || selectedOffPlot !== null);
 
     // The table window carries its own empty state, so the reason nothing is listed sits where the
     // list would be.
@@ -193,9 +198,9 @@ export default function App() {
 
             <section className="card">
                 <h2>Frequency comparison</h2>
-                {parsed.notes && reference.hz !== null ? (
+                {somethingToDraw && reference.hz !== null ? (
                     <CentsPlot
-                        noteCents={parsed.notes}
+                        noteCents={parsed.notes ?? []}
                         pinned={pinned}
                         referenceHz={reference.hz}
                         soundingChord={player.sounding}
@@ -208,7 +213,13 @@ export default function App() {
                         onSoundNote={player.soundNote}
                     />
                 ) : (
-                    <PlotPlaceholder message="Nothing to draw until the chord and the pitch both read." />
+                    <PlotPlaceholder
+                        message={
+                            reference.hz === null
+                                ? 'Nothing to draw until the pitch reads.'
+                                : 'Nothing to draw until a chord reads or one is pinned.'
+                        }
+                    />
                 )}
             </section>
 

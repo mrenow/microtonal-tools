@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { YOUR_CHORD } from '../lib/chordKey';
+import { sameChord } from '../lib/canonicalChord';
+import { YOUR_CHORD } from '../lib/chordRepresentation';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
-import { drawnChordOfKey, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
+import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
@@ -14,7 +15,7 @@ import { useActiveTab, useAppState } from '../store/useStore';
 const rankOf = (row: ChordRow, sortColumn: SortColumn): number => {
     switch (sortColumn) {
         case 'rms':
-            return row.chord.rmsCents;
+            return row.rmsCents;
         case 'complexity':
             return row.complexity ?? Number.POSITIVE_INFINITY;
         case 'limit':
@@ -39,11 +40,11 @@ export type ChordsThatFit = {
     scaleChordCount: number;
     /** Ratio chords found, or null while there is nothing to search. */
     search: SearchResult | null;
-    /** Chords held on the plot, each laid over the notes now in the field. */
+    /** Chords held on the plot, each on its own notes and its own pitch. */
     pinned: PinnedChord[];
     /**
-     * The chord this tab sounds on arrival, laid over the notes now in the field, when nothing on
-     * the plot already carries it.
+     * The chord this tab sounds on arrival, on its own notes, when nothing on the plot already
+     * holds it and it is a chord rather than the chord field's stand-in.
      */
     selectedOffPlot: DrawnChord | null;
     /** Pin order of each row, or -1 when it is not on the plot. */
@@ -55,9 +56,9 @@ export type ChordsThatFit = {
 /**
  * Reads the chord in front of the reader and works out every chord that fits it.
  *
- * Chords pinned to the plot are drawn from what each is made of rather than looked up among the
- * results, so narrowing the search never takes one off the plot. A pinned chord is let go only when
- * the chord in the field takes a different count of notes.
+ * Chords pinned to the plot are drawn from what each is written as rather than looked up among the
+ * results, so neither narrowing the search nor editing the chord in the field takes one off the
+ * plot. A pinned chord is let go only when its × is pressed.
  */
 export function useChordsThatFit(): ChordsThatFit {
     const tab = useActiveTab();
@@ -96,35 +97,33 @@ export function useChordsThatFit(): ChordsThatFit {
 
         const listed = [
             ...scaleFits.map((fit) => scaleChordRow(fit, hz)),
-            ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes)),
+            ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes, hz)),
         ];
 
         // The chords played on the scale keep their place at the head of the list, the ranking
         // being a way of reading the ratio chords against each other.
         const scaleChords = listed.slice(0, scaleFits.length);
         const ratioChords = listed.slice(scaleFits.length);
-        ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.chord.rmsCents - b.chord.rmsCents);
+        ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.rmsCents - b.rmsCents);
         return [...scaleChords, ...ratioChords];
     }, [search, scaleFits, sortColumn, parsed.notes, reference.hz]);
 
     const pinned: PinnedChord[] = useMemo(() => {
-        const notes = parsed.notes;
         const hz = reference.hz;
-        if (!notes || hz === null) return [];
-        return tab.pinnedChords.flatMap((key, slot) => {
-            const chord = key ? drawnChordOfKey(key, notes, hz) : null;
+        if (hz === null) return [];
+        return tab.pinnedChords.flatMap((representation, slot) => {
+            const chord = representation ? drawnChordOfRepresentation(representation, hz) : null;
             return chord ? [{ chord, slot }] : [];
         });
-    }, [tab.pinnedChords, parsed.notes, reference.hz]);
+    }, [tab.pinnedChords, reference.hz]);
 
     const selectedOffPlot = useMemo(() => {
-        const notes = parsed.notes;
         const hz = reference.hz;
-        const key = tab.lastPlayed;
-        if (!notes || hz === null || key === null || key === YOUR_CHORD) return null;
-        if (tab.pinnedChords.includes(key)) return null;
-        return drawnChordOfKey(key, notes, hz);
-    }, [tab.lastPlayed, tab.pinnedChords, parsed.notes, reference.hz]);
+        const sounded = tab.lastPlayed;
+        if (hz === null || sounded === null || sounded === YOUR_CHORD) return null;
+        if (tab.pinnedChords.some((pin) => pin !== null && sameChord(pin, sounded))) return null;
+        return drawnChordOfRepresentation(sounded, hz);
+    }, [tab.lastPlayed, tab.pinnedChords, reference.hz]);
 
     const yourFrequencies = useMemo(
         () =>
@@ -141,7 +140,11 @@ export function useChordsThatFit(): ChordsThatFit {
         search,
         pinned,
         selectedOffPlot,
-        pinSlots: rows.map((row) => tab.pinnedChords.indexOf(row.chord.key)),
+        pinSlots: rows.map((row) =>
+            tab.pinnedChords.findIndex(
+                (pin) => pin !== null && sameChord(pin, row.chord.representation),
+            ),
+        ),
         plotFull: tab.pinnedChords.every((chord) => chord !== null),
     };
 }

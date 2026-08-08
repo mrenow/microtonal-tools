@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalChordText } from './canonicalChord';
+import { canonicalChordText, sameChord, sameNote } from './canonicalChord';
 import { parseChordInput } from './parseChordInput';
 
 const C4 = 261.6255653005986;
@@ -32,5 +32,37 @@ describe('a chord written the one way it is kept', () => {
 
     it('leaves nothing of a chord that was nothing', () => {
         expect(canonicalChordText('   ')).toBe('');
+    });
+});
+
+describe('whether two chords are the same chord', () => {
+    it('reads a chord written with commas and one written with spaces as one chord', () => {
+        expect(sameChord('19@C4(0, 4, 9)', '19@C4(0 4 9)')).toBe(true);
+        expect(sameChord('  4:5:6@440Hz ', '4:5:6@440Hz')).toBe(true);
+    });
+
+    it('parts two chords of the same pitches written differently', () => {
+        expect(sameChord('4:5:6@261.625565Hz', '8:10:12@261.625565Hz')).toBe(false);
+        expect(sameChord('4:5:6@261.625565Hz', 'C4, E4-13.69, G4+1.96')).toBe(false);
+    });
+
+    it('parts the same whole numbers standing on different pitches', () => {
+        expect(sameChord('4:5:6@261.625565Hz', '4:5:6@262.217374Hz')).toBe(false);
+    });
+});
+
+describe('whether two notes are the same note', () => {
+    it('reads a note by name and the frequency it sounds at as one note', () => {
+        expect(sameNote('C4', '261.625565Hz', C4)).toBe(true);
+        expect(sameNote('261.625565Hz', '261.625565Hz', 440)).toBe(true);
+    });
+
+    it('parts two notes a hair apart', () => {
+        expect(sameNote('C4', '262.217374Hz', C4)).toBe(false);
+    });
+
+    it('reads text naming anything but a single note as the same note as nothing', () => {
+        expect(sameNote('C4, E4', 'C4', C4)).toBe(false);
+        expect(sameNote('nonsense', 'nonsense', C4)).toBe(false);
     });
 });

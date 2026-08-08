@@ -73,6 +73,14 @@
   white-space: nowrap;
 }
 
+/* Two pinned chords reading alike are told apart by the pitch one of them stands on. */
+
+.strip__pitch {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .strip__unpin {
   width: 18px;
   height: 18px;

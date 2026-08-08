@@ -29,13 +29,18 @@ export type ChordTab = {
     divisions: number;
     referenceText: string;
     /**
-     * One entry per plot colour; a ratio chord holds its entry until unpinned.
+     * One entry per plot colour, each a chord written out in full, held until its × is pressed.
      *
-     * A pinned chord is drawn from its integers against the chord in the field, so it stays on the
-     * plot whatever the search settings are narrowed to.
+     * A pinned chord carries the pitch it sounds on, so nothing typed into a field moves it, takes
+     * it off the plot, or changes what it sounds.
      */
     pinnedChords: (string | null)[];
-    /** Chord this tab sounded most recently, played again on returning to the tab. */
+    /**
+     * Chord this tab sounds on arrival, written out in full, or the stand-in for the chord field.
+     *
+     * The stand-in points at the field rather than at any chord, so a tab that sounded its own
+     * chord sounds whatever the field holds when the reader next arrives.
+     */
     lastPlayed: string | null;
     /** Chords entered in this tab that read as a chord, oldest first, each chord-and-pitch once. */
     enteredChords: EnteredChord[];
@@ -130,7 +135,7 @@ export type Action =
     | { type: 'setToleranceCents'; toleranceCents: number }
     | { type: 'setDivisions'; divisions: number }
     | { type: 'setSortColumn'; sortColumn: SortColumn }
-    /** Remembers the chord this tab sounded, to be sounded again on returning to it. */
+    /** Remembers the chord this tab sounds on arrival, written out in full. */
     | { type: 'setLastPlayed'; chord: string }
     /** Puts a chord out of the tab's record back in the fields, with the pitch it was written against. */
     | { type: 'pickEnteredChord'; index: number }

@@ -8,10 +8,11 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own.
 
-Three files carry the vocabulary the rest of the app speaks in:
+Four files carry the vocabulary the rest of the app speaks in:
 
-- `chordKey.ts` — the name a chord is known by wherever one is pinned, played, or kept. A key's shape is decided here, so nothing else needs to know that `4:5:6` and `19edo:0,6,11` are told apart by their shape.
-- `drawnChord.ts` — a chord laid over your notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from.
+- `chordRepresentation.ts` — how a chord is written out in full wherever one is pinned, played, or kept, and what a chord written that way is made of. A representation carries the pitch its notes sound at, so nothing else needs to know that `4:5:6@262.21718Hz` and `19@261.625565Hz(0 6 11)` are told apart by their shape.
+- `canonicalChord.ts` — the one way a chord is written, and where sameness is decided: two chords are the same chord, and two notes the same note, when they are written the same. Everything asking whether two chords are the same asks here.
+- `drawnChord.ts` — a chord on its own notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it. A column a chord has no answer for is null.
 
 The hooks that know nothing of the store live here too: `usePlayer` drives the audio graph, `useHotkeys` answers the shortcuts, `useDismiss` closes what is open on the page.

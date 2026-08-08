@@ -1,16 +1,16 @@
 import { useCallback, useRef } from 'react';
-import { YOUR_CHORD } from '../lib/chordKey';
-import { noteFrequencies } from '../lib/chordPlayer';
+import { YOUR_CHORD } from '../lib/chordRepresentation';
 import { frequenciesOfChord } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
-import { useActiveTab, useDispatch } from '../store/useStore';
+import { useActiveTab } from '../store/useStore';
 
 /**
- * Sounds the chord the tab in front holds, and remembers it as the chord that tab sounds.
+ * Sounds the chord the tab in front holds.
  *
- * A tab whose chord was never sounded, or whose chord no longer fits the notes, sounds the chord in
- * the field. A tab holding no chord falls silent, so a run through the tabs holds the silence that
- * tab stands for rather than carrying the chord before it.
+ * A chord written out in full sounds as it was heard, whatever the fields now hold, so a tab whose
+ * chord field is empty still sounds one. A tab that sounded its own typed chord sounds whatever the
+ * field now holds, and falls silent while the field holds no chord that reads, so a run through the
+ * tabs holds the silence that tab stands for rather than carrying the chord before it.
  *
  * The returned call stays the same from render to render, so an effect may hold it without watching
  * everything it reads.
@@ -21,27 +21,19 @@ export function useSoundTabInFront(
     player: Player,
 ): () => void {
     const tab = useActiveTab();
-    const dispatch = useDispatch();
 
     const held = useRef({ notes, referenceHz, player, tab });
     held.current = { notes, referenceHz, player, tab };
 
     return useCallback(() => {
         const now = held.current;
-        if (!now.notes || now.referenceHz === null) {
+        const wanted = now.tab.lastPlayed ?? YOUR_CHORD;
+        const frequencies = frequenciesOfChord(wanted, now.notes, now.referenceHz);
+
+        if (!frequencies) {
             now.player.stop();
             return;
         }
-
-        const wanted = now.tab.lastPlayed ?? YOUR_CHORD;
-        const frequencies = frequenciesOfChord(wanted, now.notes, now.referenceHz);
-        const chord = frequencies ? wanted : YOUR_CHORD;
-
-        now.player.play(
-            chord,
-            frequencies ?? noteFrequencies(now.notes, now.referenceHz),
-            now.tab.noteVolumes,
-        );
-        if (chord !== now.tab.lastPlayed) dispatch({ type: 'setLastPlayed', chord });
-    }, [dispatch]);
+        now.player.play(wanted, frequencies, now.tab.noteVolumes);
+    }, []);
 }

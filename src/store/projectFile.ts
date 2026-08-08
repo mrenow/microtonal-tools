@@ -1,4 +1,13 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
+import {
+    ratioChordRepresentation,
+    readChordRepresentation,
+    scaleChordRepresentation,
+    YOUR_CHORD,
+} from '../lib/chordRepresentation';
+import { fitRatioChord } from '../lib/findChordRatios';
+import { parseChordInput } from '../lib/parseChordInput';
+import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
@@ -28,7 +37,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 10;
+export const FORMAT_VERSION = 11;
 
 type JsonObject = Record<string, unknown>;
 
@@ -105,6 +114,14 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
     // Version 9 ranked the chords that fit by two columns; a tenth-version project may name two
     // more, so it carries a version of its own rather than being read by a release that knows two.
     9: (document) => ({ ...document, version: 10 }),
+    // Version 10 held a pinned chord, and the chord a tab sounds, as whole numbers or scale steps
+    // alone, which took their pitch from the tab's own fields. Each is written out in full instead,
+    // on the pitch it was drawn at, so nothing typed can move it again.
+    10: (document) => ({
+        ...document,
+        version: 11,
+        project: withEachTab(document.project, withChordsWrittenOutInFull),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -190,6 +207,82 @@ function writeTab(tab: ChordTab) {
             at: Math.max(0, tab.enteredChords.length - 1),
         },
     };
+}
+
+/** A chord on a scale as version 10 named one, apart from any pitch: `19edo:0,6,11`. */
+const SCALE_CHORD_OF_VERSION_10 = /^(\d+(?:\.\d+)?)edo:(-?\d+(?:,-?\d+)*)$/;
+
+/**
+ * One tab's pinned chords and the chord it sounds, each written out in full on the pitch it was
+ * drawn at.
+ *
+ * A chord already written out in full is left as it is, as is the stand-in for the chord field. A
+ * chord whose pitch cannot be worked out — the tab's own base note not reading — is let go, there
+ * being no pitch to write it on.
+ */
+function withChordsWrittenOutInFull(tab: JsonObject): JsonObject {
+    const chord = asRecord(tab.chord) ?? {};
+    const referenceHz =
+        typeof chord.referencePitch === 'string'
+            ? parseReferencePitch(chord.referencePitch).hz
+            : null;
+    const notes =
+        typeof chord.text === 'string' && referenceHz !== null
+            ? parseChordInput(chord.text, referenceHz).notes
+            : null;
+
+    const writtenOut = (held: unknown): string | null => {
+        if (typeof held !== 'string') return null;
+        if (held === YOUR_CHORD || readChordRepresentation(held).kind !== 'other') return held;
+        return onItsOwnPitch(held, notes, referenceHz);
+    };
+
+    const plot = asRecord(tab.plot) ?? {};
+    const playback = asRecord(tab.playback) ?? {};
+    return {
+        ...tab,
+        plot: {
+            ...plot,
+            pinnedChords: Array.isArray(plot.pinnedChords)
+                ? plot.pinnedChords.map(writtenOut)
+                : plot.pinnedChords,
+        },
+        playback: { ...playback, chordToSound: writtenOut(playback.chordToSound) },
+    };
+}
+
+/**
+ * A version 10 chord written out in full, on the pitch the tab drew it at.
+ *
+ * A chord of whole numbers was drawn where it best fitted the tab's own chord, so that is the pitch
+ * it keeps; one the tab's chord never had a place for stands on the tab's base note, which is where
+ * a chord of whole numbers stands when no notes are given for it.
+ */
+function onItsOwnPitch(
+    written: string,
+    notes: number[] | null,
+    referenceHz: number | null,
+): string | null {
+    if (referenceHz === null) return null;
+
+    const onAScale = SCALE_CHORD_OF_VERSION_10.exec(written);
+    if (onAScale) {
+        const divisions = Number(onAScale[1]);
+        const degrees = onAScale[2].split(',').map(Number);
+        return divisions > 0 ? scaleChordRepresentation(divisions, degrees, referenceHz) : null;
+    }
+
+    const integers = written.split(':').map(Number);
+    if (!integers.every((integer) => Number.isInteger(integer) && integer > 0)) return null;
+
+    const fitted =
+        notes && notes.length === integers.length
+            ? fitRatioChord(notes, integers, referenceHz)
+            : null;
+    return ratioChordRepresentation(
+        integers,
+        fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
+    );
 }
 
 /** Adds to a project's shared playback settings, for a step that gives them a new field. */
@@ -394,7 +487,7 @@ function readTab(value: unknown): ChordTab | null {
         !plot ||
         !Array.isArray(plot.pinnedChords) ||
         plot.pinnedChords.length !== MAX_PINNED ||
-        !plot.pinnedChords.every((chordKey) => chordKey === null || typeof chordKey === 'string')
+        !plot.pinnedChords.every((pinned) => pinned === null || typeof pinned === 'string')
     ) {
         return null;
     }

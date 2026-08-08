@@ -1,7 +1,6 @@
 import { DEFAULT_BEATS } from '../lib/beats';
-import { canonicalChordText } from '../lib/canonicalChord';
+import { canonicalChordText, sameChord } from '../lib/canonicalChord';
 import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
-import { noteCountOfKey } from '../lib/chordKey';
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
@@ -191,9 +190,7 @@ export function keepThePickedWhole(state: AppState): AppState {
 function changed(state: AppState, action: Action): AppState {
     switch (action.type) {
         case 'replaceState':
-            // A project can arrive holding a pin of a length its chord never had, hand-written or
-            // saved by a release that let it happen.
-            return { ...action.state, tabs: action.state.tabs.map(withPinsFittingTheChord) };
+            return action.state;
 
         case 'addTab': {
             const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
@@ -328,12 +325,14 @@ function changed(state: AppState, action: Action): AppState {
                 if (holdsAlready(tab, held)) return tab;
                 // Picking comes to what typing the same chord comes to: the entry picked moves to
                 // the newest end, so nothing is added to the record.
-                return withChordEntered(withPinsFittingTheChord({ ...tab, ...held }));
+                return withChordEntered({ ...tab, ...held });
             });
 
         case 'togglePinned':
             return patchActive(state, (tab) => {
-                const held = tab.pinnedChords.indexOf(action.chord);
+                const held = tab.pinnedChords.findIndex(
+                    (pinned) => pinned !== null && sameChord(pinned, action.chord),
+                );
                 const pinnedChords = [...tab.pinnedChords];
                 if (held >= 0) {
                     pinnedChords[held] = null;
@@ -410,33 +409,12 @@ const notesOf = (tab: ChordTab): number[] | null =>
  * Keeps a chord, or the pitch it is written against, and brings the rest of the tab into line.
  *
  * What the reader settles on is a chord they meant rather than one on the way to it, so it joins
- * the tab's record; and a pin that no longer fits the notes is let go.
+ * the tab's record. The pinned chords carry their own pitches and are left where they are.
  */
 const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
     patchActive(state, (tab) =>
-        holdsAlready(tab, patch)
-            ? tab
-            : withChordEntered(withPinsFittingTheChord({ ...tab, ...patch })),
+        holdsAlready(tab, patch) ? tab : withChordEntered({ ...tab, ...patch }),
     );
-
-/**
- * Lets go of every pinned chord that carries a different count of notes from the chord in the field.
- *
- * A pinned chord is drawn one part per note over the notes in the field, so a chord of another
- * length has nothing to lay it over. A chord that will not read lets nothing go: the reader is on
- * the way to one, and the pins are still theirs.
- */
-function withPinsFittingTheChord(tab: ChordTab): ChordTab {
-    const notes = notesOf(tab);
-    if (!notes) return tab;
-
-    const pinnedChords = tab.pinnedChords.map((chord) =>
-        chord && noteCountOfKey(chord) === notes.length ? chord : null,
-    );
-    return pinnedChords.some((chord, index) => chord !== tab.pinnedChords[index])
-        ? { ...tab, pinnedChords }
-        : tab;
-}
 
 /**
  * Makes the chord now in the field the newest of the tab's record, with the pitch it was written
@@ -462,19 +440,10 @@ function withChordEntered(tab: ChordTab): ChordTab {
     return { ...tab, enteredChords: [...olderEntries, entry].slice(-MOST_ENTERED_CHORDS) };
 }
 
-/**
- * Whether two written chords are the same chord.
- *
- * A chord is kept in the one written form, so the written form is what says which chord it is.
- * This is the only place the record asks whether two chords are the same, so the written-chord
- * equality the chord library is gaining replaces this one call.
- */
-const sameWrittenChord = (written: string, other: string): boolean => written === other;
-
 /** Whether two entries are the same chord written against the same pitch. */
 const sameEntry = (recorded: EnteredChord | undefined, entry: EnteredChord): boolean =>
     recorded !== undefined &&
-    sameWrittenChord(recorded.chordText, entry.chordText) &&
+    sameChord(recorded.chordText, entry.chordText) &&
     recorded.referenceText === entry.referenceText;
 
 /** What the fields hold when a recorded chord is put back in front of the reader. */

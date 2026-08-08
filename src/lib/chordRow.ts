@@ -17,6 +17,8 @@ export type DeviationRange = { lowest: number; highest: number };
  */
 export type ChordRow = {
     chord: DrawnChord;
+    /** How far the chord misses the notes in the field overall. */
+    rmsCents: number;
     /** The prime factors of the chord's whole numbers added up, or null for a chord built from none. */
     complexity: number | null;
     /** The largest prime the chord's whole numbers reach, or null for a chord built from none. */
@@ -25,10 +27,15 @@ export type ChordRow = {
     deviation: DeviationRange;
 };
 
-export const ratioChordRow = (candidate: Candidate, noteCents: number[]): ChordRow => {
-    const chord = drawnRatioChord(candidate, noteCents);
+export const ratioChordRow = (
+    candidate: Candidate,
+    noteCents: number[],
+    referenceHz: number,
+): ChordRow => {
+    const chord = drawnRatioChord(candidate, referenceHz);
     return {
         chord,
+        rmsCents: candidate.rmsCents,
         complexity: candidate.complexity,
         limit: candidate.primeLimit,
         deviation: deviationOf(chord, noteCents),
@@ -39,6 +46,7 @@ export const scaleChordRow = (fit: ScaleFit, referenceHz: number): ChordRow => {
     const chord = drawnScaleChord(fit, referenceHz);
     return {
         chord,
+        rmsCents: fit.rmsCents,
         complexity: null,
         limit: null,
         // The realization's own residuals say what it missed, the notes themselves being what the

@@ -13,14 +13,17 @@ export const storeHolding = (history: History, dispatch: (action: StoreAction) =
 export const apply = (state: AppState, ...actions: Action[]): AppState =>
     actions.reduce(reducer, state);
 
+/** A chord of whole numbers written out in full, as everything that keeps a chord writes one. */
+export const MAJOR_TRIAD = '4:5:6@261.625565Hz';
+
 /** A page with a chord in the field, one chord pinned and sounded, and a second tab behind it. */
 export const workedOn = (): AppState =>
     apply(
         initialState(),
         { type: 'setChordText', chordText: '4:5:6' },
         { type: 'setIntegerLimit', integerLimit: 96 },
-        { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'togglePinned', chord: MAJOR_TRIAD },
+        { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setSortColumn', sortColumn: 'complexity' },
         { type: 'addTab' },
         { type: 'setChordText', chordText: '700, 1100' },
@@ -35,6 +38,6 @@ export const oneRatioChord = (): AppState =>
     apply(
         initialState(),
         { type: 'setChordText', chordText: '4:5:6@440Hz' },
-        { type: 'togglePinned', chord: '4:5:6' },
-        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'togglePinned', chord: '4:5:6@440Hz' },
+        { type: 'setLastPlayed', chord: '4:5:6@440Hz' },
     );

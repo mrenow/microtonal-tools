@@ -7,11 +7,17 @@
 
 import { centsToHz, ratioToCents } from './cents';
 import { formatPitchName, noteNameToHz, type AccidentalStyle } from './pitchNames';
-import { scaleChordText, stepsToCents } from './scaleFit';
+import { scaleChordRepresentation } from './chordRepresentation';
+import { stepsToCents } from './scaleFit';
 import { writeHertz } from './writeChordText';
 
-/** How near a name a pitch sits before the leftover cents are worth writing. */
-const A_HAIR = 1e-6;
+/**
+ * How near a name a pitch sits before the leftover cents are worth writing.
+ *
+ * Cents are written to two decimals, so a pitch nearer than that reads as the name itself rather
+ * than as the name with no cents hung on it.
+ */
+const A_HAIR = 0.005;
 
 /**
  * A note of a chord and what it stands on, which is what the name is built from.
@@ -42,7 +48,7 @@ export function noteName(note: NoteToName, accidentalStyle: AccidentalStyle): st
             const hz = centsToHz(stepsToCents(note.degree, note.divisions), note.referenceHz);
             return (
                 pitchName(hz, accidentalStyle) ??
-                scaleChordText(note.divisions, [note.degree], note.referenceHz)
+                scaleChordRepresentation(note.divisions, [note.degree], note.referenceHz)
             );
         }
     }

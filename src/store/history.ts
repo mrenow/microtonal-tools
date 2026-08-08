@@ -111,6 +111,9 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setToleranceCents: 'recorded',
     setDivisions: 'recorded',
     typeInField: 'recorded',
+    // The chord a tab sounds is part of its work, so what it will sound on arrival can be taken
+    // back. Nothing here touches the audio, so taking it back leaves the sound as it is.
+    setLastPlayed: 'recorded',
     putFieldBack: 'recorded',
     discardDraft: 'recorded',
 
@@ -118,8 +121,6 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     selectTab: 'recordsNothing',
     stepTab: 'recordsNothing',
     visitTab: 'recordsNothing',
-    // Playback bookkeeping, written by every play button.
-    setLastPlayed: 'recordsNothing',
     // Fills the clipboard and changes nothing on the page.
     copySelectedTabs: 'recordsNothing',
     // A field saying it has taken the caret a change taken back asked it to take.
