@@ -83,11 +83,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
 - Neither what is picked out nor what was copied is saved with a project. **[test]**
 - A new tab carries over the beats of the tab it was opened beside. **[test]**
-- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, record of chords entered, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
+- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
 - Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there are more tabs than colours. **[test]** **[browser]**
-- A new tab opens on an empty chord field and comes to the front, carrying over how to search — integer limit, tolerance, reference pitch, sort order — with an empty record of its own. **[test]** **[browser]**
+- A new tab opens on an empty chord field and comes to the front, carrying over how to search — integer limit, tolerance, reference pitch, sort order — with an empty chord history of its own. **[test]** **[browser]**
 - A tab added from the control at the end of the strip takes its place after the last tab; that control sits behind the last tab and scrolls with them. **[test]** **[browser]**
 - A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
@@ -220,7 +220,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## A field keeps what is typed only once the reader has finished with it
 
-- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Nothing on the way to an entry is searched, drawn, sounded, or recorded. **[browser]**
+- A field keeps what is typed only once the reader has finished with it: on Enter, or on leaving the field. Nothing on the way to an entry is searched, drawn, sounded, or kept in the chord history. **[browser]**
 - Every field standing for part of the work — the chord, the pitch it is written against, the beats, and the three search settings — hands its half-typed text to the page, so Ctrl+Z reaches it. A field holding its own draft would go on showing what was typed after a change was taken back, then keep it on leaving, landing a change the reader never asked for and putting what lay ahead out of reach. **[test]** **[browser]**
 - Each field is a run of its own, so typing in one and then another is two changes. **[test]**
 - The fields that stand for a setting rather than for the work — the decimals, the beats a minute, a project's name — keep their own drafts, undo not reaching them either way. **[test]**
@@ -232,33 +232,36 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A number field given something it cannot keep — outside its range, not a whole number, or nothing at all — puts back the value it held. **[test]** **[browser]**
 - Sliders and pickers keep their changes as they are made, since dragging a volume that only took effect on letting go could not be heard. **[browser]**
 
-## Each tab keeps a record of the chords entered in it
+## Each tab keeps a chord history
 
-- A chord is recorded as it is entered, so the partial entries typed on the way to it are not kept. **[browser]**
-- A chord is recorded with the pitch it was written against, since the same chord means other notes against another pitch. **[test]** **[browser]**
-- The same chord entered again against another pitch is recorded again. **[test]** **[browser]**
-- Picking a chord out of the record puts its pitch back in the reference field along with it. **[test]** **[browser]**
-- Each entry in the list of recorded chords states the pitch it was written against, as `@C4`. **[browser]**
-- A chord is recorded in one written form whatever way it was typed: terms parted by single spaces, the commas a reader types being theirs alone. What the field holds while they work is left as they wrote it. **[test]** **[browser]**
+- A chord joins its tab's chord history as it is entered, so the partial entries typed on the way to it are not kept. **[browser]**
+- A chord joins the chord history with the pitch it was written against, since the same chord means other notes against another pitch. **[test]** **[browser]**
+- The same chord written against another pitch is an entry of its own. **[test]** **[browser]**
+- Picking a chord out of the chord history puts its pitch back in the reference field along with it. **[test]** **[browser]**
+- Each entry states the pitch it was written against, as `@C4`. **[browser]**
+- A chord joins the chord history in one written form whatever way it was typed: terms parted by single spaces, the commas a reader types being theirs alone. What the field holds while they work is left as they wrote it. **[test]** **[browser]**
 - The written form reads as the same chord it was typed as. **[test]**
-- Chords recorded before the pitch was kept beside them are taken to have been written against the pitch their own tab holds. **[test]** **[browser]**
-- An entry that cannot be read as cent values is never recorded. **[browser]**
-- The same chord against the same pitch is not recorded twice running, though a chord returned to after another is recorded again. **[test]** **[browser]**
+- Chords kept before the pitch was written beside them are taken to have been written against the pitch their own tab holds. **[test]** **[browser]**
+- An entry that cannot be read as cent values never joins the chord history. **[browser]**
+- The chord history holds each chord-and-pitch once: settling on a chord already in it moves that entry to the top rather than adding a second. **[test]** **[browser]**
+- The chord the fields hold is the newest entry, whether it was typed into the field or picked out of the chord history. **[test]**
+- Moving an entry to the top adds no entry, so a chord history holding its forty loses none of them when a chord already in it is returned to. **[test]**
 - The oldest entries drop off past forty. **[test]**
-- This record belongs to its tab and is not carried into a new one. **[test]**
-- A control beside the chord field opens the tab's recorded chords, newest first, marking the one the fields are showing. Where the same chord against the same pitch was entered more than once, the most recent is marked. **[browser]**
-- Picking one puts it in the field, and adds nothing to the record, the chord picked already being in it. **[test]** **[browser]**
-- That control is unavailable while the tab has recorded nothing. **[browser]**
+- A tab's chord history is its own and is not carried into a new tab. **[test]**
+- A control beside the chord field opens the tab's chord history, newest first, marking the entry the fields are showing. **[browser]**
+- Picking one puts it and its pitch in the fields and moves it to the top, adding no entry, the chord picked already being in the history. **[test]** **[browser]**
+- That control is unavailable while the tab's chord history is empty. **[browser]**
 
 ## One press of Ctrl+Z takes back one change, wherever it was made
 
 - One history covers the whole page rather than one tab each, so Ctrl+Z takes back the last change made anywhere in it. **[test]** **[browser]**
 - Taking back a change made on another tab brings that tab to the front, so the change is seen going. **[test]** **[browser]**
 - However many times Ctrl+Z is pressed, the same number of Ctrl+Shift+Z presses brings the page back exactly as it was, including anything changed in between that records nothing of its own. **[test]**
-- Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, and picking a chord out of a tab's record are each a change of their own. **[test]**
+- Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, and picking a chord out of a tab's chord history are each a change of their own. **[test]**
+- Taking back a chord picked out of the chord history puts back both the fields and the order the history stood in. **[test]**
 - Dragging a note's volume is one change however far the slider travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, and one tab's from another's. **[test]** **[browser]**
 - A burst runs on through anything that records nothing of its own, so playing a chord part-way through a drag does not break it in two. **[test]**
-- Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its record. **[test]** **[browser]**
+- Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
 - Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
 - Moving between tabs is not itself a change, and neither is playing a chord, filling the clipboard, or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
 - A page asked for what it already shows records no change, so Ctrl+Z never appears to do nothing. **[test]**
@@ -283,7 +286,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Everything on the page comes back on the next visit
 
-- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
@@ -380,7 +383,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
-- The page is the same height however many chords a tab has recorded, since they are opened in a menu over the page rather than added to it. **[browser]**
+- The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone
 

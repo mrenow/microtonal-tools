@@ -72,9 +72,11 @@ Names cover quarter tones, so a root halfway between semitones still reads as a 
 
 Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord — a supermajor seventh chord, `0, 435, 702, 1137`, which the search answers with `14:18:21:27`.
 
-## Every chord you enter is kept, and you can go back to it
+## Each tab keeps a chord history, and you can go back to any of it
 
-Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and picking one out of the list brings that pitch back with it. Recorded chords are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text. The control beside the field opens the whole record, newest first, and picking one puts it in the field.
+Each tab keeps a chord history: the chords you enter, as you enter them and only when they read as a chord. A chord joins it with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and picking one out of the list brings that pitch back with it. Chords in the history are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text.
+
+The control beside the chord field opens the chord history, newest first, and picking one puts it and its pitch in the fields. The chord you have settled on is always the newest of the list, whether you typed it or picked it, so a chord you come back to moves to the top instead of being added a second time. The history therefore holds each chord-and-pitch once, opens on what you have worked with most recently, and loses nothing off its far end when you go back to something old.
 
 Ctrl+Z is separate, and covers the whole page rather than one tab: it takes back the last thing you did anywhere — a chord, a pin, a tab opened or closed or renamed or recoloured — and brings the tab it happened on to the front so you see it go. Ctrl+Shift+Z puts it back, and the buttons in the header do the same. It reaches any field you are still typing in, taking back a burst at a time, so a press part-way through puts back what stood before you started that burst. Moving to another tab keeps what you were typing, on the tab you typed it in. Settings are left alone by both, so changing the decimals does not become something to undo.
 

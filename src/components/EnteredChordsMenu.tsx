@@ -4,10 +4,10 @@ import { useDismiss } from '../lib/useDismiss';
 import { useActiveTab, useDispatch } from '../store/useStore';
 
 /**
- * Opens this tab's recorded chords for picking, newest first.
+ * Opens this tab's chord history for picking, newest first.
  *
- * Picking one puts it and the pitch it was written against back in the fields. The entry the fields
- * are showing is marked; where the same chord was entered more than once, the most recent is.
+ * Picking one puts it and the pitch it was written against back in the fields, and makes it the
+ * newest of the history. The entry the fields are showing is marked.
  */
 export function EnteredChordsMenu() {
     const tab = useActiveTab();
@@ -29,11 +29,11 @@ export function EnteredChordsMenu() {
                 type="button"
                 className="entered-chords__button"
                 aria-expanded={open}
-                aria-label="Chords entered in this tab"
+                aria-label="Chord history"
                 title={
                     entries.length > 0
-                        ? 'Chords entered in this tab'
-                        : 'No chord has been recorded in this tab yet'
+                        ? "This tab's chord history"
+                        : "This tab's chord history is empty"
                 }
                 disabled={entries.length === 0}
                 onClick={() => setOpen(!open)}
