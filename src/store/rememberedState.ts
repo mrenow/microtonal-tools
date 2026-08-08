@@ -1,5 +1,6 @@
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
 import type { RankBy } from '../lib/findChordRatios';
+import type { NameGrid } from '../lib/pitchNames';
 
 export type TabId = string;
 
@@ -147,6 +148,14 @@ export type AppState = {
     anchorInBaseNoteField: boolean;
     /** How many ratio chords the search keeps, in every tab. */
     resultCount: number;
+    /**
+     * Which grid the chords that fit are spelled on in letters, or null for a table without the
+     * spelling.
+     *
+     * The spelling is a way of reading the answers: it is read off the pitches a chord sounds at and
+     * is never what a chord is kept, keyed, or compared as, nor what any note of it is called.
+     */
+    nearestNames: NameGrid | null;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** Re-makes the chord now sounding whenever what it sounds at changes. */
@@ -236,6 +245,8 @@ export type Action =
     | { type: 'setConcertPitch'; hz: number }
     | { type: 'setAnchorInBaseNoteField'; anchorInBaseNoteField: boolean }
     | { type: 'setResultCount'; resultCount: number }
+    /** Says which grid the chords that fit are spelled on in letters, or that none are. */
+    | { type: 'setNearestNames'; nearestNames: NameGrid | null }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }

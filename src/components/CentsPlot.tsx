@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { centsToHz } from '../lib/cents';
 import type { DrawnChord } from '../lib/drawnChord';
 import type { ParsedNote } from '../lib/parseChordInput';
-import { formatPitchName } from '../lib/pitchNames';
+import { nearestPitchName, QUARTER_TONES } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDisplayText } from '../hooks/useDisplayText';
@@ -323,7 +323,12 @@ function noteReadout(
 
 /** What stands under a note's own name in a readout: the quarter tone nearest it, then its pitch. */
 function beneathTheName(hz: number, naming: Naming): TooltipRow[] {
-    const nearest = formatPitchName(hz, naming.concertPitchHz, naming.quarterToneStyle);
+    const nearest = nearestPitchName(
+        hz,
+        QUARTER_TONES,
+        naming.concertPitchHz,
+        naming.quarterToneStyle,
+    );
     return [
         ...(nearest === null ? [] : [{ text: `nearest ${nearest}` }]),
         { text: `${naming.show.plain(hz)} Hz` },

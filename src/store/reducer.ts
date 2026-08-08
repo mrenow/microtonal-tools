@@ -9,6 +9,7 @@ import {
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
+import type { NameGrid } from '../lib/pitchNames';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, FieldName, EnteredChord, TabId } from './rememberedState';
 
@@ -37,6 +38,14 @@ export const DEFAULT_CONCERT_PITCH_HZ = 440;
 export const CONCERT_PITCH_DECIMALS = 2;
 export const LOWEST_CONCERT_PITCH_HZ = 380;
 export const HIGHEST_CONCERT_PITCH_HZ = 500;
+
+/**
+ * Which grid the chords that fit are spelled on in letters until the reader says otherwise.
+ *
+ * The twelve-tone spelling says what a chord is against a piano, which is the reading nearly every
+ * reader wants, so the column stands rather than waiting to be found in the Settings window.
+ */
+export const DEFAULT_NEAREST_NAMES: NameGrid = 12;
 
 /** How many ratio chords the search keeps, and the span the reader may set it within. */
 export const DEFAULT_RESULT_COUNT = 40;
@@ -137,6 +146,7 @@ export function initialState(): AppState {
         concertPitchHz: DEFAULT_CONCERT_PITCH_HZ,
         anchorInBaseNoteField: false,
         resultCount: DEFAULT_RESULT_COUNT,
+        nearestNames: DEFAULT_NEAREST_NAMES,
         playOnTabChange: false,
         soundFollowsTheField: false,
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
@@ -457,6 +467,9 @@ function changed(state: AppState, action: Action): AppState {
                 ...state,
                 resultCount: Math.max(FEWEST_RESULTS, Math.min(action.resultCount, MOST_RESULTS)),
             };
+
+        case 'setNearestNames':
+            return { ...state, nearestNames: action.nearestNames };
 
         case 'setBeatsPerMinute':
             return {

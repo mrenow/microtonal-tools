@@ -707,6 +707,21 @@ describe('how many ratio chords are shown', () => {
     });
 });
 
+describe('which grid the chords that fit are spelled on', () => {
+    it('opens on twelve tones, and is the same in every tab', () => {
+        const state = apply(withTabs(2), { type: 'setNearestNames', nearestNames: 24 });
+        expect(initialState().nearestNames).toBe(12);
+        expect(state.nearestNames).toBe(24);
+        expect(apply(state, { type: 'stepTab', by: 1 }).nearestNames).toBe(24);
+    });
+
+    it('takes the column away where no grid is named', () => {
+        expect(
+            apply(initialState(), { type: 'setNearestNames', nearestNames: null }).nearestNames,
+        ).toBeNull();
+    });
+});
+
 describe('output settings', () => {
     it('opens a new project at an output volume that leaves room for a large chord', () => {
         expect(initialState().player.volume).toBe(0.45);
