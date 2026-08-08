@@ -225,31 +225,45 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A number field given something it cannot keep — outside its range, not a whole number, or nothing at all — puts back the value it held. **[test]** **[browser]**
 - Sliders and pickers keep their changes as they are made, since dragging a volume that only took effect on letting go could not be heard. **[browser]**
 
-## Stepping back through chords
+## Each tab keeps a record of the chords entered in it
 
 - A chord is recorded as it is entered, so the partial entries typed on the way to it are not kept. **[browser]**
 - A chord is recorded with the pitch it was written against, since the same chord means other notes against another pitch. **[test]** **[browser]**
 - The same chord entered again against another pitch is recorded again. **[test]** **[browser]**
-- Stepping back, stepping forward, and picking a chord out of the record all put its pitch back in the reference field along with it. **[test]** **[browser]**
+- Picking a chord out of the record puts its pitch back in the reference field along with it. **[test]** **[browser]**
 - Each entry in the list of recorded chords states the pitch it was written against, as `@C4`. **[browser]**
 - A chord is recorded in one written form whatever way it was typed: terms parted by single spaces, the commas a reader types being theirs alone. What the field holds while they work is left as they wrote it. **[test]** **[browser]**
 - The written form reads as the same chord it was typed as. **[test]**
 - Chords recorded before the pitch was kept beside them are taken to have been written against the pitch their own tab holds. **[test]** **[browser]**
 - An entry that cannot be read as cent values is never recorded. **[browser]**
 - The same chord against the same pitch is not recorded twice running, though a chord returned to after another is recorded again. **[test]** **[browser]**
-- Undo puts the previous chord back in the field, and redo returns to the one undone. **[test]** **[browser]**
-- Undo and redo hold at either end rather than wrapping. **[test]** **[browser]**
-- A chord arrived at by undoing records nothing, so what lies ahead stays available to redo. **[test]** **[browser]**
-- Typing a new chord after undoing drops the chords that were ahead. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
 - This record belongs to its tab and is not carried into a new one. **[test]**
 - A control beside the chord field opens the tab's recorded chords, newest first, marking the one the field is showing. **[browser]**
-- Picking one puts it in the field and moves undo and redo to that point, so stepping carries on from the pick. **[test]** **[browser]**
+- Picking one puts it in the field, and adds nothing to the record, the chord picked already being in it. **[test]** **[browser]**
 - That control is unavailable while the tab has recorded nothing. **[browser]**
+
+## One press of Ctrl+Z takes back one change, wherever it was made
+
+- One history covers the whole page rather than one tab each, so Ctrl+Z takes back the last change made anywhere in it. **[test]** **[browser]**
+- Taking back a change made on another tab brings that tab to the front, so the change is seen going. **[test]** **[browser]**
+- However many times Ctrl+Z is pressed, the same number of Ctrl+Shift+Z presses brings the page back exactly as it was, including anything changed in between that records nothing of its own. **[test]**
+- Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, moving a note's volume, and picking a chord out of a tab's record are each a change of their own. **[test]**
+- Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its record. **[test]** **[browser]**
+- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
+- Moving between tabs is not itself a change, and neither is playing a chord, filling the clipboard, or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
+- A page asked for what it already shows records no change, so Ctrl+Z never appears to do nothing. **[test]**
+- Undo and redo hold still at either end rather than wrapping. **[test]** **[browser]**
+- A fresh change drops whatever lay ahead of it. **[test]**
+- Opening a project starts the history over: the work it replaces is not reachable by Ctrl+Z. **[test]** **[browser]**
+- The history reaches two hundred changes back, the oldest dropping off past that. A press of Ctrl+Z answered by a press of Ctrl+Shift+Z loses none of them. **[test]**
+- The history is not saved: a fresh visit starts with nothing behind it. **[browser]**
+- Taking a change back stops a run through the tabs, which would otherwise move off the tab the change was made on at the next beat. **[browser]**
+- Ctrl+Z reaches the page while a field has the caret, rather than the field's own text. **[test]**
 
 ## Everything on the page comes back on the next visit
 
-- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords and where in them you were, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**

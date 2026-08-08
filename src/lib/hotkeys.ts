@@ -14,8 +14,8 @@ export type HotkeyAction =
     | 'playFromTheStart'
     | 'moveTabEarlier'
     | 'moveTabLater'
-    | 'undoChord'
-    | 'redoChord'
+    | 'undo'
+    | 'redo'
     | 'copyTabs'
     | 'pasteTabs';
 
@@ -79,14 +79,8 @@ export const HOTKEYS: Hotkey[] = [
         standsAsideForFields: true,
         description: 'Paste the copied tabs',
     },
-    { action: 'undoChord', keys: ['z'], mod: true, description: 'Back to the previous chord' },
-    {
-        action: 'redoChord',
-        keys: ['z'],
-        mod: true,
-        shift: true,
-        description: 'Forward to the chord undone',
-    },
+    { action: 'undo', keys: ['z'], mod: true, description: 'Undo' },
+    { action: 'redo', keys: ['z'], mod: true, shift: true, description: 'Redo' },
 ];
 
 const pressesMod = (event: KeyboardEvent): boolean => event.ctrlKey || event.metaKey;

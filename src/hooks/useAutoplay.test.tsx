@@ -2,7 +2,8 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../lib/usePlayer';
-import { initialState, reducer } from '../store/reducer';
+import { historyReducer, startingFrom } from '../store/history';
+import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
@@ -45,18 +46,19 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
     }
 
     function Page({ children }: { children: ReactNode }) {
-        const [state, dispatch] = useReducer(reducer, undefined, () => {
+        const [history, dispatch] = useReducer(historyReducer, undefined, () => {
             const three = apply(initialState(), { type: 'addTab' }, { type: 'addTab' });
             const order = three.tabs.map((tab) => tab.id);
-            return apply(
+            return startingFrom(apply(
                 three,
                 { type: 'selectTab', id: order[0] },
                 { type: 'selectTab', id: order[order.length - 1], through: true },
                 // Picking out a run leaves the last of them in front; the tests start at the first.
                 { type: 'visitTab', id: order[0] },
                 ...andThen(order),
-            );
+            ));
         });
+        const state = history.page;
         held = state;
         return <StoreContext.Provider value={{ state, dispatch }}>{children}</StoreContext.Provider>;
     }

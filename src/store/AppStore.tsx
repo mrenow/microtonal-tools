@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { historyReducer, startingFrom } from './history';
 import { StoreContext } from './useStore';
 import { loadState, saveState } from './persistence';
 import { saveProject } from './projectLibrary';
-import { initialState, reducer } from './reducer';
+import { initialState } from './reducer';
 import type { AppState } from './rememberedState';
 
 /** Quiet time after a change before the state is written, so typing does not save on every letter. */
@@ -20,7 +21,10 @@ function keep(state: AppState): void {
 }
 
 export function AppStore({ children }: { children: ReactNode }) {
-    const [state, dispatch] = useReducer(reducer, undefined, () => loadState() ?? initialState());
+    const [history, dispatch] = useReducer(historyReducer, undefined, () =>
+        startingFrom(loadState() ?? initialState()),
+    );
+    const state = history.page;
     const store = useMemo(() => ({ state, dispatch }), [state]);
 
     const latestState = useRef(state);

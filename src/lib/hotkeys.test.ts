@@ -44,11 +44,11 @@ describe('hotkeys', () => {
         expect(press({ key: '}', ctrlKey: true, shiftKey: true })).toBe('moveTabLater');
     });
 
-    it('undoes and redoes the chord on Z, under Control or Command alike', () => {
-        expect(press({ key: 'z', ctrlKey: true })).toBe('undoChord');
-        expect(press({ key: 'z', metaKey: true })).toBe('undoChord');
-        expect(press({ key: 'Z', ctrlKey: true, shiftKey: true })).toBe('redoChord');
-        expect(press({ key: 'z', metaKey: true, shiftKey: true })).toBe('redoChord');
+    it('undoes and redoes on Z, under Control or Command alike', () => {
+        expect(press({ key: 'z', ctrlKey: true })).toBe('undo');
+        expect(press({ key: 'z', metaKey: true })).toBe('undo');
+        expect(press({ key: 'Z', ctrlKey: true, shiftKey: true })).toBe('redo');
+        expect(press({ key: 'z', metaKey: true, shiftKey: true })).toBe('redo');
     });
 
     it('ignores a key pressed without its modifiers', () => {
@@ -94,8 +94,8 @@ describe('hotkeys', () => {
         expect(press({ key: 'v', metaKey: true, target: onThePage })).toBe('pasteTabs');
     });
 
-    it('keeps every other shortcut working while the reader is typing', () => {
-        expect(press({ key: 'z', metaKey: true, target: inAField })).toBe('undoChord');
+    it('keeps undo reaching the page while the reader is typing in a field', () => {
+        expect(press({ key: 'z', metaKey: true, target: inAField })).toBe('undo');
     });
 
     it('names the shortcut a control shares its job with', () => {

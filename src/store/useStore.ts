@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react';
 import { activeTabOf } from './reducer';
-import type { Action, AppState, ChordTab } from './rememberedState';
+import type { StoreAction } from './history';
+import type { AppState, ChordTab } from './rememberedState';
 
-type Store = { state: AppState; dispatch: (action: Action) => void };
+type Store = { state: AppState; dispatch: (action: StoreAction) => void };
 
 export const StoreContext = createContext<Store | null>(null);
 
@@ -14,6 +15,6 @@ function useStore(): Store {
 
 export const useAppState = (): AppState => useStore().state;
 
-export const useDispatch = (): ((action: Action) => void) => useStore().dispatch;
+export const useDispatch = (): ((action: StoreAction) => void) => useStore().dispatch;
 
 export const useActiveTab = (): ChordTab => activeTabOf(useStore().state);

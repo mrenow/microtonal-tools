@@ -131,7 +131,7 @@ export function reducer(state: AppState, action: Action): AppState {
  * Every change to the tabs runs through this, so no part of the reducer has to remember to mend the
  * picking after closing a tab or opening a project.
  */
-function keepThePickedWhole(state: AppState): AppState {
+export function keepThePickedWhole(state: AppState): AppState {
     const open = state.selectedTabIds.filter((id) => state.tabs.some((tab) => tab.id === id));
     if (!open.includes(state.activeTabId)) return { ...state, selectedTabIds: [state.activeTabId] };
     return open.length === state.selectedTabIds.length ? state : { ...state, selectedTabIds: open };

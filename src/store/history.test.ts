@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import {
+    FIELDS_OF_THE_PAGE,
+    historyReducer,
+    startingFrom,
+    type History,
+    type StoreAction,
+} from './history';
+import { activeTabOf, initialState } from './reducer';
+import type { Action, AppState } from './rememberedState';
+
+const walk = (history: History, ...actions: StoreAction[]): History =>
+    actions.reduce(historyReducer, history);
+
+const from = (...actions: StoreAction[]): History => walk(startingFrom(initialState()), ...actions);
+
+const chordOf = (history: History) => activeTabOf(history.page).chordText;
+const tabCount = (history: History) => history.page.tabs.length;
+
+const typing = (chordText: string): Action => ({ type: 'setChordText', chordText });
+
+describe('taking a change back', () => {
+    it('puts the page back as it stood before the change', () => {
+        const history = from(typing('0, 700'), typing('0, 400'));
+        expect(chordOf(walk(history, { type: 'undo' }))).toBe('0, 700');
+        expect(chordOf(walk(history, { type: 'undo' }, { type: 'undo' }))).toBe(
+            '100, 150, 500, 1200',
+        );
+    });
+
+    it('brings back a tab that was closed, with everything in it', () => {
+        const opened = from({ type: 'addTab' }, typing('4:5:6'), { type: 'togglePinned', chord: '4:5:6' });
+        const closed = walk(opened, { type: 'closeActiveTab' });
+        const back = walk(closed, { type: 'undo' });
+
+        expect(tabCount(closed)).toBe(1);
+        expect(tabCount(back)).toBe(2);
+        expect(activeTabOf(back.page).pinnedChords).toContain('4:5:6');
+    });
+
+    it('brings the tab a change was made on to the front', () => {
+        const two = from({ type: 'addTab' });
+        const first = two.page.tabs[0].id;
+        const edited = walk(two, { type: 'selectTab', id: first }, typing('0, 700'));
+        const moved = walk(edited, { type: 'selectTab', id: two.page.tabs[1].id });
+
+        expect(walk(moved, { type: 'undo' }).page.activeTabId).toBe(first);
+    });
+
+    it('holds still at either end', () => {
+        const nothingBehind = from();
+        expect(walk(nothingBehind, { type: 'undo' })).toBe(nothingBehind);
+
+        const nothingAhead = from(typing('0, 700'));
+        expect(walk(nothingAhead, { type: 'redo' })).toBe(nothingAhead);
+    });
+
+    it('drops what lay ahead once a fresh change is made', () => {
+        const undone = from(typing('0, 700'), typing('0, 400'), { type: 'undo' });
+        expect(undone.ahead).toHaveLength(1);
+        expect(walk(undone, typing('0, 500')).ahead).toEqual([]);
+    });
+
+    it('records nothing for a page asked for what it already shows', () => {
+        const history = from(typing('0, 700'));
+        const again = walk(history, typing('0, 700'));
+        expect(again.behind).toEqual(history.behind);
+    });
+
+    it('starts over on opening a project, which nothing recorded before it belongs to', () => {
+        const opened = walk(from(typing('0, 700'), { type: 'undo' }), {
+            type: 'replaceState',
+            state: initialState(),
+        });
+        expect(opened.behind).toEqual([]);
+        expect(opened.ahead).toEqual([]);
+    });
+});
+
+describe('what the history is left alone by', () => {
+    const settling: StoreAction[] = [
+        { type: 'setDecimals', decimals: 5 },
+        { type: 'setSortColumn', sortColumn: 'limit' },
+        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
+    ];
+
+    it.each(settling)('records nothing for $type', (action) => {
+        const history = from(typing('0, 700'));
+        expect(walk(history, action).behind).toEqual(history.behind);
+    });
+
+    it('leaves what lies ahead reachable, so playing after an undo does not kill the redo', () => {
+        const undone = from(typing('0, 700'), { type: 'undo' });
+        const played = walk(undone, { type: 'setLastPlayed', chord: '4:5:6' });
+        expect(chordOf(walk(played, { type: 'redo' }))).toBe('0, 700');
+    });
+
+    it('leaves a setting where the reader put it, going back and coming forward alike', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, { type: 'setDecimals', decimals: 5 });
+
+        expect(walk(set, { type: 'undo' }).page.decimals).toBe(5);
+        expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.decimals).toBe(5);
+    });
+
+    it('leaves the picking where the reader put it', () => {
+        const two = from({ type: 'addTab' }, typing('0, 700'));
+        const both = walk(two, { type: 'selectTab', id: two.page.tabs[0].id, add: true });
+        const taken = walk(both, { type: 'undo' });
+
+        expect(taken.page.selectedTabIds).toEqual(both.page.selectedTabIds);
+    });
+});
+
+describe('every field of the page is spoken for', () => {
+    it('names each one exactly once', () => {
+        const named = [
+            ...FIELDS_OF_THE_PAGE.work,
+            ...FIELDS_OF_THE_PAGE.settings,
+            ...FIELDS_OF_THE_PAGE.mendedRatherThanRestored,
+        ];
+        expect([...named].sort()).toEqual(Object.keys(initialState()).sort());
+        expect(new Set(named).size).toBe(named.length);
+    });
+
+    it('takes back the work and no more', () => {
+        const takenBack = walk(from(typing('0, 700')), { type: 'undo' });
+        const settings = FIELDS_OF_THE_PAGE.settings as (keyof AppState)[];
+        for (const field of settings) {
+            expect(takenBack.page[field]).toEqual(initialState()[field]);
+        }
+    });
+});
+
+describe('a run of changes walked back and forward again', () => {
+    /** One number after another from a seed, so a run that fails can be run again. */
+    const numbersFrom = (seed: number) => {
+        let held = seed;
+        return () => (held = (held * 1103515245 + 12345) % 2147483648) / 2147483648;
+    };
+
+    const POOL = (page: AppState): StoreAction[] => [
+        typing('0, 700'),
+        typing('0, 386, 702'),
+        typing('4:5:6'),
+        { type: 'setReferenceText', referenceText: 'A4' },
+        { type: 'setReferenceText', referenceText: 'C4' },
+        { type: 'addTab' },
+        { type: 'closeActiveTab' },
+        { type: 'togglePinned', chord: '4:5:6' },
+        { type: 'setTabColor', colorSlot: 3 },
+        { type: 'setTabName', name: 'a name' },
+        { type: 'moveActiveTab', by: 1 },
+        { type: 'setIntegerLimit', integerLimit: 32 },
+        { type: 'setNoteVolume', note: 0, volume: 0.8 },
+        // Recording nothing themselves, these are what a run has to survive between changes.
+        { type: 'selectTab', id: page.tabs[0].id },
+        { type: 'setLastPlayed', chord: '4:5:6' },
+        { type: 'setDecimals', decimals: 4 },
+        { type: 'copySelectedTabs' },
+    ];
+
+    /** The part of the page the round trip is about, as one string to compare. */
+    const workOf = (history: History) =>
+        JSON.stringify({ tabs: history.page.tabs, activeTabId: history.page.activeTabId });
+
+    for (const seed of [1, 2, 3, 5, 8, 13, 21, 34]) {
+        it(`comes back to the same work, run ${seed}`, () => {
+            const next = numbersFrom(seed);
+            const run: StoreAction[] = [];
+            let history = startingFrom(initialState());
+
+            for (let step = 0; step < 40; step += 1) {
+                const pool = POOL(history.page);
+                const action = pool[Math.floor(next() * pool.length)];
+                run.push(action);
+                history = historyReducer(history, action);
+            }
+
+            const before = workOf(history);
+            const depth = history.behind.length;
+            expect(depth).toBeGreaterThan(5);
+
+            for (let presses = 1; presses <= depth; presses += 1) {
+                let walked = history;
+                for (let back = 0; back < presses; back += 1)
+                    walked = historyReducer(walked, { type: 'undo' });
+                for (let forward = 0; forward < presses; forward += 1)
+                    walked = historyReducer(walked, { type: 'redo' });
+
+                expect(workOf(walked), `${presses} back and forward again over ${JSON.stringify(run)}`).toBe(before);
+            }
+        });
+    }
+});
+
+describe('how far back the history reaches', () => {
+    const MANY = 260;
+
+    const worked = () =>
+        from(...Array.from({ length: MANY }, (_unused, at) => typing(`0, ${at + 1}`)));
+
+    it('drops the oldest changes past its limit', () => {
+        expect(worked().behind).toHaveLength(200);
+    });
+
+    it('loses nothing to a press of undo answered by a press of redo', () => {
+        const history = worked();
+        const tapped = walk(history, { type: 'undo' }, { type: 'redo' });
+
+        expect(tapped.behind).toHaveLength(history.behind.length);
+        expect(tapped.behind[0]).toEqual(history.behind[0]);
+    });
+});

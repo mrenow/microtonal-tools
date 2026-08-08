@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { initialState, reducer } from '../store/reducer';
+import { historyReducer, startingFrom } from '../store/history';
+import { initialState } from '../store/reducer';
 import { activeTabOf } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
@@ -20,9 +21,10 @@ function nameInFront(...actions: Action[]): string {
     }
 
     function Page({ children }: { children: ReactNode }) {
-        const [state, dispatch] = useReducer(reducer, undefined, () =>
-            apply(initialState(), ...actions),
+        const [history, dispatch] = useReducer(historyReducer, undefined, () =>
+            startingFrom(apply(initialState(), ...actions)),
         );
+        const state = history.page;
         return <StoreContext.Provider value={{ state, dispatch }}>{children}</StoreContext.Provider>;
     }
 

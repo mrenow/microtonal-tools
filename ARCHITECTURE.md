@@ -18,7 +18,7 @@ The hooks that know nothing of the store live here too: `usePlayer` drives the a
 
 ## `src/store` — what the page remembers
 
-The tabs, their chords, what is pinned, and the settings, held in one reducer (`reducer.ts`) over one set of types (`rememberedState.ts`), which names every change a tab can undergo. `AppStore.tsx` holds that state for the page and writes it out once the typing stops; `useStore.ts` is how everything else reads it, through `useAppState`, `useDispatch`, and `useActiveTab`.
+The tabs, their chords, what is pinned, and the settings, held in one reducer (`reducer.ts`) over one set of types (`rememberedState.ts`), which names every change a tab can undergo. A second reducer wraps it (`history.ts`) and keeps the work behind and ahead of the page, so any run of changes can be walked back; it is the only part that knows what Ctrl+Z reaches and what it leaves alone. `AppStore.tsx` holds that history for the page and writes the page out once the typing stops; `useStore.ts` is how everything else reads it, through `useAppState`, `useDispatch`, and `useActiveTab`.
 
 Beside them: the saved-project format and its migrations (`projectFile.ts`), the working copy and files (`persistence.ts`), projects kept by name (`projectLibrary.ts`), the one way to reach the browser's storage (`browserStorage.ts`), and a stand-in for that storage used by the tests (`memoryStorage.ts`).
 

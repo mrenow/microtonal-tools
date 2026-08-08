@@ -71,9 +71,11 @@ Names cover quarter tones, so a root halfway between semitones still reads as a 
 
 Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord.
 
-## Every chord you enter is kept, and you can step back to it
+## Every chord you enter is kept, and you can go back to it
 
-Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and stepping back or picking one out of the list brings that pitch back with it. Recorded chords are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text. Undo steps back through them and redo returns; typing a new chord after undoing drops what was ahead, as undo stacks usually do. The control beside the field opens the whole record, newest first, and picking one puts it in the field and carries on stepping from there.
+Each tab records the chords you enter, as you enter them and only when they read as a chord. A chord is recorded with the pitch it was written against, shown as `@C4` — the same chord means other notes against another base note — and picking one out of the list brings that pitch back with it. Recorded chords are written one way whatever way you typed them, with terms parted by single spaces; the field itself keeps your own text. The control beside the field opens the whole record, newest first, and picking one puts it in the field.
+
+Ctrl+Z is separate, and covers the whole page rather than one tab: it takes back the last thing you did anywhere — a chord, a pin, a tab opened or closed or renamed or recoloured — and brings the tab it happened on to the front so you see it go. Ctrl+Shift+Z puts it back. Settings are left alone by both, so changing the decimals does not become something to undo.
 
 The control at the end of a results row replaces the field with a ratio chord's own cent values — search again and it matches itself.
 
@@ -85,9 +87,9 @@ Every play starts at the top of the circle, so the same chord is drawn in the sa
 
 A chord whose frequencies are whole multiples of one cycle closes into a still figure — a just 4:5:6 takes four turns to close, which is why it draws four loops. A tempered chord shares no cycle, so its figure turns instead of closing. A single note draws two lobes, since squared amplitude repeats twice per cycle.
 
-## The keyboard reaches the tabs and the chords behind you
+## The keyboard reaches the tabs and everything you have done
 
-Control or Command with `[` and `]` steps to the tab before or after; holding shift as well moves the tab itself. Control or Command with Z goes back to the chord you had before, and shift with it goes forward again. The page lists them all at the bottom, written with the keys your own keyboard carries.
+Control or Command with `[` and `]` steps to the tab before or after; holding shift as well moves the tab itself. Control or Command with Z takes back the last change you made, and shift with it puts it back. The page lists them all at the bottom, written with the keys your own keyboard carries.
 
 ## What each control does
 

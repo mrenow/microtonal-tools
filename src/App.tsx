@@ -71,8 +71,16 @@ export default function App() {
             soundTabInFront();
         },
         playFromTheStart: autoplay.fromTheStart,
-        undoChord: () => dispatch({ type: 'stepEnteredChords', by: -1 }),
-        redoChord: () => dispatch({ type: 'stepEnteredChords', by: 1 }),
+        // Taking a change back brings its tab to the front, so a run through the tabs would move
+        // straight off it on the next beat.
+        undo: () => {
+            autoplay.interrupt();
+            dispatch({ type: 'undo' });
+        },
+        redo: () => {
+            autoplay.interrupt();
+            dispatch({ type: 'redo' });
+        },
     });
 
     // The button beside the field is the transport for the sound: it plays the chord typed there,
