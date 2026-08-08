@@ -89,6 +89,19 @@ describe('the chord a representation stands for', () => {
         expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
     });
 
+    it('draws a chord of whole numbers carrying offsets on its own notes', () => {
+        const chord = drawnChordOfRepresentation('11+10:16:24+30@311.126984Hz', C4)!;
+
+        expect(chord.name).toBe('11+10:16:24+30');
+        expect(chord.steps).toBe('11+10:16:24+30');
+        expect(chord.scale).toBeNull();
+        expect(chord.baseHz).toBeCloseTo(311.126984, 6);
+        expect(chord.frequencies[0]).toBeCloseTo(312.929324, 5);
+        expect(chord.frequencies[1]).toBeCloseTo(452.54834, 5);
+        expect(chord.frequencies[2]).toBeCloseTo(690.688118, 5);
+        expect(chord.representation).toBe('11+10:16:24+30@311.126984Hz');
+    });
+
     it('stands for nothing when the text names no chord of notes', () => {
         expect(drawnChordOfRepresentation(YOUR_CHORD, C4)).toBeNull();
         expect(drawnChordOfRepresentation('4:5:6', C4)).toBeNull();

@@ -1,5 +1,6 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import {
+    NO_OFFSETS,
     ratioChordRepresentation,
     readChordRepresentation,
     scaleChordRepresentation,
@@ -300,6 +301,7 @@ function onItsOwnPitch(
             : null;
     return ratioChordRepresentation(
         integers,
+        NO_OFFSETS,
         fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
     );
 }

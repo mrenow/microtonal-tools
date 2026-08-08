@@ -405,3 +405,96 @@ describe('ratio chords', () => {
         expect(notesOf('4:5:6', null)).toHaveLength(3);
     });
 });
+
+describe('offsets on the whole numbers of a ratio chord', () => {
+    it('moves one note alone, from where its own whole number puts it', () => {
+        const notes = notesOf('4:5+13.686:6') ?? [];
+        expect(notes).toHaveLength(3);
+        expect(notes[0]).toBe(0);
+        expect(notes[1]).toBeCloseTo(400, 3);
+        expect(notes[1]).toBeCloseTo(ratioToCents(1.25) + 13.686, 9);
+        expect(notes[2]).toBeCloseTo(ratioToCents(1.5), 9);
+    });
+
+    it('leaves the pitch the chord sits on where the first whole number stands unoffset', () => {
+        const notes = notesOf('11+10:16:24+30@300') ?? [];
+        expect(notes).toHaveLength(3);
+        expect(notes[0]).toBeCloseTo(310, 9);
+        expect(notes[1]).toBeCloseTo(300 + ratioToCents(16 / 11), 9);
+        expect(notes[2]).toBeCloseTo(300 + ratioToCents(24 / 11) + 30, 9);
+    });
+
+    it('takes an offset in hertz of the note it moves', () => {
+        const notes = notesOf('4:5-2hz:6') ?? [];
+        expect(notes[1]).toBeCloseTo(ratioToCents((C4 * 1.25 - 2) / C4), 9);
+        expect(notes[1]).toBeCloseTo(375.6937, 3);
+    });
+
+    it('takes offsets one after another on one whole number', () => {
+        expect(notesOf('11+10-3:16')?.[0]).toBeCloseTo(7, 9);
+        expect(notesOf('11+10-3:16')?.[1]).toBeCloseTo(notesOf('11:16')?.[1] ?? 0, 9);
+    });
+
+    it('counts an offset in the steps of the group it sits in', () => {
+        expect(notesOf('12@C4(4:5:6+1)')?.[2]).toBeCloseTo(ratioToCents(1.5) + 100, 9);
+        expect(notesOf('19@C4(4:5:6+1)')?.[2]).toBeCloseTo(ratioToCents(1.5) + 1200 / 19, 9);
+    });
+
+    it('turns down an offset in hertz that would land below any pitch', () => {
+        expect(notesOf('4:5-1000hz:6')).toBeNull();
+        expect(errorOf('4:5-1000hz:6')).toContain('below any pitch');
+    });
+
+    it('still needs whole numbers above zero, offset or not', () => {
+        expect(errorOf('0+10:5:6')).toContain('needs whole numbers above zero');
+    });
+
+    it('measures the term after the chord from its last note as that note sounds', () => {
+        const notes = notesOf('4:5:6+30, +50') ?? [];
+        expect(notes).toHaveLength(4);
+        expect(notes[3]).toBeCloseTo(ratioToCents(1.5) + 30 + 50, 9);
+    });
+
+    it('collapses two whole numbers an offset brings to the same pitch onto one note', () => {
+        expect(notesOf('4:6:8-1200')).toEqual([0, ratioToCents(1.5)]);
+    });
+
+    it('leaves a whole number carrying offsets and no colon a pitch of its own', () => {
+        expect(notesOf('11+10')).toEqual([21]);
+        expect(notesOf('11+10')).toEqual(notesOf('21'));
+    });
+
+    it('takes an offset on a whole number and one on the chord together', () => {
+        const notes = notesOf('4:5+40:6@C4+40') ?? [];
+        expect(notes[0]).toBeCloseTo(40, 9);
+        expect(notes[1]).toBeCloseTo(40 + ratioToCents(1.25) + 40, 9);
+    });
+});
+
+describe('colons that part no two whole numbers', () => {
+    it('reads a colon leading a chord, closing it, or standing before its at sign', () => {
+        expect(notesOf(':4:5:6')).toEqual(notesOf('4:5:6'));
+        expect(notesOf('4:5:6:')).toEqual(notesOf('4:5:6'));
+        expect(notesOf('4:5:6:@300')).toEqual(notesOf('4:5:6@300'));
+        expect(notesOf(':11+10:16:24+30:@300')).toEqual(notesOf('11+10:16:24+30@300'));
+    });
+
+    it('reads doubled colons inside a chord as the one colon they part its numbers by', () => {
+        expect(notesOf('4::5:::6')).toEqual(notesOf('4:5:6'));
+    });
+
+    it('tidies the colons of a chord inside a group', () => {
+        expect(notesOf('19@C4(:4:5:6:)')).toEqual(notesOf('19@C4(4:5:6)'));
+    });
+
+    it('reads a whole number closed by a colon as the plain step it is', () => {
+        expect(notesOf('11:')).toEqual([11]);
+        expect(notesOf('500:')).toEqual([500]);
+    });
+
+    it('holds no chord in a term of colons alone, and names it back as it was typed', () => {
+        expect(notesOf(':')).toBeNull();
+        expect(errorOf(':')).toBe('":" is not a step, a note, a frequency, or a ratio');
+        expect(errorOf('0, ::, 700')).toBe('"::" is not a step, a note, a frequency, or a ratio');
+    });
+});
