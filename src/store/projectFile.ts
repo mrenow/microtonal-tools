@@ -15,6 +15,7 @@ import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlay
 import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
+    NO_BEND,
     DEFAULT_DECIMALS,
     DEFAULT_RESULT_COUNT,
     FEWEST_DECIMALS,
@@ -43,7 +44,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 18;
+export const FORMAT_VERSION = 19;
 
 type JsonObject = Record<string, unknown>;
 
@@ -195,6 +196,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             },
         },
     }),
+    // Version 18 gave a tab no bend of its own, every chord standing exactly where its own terms
+    // put it. A tab carried forward opens unbent, where it sounds exactly as it did.
+    18: (document) => ({
+        ...document,
+        version: 19,
+        project: withEachTab(document.project, (tab) => ({
+            ...tab,
+            chord: { ...(asRecord(tab.chord) ?? {}), bendCents: NO_BEND },
+        })),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -269,7 +280,11 @@ function writeTab(tab: ChordTab) {
         volumes: tab.noteVolumes,
         chordVolume: tab.chordVolume,
         colorSlot: tab.colorSlot,
-        chord: { text: tab.chordText, referencePitch: tab.referenceText },
+        chord: {
+            text: tab.chordText,
+            referencePitch: tab.referenceText,
+            bendCents: tab.bendCents,
+        },
         search: {
             lowestNumberLimit: tab.lowestNumberLimit,
             toleranceCents: tab.toleranceCents,
@@ -719,7 +734,12 @@ function readTab(value: unknown): ChordTab | null {
     if (!isFiniteNumber(tab.chordVolume) || tab.chordVolume < 0 || tab.chordVolume > 1) return null;
 
     const chord = asRecord(tab.chord);
-    if (!chord || typeof chord.text !== 'string' || typeof chord.referencePitch !== 'string') {
+    if (
+        !chord ||
+        typeof chord.text !== 'string' ||
+        typeof chord.referencePitch !== 'string' ||
+        !isKeptByItsField('bend', chord.bendCents)
+    ) {
         return null;
     }
 
@@ -763,6 +783,7 @@ function readTab(value: unknown): ChordTab | null {
         chordVolume: tab.chordVolume,
         chordText: chord.text,
         referenceText: chord.referencePitch,
+        bendCents: chord.bendCents,
         lowestNumberLimit: search.lowestNumberLimit,
         toleranceCents: search.toleranceCents,
         anchorNote: search.anchorNote,

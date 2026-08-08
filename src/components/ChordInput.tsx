@@ -6,6 +6,7 @@ import { EXAMPLE_CHORD } from '../store/reducer';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDrafting } from '../hooks/useDrafting';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
+import { ChordBend } from './ChordBend';
 import { EnteredChordsMenu } from './EnteredChordsMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
@@ -24,6 +25,8 @@ type ChordInputProps = {
     /** Puts the chord in the field on the plot, or takes the pin naming its pitches off. */
     onTogglePinned: (chord: string) => void;
     onPlay: () => void;
+    /** Moves what is sounding onto the notes as a bend leaves them, so a bend is heard as it moves. */
+    onBend: (bendCents: number) => void;
 };
 
 /** What the pin control says it will do, or why it can do nothing. */
@@ -43,6 +46,7 @@ export function ChordInput({
     pinning,
     onTogglePinned,
     onPlay,
+    onBend,
 }: ChordInputProps) {
     const tab = useActiveTab();
     const { openedTabId } = useAppState();
@@ -143,6 +147,8 @@ export function ChordInput({
                     data-testid="beats"
                 />
             </label>
+
+            <ChordBend onBend={onBend} />
         </div>
     );
 }

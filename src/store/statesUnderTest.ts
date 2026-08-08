@@ -20,7 +20,7 @@ export const MAJOR_TRIAD = '4:5:6@261.625565Hz';
  * A page with a chord in the field, one chord pinned and sounded, and a second tab behind it.
  *
  * The second tab opens as a copy of the first, so it carries that tab's pin, the chord it sounds
- * and its colour before its own chord and base note are typed into it.
+ * and its colour before its own chord, base note and bend are typed into it.
  */
 export const workedOn = (): AppState =>
     apply(
@@ -33,6 +33,7 @@ export const workedOn = (): AppState =>
         { type: 'addTab' },
         { type: 'takeOpenedFocus' },
         { type: 'setChordText', chordText: '700, 1100' },
+        { type: 'setBendCents', bendCents: -3.5 },
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setPlayOnTabChange', playOnTabChange: true },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },

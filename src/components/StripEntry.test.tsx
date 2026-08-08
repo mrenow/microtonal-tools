@@ -38,7 +38,7 @@ function fieldEntry(
     chordText: string,
     { representation = null, pinSlot = -1, pinRefused = null }: Partial<ChordInTheStrip> = {},
 ): ChordInTheStrip {
-    const notes = parseChordInput(chordText, C4, 'C4').notes ?? [];
+    const notes = parseChordInput(chordText, C4, { baseNote: 'C4' }).notes ?? [];
     return {
         representation,
         chord: pinSlot >= 0 ? drawnChordOfRepresentation(representation ?? '', C4) : null,

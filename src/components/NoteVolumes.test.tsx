@@ -12,7 +12,7 @@ const C4 = 261.6255653005986;
 
 /** The note volume sliders for a chord typed as given, named the way the page names its notes. */
 function slidersFor(chordText: string) {
-    const noteNames = (parseChordInput(chordText, C4, 'C4').notes ?? []).map(
+    const noteNames = (parseChordInput(chordText, C4, { baseNote: 'C4' }).notes ?? []).map(
         (note) => note.written.display,
     );
 

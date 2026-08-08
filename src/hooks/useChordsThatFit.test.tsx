@@ -479,3 +479,85 @@ describe('holding the answers on one note of your chord', () => {
         expect(majorTriad.deviation.highest).toBeCloseTo(7.82, 2);
     });
 });
+
+describe('a chord bent by the tab', () => {
+    const bentBy = (bendCents: number): Action => ({ type: 'setBendCents', bendCents });
+    const inCents: Action = { type: 'setChordText', chordText: '0, 400, 700' };
+    const byName: Action = { type: 'setChordText', chordText: 'C4, E4, G4' };
+
+    /** Where C4 sounds, which is the base note every one of these pages counts from. */
+    const C4 = 261.6255653005986;
+
+    /** How far apart two runs of frequencies stand, in cents, note by note. */
+    const centsApart = (moved: number[], from: number[]) =>
+        moved.map((hz, note) => Math.round(1200 * Math.log2(hz / from[note]) * 1e6) / 1e6);
+
+    it('moves every note by the bend once its own pitch has been worked out', () => {
+        const unbent = reading(inCents);
+        const bent = reading(inCents, bentBy(7));
+
+        expect(bent.noteCents).toEqual([7, 407, 707]);
+        expect(bent.yourFrequencies[0]).toBeCloseTo(C4 * 2 ** (7 / 1200), 6);
+        expect(centsApart(bent.yourFrequencies, unbent.yourFrequencies)).toEqual([7, 7, 7]);
+        expect(bent.reference.hz).toBe(unbent.reference.hz);
+    });
+
+    it('moves a chord of note names exactly as it moves a chord of cent values', () => {
+        const unbent = reading(byName);
+        const bent = reading(byName, bentBy(-10));
+
+        expect(centsApart(bent.yourFrequencies, unbent.yourFrequencies)).toEqual([-10, -10, -10]);
+        expect(bent.yourFrequencies[0]).toBeCloseTo(C4 * 2 ** (-10 / 1200), 6);
+    });
+
+    it('leaves the base note where it stands, so the chord is bent against it', () => {
+        const bent = reading(inCents, bentBy(7));
+
+        expect(bent.reference.hz).toBeCloseTo(261.6256, 4);
+        expect(bent.yourNotes[0].written.display).toBe('C4+7');
+    });
+
+    it('finds the same chords missing by the same amounts, each at a pitch moved by the bend', () => {
+        const unbent = reading(inCents);
+        const bent = reading(inCents, bentBy(7));
+        const ratioRows = ({ rows }: ChordsThatFit) => rows.filter((row) => !row.playedOnTheScale);
+
+        expect(ratioRows(bent).map(wholeNumbersOf)).toEqual(ratioRows(unbent).map(wholeNumbersOf));
+        for (const [index, row] of ratioRows(bent).entries()) {
+            const was = ratioRows(unbent)[index].deviation;
+            expect(row.deviation.lowest).toBeCloseTo(was.lowest, 4);
+            expect(row.deviation.highest).toBeCloseTo(was.highest, 4);
+        }
+        for (const [index, row] of ratioRows(bent).entries()) {
+            for (const moved of centsApart(
+                row.chord.frequencies,
+                ratioRows(unbent)[index].chord.frequencies,
+            )) {
+                expect(moved).toBeCloseTo(7, 4);
+            }
+        }
+    });
+
+    it('may take other steps of the scale, the scale standing still while the chord moves', () => {
+        const onNineteen: Action[] = [
+            { type: 'setChordText', chordText: '0, 410, 700' },
+            { type: 'setDivisions', divisions: 19 },
+        ];
+
+        expect(chordOf(reading(...onNineteen).rows[0])).toBe('19(0 6 11)@C4');
+        expect(chordOf(reading(...onNineteen, bentBy(10)).rows[0])).toBe('19(0 7 11)@C4');
+    });
+
+    it('leaves everything as it stands while the chord is unbent', () => {
+        const unbent = reading(inCents);
+        const atNone = reading(inCents, bentBy(0));
+
+        expect(atNone.noteCents).toEqual(unbent.noteCents);
+        expect(atNone.rows.map(chordOf)).toEqual(unbent.rows.map(chordOf));
+        expect(atNone.yourChordRepresentation).toBe(unbent.yourChordRepresentation);
+    });
+
+    it('never rewrites what the chord in the field is written as', () => {
+        expect(reading(inCents, bentBy(7)).yourChordRepresentation).toBe('(0 400 700)@C4');
+    });
+});

@@ -121,6 +121,8 @@ Two forms come out of that:
 - A **note representation** carries every pitch the note counts from, so it names one pitch on its own and may be stored, pinned, or dropped into the base note field. A term read on a scale of `d` divisions is wrapped `d(…)`, a term read from a pitch other than the one around it is anchored `…@<pitch>`, and that pitch is lifted the same way, so `3(5)@4` read inside a twelve-division group counted from C4 is `3(5)@(12(4)@C4)`. A term a chord of whole numbers would swallow whole is bracketed before its anchor, `(400)@C4`, by the rule above.
 - A **note display name** is that same name with an anchor the text around it already counts from left off. At the top level that surrounding text is the tab's base note, so `4/3@C4-10` is drawn as `4/3-10` on a C4 tab and in full on any other.
 
+A tab's bend moves every note once its own pitch has been worked out, so it folds into that same offset on the end: a chord bent seven cents up on a C4 tab names its notes `C4+7`, `(400)@C4+7`. What the chord field holds is untouched by it.
+
 A note landing on the pitch the chord is written against is named by that pitch, in the written form that pitch carries: `0, 435, 702` against a base note of `C4` names `C4`, `(435)@C4`, `(702)@C4`.
 
 ## A chord of whole numbers need not ascend

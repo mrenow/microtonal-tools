@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { describe, expect, it } from 'vitest';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
@@ -25,6 +25,7 @@ function cardOver(
 ) {
     let dispatchTo: (action: StoreAction) => void = () => {};
     const pinned: string[] = [];
+    const bent: number[] = [];
 
     function Page() {
         const [history, stamp] = useReducer(historyReducer, undefined, () => startingFrom(work));
@@ -39,6 +40,7 @@ function cardOver(
                     pinning={pinning}
                     onTogglePinned={(chord) => pinned.push(chord)}
                     onPlay={() => {}}
+                    onBend={(bendCents) => bent.push(bendCents)}
                 />
             </StoreContext.Provider>
         );
@@ -51,6 +53,9 @@ function cardOver(
         playControl: () =>
             screen.getByRole('button', { name: /your chord|the sound/ }) as HTMLButtonElement,
         pinControl: () => screen.getByTestId('pin-your-chord') as HTMLButtonElement,
+        bendSlider: () => screen.getByTestId('bend') as HTMLInputElement,
+        bendField: () => screen.getByTestId('bend-cents') as HTMLInputElement,
+        bentTo: () => bent,
         pinnedByPressing: () => pinned,
         act: (action: Action) => act(() => dispatchTo(action)),
     };
@@ -164,5 +169,54 @@ describe('the pin control beside the chord field', () => {
 
         card.pinControl().click();
         expect(card.pinnedByPressing()).toEqual([]);
+    });
+});
+
+describe('the bend on the chord card', () => {
+    const bentTo = (cents: number): Action => ({ type: 'setBendCents', bendCents: cents });
+
+    it('offers a slider from ten cents down to ten up, in tenths', () => {
+        const card = cardOver(initialState());
+
+        expect(card.bendSlider().min).toBe('-10');
+        expect(card.bendSlider().max).toBe('10');
+        expect(card.bendSlider().step).toBe('0.1');
+    });
+
+    it('shows the same value in the slider and the field beside it', () => {
+        const card = cardOver(initialState());
+        card.act(bentTo(-3.5));
+
+        expect(card.bendSlider().value).toBe('-3.5');
+        expect(card.bendField().value).toBe('-3.5');
+    });
+
+    it('keeps a number the field will take, and moves the sound with it', () => {
+        const card = cardOver(initialState());
+
+        fireEvent.change(card.bendField(), { target: { value: '-3.5' } });
+        fireEvent.blur(card.bendField());
+
+        expect(card.bendSlider().value).toBe('-3.5');
+        expect(card.bentTo()).toEqual([-3.5]);
+    });
+
+    it.each(['-11', '10.5', 'abc'])('puts back the value it held for %s', (typed) => {
+        const card = cardOver(initialState());
+        card.act(bentTo(7));
+
+        fireEvent.change(card.bendField(), { target: { value: typed } });
+        fireEvent.blur(card.bendField());
+
+        expect(card.bendField().value).toBe('7');
+        expect(card.bentTo()).toEqual([]);
+    });
+
+    it('leaves the chord field exactly as it was', () => {
+        const card = cardOver(initialState());
+        const chord = card.field().value;
+        card.act(bentTo(7));
+
+        expect(card.field().value).toBe(chord);
     });
 });

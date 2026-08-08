@@ -35,7 +35,7 @@ describe('cent values', () => {
 
 describe('the order a chord\'s notes come back in', () => {
     const writtenOf = (text: string) =>
-        parseChordInput(text, C4, 'C4').notes?.map((note) => note.written.representation);
+        parseChordInput(text, C4, { baseNote: 'C4' }).notes?.map((note) => note.written.representation);
 
     it('is the order the terms are written, whatever pitch each lands on', () => {
         expect(notesOf('700, 0, 400')).toEqual([700, 0, 400]);

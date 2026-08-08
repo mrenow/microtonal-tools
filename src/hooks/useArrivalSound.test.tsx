@@ -34,6 +34,7 @@ function playerUnderTest(): Player & { played: string[]; playedAt: number[][]; s
             player.stops += 1;
         },
         soundAtVolumes: () => {},
+        soundAtFrequencies: () => false,
         soundNote: () => {},
         readWaveform: () => null,
     };

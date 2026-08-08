@@ -71,6 +71,9 @@ type TabSettings = Pick<
 /** Which note of a chord a tab holds its answers on until the reader says otherwise. */
 export const DEFAULT_ANCHOR_NOTE = 0;
 
+/** A chord standing exactly where its own terms put it. */
+export const NO_BEND = 0;
+
 const DEFAULT_SETTINGS: TabSettings = {
     lowestNumberLimit: 64,
     toleranceCents: 25,
@@ -85,6 +88,7 @@ const firstTab = (): ChordTab => ({
     id: freshTabId(),
     name: null,
     chordText: EXAMPLE_CHORD,
+    bendCents: NO_BEND,
     ...DEFAULT_SETTINGS,
     pinnedChords: emptyPins(),
     noteVolumes: [],
@@ -317,8 +321,11 @@ function changed(state: AppState, action: Action): AppState {
             return keepInTheField(state, { chordText: action.chordText });
 
         case 'putChordInFields':
+            // The chord is written at the pitch it sounded at, bend and all, so the bend has been
+            // folded into the text and goes back to none in the same change.
             return keepInTheField(state, {
                 chordText: action.chordText,
+                bendCents: NO_BEND,
                 ...(action.referenceText === null ? {} : { referenceText: action.referenceText }),
             });
 
@@ -345,6 +352,9 @@ function changed(state: AppState, action: Action): AppState {
                     ? tab
                     : { ...tab, chordVolume: action.chordVolume },
             );
+
+        case 'setBendCents':
+            return patchTab(state, { bendCents: action.bendCents });
 
         case 'setReferenceText':
             return keepInTheField(state, { referenceText: action.referenceText });

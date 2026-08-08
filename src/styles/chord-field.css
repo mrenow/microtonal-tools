@@ -206,3 +206,25 @@
   color: var(--text-primary);
   font-weight: 600;
 }
+
+/* How far the whole chord is bent: a slider and the number beside it, in one field block. */
+
+.bend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Stands as tall as the fields beside it, so the row of fields keeps its height. */
+  height: var(--field-height);
+}
+
+.field--bend input[type='range'] {
+  width: 72px;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+.field--bend input[type='number'] {
+  width: 8ch;
+}

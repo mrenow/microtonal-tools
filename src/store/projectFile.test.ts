@@ -40,7 +40,7 @@ describe('writing a project', () => {
 
     it('holds each tab, what it searches with, its plot and its record', () => {
         const [tab] = (written().project as JsonObject).tabs as JsonObject[];
-        expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
+        expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4', bendCents: 0 });
         expect(tab.search).toEqual({
             lowestNumberLimit: 64,
             toleranceCents: 25,
@@ -169,6 +169,11 @@ describe('reading a project back', () => {
         ['a chord volume above full', { chordVolume: 1.2 }],
         ['a chord volume below silence', { chordVolume: -0.1 }],
         ['no chord volume at all', { chordVolume: undefined }],
+        ['a bend past ten cents', { chord: { text: '0', referencePitch: 'C4', bendCents: 10.5 } }],
+        ['a bend below ten cents down', { chord: { text: '0', referencePitch: 'C4', bendCents: -11 } }],
+        ['a bend finer than a tenth', { chord: { text: '0', referencePitch: 'C4', bendCents: 1.25 } }],
+        ['a bend that is not a number', { chord: { text: '0', referencePitch: 'C4', bendCents: 'up' } }],
+        ['no bend at all', { chord: { text: '0', referencePitch: 'C4' } }],
     ])('refuses a tab with %s', (_reason, patch) => {
         expect(readProject(withFirstTab(patch as JsonObject))).toBeNull();
     });
@@ -241,9 +246,31 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 18 bent no chord, every tab sounding its chord exactly where its terms put it. */
+    const versionEighteen = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        return {
+            ...document,
+            version: 18,
+            project: {
+                ...project,
+                tabs: (project.tabs as JsonObject[]).map((tab) => {
+                    const { bendCents: _unbent, ...chord } = tab.chord as JsonObject;
+                    return { ...tab, chord };
+                }),
+            },
+        };
+    };
+
+    it('opens a version 18 project with every tab unbent', () => {
+        const carried = readProject(versionEighteen(workedOn()));
+        expect(carried?.tabs.map((tab) => tab.bendCents)).toEqual(workedOn().tabs.map(() => 0));
+    });
+
     /** Version 17 let every ratio chord slide, so no tab named a note to hold its answers on. */
     const versionSeventeen = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionEighteen(state);
         const project = document.project as JsonObject;
         const { anchorInBaseNoteField: _neverAsked, ...results } = project.results as JsonObject;
         return {
@@ -642,6 +669,7 @@ describe('carrying an older project forward', () => {
         tabs: state.tabs.map((tab) => ({
             ...tab,
             divisions: 12,
+            bendCents: 0,
             enteredChords: tab.enteredChords.map((entry) => ({
                 chordText: entry.chordText,
                 referenceText: tab.referenceText,

@@ -412,6 +412,56 @@ describe('dragging a chord volume', () => {
     });
 });
 
+describe('dragging a bend', () => {
+    const dragging = (...at: number[]): History =>
+        at.reduce(
+            (held, moment, step) =>
+                historyReducer(held, {
+                    action: { type: 'setBendCents', bendCents: step + 1 },
+                    at: moment,
+                }),
+            from(),
+        );
+
+    const behind = (history: History) => history.behind.length;
+
+    it('makes one change of a drag with no pause in it', () => {
+        expect(behind(dragging(0, 100, 200, 300, 400))).toBe(1);
+    });
+
+    it('parts at a pause, so letting go and dragging again is two', () => {
+        expect(behind(dragging(0, 100, 200, 900, 1000))).toBe(2);
+    });
+
+    it('goes back to where the drag began, in one press', () => {
+        const dragged = dragging(0, 100, 200, 300);
+        expect(activeTabOf(dragged.page).bendCents).toBe(4);
+        expect(activeTabOf(walk(dragged, { type: 'undo' }).page).bendCents).toBe(0);
+    });
+
+    it('stands apart from the bend of another tab', () => {
+        const twoTabs = historyReducer(
+            historyReducer(
+                historyReducer(from(), { action: { type: 'setBendCents', bendCents: 2 }, at: 0 }),
+                { action: { type: 'addTab' }, at: 100 },
+            ),
+            { action: { type: 'setBendCents', bendCents: 3 }, at: 200 },
+        );
+        expect(behind(twoTabs)).toBe(3);
+    });
+
+    it('takes the chord and the bend back together when a chord is put in the fields', () => {
+        const put = from(
+            { type: 'setBendCents', bendCents: 7 },
+            { type: 'putChordInFields', chordText: '4:5:6@263.2798Hz', referenceText: null },
+        );
+        const back = walk(put, { type: 'undo' });
+
+        expect(activeTabOf(back.page).bendCents).toBe(7);
+        expect(activeTabOf(back.page).chordText).toBe('0, 435, 702, 1137');
+    });
+});
+
 describe('typing that has not been kept yet', () => {
     const keystroke = (text: string): StoreAction => ({ type: 'typeInField', field: 'chord', text });
 

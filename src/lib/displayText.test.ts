@@ -129,7 +129,7 @@ describe('what is drawn is never what is kept, keyed, or compared', () => {
     });
 
     it('keeps a note representation in full while its display name is cut', () => {
-        const note = parseChordInput('C4+4.5031', C4, 'C4').notes?.[0].written;
+        const note = parseChordInput('C4+4.5031', C4, { baseNote: 'C4' }).notes?.[0].written;
 
         expect(note?.representation).toBe('C4+4.5031');
         expect(drawn(note?.display ?? '')).toBe('C4+4.5');

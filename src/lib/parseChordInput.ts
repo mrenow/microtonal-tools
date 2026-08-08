@@ -46,6 +46,14 @@ export type ChordInputParse =
     | { notes: null; error: null; rest: true }
     | { notes: null; error: string; rest: false };
 
+/** What a chord field is read against, beyond the pitch its bare steps are counted from. */
+export type FieldReading = {
+    /** The base note as the reader wrote it, which is the form a note landing on it is named by. */
+    baseNote?: string;
+    /** Cents every note is moved by once its own pitch has been worked out. */
+    bendCents?: number;
+};
+
 /** Cents of every note of a chord, in the order the chord's terms are written. */
 export const centsOfNotes = (notes: ParsedNote[]): number[] => notes.map((note) => note.cents);
 
@@ -164,11 +172,16 @@ type Reading = { notes: ReadNote[]; previous: ReadNote | null };
  *
  * The base note is the written form a note landing on the pitch bare steps are counted from carries,
  * and the form every relative note is anchored to.
+ *
+ * The bend moves every note once its own pitch has been worked out, so it reaches a note that names
+ * its own pitch exactly as it reaches one counted from the base note, and each note is called by
+ * where the bend leaves it.
  */
 export function soundNotes(
     chord: ChordNode,
     referenceHz: number | null,
     baseNote: string | null,
+    bendCents = 0,
 ): ParsedNote[] | string {
     const read = soundChord(chord, referenceHz, startingContext(baseNote), null);
     if (typeof read === 'string') return read;
@@ -178,7 +191,7 @@ export function soundNotes(
     for (const { cents, note } of read.notes) {
         if (landedOn.has(cents)) continue;
         landedOn.add(cents);
-        notes.push({ cents, written: finished(note) });
+        notes.push({ cents: cents + bendCents, written: finished(movedBy(note, bendCents)) });
     }
 
     return notes;
@@ -202,18 +215,20 @@ export function soundNotes(
  * The base note is left unsaid where the reference pitch is its own name, written as hertz.
  *
  * Text carrying no term at all is a rest, so spaces or commas alone are as empty as nothing typed.
+ *
+ * Every note is moved by the bend once its own pitch has been worked out.
  */
 export function parseChordInput(
     text: string,
     referenceHz: number | null,
-    baseNote?: string,
+    { baseNote, bendCents = 0 }: FieldReading = {},
 ): ChordInputParse {
     const chord = readChord(text);
     if (typeof chord === 'string') return { notes: null, error: chord, rest: false };
     if (chord.terms.length === 0) return { notes: null, error: null, rest: true };
 
     const anchor = baseNote ?? (referenceHz === null ? null : noteRepresentation(referenceHz));
-    const notes = soundNotes(chord, referenceHz, anchor);
+    const notes = soundNotes(chord, referenceHz, anchor, bendCents);
     if (typeof notes === 'string') return { notes: null, error: notes, rest: false };
 
     return { notes, error: null, rest: false };

@@ -74,14 +74,15 @@ describe('a project written before the format carried its name', () => {
         saveState(state, storage);
         storage.setItem(storage.onlyKey(), JSON.stringify(legacyEntry(state, version)));
 
-        // Those entries knew no scale, recorded no pitch beside a chord, and left the sound where
-        // a chord started.
+        // Those entries knew no scale, recorded no pitch beside a chord, left the sound where a
+        // chord started, and bent no chord.
         expect(loadState(storage)).toEqual({
             ...state,
             soundFollowsTheField: false,
             tabs: state.tabs.map((tab) => ({
                 ...tab,
                 divisions: 12,
+                bendCents: 0,
                 enteredChords: tab.enteredChords.map((entry) => ({
                     chordText: entry.chordText,
                     referenceText: tab.referenceText,

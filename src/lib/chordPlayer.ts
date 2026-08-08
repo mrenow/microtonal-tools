@@ -69,6 +69,9 @@ export const audibleOnly = (frequencies: number[]): number[] =>
 /** Seconds a chord takes to reach full volume, short enough to feel instant. */
 const ATTACK_SECONDS = 0.015;
 
+/** Seconds a chord takes to reach a pitch it is moved onto, short enough to follow a slider. */
+const RETUNE_SECONDS = 0.02;
+
 /** Seconds a note sounded on its own rings for. */
 const SINGLE_NOTE_SECONDS = 0.9;
 
@@ -245,6 +248,31 @@ export class ChordPlayer {
         voices.gain.gain.cancelScheduledValues(context.currentTime);
         voices.gain.gain.setValueAtTime(voices.gain.gain.value, context.currentTime);
         voices.gain.gain.setTargetAtTime(chordGain(loudness.chord), context.currentTime, 0.01);
+    }
+
+    /**
+     * Moves the chord now sounding onto these frequencies, and reports where it now sounds.
+     *
+     * Null where the chord cannot be moved onto them — nothing sounding, or a different count of
+     * notes within hearing — which leaves what is heard exactly as it was. Nothing is started,
+     * stopped, or struck again, and the moment the chord began stays where it was, so the drawing
+     * carries on from where it is. The move is a ramp rather than a step, a step in frequency being
+     * as audible as one in gain.
+     */
+    soundAtFrequencies(frequencies: number[]): number[] | null {
+        const { voices, context } = this;
+        if (!voices || !context) return null;
+
+        const heard = audibleOnly(frequencies);
+        if (heard.length !== voices.oscillators.length) return null;
+
+        const now = context.currentTime;
+        voices.oscillators.forEach((oscillator, note) => {
+            oscillator.frequency.cancelScheduledValues(now);
+            oscillator.frequency.setValueAtTime(oscillator.frequency.value, now);
+            oscillator.frequency.linearRampToValueAtTime(heard[note], now + RETUNE_SECONDS);
+        });
+        return heard;
     }
 
     /**

@@ -115,6 +115,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setBeats: 'recorded',
     setNoteVolume: 'recorded',
     setChordVolume: 'recorded',
+    setBendCents: 'recorded',
     setLowestNumberLimit: 'recorded',
     setToleranceCents: 'recorded',
     setAnchorNote: 'recorded',
@@ -154,8 +155,8 @@ type Burst = { joins: string; whateverThePause: boolean };
 /**
  * Which run of changes an action belongs to, or null for one that stands alone.
  *
- * The volume of one note on one tab, and a tab's chord volume, are each their own run: the action
- * names no tab, so the tab is read off the page as it stood before the action. Keeping a field belongs to the typing that led to it,
+ * The volume of one note on one tab, a tab's chord volume, and a tab's bend are each their own run:
+ * the action names no tab, so the tab is read off the page as it stood before the action. Keeping a field belongs to the typing that led to it,
  * whatever the pause, since the wait before pressing Enter is the reader thinking rather than a
  * fresh edit — but only where a draft was open, which is what tells a typed entry from the same
  * action dispatched by a button.
@@ -166,6 +167,15 @@ const burstOf = (page: AppState, action: Action): Burst | null => {
             return { joins: `volume:${page.activeTabId}:${action.note}`, whateverThePause: false };
         case 'setChordVolume':
             return { joins: `chordVolume:${page.activeTabId}`, whateverThePause: false };
+        case 'setBendCents':
+            // The slider and the field beside it make the same change, so a bend typed into the
+            // field belongs to that typing and a bend dragged is a run of its own.
+            return (
+                foldingIntoTheDraft(page, 'bend') ?? {
+                    joins: `bend:${page.activeTabId}`,
+                    whateverThePause: false,
+                }
+            );
         case 'typeInField':
             return { joins: `field:${action.field}`, whateverThePause: false };
         case 'setChordText':

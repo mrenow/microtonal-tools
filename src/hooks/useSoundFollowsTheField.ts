@@ -28,9 +28,10 @@ type WantedSound = {
  * is.
  *
  * Nothing is started and nothing is stopped: with the setting off, or with nothing sounding, every
- * change is silent, and a chord chosen by hand is left to sound once. A change that is followed is
- * the reader reaching for the output by hand, so it stops a run through the tabs and leaves the
- * chord just played sounding.
+ * change is silent, and a chord chosen by hand is left to sound once. A change that already moved
+ * the sound onto the notes it wanted, as a bend does, is silent too, there being nothing left to
+ * follow. A change that is followed is the reader reaching for the output by hand, so it stops a
+ * run through the tabs and leaves the chord just played sounding.
  */
 export function useSoundFollowsTheField(
     notes: number[] | null,
@@ -77,6 +78,9 @@ export function useSoundFollowsTheField(
         if (sameFrequencies(was.frequencies, now.wanted.frequencies)) return;
 
         if (!now.soundFollowsTheField || now.player.sounding === null) return;
+        // A chord already standing at these frequencies has been moved onto them as the change was
+        // made, so striking it again would only cost it its attack.
+        if (sameFrequencies(now.player.soundingFrequencies, now.wanted.frequencies)) return;
 
         now.stopTheRun();
         const sounded = now.wanted.givesWayToTheField ? YOUR_CHORD : now.chord;

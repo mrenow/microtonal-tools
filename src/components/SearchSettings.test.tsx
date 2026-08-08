@@ -14,7 +14,7 @@ const C4 = 261.6255653005986;
 /** The search settings as they stand for a page put through the given changes. */
 function settingsFor(...actions: Action[]) {
     const page = apply(initialState(), ...actions);
-    const noteNames = (parseChordInput(page.tabs[0].chordText, C4, 'C4').notes ?? []).map(
+    const noteNames = (parseChordInput(page.tabs[0].chordText, C4, { baseNote: 'C4' }).notes ?? []).map(
         (note) => note.written.display,
     );
 
