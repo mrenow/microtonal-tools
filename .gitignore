@@ -28,3 +28,9 @@ dist-ssr
 
 # Feature pipeline board
 .feature-work/
+
+# Where a request is jotted before the pipeline gives it a file
+FEATURE_REQUESTS.md
+
+# Screenshots left at the root by driving the app
+/*.png
