@@ -6,17 +6,17 @@ const C4 = 261.6255653005986;
 
 /** What each note of a chord is called in full, against a tab whose base note is written as given. */
 const representationsOf = (chordText: string, referenceHz = C4, baseNote = 'C4') =>
-    parseChordInput(chordText, referenceHz, baseNote).notes?.map(
+    parseChordInput(chordText, referenceHz, { baseNote }).notes?.map(
         (note) => note.written.representation,
     );
 
 /** What each note of a chord is called where it is drawn, the base note being known there. */
 const displayNamesOf = (chordText: string, referenceHz = C4, baseNote = 'C4') =>
-    parseChordInput(chordText, referenceHz, baseNote).notes?.map((note) => note.written.display);
+    parseChordInput(chordText, referenceHz, { baseNote }).notes?.map((note) => note.written.display);
 
 /** Where a chord's notes sound, so a name can be read back against the pitch it was written for. */
 const soundsAt = (chordText: string, referenceHz = C4, baseNote = 'C4') =>
-    parseChordInput(chordText, referenceHz, baseNote).notes?.map((note) =>
+    parseChordInput(chordText, referenceHz, { baseNote }).notes?.map((note) =>
         centsToHz(note.cents, referenceHz),
     );
 
@@ -55,7 +55,7 @@ describe('the chord a note came from names it', () => {
     });
 
     it('places those notes where the long example says they land', () => {
-        const cents = parseChordInput(LONG_EXAMPLE, C4, 'C4').notes?.map((note) => note.cents);
+        const cents = parseChordInput(LONG_EXAMPLE, C4, { baseNote: 'C4' }).notes?.map((note) => note.cents);
         expect(cents?.map((value) => Math.round(value * 1000) / 1000)).toEqual([
             0, 488.045, 894.359, 600, 734.996, -500, 2400, 3000, 3800, 4300,
         ]);
@@ -164,7 +164,7 @@ describe('every name reads back as the pitch it was written for', () => {
     ];
 
     it.each(CHORDS)('reads %s back note by note, in full and as drawn', (chordText) => {
-        const notes = parseChordInput(chordText, C4, 'C4').notes;
+        const notes = parseChordInput(chordText, C4, { baseNote: 'C4' }).notes;
         expect(notes).not.toBeNull();
 
         for (const note of notes ?? []) {
@@ -173,12 +173,12 @@ describe('every name reads back as the pitch it was written for', () => {
             // A representation names one pitch with nothing about the tab consulted, so it holds
             // its pitch when read against a base note far from the one it was written on.
             for (const against of [C4, 440]) {
-                const read = parseChordInput(note.written.representation, against, '440Hz').notes;
+                const read = parseChordInput(note.written.representation, against, { baseNote: '440Hz' }).notes;
                 expect(read).toHaveLength(1);
                 expect(centsToHz(read![0].cents, against)).toBeCloseTo(hz, 6);
             }
 
-            const drawn = parseChordInput(note.written.display, C4, 'C4').notes;
+            const drawn = parseChordInput(note.written.display, C4, { baseNote: 'C4' }).notes;
             expect(drawn).toHaveLength(1);
             expect(centsToHz(drawn![0].cents, C4)).toBeCloseTo(hz, 6);
         }

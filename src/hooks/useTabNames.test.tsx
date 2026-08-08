@@ -74,6 +74,15 @@ describe('what a tab is called', () => {
         ).toMatch(/^A4/);
     });
 
+    it('follows the tab bend, the notes being named where the bend leaves them', () => {
+        const typed = (chordText: string): Action => ({ type: 'setChordText', chordText });
+        const bent = nameInFront(typed('20, 420'), { type: 'setBendCents', bendCents: 10 });
+
+        expect(nameInFront(typed('20, 420'))).toBe('C4-E4');
+        expect(bent).toBe(nameInFront(typed('30, 430')));
+        expect(bent).not.toBe('C4-E4');
+    });
+
     it('takes the lowest note first, whichever order the notes were typed in', () => {
         expect(nameInFront({ type: 'setChordText', chordText: '700, 0' })).toBe('C4-G4');
     });

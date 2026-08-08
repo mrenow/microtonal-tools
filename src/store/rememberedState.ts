@@ -39,6 +39,14 @@ export type ChordTab = {
      */
     chordVolume: number;
     chordText: string;
+    /**
+     * Cents every note of this tab's chord is moved by once its own pitch has been worked out.
+     *
+     * It reaches a note that names its own pitch as surely as one counted from the base note, which
+     * is what the base note itself cannot do. The base note and the scale standing on it do not
+     * move, so the chord is bent against them, and the chord text is left exactly as it was typed.
+     */
+    bendCents: number;
     /** The largest whole number this tab's ratio chords may put under their lowest note. */
     lowestNumberLimit: number;
     toleranceCents: number;
@@ -85,6 +93,7 @@ export type FieldName =
     | 'chord'
     | 'referencePitch'
     | 'beats'
+    | 'bend'
     | 'lowestNumberLimit'
     | 'divisions'
     | 'toleranceCents';
@@ -177,9 +186,11 @@ export type Action =
     | { type: 'setChordText'; chordText: string }
     /**
      * Puts a chord back in front of the reader, with the pitch it stands on where that pitch is
-     * wanted in the base note field.
+     * wanted in the base note field, and the bend back at none.
      *
-     * Both fields move together, so one press of Ctrl+Z puts both back.
+     * The chord is written at the pitch it sounded at, the bend being folded into that pitch, so the
+     * press changes nothing about what is heard. Every field moves together, so one press of Ctrl+Z
+     * puts them all back.
      */
     | { type: 'putChordInFields'; chordText: string; referenceText: string | null }
     /** Names the tab in front, or hands it back to the chord in it. */
@@ -187,6 +198,8 @@ export type Action =
     | { type: 'setBeats'; beats: string }
     | { type: 'setNoteVolume'; note: number; volume: number }
     | { type: 'setChordVolume'; chordVolume: number }
+    /** Moves every note of this tab's chord by this many cents, once each note's pitch is worked out. */
+    | { type: 'setBendCents'; bendCents: number }
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setLowestNumberLimit'; lowestNumberLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }

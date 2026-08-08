@@ -29,6 +29,7 @@ const workedInEveryWay = (): AppState =>
         { type: 'setBeats', beats: '2' },
         { type: 'setNoteVolume', note: 1, volume: 0.8 },
         { type: 'setChordVolume', chordVolume: 0.7 },
+        { type: 'setBendCents', bendCents: -3.5 },
         { type: 'togglePinned', chord: MAJOR_TRIAD },
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setTabColor', colorSlot: 2 },
@@ -76,6 +77,30 @@ describe('putting a chord back in the fields', () => {
         });
         expect(activeTabOf(put).chordText).toBe('6:4:5');
         expect(activeTabOf(put).referenceText).toBe('(700)@C4');
+    });
+
+    it('takes the bend back to none, the pitch written carrying it', () => {
+        const bent = apply(initialState(), { type: 'setBendCents', bendCents: 7 });
+        const put = apply(bent, {
+            type: 'putChordInFields',
+            chordText: '4:5:6@263.2798Hz',
+            referenceText: null,
+        });
+        expect(activeTabOf(put).bendCents).toBe(0);
+    });
+
+    it('clears a chord standing half typed, as keeping one in the field does', () => {
+        const typing = apply(initialState(), {
+            type: 'typeInField',
+            field: 'chord',
+            text: '0, 40',
+        });
+        const put = apply(typing, {
+            type: 'putChordInFields',
+            chordText: '4:5:6',
+            referenceText: null,
+        });
+        expect(put.draft).toBeNull();
     });
 
     it('joins the record of the tab, the chord being one the reader settled on', () => {
@@ -857,6 +882,7 @@ describe('how loud each note of a chord is', () => {
             { type: 'setNoteVolume', note: 0, volume: 0.2 },
             { type: 'setNoteVolume', note: 1, volume: 0.8 },
         { type: 'setChordVolume', chordVolume: 0.7 },
+        { type: 'setBendCents', bendCents: -3.5 },
         );
         expect(activeTabOf(state).noteVolumes).toEqual([0.2, 0.8]);
     });
@@ -898,6 +924,48 @@ describe('how loud a whole chord is', () => {
             { type: 'addTab' },
         );
         expect(activeTabOf(state).chordVolume).toBe(0.8);
+    });
+});
+
+describe('how far a chord is bent', () => {
+    it('opens unbent', () => {
+        expect(activeTabOf(initialState()).bendCents).toBe(0);
+    });
+
+    it('keeps what the bend was moved to', () => {
+        const state = apply(initialState(), { type: 'setBendCents', bendCents: -3.5 });
+        expect(activeTabOf(state).bendCents).toBe(-3.5);
+    });
+
+    it('leaves the page exactly as it stands when asked for the value it already holds', () => {
+        const start = initialState();
+        expect(apply(start, { type: 'setBendCents', bendCents: 0 })).toBe(start);
+    });
+
+    it('belongs to the tab, so another tab keeps its own', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setBendCents', bendCents: 7 },
+            { type: 'addTab' },
+            { type: 'setBendCents', bendCents: -2 },
+        );
+        expect(state.tabs.map((tab) => tab.bendCents)).toEqual([7, -2]);
+    });
+
+    it('is carried by a tab opened as a twin of the tab in front', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setBendCents', bendCents: 7 },
+            { type: 'addTab' },
+        );
+        expect(activeTabOf(state).bendCents).toBe(7);
+    });
+
+    it('leaves the chord field and the tab record exactly as they were', () => {
+        const typed = apply(initialState(), { type: 'setChordText', chordText: '0, 400, 700' });
+        const bent = apply(typed, { type: 'setBendCents', bendCents: 7 });
+        expect(activeTabOf(bent).chordText).toBe(activeTabOf(typed).chordText);
+        expect(activeTabOf(bent).enteredChords).toEqual(activeTabOf(typed).enteredChords);
     });
 });
 

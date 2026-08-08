@@ -23,6 +23,7 @@ import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { chordInTheFields } from './lib/chordRepresentation';
+import { noteFrequencies } from './lib/chordPlayer';
 import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
@@ -156,6 +157,20 @@ export default function App() {
         });
     };
 
+    // A bend is heard as it moves: the notes already sounding are moved onto where the new bend
+    // leaves them, with no fresh attack. The notes read here carry the bend the tab still holds, so
+    // the difference between the two bends is what they move by. A sound carrying its own
+    // frequencies is left exactly as it is, and a chord in the field that cannot be moved onto its
+    // new notes is played there instead.
+    const soundAtBend = (bendCents: number) => {
+        if (!soundIsYourChord || noteCents === null || reference.hz === null) return;
+        const moved = noteCents.map((cents) => cents - tab.bendCents + bendCents);
+        const frequencies = noteFrequencies(moved, reference.hz);
+        if (!player.soundAtFrequencies(frequencies)) {
+            player.play(YOUR_CHORD, frequencies, loudnessOf(tab));
+        }
+    };
+
     // Reaching for a chord by hand is the reader taking the output back, so the walk through the
     // tabs gives way rather than talking over them.
     const playChord = (chord: string, frequencies: number[]) => {
@@ -255,6 +270,7 @@ export default function App() {
                                 }
                                 if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                             }}
+                            onBend={soundAtBend}
                         />
                         <div className="volumes-row">
                             <ChordVolume

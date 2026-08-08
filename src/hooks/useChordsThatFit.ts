@@ -295,15 +295,16 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         [tab.referenceText],
     );
     // A note landing on the base note is named by the base note as the reader wrote it, so the
-    // reader is told where the base note stands as well as what it sounds at.
+    // reader is told where the base note stands as well as what it sounds at. The tab's bend moves
+    // every note once its own pitch is worked out, so everything below reads the bent notes and
+    // nothing has to remember to bend them again.
     const parsed = useMemo(
         () =>
-            parseChordInput(
-                tab.chordText,
-                reference.hz,
-                baseNoteAnchor(tab.referenceText) ?? undefined,
-            ),
-        [tab.chordText, tab.referenceText, reference.hz],
+            parseChordInput(tab.chordText, reference.hz, {
+                baseNote: baseNoteAnchor(tab.referenceText) ?? undefined,
+                bendCents: tab.bendCents,
+            }),
+        [tab.chordText, tab.referenceText, tab.bendCents, reference.hz],
     );
 
     const yourNotes = parsed.notes ?? [];

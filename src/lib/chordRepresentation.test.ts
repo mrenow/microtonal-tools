@@ -416,11 +416,9 @@ describe('a chord named by every part of the form it is written in', () => {
 describe('a chord written on one note of your own', () => {
     /** What the notes of `0, 400, 700` on a C4 tab are called in full. */
     const yourNotes = (chordText: string, baseNote: string) =>
-        parseChordInput(
-            chordText,
-            readFixedNoteExpression(baseNote).hz!,
+        parseChordInput(chordText, readFixedNoteExpression(baseNote).hz!, {
             baseNote,
-        ).notes!.map((note) => note.written.representation);
+        }).notes!.map((note) => note.written.representation);
 
     it('names the notes of a chord in full, each on the base note it was written against', () => {
         expect(yourNotes('0, 400, 700', 'C4')).toEqual(['C4', '(400)@C4', '(700)@C4']);

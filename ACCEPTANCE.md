@@ -75,6 +75,21 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
 - A frequency of zero, and one landing outside the usable span of frequencies, are turned down. **[test]**
 
+## The chord is bent by up to ten cents without being retyped
+
+- The chord card carries a bend, a slider from −10 to +10 cents in steps of a tenth with a number field beside it holding the same value. **[test]** **[browser]**
+- The bend moves every note of the chord by that many cents once each note's own pitch has been worked out, so a chord written as note names moves exactly as a chord written in cents does. **[test]**
+- The base note does not move with the bend, so the chord is bent against it and against the scale standing on it. **[test]** **[browser]**
+- The bend never rewrites the chord field and records nothing in the tab's chord history. **[test]** **[browser]**
+- The frequencies the chord sounds, its row on the plot, the name the tab takes from its notes, what each note is called, and the pitch each ratio chord slides to all follow the bend. **[test]** **[browser]**
+- The chords that fit are the same chords under any bend, in the same order and missing by the same amounts, each sitting at a pitch moved by the bend. **[test]**
+- The chord as the scale plays it may take other steps under a bend, the scale standing still while the chord moves. **[test]** **[browser]**
+- The bend belongs to the tab: a first visit opens unbent, and a tab opened as a twin of the tab in front carries that tab's bend. **[test]**
+- A whole drag of the bend is one change Ctrl+Z takes back, a pause of about half a second parting one drag from the next, and one tab's drag stands apart from another's. **[test]**
+- The bend field keeps a number from −10 to 10 with up to one decimal, and puts back the value it held for anything else. **[test]** **[browser]**
+- The bend is reached and named from the keyboard, standing after the beats, and the arrow keys move it a tenth of a cent at a time. **[browser]**
+- The bend reads in both light and dark. **[browser]**
+
 ## Naming pitches between the semitones
 
 - `z` raises a note by a quarter tone and `d` lowers it by one. **[test]**
@@ -349,6 +364,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab's chord volume is its own: it is kept with the project, carried by a tab opened as a twin, and stands halfway on a project opened from a document written before chords had one. **[test]** **[browser]**
 - Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume the Sound Bar is set to and how far this chord reaches past it, and carries none while the whole fader fits under full scale. **[test]** **[browser]**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
+- A bend moved while your own chord is sounding is heard as it moves: the notes already sounding are retuned, with no fresh attack and no restart of the drawing, and the square control beside the chord field keeps the sounding colour. **[browser]**
+- A bend moved while a chord carrying its own frequencies is sounding leaves that sound exactly as it is. **[browser]**
 
 - Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
 - Opening a tab puts the cursor in its chord field with the whole chord selected, so typing replaces it. **[test]** **[browser]**
@@ -461,7 +478,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Everything on the page comes back on the next visit
 
-- Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how far each is bent, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- A project written before a chord could be bent opens with every tab unbent, where it sounds exactly as it did. **[test]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
 - A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**
@@ -529,7 +547,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Putting a ratio chord in the chord field
 
-- Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off. **[test]** **[browser]**
+- Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off — and takes the bend back to none, that pitch being where the chord sounded with the bend on it. What is heard does not change across the press. **[test]** **[browser]**
 - Every chord in the strip above the plot carries the same control, pinned or not. An entry the chord field itself holds carries none, that field already holding the chord. **[browser]**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
 - Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
@@ -537,7 +555,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The pitch a chord stands on is left off the chord text when it says what the tab's base note already says, so a chord held on the first note of a C4 tab is written into the field as `4:5:6`. **[test]** **[browser]**
 - With **Put the anchor note in the base note field** turned on in the Settings window, the control writes the chord's terms into the chord field and the pitch it stands on into the base note field, and the chord sounds the same pitches it was drawn at. **[test]** **[browser]**
 - With that setting off, which is how it opens, the pitch stays in the chord text and the base note field is untouched. **[test]** **[browser]**
-- Both fields are written in one change, so one press of Ctrl+Z puts both back. **[test]** **[browser]**
+- Both fields are written in one change, so one press of Ctrl+Z puts both back, and the bend goes back with them. **[test]** **[browser]**
+- A chord landing in the fields clears a chord standing half typed, as keeping one in the field does. **[test]**
 
 ## Seeing the sound itself
 
@@ -567,6 +586,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
+- The chord card is no taller for carrying the bend: its fields hold one line at the usual window width and at a narrowed one. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone

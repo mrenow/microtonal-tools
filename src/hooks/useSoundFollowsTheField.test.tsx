@@ -31,6 +31,7 @@ function playerUnderTest(): Player & { sounded: Sounded[] } {
             player.soundingFrequencies = [];
         },
         soundAtVolumes: () => {},
+        soundAtFrequencies: () => false,
         soundNote: () => {},
         readWaveform: () => null,
     };

@@ -1,4 +1,5 @@
 import { canonicalBeats } from '../lib/beats';
+import { numberIn } from '../lib/numberIn';
 import { wholeNumberIn } from '../lib/wholeNumberIn';
 import type { Action, FieldName } from './rememberedState';
 
@@ -14,6 +15,10 @@ type FieldEntry = {
 const LOWEST_NUMBERS = { lowest: 1, highest: 512 };
 const DIVISIONS = { lowest: 1, highest: 1200 };
 const TOLERANCE = { lowest: 0, highest: 100 };
+
+/** How far the chord may be bent either way, and how fine the bend is set. */
+export const BEND = { lowest: -10, highest: 10 };
+export const BEND_DECIMALS = 1;
 
 /**
  * How each field reads what was typed, and the change it makes on keeping it.
@@ -31,6 +36,11 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
     beats: {
         readTyped: canonicalBeats,
         keptBy: (beats) => ({ type: 'setBeats', beats }),
+    },
+    bend: {
+        readTyped: numberIn(BEND.lowest, BEND.highest, BEND_DECIMALS),
+        keptBy: (kept) => ({ type: 'setBendCents', bendCents: Number(kept) }),
+        range: BEND,
     },
     lowestNumberLimit: {
         readTyped: wholeNumberIn(LOWEST_NUMBERS.lowest, LOWEST_NUMBERS.highest),
@@ -60,7 +70,13 @@ export const wouldKeep = (field: FieldName, value: number): boolean => {
     return readTyped ? readTyped(String(value)) !== null : true;
 };
 
-/** The changes by which a field is finished with, after which nothing stands half typed in it. */
-export const FINISHES_A_FIELD: ReadonlySet<Action['type']> = new Set(
-    Object.values(FIELD_ENTRIES).map((field) => field.keptBy('').type),
-);
+/**
+ * The changes by which a field is finished with, after which nothing stands half typed in it.
+ *
+ * A chord put back into the fields is among them: it lands a chord in the chord field without being
+ * that field's own change, so a chord standing half typed has been answered and is cleared.
+ */
+export const FINISHES_A_FIELD: ReadonlySet<Action['type']> = new Set<Action['type']>([
+    ...Object.values(FIELD_ENTRIES).map((field) => field.keptBy('').type),
+    'putChordInFields',
+]);

@@ -22,6 +22,7 @@ function playerUnderTest(): Player & { stops: number } {
             player.stops += 1;
         },
         soundAtVolumes: () => {},
+        soundAtFrequencies: () => false,
         soundNote: () => {},
         readWaveform: () => null,
     };
