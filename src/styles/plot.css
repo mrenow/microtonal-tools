@@ -1,11 +1,5 @@
 /* The frequency comparison, the strip of chords on it, and what a note says when hovered */
 
-.plot .lane-label__scale {
-  fill: var(--text-muted);
-  font-family: var(--sans);
-  font-size: 9px;
-}
-
 .plot {
   position: relative;
 }
@@ -71,14 +65,6 @@
 
 .strip__notation {
   white-space: nowrap;
-}
-
-/* Two pinned chords reading alike are told apart by the pitch one of them stands on. */
-
-.strip__pitch {
-  white-space: nowrap;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
 }
 
 .strip__unpin {

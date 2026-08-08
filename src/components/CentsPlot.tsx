@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { centsToHz } from '../lib/cents';
 import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
-import { noteRepresentation } from '../lib/noteRepresentation';
 import type { ParsedNote } from '../lib/parseChordInput';
 import { formatPitchName } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
@@ -10,9 +9,8 @@ import { useDisplayText } from '../hooks/useDisplayText';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import type { AccidentalStyle } from '../lib/pitchNames';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
-import { sameChord, sameNote } from '../lib/canonicalChord';
+import { sameChord } from '../lib/canonicalChord';
 import { YOUR_CHORD } from '../lib/soundedChord';
-import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
 
@@ -124,7 +122,7 @@ export function CentsPlot({
     // Everything drawn here is drawn against this tab's own base note, which is what decides
     // whether an anchor says anything.
     const drawn = (written: string) => showChord.written(written, referenceHz);
-    const nameOf = (chord: DrawnChord) => showChord.name(chord, referenceHz);
+    const nameOf = (chord: DrawnChord) => drawn(chord.representation);
 
     const naming: Naming = { quarterToneStyle: accidentalStyle, show, drawn };
 
@@ -154,32 +152,13 @@ export function CentsPlot({
     const makesTheSound = (representation: string) =>
         soundingChord !== null && sameChord(soundingChord, representation);
 
-    // Two chords reading alike in the strip are told apart by their pitch, and a chord standing on
-    // the tab's own base note is the one that needs no telling apart.
-    const yourBaseNote = noteRepresentation(referenceHz);
-    const carriesItsPitch = (chord: DrawnChord) =>
-        pinned.filter(({ chord: other }) => readsAlike(other, chord)).length > 1 &&
-        !sameNote(noteRepresentation(chord.baseHz), yourBaseNote, referenceHz);
-
-    // The chord a tab sounds on arrival reads as the notes it is made of, so what will be heard is
-    // written out in full rather than named.
-    const stripLabel = (chord: DrawnChord) =>
-        sounds(chord) ? (
-            <span className="strip__notation" title={chord.representation}>
-                {drawn(chord.representation)}
-            </span>
-        ) : (
-            <>
-                <ChordName
-                    steps={drawn(chord.steps)}
-                    scale={chord.scale}
-                    title={chord.representation}
-                />
-                {carriesItsPitch(chord) && (
-                    <span className="strip__pitch">{show.plain(chord.baseHz)} Hz</span>
-                )}
-            </>
-        );
+    // Every entry reads as the chord is written, so what will be heard is in front of the reader
+    // and two chords are told apart by the pitch each of them says it stands on.
+    const stripLabel = (chord: DrawnChord) => (
+        <span className="strip__notation" title={chord.representation}>
+            {nameOf(chord)}
+        </span>
+    );
 
     const stripItemClass = (selected: boolean) =>
         `strip__item${selected ? ' strip__item--selected' : ''}`;
@@ -282,10 +261,6 @@ export function CentsPlot({
         </div>
     );
 }
-
-/** Whether two chords read the same in the strip, where only their notes and scale are given. */
-const readsAlike = (one: DrawnChord, other: DrawnChord): boolean =>
-    one.steps === other.steps && one.scale === other.scale;
 
 /** Holds the plot's space when there are no notes to draw, so the card keeps its height. */
 export function PlotPlaceholder({ message }: { message: string }) {
@@ -530,8 +505,7 @@ function PitchMap({
                     <g key={chord.representation} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
                             <title>{chord.representation}</title>
-                            {naming.drawn(chord.steps)}
-                            {chord.scale && <tspan className="lane-label__scale"> {chord.scale}</tspan>}
+                            {naming.drawn(chord.representation)}
                         </text>
                         {chord.centsPerNote.map((at, index) => {
                             const readout = noteReadout(
