@@ -53,6 +53,18 @@
 }
 
 
+/* What the chord field or the base note field will not read, above the field it is about. */
+.chord-field__message {
+  min-height: var(--message-line-height);
+}
+
+/* What the chord field takes, under the row of fields it names the first of. */
+.chord-field__subtitle {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
 /* The chord field, its transport, and the chords entered before it, in one row. */
 
 .chord-field {

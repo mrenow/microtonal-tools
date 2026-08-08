@@ -64,18 +64,21 @@
   gap: 6px;
 }
 
+/* A fader with its numeral under it, kept whether or not the chord reads. */
 .note-volumes__notes {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  min-height: var(--note-volume-height);
+  min-height: calc(
+    var(--note-volume-height) + var(--note-place-gap) + var(--note-place-height)
+  );
 }
 
 .note-volume {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--note-place-gap);
 }
 
 .note-volume__slider {
@@ -98,6 +101,7 @@
 }
 
 .note-volume__place {
+  height: var(--note-place-height);
   font-family: var(--mono);
   font-size: 0.7rem;
   color: var(--text-secondary);

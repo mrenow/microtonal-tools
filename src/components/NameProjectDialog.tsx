@@ -34,7 +34,7 @@ export function NameProjectDialog({
     return (
         <Modal title={title} onClose={onClose}>
             <form
-                className="modal__body"
+                className="modal__stack"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (name) onConfirm(name);

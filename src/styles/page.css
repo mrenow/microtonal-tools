@@ -2,24 +2,37 @@
 
 .app {
   /* Reserved heights, so pinning a chord or a new search never moves the page. */
-  --notice-slot-height: 40px;
+  /* One line of a message, being the page's own line box, which every message is drawn on. */
+  --message-line-height: 1.45rem;
   --strip-height: 60px;
   --table-window-height: 420px;
   --tab-strip-height: 54px;
   --waveform-side: 230px;
   --waveform-foot-height: 46px;
   --note-volume-height: 130px;
+  /* The numeral under a note fader, kept room for whether or not the chord reads. */
+  --note-place-height: 1.45rem;
+  /* Between a note fader and the numeral naming where its note stands. */
+  --note-place-gap: 4px;
   /* One height for the chord field and the square controls beside it. */
   --field-height: 38px;
+  /* The one distance between neighbours down the page. */
+  --page-gap: 24px;
 
   max-width: 1040px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--page-gap);
 }
 
 .app__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app__header-row {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
@@ -30,6 +43,15 @@
 .app__menus {
   display: flex;
   gap: 8px;
+  /* The undo pair is shorter than the controls that open windows, so all four meet on their
+     centres rather than hanging from the top. */
+  align-items: center;
+}
+
+/* Word of the last thing asked of the Project Menu, under the menu that was asked for it. */
+.app__project-word {
+  min-height: var(--message-line-height);
+  text-align: right;
 }
 
 .card {
@@ -37,14 +59,6 @@
   border: 1px solid var(--hairline);
   border-radius: 10px;
   padding: 16px 18px;
-}
-
-.notice-slot {
-  height: var(--notice-slot-height);
-  display: flex;
-  align-items: flex-start;
-  padding-top: 10px;
-  overflow: hidden;
 }
 
 .notice {

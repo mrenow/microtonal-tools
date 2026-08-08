@@ -9,6 +9,9 @@ type ModalProps = {
 /**
  * A window over the page, closed by the Escape key, by the backdrop, or by its own control.
  *
+ * Whatever it is given stands clear of the border on all four sides and scrolls under a title that
+ * stays put, so no window can be opened without its padding.
+ *
  * It sits above the page rather than in it, so opening one moves nothing underneath.
  */
 export function Modal({ title, onClose, children }: ModalProps) {
@@ -44,7 +47,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
                     ×
                 </button>
             </div>
-            {children}
+            <div className="modal__body">{children}</div>
         </dialog>
     );
 }

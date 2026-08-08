@@ -7,6 +7,7 @@
 }
 
 .results__caption {
+  min-height: var(--message-line-height);
   font-size: 0.85rem;
   color: var(--text-secondary);
 }

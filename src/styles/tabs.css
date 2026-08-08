@@ -5,6 +5,8 @@
   display: flex;
   align-items: stretch;
   gap: 6px;
+  /* The tabs meet the top of the chord card, so the page's gap does not stand between them. */
+  margin-bottom: calc(-1 * var(--page-gap));
 }
 
 .tab-list {
@@ -127,10 +129,14 @@
   outline-offset: 1px;
 }
 
+/* Beside the tabs rather than one of them: they stand at the top of the strip, so the page's clear
+   space stands under them while the tabs run on down to the card. */
 .tab-step,
 .tab-add {
   flex: none;
+  align-self: flex-start;
   width: 32px;
+  height: 30px;
   font: inherit;
   font-size: 1.1rem;
   line-height: 1;
