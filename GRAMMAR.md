@@ -110,7 +110,7 @@ A colon leading a chord of whole numbers, closing it, standing immediately befor
 
 ## Notes at one pitch, and the order they come back in
 
-Two terms landing on the same pitch are one note, keeping the place and the name of the earlier term. The notes of a chord come back in the order its terms are written, which is the order the names, the volume sliders, the numbering on the plot and the deviation columns all follow. The search for ratio chords and the fit onto a scale read those notes lowest first, so the order terms were typed in changes nothing about which chords are found.
+Two terms landing on the same pitch are one note, keeping the place and the name of the earlier term. The notes of a chord come back in the order its terms are written, which is the order the names, the volume sliders, the numbering on the plot and the deviation columns all follow. The search for ratio chords and the fit onto a scale read those notes lowest first, so the order terms were typed in changes nothing about which chords are found. The one thing that reads the written order is the anchor note: it names a place in the chord as typed, so the same notes typed in another order are held on another note.
 
 ## What each note is called
 
@@ -122,3 +122,7 @@ Two forms come out of that:
 - A **note display name** is that same name with an anchor the text around it already counts from left off. At the top level that surrounding text is the tab's base note, so `4/3@C4-10` is drawn as `4/3-10` on a C4 tab and in full on any other.
 
 A note landing on the pitch the chord is written against is named by that pitch, in the written form that pitch carries: `0, 435, 702` against a base note of `C4` names `C4`, `(435)@C4`, `(702)@C4`.
+
+## A chord of whole numbers need not ascend
+
+The first whole number of a chord of whole numbers is the one standing on the pitch the chord is written against, and every other number reads as its fraction of it, above or below. So `10:3:4:5@C4` puts `10` on C4 and the other three notes below it, and it is a chord this app writes: an answer of the search held on one note of your chord is written with that note's whole number first and the rest in their own ascending order behind it, on the note of yours that produced it — `6:4:5@((700)@C4)`. The pitch is bracketed exactly where it names a pitch it counts from, since otherwise the split at the first `@` would read that pitch as a second thing.

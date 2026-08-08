@@ -1,12 +1,19 @@
 import { centsToHz, ratioToCents } from './cents';
-import { asWhereItLanded, finished, type NoteWritten } from './noteRepresentation';
+import {
+    asWhereItLanded,
+    finished,
+    noteRepresentation,
+    type NoteWritten,
+} from './noteRepresentation';
 import { parseChordInput } from './parseChordInput';
 import {
     canonicalChordText,
+    fixedPitchOf,
     NO_OFFSETS,
     readChordRepresentation,
     ratioChordRepresentation,
     scaleChordRepresentation,
+    turnedToStandOn,
 } from './chordRepresentation';
 import type { Candidate } from './findChordRatios';
 import { stepsToCents, type ScaleFit } from './scaleFit';
@@ -44,13 +51,30 @@ export type PinnedChord = {
     slot: number;
 };
 
-export function drawnRatioChord(candidate: Candidate, referenceHz: number): DrawnChord {
-    const lowestHz = hertzAsWritten(candidate.fundamentalHz * candidate.integers[0]);
+/**
+ * One answer of the search on its own notes, written on the pitch it stands on.
+ *
+ * A chord held on one of your notes is written with that note's whole number first and on that note
+ * as it is named, so the chord says in its own text which note of yours it was built on. One placed
+ * by its fit stands on the frequency its lowest note landed at.
+ */
+export function drawnRatioChord(
+    candidate: Candidate,
+    referenceHz: number,
+    standsOnYourNote: string | null,
+): DrawnChord {
+    const heldAt = standsOnYourNote === null ? null : candidate.anchorNote;
+    const leadingHz = candidate.fundamentalHz * candidate.integers[heldAt ?? 0];
+    const standsOn =
+        standsOnYourNote === null || heldAt === null
+            ? noteRepresentation(hertzAsWritten(leadingHz))
+            : standsOnYourNote;
+
     return ratioChordDrawn(
-        ratioChordRepresentation(candidate.integers, NO_OFFSETS, lowestHz),
-        candidate.integers,
+        ratioChordRepresentation(candidate.integers, NO_OFFSETS, standsOn, heldAt),
+        turnedToStandOn(candidate.integers, heldAt),
         NO_OFFSETS,
-        lowestHz,
+        fixedPitchOf(standsOn) ?? leadingHz,
         referenceHz,
     );
 }

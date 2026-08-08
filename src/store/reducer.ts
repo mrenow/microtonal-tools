@@ -60,12 +60,21 @@ const twinOf = (tab: ChordTab): ChordTab => ({
 /** How a tab searches, against which pitch, and how long it is held. */
 type TabSettings = Pick<
     ChordTab,
-    'lowestNumberLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'beats'
+    | 'lowestNumberLimit'
+    | 'toleranceCents'
+    | 'anchorNote'
+    | 'divisions'
+    | 'referenceText'
+    | 'beats'
 >;
+
+/** Which note of a chord a tab holds its answers on until the reader says otherwise. */
+export const DEFAULT_ANCHOR_NOTE = 0;
 
 const DEFAULT_SETTINGS: TabSettings = {
     lowestNumberLimit: 64,
     toleranceCents: 25,
+    anchorNote: DEFAULT_ANCHOR_NOTE,
     divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
     beats: DEFAULT_BEATS,
@@ -104,6 +113,7 @@ export function initialState(): AppState {
         projectName: null,
         sortColumn: 'deviation',
         decimals: DEFAULT_DECIMALS,
+        anchorInBaseNoteField: false,
         resultCount: DEFAULT_RESULT_COUNT,
         playOnTabChange: false,
         soundFollowsTheField: false,
@@ -306,6 +316,12 @@ function changed(state: AppState, action: Action): AppState {
         case 'setChordText':
             return keepInTheField(state, { chordText: action.chordText });
 
+        case 'putChordInFields':
+            return keepInTheField(state, {
+                chordText: action.chordText,
+                ...(action.referenceText === null ? {} : { referenceText: action.referenceText }),
+            });
+
         case 'setTabName':
             return patchTab(state, { name: action.name });
 
@@ -338,6 +354,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setToleranceCents':
             return patchTab(state, { toleranceCents: action.toleranceCents });
+
+        case 'setAnchorNote':
+            return patchTab(state, { anchorNote: action.anchorNote });
 
         case 'setDivisions':
             return patchTab(state, { divisions: action.divisions });
@@ -382,6 +401,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setSoundFollowsTheField':
             return { ...state, soundFollowsTheField: action.soundFollowsTheField };
+
+        case 'setAnchorInBaseNoteField':
+            return { ...state, anchorInBaseNoteField: action.anchorInBaseNoteField };
 
         case 'setDecimals':
             return {

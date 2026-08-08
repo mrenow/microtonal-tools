@@ -15,7 +15,7 @@ const RESULTS = wholeNumberIn(FEWEST_RESULTS, MOST_RESULTS);
 
 /** How the page is shown, as against what it holds. */
 export function SettingsMenu() {
-    const { decimals, resultCount } = useAppState();
+    const { decimals, resultCount, anchorInBaseNoteField } = useAppState();
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
 
@@ -74,6 +74,27 @@ export function SettingsMenu() {
                         How many ratio chords the search keeps, from one to two hundred. It keeps
                         them by whichever column the results are ranked by, so changing the ranking
                         searches again rather than re-ordering what was already found.
+                    </p>
+
+                    <label className="modal__setting">
+                        <input
+                            type="checkbox"
+                            checked={anchorInBaseNoteField}
+                            onChange={(event) =>
+                                dispatch({
+                                    type: 'setAnchorInBaseNoteField',
+                                    anchorInBaseNoteField: event.target.checked,
+                                })
+                            }
+                            data-testid="anchor-in-base-note-field"
+                        />
+                        Put the anchor note in the base note field
+                    </label>
+                    <p className="help__aside">
+                        Where a chord put back in the fields stands on a pitch of its own, that pitch
+                        goes into the base note field and the chord field takes its terms alone. Both
+                        fields move together, so one press of Ctrl+Z puts both back. With this off, the
+                        pitch stays in the chord text and the base note field is left as it is.
                     </p>
                 </Modal>
             )}

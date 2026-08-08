@@ -13,6 +13,7 @@ import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
+    DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
     DEFAULT_DECIMALS,
     DEFAULT_RESULT_COUNT,
@@ -42,7 +43,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 17;
+export const FORMAT_VERSION = 18;
 
 type JsonObject = Record<string, unknown>;
 
@@ -176,6 +177,24 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             results: withRankingThatSurvives(asRecord(asRecord(document.project)?.results)),
         },
     }),
+    // Version 17 let every ratio chord slide to where it fitted best. A tab holds its answers on one
+    // note of its chord now, and opens on the first note as a fresh tab does, so a project carried
+    // forward finds the chords that agree with it about that note. The pitch a chord stands on stays
+    // in the chord text until the reader asks for it in the base note field.
+    17: (document) => ({
+        ...document,
+        version: 18,
+        project: {
+            ...withEachTab(document.project, (tab) => ({
+                ...tab,
+                search: { ...(asRecord(tab.search) ?? {}), anchorNote: DEFAULT_ANCHOR_NOTE },
+            })),
+            results: {
+                ...(asRecord(asRecord(document.project)?.results) ?? {}),
+                anchorInBaseNoteField: false,
+            },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -210,6 +229,7 @@ export function writeProject(state: AppState): JsonObject {
                 sortColumn: state.sortColumn,
                 decimals: state.decimals,
                 count: state.resultCount,
+                anchorInBaseNoteField: state.anchorInBaseNoteField,
             },
         },
     };
@@ -253,6 +273,7 @@ function writeTab(tab: ChordTab) {
         search: {
             lowestNumberLimit: tab.lowestNumberLimit,
             toleranceCents: tab.toleranceCents,
+            anchorNote: tab.anchorNote,
             divisions: tab.divisions,
         },
         plot: { pinnedChords: tab.pinnedChords },
@@ -339,12 +360,12 @@ function onItsOwnPitch(
 
     const fitted =
         notes && notes.length === integers.length
-            ? fitRatioChord(notes, integers, referenceHz)
+            ? fitRatioChord(notes, integers, referenceHz, null)
             : null;
     return ratioChordRepresentation(
         integers,
         NO_OFFSETS,
-        fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
+        noteRepresentation(fitted ? fitted.fundamentalHz * integers[0] : referenceHz),
     );
 }
 
@@ -561,6 +582,10 @@ const SORT_COLUMNS: SortColumn[] = ['deviation', 'complexity', 'cycle'];
 const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
 
+/** Whether a saved anchor note names a place in a chord, or no note at all. */
+const isAnchorNote = (value: unknown): value is number | null =>
+    value === null || (isFiniteNumber(value) && Number.isInteger(value) && value >= 0);
+
 /** Whether a saved number is one its own field would keep, so a project cannot hold what typing cannot. */
 const isKeptByItsField = (field: FieldName, value: unknown): value is number =>
     isFiniteNumber(value) && wouldKeep(field, value);
@@ -621,6 +646,7 @@ function readState(value: unknown): AppState | null {
 
     const results = asRecord(project.results);
     if (!results || !isSortColumn(results.sortColumn)) return null;
+    if (typeof results.anchorInBaseNoteField !== 'boolean') return null;
     if (
         !isFiniteNumber(results.decimals) ||
         !Number.isInteger(results.decimals) ||
@@ -669,6 +695,7 @@ function readState(value: unknown): AppState | null {
         sortColumn: results.sortColumn,
         decimals: results.decimals,
         resultCount: results.count,
+        anchorInBaseNoteField: results.anchorInBaseNoteField,
         playOnTabChange: playback.playOnTabChange,
         soundFollowsTheField: playback.soundFollowsTheField,
         beatsPerMinute: playback.beatsPerMinute,
@@ -701,7 +728,8 @@ function readTab(value: unknown): ChordTab | null {
         !search ||
         !isKeptByItsField('lowestNumberLimit', search.lowestNumberLimit) ||
         !isKeptByItsField('toleranceCents', search.toleranceCents) ||
-        !isKeptByItsField('divisions', search.divisions)
+        !isKeptByItsField('divisions', search.divisions) ||
+        !isAnchorNote(search.anchorNote)
     ) {
         return null;
     }
@@ -737,6 +765,7 @@ function readTab(value: unknown): ChordTab | null {
         referenceText: chord.referencePitch,
         lowestNumberLimit: search.lowestNumberLimit,
         toleranceCents: search.toleranceCents,
+        anchorNote: search.anchorNote,
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,

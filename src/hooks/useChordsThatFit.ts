@@ -94,6 +94,15 @@ export type ChordInTheStrip = {
 export const takesALane = (entry: ChordInTheStrip): boolean =>
     entry.pinSlot >= 0 || (entry.held.soundedOnArrival && !entry.held.inTheField);
 
+/**
+ * The note of your own chord every answer stands on: where it sits among the notes read lowest
+ * first, and what that note is called in full.
+ */
+export type HeldOnYourNote = { place: number | null; note: string | null };
+
+/** No note of your chord named, so every answer slides to where it fits best. */
+const NO_NOTE_NAMED: HeldOnYourNote = { place: null, note: null };
+
 /** What the chord in the field comes to: how it reads, which chords fit it, and what is drawn. */
 export type ChordsThatFit = {
     reference: FixedNoteExpressionReading;
@@ -110,6 +119,8 @@ export type ChordsThatFit = {
     scaleChordCount: number;
     /** Ratio chords found, or null while there is nothing to search. */
     search: SearchResult | null;
+    /** The note of your chord every ratio chord found stands on. */
+    heldOn: HeldOnYourNote;
     /** Chords held on the plot, each on its own notes and its own pitch. */
     pinned: PinnedChord[];
     /**
@@ -303,10 +314,24 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
 
     // The search and the fit onto a scale read the notes lowest first, so the order the terms were
     // typed in changes nothing about which chords are found.
-    const centsInPitchOrder = useMemo(
-        () => (parsed.notes ? centsOfNotes(notesInPitchOrder(parsed.notes)) : null),
+    const notesInOrderOfPitch = useMemo(
+        () => (parsed.notes ? notesInPitchOrder(parsed.notes) : null),
         [parsed.notes],
     );
+    const centsInPitchOrder = useMemo(
+        () => (notesInOrderOfPitch ? centsOfNotes(notesInOrderOfPitch) : null),
+        [notesInOrderOfPitch],
+    );
+
+    // The reader names a note by where it is typed; the search counts notes lowest first. A chord
+    // with no note where the reader named one holds its answers on no note at all.
+    const heldOn = useMemo((): HeldOnYourNote => {
+        const notes = parsed.notes;
+        const named = tab.anchorNote;
+        if (!notes || named === null || named >= notes.length) return NO_NOTE_NAMED;
+        const inPitchOrder = (notesInOrderOfPitch ?? notes).indexOf(notes[named]);
+        return { place: inPitchOrder, note: notes[named].written.representation };
+    }, [parsed.notes, notesInOrderOfPitch, tab.anchorNote]);
 
     const search = useMemo(() => {
         if (!centsInPitchOrder || reference.hz === null) return null;
@@ -316,6 +341,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
             referenceHz: reference.hz,
             resultCount,
             rankBy: sortColumn,
+            anchorNote: heldOn.place,
         });
     }, [
         centsInPitchOrder,
@@ -324,6 +350,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         reference.hz,
         resultCount,
         sortColumn,
+        heldOn.place,
     ]);
 
     // How the chord is played on the scale, which stands above the ratio chords as the answer for
@@ -346,9 +373,11 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         // order the search kept them in, that ranking being what it kept them by.
         return [
             ...scaleFits.map((fit) => scaleChordRow(fit, hz, tab.referenceText.trim())),
-            ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes, hz)),
+            ...(search?.candidates ?? []).map((candidate) =>
+                ratioChordRow(candidate, notes, hz, heldOn.note),
+            ),
         ];
-    }, [search, scaleFits, centsInPitchOrder, reference.hz, tab.referenceText]);
+    }, [search, scaleFits, centsInPitchOrder, reference.hz, tab.referenceText, heldOn.note]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
@@ -434,6 +463,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         rows,
         scaleChordCount: scaleFits.length,
         search,
+        heldOn,
         pinned,
         entries,
         pinSlots: rows.map((row) =>

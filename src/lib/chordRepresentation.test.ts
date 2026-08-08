@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    chordInTheFields,
     chordRepresentationOf,
     fixedFrequenciesOf,
     frequenciesOfRepresentation,
@@ -12,6 +13,7 @@ import { centsToHz } from './cents';
 import { findChordRatios } from './findChordRatios';
 import { centsOfNotes, parseChordInput } from './parseChordInput';
 import { readFixedNoteExpression } from './noteExpression';
+import { noteRepresentation } from './noteRepresentation';
 
 const REFERENCE_HZ = 261.6256;
 
@@ -22,37 +24,38 @@ const search = (notes: number[], integerLimit = 96) =>
         referenceHz: REFERENCE_HZ,
         resultCount: 5,
         rankBy: 'deviation',
+        anchorNote: null,
     });
 
 describe('writing a chord out in full', () => {
     it('writes a chord of whole numbers on the pitch its lowest note sounds at', () => {
-        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, 400)).toBe('4:5:6@400Hz');
+        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, '400Hz')).toBe('4:5:6@400Hz');
     });
 
     it('holds a pitch that is not a whole number to six decimals', () => {
-        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, 24.8849382712)).toBe(
+        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, '24.884938Hz')).toBe(
             '4:5:6@24.884938Hz',
         );
     });
 
     it('writes each offset in cents after the whole number it moves, carrying its own sign', () => {
-        expect(ratioChordRepresentation([11, 16, 24], [10, 0, 30], 311.126984)).toBe(
+        expect(ratioChordRepresentation([11, 16, 24], [10, 0, 30], '311.126984Hz')).toBe(
             '11+10:16:24+30@311.126984Hz',
         );
-        expect(ratioChordRepresentation([4, 5, 6], [0, 13.686, 0], 261.625565)).toBe(
+        expect(ratioChordRepresentation([4, 5, 6], [0, 13.686, 0], '261.625565Hz')).toBe(
             '4:5+13.686:6@261.625565Hz',
         );
-        expect(ratioChordRepresentation([4, 5], [0, -2.5], 400)).toBe('4:5-2.5@400Hz');
+        expect(ratioChordRepresentation([4, 5], [0, -2.5], '400Hz')).toBe('4:5-2.5@400Hz');
     });
 
     it('holds an offset to six decimals, as a pitch is held', () => {
-        expect(ratioChordRepresentation([4, 5], [0, 13.6862861235], 400)).toBe(
+        expect(ratioChordRepresentation([4, 5], [0, 13.6862861235], '400Hz')).toBe(
             '4:5+13.686286@400Hz',
         );
     });
 
     it('writes no offset for a note standing where its own whole number puts it', () => {
-        expect(ratioChordRepresentation([4, 5, 6], [0, 0, 0], 400)).toBe('4:5:6@400Hz');
+        expect(ratioChordRepresentation([4, 5, 6], [0, 0, 0], '400Hz')).toBe('4:5:6@400Hz');
     });
 
     it('writes a chord on a scale terms first, the divisions leading and the pitch following', () => {
@@ -66,7 +69,7 @@ describe('writing a chord out in full', () => {
         const written = ratioChordRepresentation(
             best.integers,
             NO_OFFSETS,
-            best.fundamentalHz * best.integers[0],
+            noteRepresentation(best.fundamentalHz * best.integers[0]),
         );
 
         const readBack = parseChordInput(written, REFERENCE_HZ).notes!;
@@ -82,7 +85,7 @@ describe('writing a chord out in full', () => {
         const written = ratioChordRepresentation(
             best.integers,
             NO_OFFSETS,
-            best.fundamentalHz * best.integers[0],
+            noteRepresentation(best.fundamentalHz * best.integers[0]),
         );
 
         const reanalysed = search(centsOfNotes(parseChordInput(written, REFERENCE_HZ).notes!));
@@ -138,7 +141,7 @@ describe('reading a chord written out in full', () => {
     it('reads back every chord of whole numbers it writes', () => {
         const integers = [11, 16, 24];
         const offsetCents = [10, 0, 30.5];
-        const written = ratioChordRepresentation(integers, offsetCents, 311.126984);
+        const written = ratioChordRepresentation(integers, offsetCents, '311.126984Hz');
 
         expect(readChordRepresentation(written)).toEqual({
             kind: 'ratio',
@@ -407,5 +410,103 @@ describe('a chord named by every part of the form it is written in', () => {
     it('sounds every note of a chord whose terms name pitches of their own', () => {
         expect(frequenciesOfRepresentation('19(0 6 11)@G3 C4')).toHaveLength(4);
         expect(frequenciesOfRepresentation('C4 (0 400)@G3')).toHaveLength(3);
+    });
+});
+
+describe('a chord written on one note of your own', () => {
+    /** What the notes of `0, 400, 700` on a C4 tab are called in full. */
+    const yourNotes = (chordText: string, baseNote: string) =>
+        parseChordInput(
+            chordText,
+            readFixedNoteExpression(baseNote).hz!,
+            baseNote,
+        ).notes!.map((note) => note.written.representation);
+
+    it('names the notes of a chord in full, each on the base note it was written against', () => {
+        expect(yourNotes('0, 400, 700', 'C4')).toEqual(['C4', '(400)@C4', '(700)@C4']);
+    });
+
+    it('turns the note it stands on to the front, the rest keeping their ascending order', () => {
+        expect(ratioChordRepresentation([3, 4, 5, 10], NO_OFFSETS, 'C4', 3)).toBe('10:3:4:5@C4');
+        expect(ratioChordRepresentation([3, 4, 5, 10], NO_OFFSETS, 'C4', 0)).toBe('3:4:5:10@C4');
+        expect(ratioChordRepresentation([3, 4, 5, 10], NO_OFFSETS, 'C4', 1)).toBe('4:3:5:10@C4');
+        expect(ratioChordRepresentation([3, 4, 5, 10], NO_OFFSETS, 'C4', 2)).toBe('5:3:4:10@C4');
+    });
+
+    it('carries the offset of each note with the note it moves', () => {
+        expect(ratioChordRepresentation([4, 5, 6], [0, 10, -3], 'C4', 2)).toBe('6-3:4:5+10@C4');
+    });
+
+    it('brackets the note it stands on exactly where that note names a pitch of its own', () => {
+        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, 'C4', 0)).toBe('4:5:6@C4');
+        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, '440Hz', 0)).toBe('4:5:6@440Hz');
+        expect(ratioChordRepresentation([4, 5, 6], NO_OFFSETS, '(700)@C4', 2)).toBe(
+            '6:4:5@((700)@C4)',
+        );
+    });
+
+    it('reads back to the frequencies it was written from, every number a fraction of the first', () => {
+        const written = ratioChordRepresentation([3, 4, 5, 10], NO_OFFSETS, '(2084)@C4', 3);
+        expect(written).toBe('10:3:4:5@((2084)@C4)');
+
+        const top = centsToHz(2084, 261.625565);
+        expect(frequenciesOfRepresentation(written)).toEqual([
+            expect.closeTo(top, 4),
+            expect.closeTo((top * 3) / 10, 4),
+            expect.closeTo((top * 4) / 10, 4),
+            expect.closeTo((top * 5) / 10, 4),
+        ]);
+    });
+});
+
+describe('what the two fields take when a chord is put back into them', () => {
+    it('leaves the pitch off the chord text where it says what the base note already says', () => {
+        expect(chordInTheFields('4:5:6@C4', 'C4', false)).toEqual({
+            chordText: '4:5:6',
+            baseNoteText: null,
+        });
+        expect(chordInTheFields('4:5:6@261.625565Hz', 'C4', false)).toEqual({
+            chordText: '4:5:6',
+            baseNoteText: null,
+        });
+    });
+
+    it('keeps the pitch in the chord text and leaves the base note field alone while off', () => {
+        expect(chordInTheFields('6:4:5@((700)@C4)', 'C4', false)).toEqual({
+            chordText: '6:4:5@((700)@C4)',
+            baseNoteText: null,
+        });
+    });
+
+    it('lifts the pitch into the base note field while on, the chord text left bare', () => {
+        expect(chordInTheFields('6:4:5@((700)@C4)', 'C4', true)).toEqual({
+            chordText: '6:4:5',
+            baseNoteText: '(700)@C4',
+        });
+    });
+
+    it('sounds the same pitches whichever field the pitch is written into', () => {
+        const inFull = frequenciesOfRepresentation('6:4:5@((700)@C4)')!;
+        const lifted = chordInTheFields('6:4:5@((700)@C4)', 'C4', true);
+        const baseHz = readFixedNoteExpression(lifted.baseNoteText!).hz!;
+        const notes = parseChordInput(lifted.chordText, baseHz).notes!;
+
+        expect(notes.map((note) => centsToHz(note.cents, baseHz))).toEqual(
+            inFull.map((hz) => expect.closeTo(hz, 6)),
+        );
+    });
+
+    it('leaves a chord standing on no pitch of its own exactly as it is written', () => {
+        expect(chordInTheFields('C4 E4 G4', 'C4', true)).toEqual({
+            chordText: 'C4 E4 G4',
+            baseNoteText: null,
+        });
+    });
+
+    it('never parts a chord of one whole number from the pitch that says where it stands', () => {
+        expect(chordInTheFields('1@209.300452Hz', 'C4', true)).toEqual({
+            chordText: '1@209.300452Hz',
+            baseNoteText: null,
+        });
     });
 });

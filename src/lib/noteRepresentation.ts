@@ -13,7 +13,7 @@
  * `@` are the printer's to decide and are not settled a second time here.
  */
 
-import type { ChordNode, HertzNode, TermNode } from './chordGrammar';
+import type { ChordNode, HertzNode, LiteralNode, PitchNode, TermNode } from './chordGrammar';
 import { hzToMidi } from './pitchNames';
 import { writeHertz, writeOffsetCents } from './writeChordText';
 import { writeChordExpression } from './writeChordExpression';
@@ -170,6 +170,19 @@ export const pitchInHertz = (hz: number): HertzNode => ({
 
 /** One note written out in full, as the pitch it sounds at. */
 export const noteRepresentation = (hz: number): string => `${writeHertz(hz)}Hz`;
+
+/**
+ * A note already written out in full, standing where one pitch stands.
+ *
+ * Brackets go on exactly where the written form names a pitch it counts from, since without them the
+ * split at the first `@` would read that pitch as a second thing.
+ */
+export function pitchStandingOn(representation: string): PitchNode {
+    const written: LiteralNode = { kind: 'literal', text: representation };
+    return anchorInText(representation)
+        ? { kind: 'group', divisions: null, chord: oneTerm(written) }
+        : written;
+}
 
 /** A note finished, with the offsets it gathered folded into one hung on its end. */
 export const finished = (note: NoteDraft): NoteWritten => {

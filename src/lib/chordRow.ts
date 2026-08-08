@@ -33,8 +33,9 @@ export const ratioChordRow = (
     candidate: Candidate,
     noteCents: number[],
     referenceHz: number,
+    standsOnYourNote: string | null,
 ): ChordRow => {
-    const chord = drawnRatioChord(candidate, referenceHz);
+    const chord = drawnRatioChord(candidate, referenceHz, standsOnYourNote);
     return {
         chord,
         playedOnTheScale: false,
@@ -59,9 +60,18 @@ export const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: stri
     };
 };
 
-/** How far the chord's notes land either side of the notes it is laid over. */
+/**
+ * How far the chord's notes land either side of the notes it is laid over.
+ *
+ * The two are paired by pitch, lowest against lowest, since a chord written with the note it stands
+ * on first carries its own notes in that written order rather than in pitch order.
+ */
 const deviationOf = (chord: DrawnChord, noteCents: number[]): DeviationRange =>
-    rangeOf(chord.centsPerNote.map((cents, note) => cents - noteCents[note]));
+    rangeOf(
+        [...chord.centsPerNote]
+            .sort((one, other) => one - other)
+            .map((cents, note) => cents - noteCents[note]),
+    );
 
 const rangeOf = (missed: number[]): DeviationRange => ({
     lowest: Math.min(...missed),

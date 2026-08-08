@@ -53,15 +53,21 @@ const wholeNumbersOf = (row: ChordRow) => chordOf(row).replace(/@.*$/, '');
 describe('a chord typed out of pitch order', () => {
     const inOrder: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
     const outOfOrder: Action = { type: 'setChordText', chordText: '701.96, 0, 386.31' };
+    const onNoNote: Action = { type: 'setAnchorNote', anchorNote: null };
 
     it('finds the same chords, ranked the same way and missing by the same amounts', () => {
-        const straight = reading(inOrder);
-        const jumbled = reading(outOfOrder);
+        const straight = reading(inOrder, onNoNote);
+        const jumbled = reading(outOfOrder, onNoNote);
 
         expect(jumbled.rows.map(chordOf)).toEqual(straight.rows.map(chordOf));
         expect(jumbled.rows.map((row) => row.deviation)).toEqual(
             straight.rows.map((row) => row.deviation),
         );
+    });
+
+    it('holds its answers on whichever note now stands where the anchor note was named', () => {
+        expect(reading(inOrder).heldOn).toEqual({ place: 0, note: 'C4' });
+        expect(reading(outOfOrder).heldOn).toEqual({ place: 2, note: '701.96@C4' });
     });
 
     it('hands back its notes and their names in the order its terms are written', () => {
@@ -197,6 +203,7 @@ describe('the chords that fit what is in the field', () => {
     it('reads a row that now fits at another pitch as unpinned', () => {
         const { rows, pinSlots } = reading(
             justTriad,
+            { type: 'setAnchorNote', anchorNote: null },
             { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setChordText', chordText: '0, 400, 700' },
         );
@@ -414,5 +421,61 @@ describe('putting the chord in the field on the plot', () => {
             ...filled,
         );
         expect(pinningTheFieldsChord).toEqual({ state: 'plotFull' });
+    });
+});
+
+describe('holding the answers on one note of your chord', () => {
+    const held = (chordText: string, anchorNote: number | null) =>
+        reading(
+            { type: 'setChordText', chordText },
+            { type: 'setAnchorNote', anchorNote },
+            { type: 'setLowestNumberLimit', lowestNumberLimit: 6 },
+        );
+
+    it('writes every ratio chord on the note it stands on, that note leading', () => {
+        const { rows, scaleChordCount } = held('0, 400, 700', 2);
+        const ratioChords = rows.slice(scaleChordCount).map(chordOf);
+
+        expect(ratioChords).toContain('6:4:5@((700)@C4)');
+        expect(ratioChords.every((written) => written.endsWith('@((700)@C4)'))).toBe(true);
+    });
+
+    it('leaves the chords played on the scale where they are, held on no note', () => {
+        const { rows, scaleChordCount } = held('0, 400, 700', 2);
+        expect(scaleChordCount).toBe(1);
+        expect(chordOf(rows[0])).toBe('12(0 4 7)@C4');
+    });
+
+    it('reads the deviation of that note as nothing at all', () => {
+        const { rows, scaleChordCount } = held('0, 400, 700', 0);
+        const majorTriad = rows
+            .slice(scaleChordCount)
+            .find((row) => wholeNumbersOf(row) === '4:5:6')!;
+
+        expect(majorTriad.deviation.lowest).toBeCloseTo(-13.69, 2);
+        expect(majorTriad.deviation.highest).toBeCloseTo(1.96, 2);
+    });
+
+    it('slides again once the chord has no note where one was named', () => {
+        const shortened = reading(
+            { type: 'setChordText', chordText: '0, 400, 700' },
+            { type: 'setAnchorNote', anchorNote: 2 },
+            { type: 'setChordText', chordText: '0, 400' },
+            { type: 'setLowestNumberLimit', lowestNumberLimit: 6 },
+        );
+
+        expect(shortened.heldOn).toEqual({ place: null, note: null });
+        expect(shortened.rows.every((row) => !chordOf(row).includes('@(')))
+            .toBe(true);
+    });
+
+    it('slides again once no note is named, and misses the same either side', () => {
+        const { rows, scaleChordCount } = held('0, 400, 700', null);
+        const majorTriad = rows
+            .slice(scaleChordCount)
+            .find((row) => wholeNumbersOf(row) === '4:5:6')!;
+
+        expect(majorTriad.deviation.lowest).toBeCloseTo(-7.82, 2);
+        expect(majorTriad.deviation.highest).toBeCloseTo(7.82, 2);
     });
 });

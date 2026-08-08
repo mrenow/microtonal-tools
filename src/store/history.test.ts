@@ -120,6 +120,7 @@ describe('what the history is left alone by', () => {
         { type: 'setSortColumn', sortColumn: 'cycle' },
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
+        { type: 'setAnchorInBaseNoteField', anchorInBaseNoteField: true },
     ];
 
     it.each(settling)('records nothing for $type', (action) => {
@@ -133,6 +134,32 @@ describe('what the history is left alone by', () => {
 
         expect(walk(set, { type: 'undo' }).page.decimals).toBe(5);
         expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.decimals).toBe(5);
+    });
+
+    it('leaves the anchor note in the base note field where the reader put it, both ways', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, {
+            type: 'setAnchorInBaseNoteField',
+            anchorInBaseNoteField: true,
+        });
+
+        expect(walk(set, { type: 'undo' }).page.anchorInBaseNoteField).toBe(true);
+        expect(
+            walk(set, { type: 'undo' }, { type: 'redo' }).page.anchorInBaseNoteField,
+        ).toBe(true);
+    });
+
+    it('puts both fields back with one press where a chord was put into them', () => {
+        const edited = from(typing('0, 700'));
+        const put = walk(edited, {
+            type: 'putChordInFields',
+            chordText: '6:4:5',
+            referenceText: '(700)@C4',
+        });
+        const back = walk(put, { type: 'undo' });
+
+        expect(back.page.tabs[0].chordText).toBe('0, 700');
+        expect(back.page.tabs[0].referenceText).toBe('C4');
     });
 
     it('leaves the sound following the chord field where the reader put it, both ways', () => {
