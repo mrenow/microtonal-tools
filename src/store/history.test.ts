@@ -117,7 +117,7 @@ describe('taking a change back', () => {
 describe('what the history is left alone by', () => {
     const settling: StoreAction[] = [
         { type: 'setDecimals', decimals: 5 },
-        { type: 'setSortColumn', sortColumn: 'limit' },
+        { type: 'setSortColumn', sortColumn: 'cycle' },
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
     ];
@@ -193,7 +193,7 @@ describe('a run of changes walked back and forward again', () => {
         { type: 'setTabColor', colorSlot: 3 },
         { type: 'setTabName', name: 'a name' },
         { type: 'moveActiveTab', by: 1 },
-        { type: 'setIntegerLimit', integerLimit: 32 },
+        { type: 'setLowestNumberLimit', lowestNumberLimit: 32 },
         { type: 'setNoteVolume', note: 0, volume: 0.8 },
         { type: 'setChordVolume', chordVolume: 0.8 },
         // Recording nothing themselves, these are what a run has to survive between changes.
@@ -313,7 +313,7 @@ describe('a run of changes close together in time', () => {
                     action: { type: 'setNoteVolume', note: 0, volume: 0.2 },
                     at: 0,
                 }),
-                { action: { type: 'setSortColumn', sortColumn: 'limit' }, at: 100 },
+                { action: { type: 'setSortColumn', sortColumn: 'cycle' }, at: 100 },
             ),
             { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
         );
@@ -552,7 +552,7 @@ describe('a field the history cannot see', () => {
      */
     it.each([
         ['beats', { type: 'setBeats', beats: '7' }],
-        ['integerLimit', { type: 'setIntegerLimit', integerLimit: 9 }],
+        ['lowestNumberLimit', { type: 'setLowestNumberLimit', lowestNumberLimit: 9 }],
         ['divisions', { type: 'setDivisions', divisions: 19 }],
         ['toleranceCents', { type: 'setToleranceCents', toleranceCents: 9 }],
     ] as [FieldName, Action][])('takes back typing in %s rather than the change before it', (field, keeping) => {
@@ -618,12 +618,12 @@ describe('a field half typed into when another tab comes to the front', () => {
 
     it('reads a number field the same way its own control would', () => {
         const { history, tabs } = twoTabs();
-        const moved = walk(history, typeIn('integerLimit', '0096'), {
+        const moved = walk(history, typeIn('lowestNumberLimit', '0096'), {
             type: 'selectTab',
             id: tabs[0],
         });
 
-        expect(moved.page.tabs[1].integerLimit).toBe(96);
+        expect(moved.page.tabs[1].lowestNumberLimit).toBe(96);
     });
 
     it('is taken back along with the typing, in one press', () => {
@@ -732,7 +732,7 @@ describe('leaving a tab and pressing Enter come to the same thing', () => {
         ['chord', '0, 400'],
         ['referencePitch', 'A4'],
         ['beats', '3/2'],
-        ['integerLimit', '0096'],
+        ['lowestNumberLimit', '0096'],
         ['divisions', '19'],
         ['toleranceCents', '5'],
     ];

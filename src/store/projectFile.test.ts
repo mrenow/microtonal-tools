@@ -42,7 +42,7 @@ describe('writing a project', () => {
         const [tab] = (written().project as JsonObject).tabs as JsonObject[];
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4' });
         expect(tab.search).toEqual({
-            integerLimit: 64,
+            lowestNumberLimit: 64,
             toleranceCents: 25,
             divisions: 12,
         });
@@ -68,7 +68,7 @@ describe('writing a project', () => {
             beatsPerMinute: 100,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
-        expect(project.results).toEqual({ sortColumn: 'rms', decimals: 2 });
+        expect(project.results).toEqual({ sortColumn: 'deviation', decimals: 2, count: 40 });
     });
 });
 
@@ -235,8 +235,50 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /**
+     * Version 16 ranked by RMS or by limit, bounded every whole number of a chord, and showed the
+     * same forty results to everybody.
+     */
+    const versionSixteen = (state: AppState, sortColumn?: string): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { count: _everybodysForty, ...results } = project.results as JsonObject;
+        return {
+            ...document,
+            version: 16,
+            project: {
+                ...project,
+                results: { ...results, sortColumn: sortColumn ?? results.sortColumn },
+                tabs: (project.tabs as JsonObject[]).map((tab) => {
+                    const { lowestNumberLimit, ...search } = tab.search as JsonObject;
+                    return { ...tab, search: { ...search, integerLimit: lowestNumberLimit } };
+                }),
+            },
+        };
+    };
+
+    it('reads a version 16 project ranked by a column that no longer ranks as ranked by deviation', () => {
+        expect(readProject(versionSixteen(workedOn(), 'rms'))?.sortColumn).toBe('deviation');
+        expect(readProject(versionSixteen(workedOn(), 'limit'))?.sortColumn).toBe('deviation');
+        expect(readProject(versionSixteen(workedOn(), 'complexity'))?.sortColumn).toBe('complexity');
+    });
+
+    it('reads a version 16 project showing the usual forty results, with its limit carried across', () => {
+        const carried = readProject(versionSixteen(workedOn()));
+        expect(carried?.resultCount).toBe(40);
+        expect(carried?.tabs[0].lowestNumberLimit).toBe(workedOn().tabs[0].lowestNumberLimit);
+    });
+
+    it('reads a project ranked by cycle back as ranked by it', () => {
+        const byCycle: AppState = { ...workedOn(), sortColumn: 'cycle' };
+        expect(readProject(writeProject(byCycle))?.sortColumn).toBe('cycle');
+    });
+
     /** Version 15 read a base note written as a plain number as a frequency in hertz. */
-    const versionFifteen = (state: AppState): JsonObject => ({ ...written(state), version: 15 });
+    const versionFifteen = (state: AppState): JsonObject => ({
+        ...versionSixteen(state),
+        version: 15,
+    });
 
     it('reads a version 15 project, giving a base note written as a plain number its unit', () => {
         const document = versionFifteen(workedOn());
@@ -394,10 +436,11 @@ describe('carrying an older project forward', () => {
         );
         const [tab] = readProject(document)?.tabs ?? [];
 
-        // 4:5:6 slid 3.91 cents up to fit the tempered triad, and is kept where it was drawn.
-        expect(tab.pinnedChords[0]).toBe('4:5:6@262.21718Hz');
+        // 4:5:6 slid 5.87 cents up to fit the tempered triad, that being the slide making its
+        // worst miss smallest, and is kept where it was drawn.
+        expect(tab.pinnedChords[0]).toBe('4:5:6@262.513489Hz');
         expect(tab.pinnedChords[1]).toBe('19(0 6 11)@261.625565Hz');
-        expect(tab.lastPlayed).toBe('4:5:6@262.21718Hz');
+        expect(tab.lastPlayed).toBe('4:5:6@262.513489Hz');
     });
 
     it('reads a version 10 pinned chord its tab never drew, standing it on the base note', () => {
@@ -514,7 +557,8 @@ describe('carrying an older project forward', () => {
     const versionFive = (state: AppState): JsonObject => {
         const document = versionSix(state);
         const { results, ...project } = document.project as JsonObject;
-        const written5 = (results as JsonObject).sortColumn === 'complexity' ? 'largestInteger' : 'rms';
+        const written5 =
+            (results as JsonObject).sortColumn === 'complexity' ? 'largestInteger' : 'rms';
         return {
             ...document,
             version: 5,
@@ -531,7 +575,7 @@ describe('carrying an older project forward', () => {
     it('reads a version 5 project, ranking the page by the column its tab in front was ranked by', () => {
         const byComplexity: AppState = { ...workedOn(), sortColumn: 'complexity' };
         expect(readProject(versionFive(byComplexity))?.sortColumn).toBe('complexity');
-        expect(readProject(versionFive(workedOn()))?.sortColumn).toBe('rms');
+        expect(readProject(versionFive(workedOn()))?.sortColumn).toBe('deviation');
     });
 
     /** Version 4 recorded a chord as text alone, with no pitch beside it. */
@@ -616,6 +660,8 @@ describe('carrying an older project forward', () => {
         project: {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
+                // Version 1 bounded every whole number of a chord, and called that field its own.
+                integerLimit: tab.lowestNumberLimit,
                 history: tab.enteredChords.map((entry) => entry.chordText),
                 historyIndex: tab.enteredChords.length - 1,
             })),
@@ -634,7 +680,7 @@ describe('carrying an older project forward', () => {
     it('keeps what each tab searches with, its plot, and its record', () => {
         const state = workedOn();
         const carried = readProject(versionOne(state));
-        expect(carried?.tabs[0].integerLimit).toBe(state.tabs[0].integerLimit);
+        expect(carried?.tabs[0].lowestNumberLimit).toBe(state.tabs[0].lowestNumberLimit);
         expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
         expect(carried?.tabs[0].enteredChords).toEqual(carriedForward(state).tabs[0].enteredChords);
         expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);

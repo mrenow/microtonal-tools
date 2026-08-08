@@ -55,6 +55,8 @@ describe('a project written before the format carried its name', () => {
         state: {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
+                // Every whole number of a chord was bounded then, under that field's own name.
+                integerLimit: tab.lowestNumberLimit,
                 // Each tab carried its own column, the largest whole number being one of them.
                 sortColumn: state.sortColumn === 'complexity' ? 'largestInteger' : 'rms',
                 history: tab.enteredChords.map((entry) => entry.chordText),

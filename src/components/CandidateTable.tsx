@@ -57,15 +57,6 @@ export function CandidateTable({
                         <th scope="col">
                             <button
                                 type="button"
-                                aria-sort={sortColumn === 'rms' ? 'ascending' : 'none'}
-                                onClick={() => onSortColumnChange('rms')}
-                            >
-                                RMS (cents)
-                            </button>
-                        </th>
-                        <th scope="col">
-                            <button
-                                type="button"
                                 aria-sort={sortColumn === 'complexity' ? 'ascending' : 'none'}
                                 onClick={() => onSortColumnChange('complexity')}
                             >
@@ -75,12 +66,14 @@ export function CandidateTable({
                         <th scope="col">
                             <button
                                 type="button"
-                                aria-sort={sortColumn === 'limit' ? 'ascending' : 'none'}
-                                onClick={() => onSortColumnChange('limit')}
+                                aria-sort={sortColumn === 'cycle' ? 'ascending' : 'none'}
+                                onClick={() => onSortColumnChange('cycle')}
+                                title="Octaves from the chord's fundamental up to the lowest overtone every note shares"
                             >
-                                Limit
+                                Cycle (oct)
                             </button>
                         </th>
+                        <th scope="col">Limit</th>
                         <th scope="col">
                             <button
                                 type="button"
@@ -135,8 +128,12 @@ export function CandidateTable({
                                         </span>
                                     </span>
                                 </td>
-                                <td>{show.plain(row.rmsCents)}</td>
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
+                                <td>
+                                    {row.cycleOctaves === null
+                                        ? NOTHING_TO_SAY
+                                        : show.plain(row.cycleOctaves)}
+                                </td>
                                 <td>{row.limit ?? NOTHING_TO_SAY}</td>
                                 <td>
                                     {show.plain(row.deviation.lowest)} –{' '}

@@ -1,75 +1,249 @@
 import { describe, expect, it } from 'vitest';
-import { ratioToCents } from './cents';
-import { findChordRatios, type SearchOptions } from './findChordRatios';
+import { centsToRatio, ratioToCents } from './cents';
+import { chordComplexity, chordCycleOctaves } from './chordPrimes';
+import {
+    fitRatioChord,
+    findChordRatios,
+    type Candidate,
+    type RankBy,
+    type SearchOptions,
+} from './findChordRatios';
 import { centsOfNotes, notesInPitchOrder, parseChordInput } from './parseChordInput';
 
 const REFERENCE_HZ = 261.6256;
 
 const defaults: SearchOptions = {
-    integerLimit: 64,
+    lowestNumberLimit: 64,
     toleranceCents: 25,
     referenceHz: REFERENCE_HZ,
-    maxResults: 30,
+    resultCount: 30,
+    rankBy: 'deviation',
 };
 
 const search = (notes: number[], options: Partial<SearchOptions> = {}) =>
     findChordRatios(notes, { ...defaults, ...options });
 
 const chordOf = (integers: number[]) => integers.join(':');
+const chordsOf = (candidates: Candidate[]) => candidates.map((one) => chordOf(one.integers));
 
 /** A justly tuned major triad, exact to the last decimal the platform can hold. */
 const MAJOR_TRIAD_CENTS = [0, ratioToCents(5 / 4), ratioToCents(3 / 2)];
 
+/** Notes an even distance apart, which is what makes a search wide. */
+const evenly = (count: number, apart: number) =>
+    Array.from({ length: count }, (_, note) => note * apart);
+
+const sharesAFactor = (integers: number[]): boolean => {
+    const divisor = integers.reduce((a, b) => {
+        while (b !== 0) [a, b] = [b, a % b];
+        return a;
+    });
+    return divisor > 1;
+};
+
+/**
+ * Every ratio chord that fits, found by keeping all of them and ranking afterwards.
+ *
+ * Written out plainly here, so that it shares nothing with the search it is checked against beyond
+ * the fit itself.
+ */
+function everyChordThatFits(noteCents: number[], options: SearchOptions): Candidate[] {
+    const { lowestNumberLimit, toleranceCents, referenceHz } = options;
+    const span = Math.max(...noteCents) - Math.min(...noteCents);
+    const highest = Math.ceil(lowestNumberLimit * centsToRatio(span + 2 * toleranceCents) + 1);
+
+    const found: Candidate[] = [];
+    const chosen: number[] = [];
+
+    const walk = (): void => {
+        if (chosen.length === noteCents.length) {
+            if (sharesAFactor(chosen)) return;
+            const fit = fitRatioChord(noteCents, [...chosen], referenceHz);
+            if (fit && fit.worstCents <= toleranceCents) found.push(fit);
+            return;
+        }
+        const from = chosen.length === 0 ? 1 : chosen[chosen.length - 1] + 1;
+        const to = chosen.length === 0 ? lowestNumberLimit : highest;
+        for (let integer = from; integer <= to; integer++) {
+            chosen.push(integer);
+            walk();
+            chosen.pop();
+        }
+    };
+
+    walk();
+    return found;
+}
+
+const readingOf = (candidate: Candidate, reading: RankBy): number =>
+    reading === 'deviation'
+        ? candidate.worstCents
+        : reading === 'complexity'
+          ? candidate.complexity
+          : candidate.cycleOctaves;
+
+const rankedBy = (rankBy: RankBy) => (a: Candidate, b: Candidate) => {
+    const readings: RankBy[] = [rankBy, ...(['deviation', 'complexity', 'cycle'] as RankBy[]).filter(
+        (reading) => reading !== rankBy,
+    )];
+    for (const reading of readings) {
+        const apart = readingOf(a, reading) - readingOf(b, reading);
+        if (apart !== 0) return apart;
+    }
+    return chordOf(a.integers) < chordOf(b.integers) ? -1 : 1;
+};
+
 describe('findChordRatios', () => {
+    /*
+     * This check goes first and stays first. It is the only thing that can catch a bound that
+     * narrows too far, and it has already caught two: capping a whole number at the running budget,
+     * which dropped every chord built on powers of two because 1024 costs 20 rather than 1024; and
+     * costing a chord by the walk's running total after dividing out a common factor, which read
+     * 8:12 as the 2:3 it reduces to and then marked the chord seen, so the true reading could never
+     * replace it.
+     */
+    describe('holds the same results as keeping every chord that fits and ranking afterwards', () => {
+        const cases: { name: string; notes: number[]; options: Partial<SearchOptions> }[] = [
+            { name: 'the example chord', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24 } },
+            { name: 'an exact major triad', notes: MAJOR_TRIAD_CENTS, options: { lowestNumberLimit: 20 } },
+            { name: 'four notes evenly apart', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15 } },
+            { name: 'two notes close together', notes: [0, 90], options: { lowestNumberLimit: 30, toleranceCents: 10 } },
+        ];
+
+        for (const { name, notes, options } of cases) {
+            for (const rankBy of ['deviation', 'complexity', 'cycle'] as RankBy[]) {
+                it(`${name}, ranked by ${rankBy}`, () => {
+                    const settings = { ...defaults, resultCount: 12, ...options, rankBy };
+                    const expected = everyChordThatFits(notes, settings)
+                        .sort(rankedBy(rankBy))
+                        .slice(0, settings.resultCount);
+                    const { candidates } = findChordRatios(notes, settings);
+
+                    expect(chordsOf(candidates)).toEqual(chordsOf(expected));
+                    expect(candidates.map((one) => readingOf(one, rankBy))).toEqual(
+                        expected.map((one) => readingOf(one, rankBy)),
+                    );
+                });
+            }
+        }
+    });
+
     it('puts the exact major triad first with no error', () => {
         const { candidates } = search(MAJOR_TRIAD_CENTS);
         const best = candidates[0];
 
         expect(chordOf(best.integers)).toBe('4:5:6');
-        expect(best.rmsCents).toBeCloseTo(0, 6);
+        expect(best.worstCents).toBeCloseTo(0, 6);
         expect(best.offsetCents).toBeCloseTo(-2400, 6);
         // The fundamental sits two octaves below the note at 0 cents.
         expect(best.fundamentalHz).toBeCloseTo(REFERENCE_HZ / 4, 6);
     });
 
+    it('sits at the pitch making its worst miss smallest, so it misses the same either side', () => {
+        const { candidates } = search([0, 400, 700]);
+        for (const candidate of candidates) {
+            const lowest = Math.min(...candidate.residualsCents);
+            const highest = Math.max(...candidate.residualsCents);
+            expect(highest).toBeCloseTo(-lowest, 9);
+            expect(candidate.worstCents).toBeCloseTo(highest, 9);
+        }
+    });
+
+    it('holds the lowest whole number under the limit while the rest may climb past it', () => {
+        const { candidates } = search([0, 435, 702, 1137], { lowestNumberLimit: 64 });
+        expect(candidates.length).toBeGreaterThan(0);
+        for (const candidate of candidates) expect(candidate.integers[0]).toBeLessThanOrEqual(64);
+
+        const reachingPast = candidates.some((candidate) => candidate.integers.at(-1)! > 64);
+        expect(reachingPast).toBe(true);
+    });
+
     it('answers one note with the single whole number 1, on that note', () => {
         const noteCents = ratioToCents(4 / 5);
-        const { candidates, totalFound } = search([noteCents]);
+        const { candidates, allThatFit } = search([noteCents]);
 
-        expect(totalFound).toBe(1);
+        expect(candidates.length).toBe(1);
+        expect(allThatFit).toBe(true);
         expect(chordOf(candidates[0].integers)).toBe('1');
-        expect(candidates[0].rmsCents).toBeCloseTo(0, 9);
+        expect(candidates[0].complexity).toBe(1);
+        expect(candidates[0].cycleOctaves).toBe(0);
+        expect(candidates[0].worstCents).toBeCloseTo(0, 9);
         expect(candidates[0].fundamentalHz).toBeCloseTo(REFERENCE_HZ * 0.8, 6);
     });
 
     it('finds ratio chords for the four-note example', () => {
-        const { candidates, totalFound, truncated } = search([100, 150, 500, 1200]);
+        const { candidates, stoppedAtWorkLimit } = search([100, 150, 500, 1200]);
 
-        expect(truncated).toBe(false);
-        expect(totalFound).toBeGreaterThan(0);
+        expect(stoppedAtWorkLimit).toBe(false);
         expect(candidates.length).toBeGreaterThan(0);
 
         for (const candidate of candidates) {
             expect(candidate.integers.length).toBe(4);
-            expect(candidate.integers[candidate.integers.length - 1]).toBeLessThanOrEqual(64);
             for (const residual of candidate.residualsCents) {
                 expect(Math.abs(residual)).toBeLessThanOrEqual(25);
             }
         }
     });
 
-    it('needs room in the integer limit for closely spaced notes', () => {
-        // Notes 100 and 150 sit 50 cents apart, an interval no pair of integers
-        // up to 32 can span.
-        expect(search([100, 150, 500, 1200], { integerLimit: 32 }).totalFound).toBe(0);
-        expect(search([100, 150, 500, 1200], { integerLimit: 96 }).candidates[0].integers)
-            .toEqual([35, 36, 44, 66]);
+    it('needs room in the lowest number limit for closely spaced notes', () => {
+        // Notes 100 and 150 sit 50 cents apart, an interval no pair of whole numbers reachable from
+        // a lowest number of 12 can span.
+        expect(search([100, 150, 500, 1200], { lowestNumberLimit: 12 }).candidates).toEqual([]);
+        expect(search([100, 150, 500, 1200], { lowestNumberLimit: 96 }).candidates.length)
+            .toBeGreaterThan(0);
     });
 
-    it('ranks by rising error', () => {
+    it('ranks by rising worst miss', () => {
         const { candidates } = search([100, 150, 500, 1200]);
-        const errors = candidates.map((candidate) => candidate.rmsCents);
-        expect(errors).toEqual([...errors].sort((a, b) => a - b));
+        const missed = candidates.map((candidate) => candidate.worstCents);
+        expect(missed).toEqual([...missed].sort((a, b) => a - b));
+    });
+
+    it('ranks by rising complexity, and by rising cycle, when asked to', () => {
+        const byComplexity = search([0, 435, 702, 1137], {
+            rankBy: 'complexity',
+            toleranceCents: 20,
+        }).candidates;
+        expect(chordOf(byComplexity[0].integers)).toBe('14:18:21:27');
+        expect(byComplexity[0].complexity).toBe(14);
+        expect(byComplexity.map((one) => one.complexity)).toEqual(
+            [...byComplexity.map((one) => one.complexity)].sort((a, b) => a - b),
+        );
+
+        const byCycle = search([0, 435, 702, 1137], {
+            rankBy: 'cycle',
+            toleranceCents: 20,
+        }).candidates;
+        expect(chordOf(byCycle[0].integers)).toBe('14:18:21:27');
+        expect(byCycle.map((one) => one.cycleOctaves)).toEqual(
+            [...byCycle.map((one) => one.cycleOctaves)].sort((a, b) => a - b),
+        );
+    });
+
+    it('keeps a different set of chords under a different ranking, not merely a different order', () => {
+        const notes = [0, 231, 497, 764, 1043];
+        const settings = { lowestNumberLimit: 256, toleranceCents: 15, resultCount: 10 };
+        const byDeviation = chordsOf(search(notes, { ...settings, rankBy: 'deviation' }).candidates);
+        const byComplexity = chordsOf(search(notes, { ...settings, rankBy: 'complexity' }).candidates);
+
+        expect(byComplexity).not.toEqual(byDeviation);
+        expect(byComplexity.filter((chord) => byDeviation.includes(chord)).length)
+            .toBeLessThan(byComplexity.length);
+    });
+
+    it('keeps as many results as asked for', () => {
+        const notes = [0, 435, 702, 1137];
+        expect(search(notes, { resultCount: 1 }).candidates.length).toBe(1);
+        expect(search(notes, { resultCount: 5 }).candidates.length).toBe(5);
+        expect(search(notes, { resultCount: 200 }).candidates.length).toBe(200);
+    });
+
+    it('says every chord that fits is here only when the list was never filled', () => {
+        expect(search([0, ratioToCents(5 / 4), ratioToCents(3 / 2)], {
+            lowestNumberLimit: 12,
+            toleranceCents: 5,
+        }).allThatFit).toBe(true);
+        expect(search([0, 435, 702, 1137], { resultCount: 5 }).allThatFit).toBe(false);
     });
 
     it('gives the same answer whatever order the notes are typed in', () => {
@@ -77,55 +251,33 @@ describe('findChordRatios', () => {
         const sorted = centsOfNotes(notesInPitchOrder(parseChordInput('100, 500, 1200', REFERENCE_HZ).notes!));
         expect(typed).toEqual(sorted);
 
-        const fromTyped = search(typed).candidates.map((c) => chordOf(c.integers));
-        const fromSorted = search(sorted).candidates.map((c) => chordOf(c.integers));
-        expect(fromTyped).toEqual(fromSorted);
+        expect(chordsOf(search(typed).candidates)).toEqual(chordsOf(search(sorted).candidates));
     });
 
     it('treats a repeated cent value as one note', () => {
         const repeated = centsOfNotes(parseChordInput('0, 702, 702', REFERENCE_HZ).notes!);
         expect(repeated).toEqual([0, 702]);
 
-        const fromRepeated = search(repeated).candidates.map((c) => chordOf(c.integers));
-        const fromOnce = search([0, 702]).candidates.map((c) => chordOf(c.integers));
-        expect(fromRepeated).toEqual(fromOnce);
+        expect(chordsOf(search(repeated).candidates)).toEqual(chordsOf(search([0, 702]).candidates));
     });
 
-    it('collapses doubled integers onto the simplest chord', () => {
-        const { candidates } = search(MAJOR_TRIAD_CENTS);
-        const chords = candidates.map((c) => chordOf(c.integers));
+    it('offers a chord whose whole numbers share a factor in its simplest form only', () => {
+        const chords = chordsOf(search(MAJOR_TRIAD_CENTS).candidates);
         expect(chords).toContain('4:5:6');
         expect(chords).not.toContain('8:10:12');
         expect(chords).not.toContain('12:15:18');
     });
 
     it('returns nothing for a detuned chord at zero tolerance', () => {
-        const { candidates, totalFound } = search([0, 350, 650], { toleranceCents: 0 });
-        expect(candidates).toEqual([]);
-        expect(totalFound).toBe(0);
+        expect(search([0, 350, 650], { toleranceCents: 0 }).candidates).toEqual([]);
     });
 
     it('reports a single note as the fundamental itself', () => {
-        const { candidates, totalFound } = search([432]);
-        expect(totalFound).toBe(1);
+        const { candidates } = search([432]);
         expect(chordOf(candidates[0].integers)).toBe('1');
         expect(candidates[0].offsetCents).toBeCloseTo(432, 6);
-        expect(candidates[0].rmsCents).toBeCloseTo(0, 6);
+        expect(candidates[0].worstCents).toBeCloseTo(0, 6);
     });
-
-    // Reaching the work limit means examining two million ratio chords, which takes seconds of real
-    // work on a busy machine.
-    it(
-        'reports truncation rather than searching forever',
-        () => {
-            const { truncated } = search([0, 200, 400, 600, 800, 1000], {
-                integerLimit: 300,
-                toleranceCents: 100,
-            });
-            expect(truncated).toBe(true);
-        },
-        30_000,
-    );
 
     it('offers no chord that would put two notes at the same pitch', () => {
         const { candidates } = search([0, 10]);
@@ -133,5 +285,60 @@ describe('findChordRatios', () => {
             expect(candidate.integers[0]).toBeLessThan(candidate.integers[1]);
         }
     });
-});
 
+    it('reads a chord the same as reading its whole numbers on their own', () => {
+        for (const candidate of search([0, 435, 702, 1137]).candidates) {
+            expect(candidate.complexity).toBe(chordComplexity(candidate.integers));
+            expect(candidate.cycleOctaves).toBeCloseTo(chordCycleOctaves(candidate.integers), 12);
+        }
+    });
+
+    describe('is fast at every setting the fields allow', () => {
+        const timed = (notes: number[], options: Partial<SearchOptions>): number => {
+            const settings = { ...defaults, resultCount: 40, ...options };
+            findChordRatios(notes, settings);
+            const started = performance.now();
+            findChordRatios(notes, settings);
+            return performance.now() - started;
+        };
+
+        const widest = { lowestNumberLimit: 512, toleranceCents: 100 };
+
+        it('ranked by deviation, in single-digit milliseconds', () => {
+            expect(timed([0, 435, 702, 1137], {})).toBeLessThan(10);
+            expect(timed(evenly(12, 100), widest)).toBeLessThan(10);
+            expect(timed(evenly(16, 50), widest)).toBeLessThan(10);
+            expect(timed(evenly(20, 60), widest)).toBeLessThan(10);
+        });
+
+        it('ranked by complexity or by cycle, under half a second', () => {
+            for (const rankBy of ['complexity', 'cycle'] as RankBy[]) {
+                expect(timed(evenly(12, 100), { ...widest, rankBy })).toBeLessThan(500);
+                expect(timed(evenly(16, 50), { ...widest, rankBy })).toBeLessThan(500);
+                expect(timed(evenly(20, 60), { ...widest, rankBy, resultCount: 200 }))
+                    .toBeLessThan(500);
+            }
+        });
+    });
+
+    it('says when it stopped at its work limit rather than searching on', () => {
+        const reached = search(evenly(16, 50), {
+            lowestNumberLimit: 512,
+            toleranceCents: 100,
+            resultCount: 40,
+            rankBy: 'cycle',
+        });
+        expect(reached.stoppedAtWorkLimit).toBe(true);
+        expect(reached.allThatFit).toBe(false);
+        expect(reached.candidates.length).toBe(40);
+
+        // The same search ranked by deviation covers the whole space and says so.
+        expect(
+            search(evenly(16, 50), {
+                lowestNumberLimit: 512,
+                toleranceCents: 100,
+                resultCount: 40,
+            }).stoppedAtWorkLimit,
+        ).toBe(false);
+    });
+});

@@ -1,8 +1,9 @@
 /**
  * What a ratio chord is built from, read through the primes of its whole numbers.
  *
- * Both readings come from the same factors: how involved the chord is altogether, and how far out
- * among the primes it reaches.
+ * The two readings a chord is ranked by both come off the lowest common multiple of its whole
+ * numbers, and both are taken prime by prime so that multiple is never formed: seven whole numbers
+ * sharing nothing reach a multiple far past an exact whole number while either reading stays small.
  */
 
 /** The prime factors of a whole number, in rising order, each repeated as often as it divides. */
@@ -23,20 +24,53 @@ export function primeFactors(whole: number): number[] {
 }
 
 /**
- * How involved a ratio chord is, as one number: the prime factors of every whole number it is
- * built from, added up.
+ * How many times each prime divides the lowest common multiple of a chord's whole numbers.
  *
- * A factor counts once for each time it divides the number, so 8 counts 2 three times and comes to
- * 6. The number 1 has no prime factors and adds nothing. Two chords of the same size in their
- * largest number can be far apart here — 4:5:6 comes to 4+5+5 = 14 while 4:5:7 comes to 16 — which
- * is what makes this a reading of how simple a chord is to hear rather than how big it is written.
+ * A prime's count is the most times it divides any one of those numbers, which is that multiple's
+ * factorisation reached without multiplying anything out.
  */
-export const chordComplexity = (integers: number[]): number =>
-    integers.reduce((total, integer) => total + primeFactorSum(integer), 0);
+function multipleExponents(integers: number[]): Map<number, number> {
+    const exponents = new Map<number, number>();
 
-/** The prime factors of one whole number, added up, counting each factor as often as it divides. */
-export const primeFactorSum = (whole: number): number =>
-    primeFactors(whole).reduce((total, factor) => total + factor, 0);
+    for (const integer of integers) {
+        const counts = new Map<number, number>();
+        for (const prime of primeFactors(integer)) counts.set(prime, (counts.get(prime) ?? 0) + 1);
+        for (const [prime, count] of counts) {
+            if (count > (exponents.get(prime) ?? 0)) exponents.set(prime, count);
+        }
+    }
+
+    return exponents;
+}
+
+/**
+ * How involved a ratio chord is, as one number: Euler's gradus suavitatis of the lowest common
+ * multiple of its whole numbers.
+ *
+ * One, plus each prime dividing that multiple counted as one less than itself, once for every time
+ * it divides. `4:5:6` has the multiple 60 and comes to 9 while `4:5:7` comes to 13, so this reads
+ * how simple a chord is to hear rather than how large it is written. Chords sharing a multiple read
+ * alike, the major triad, the sus chord and the minor triad being one chord read from three notes.
+ * A chord of the whole number 1 alone reads 1, which is the floor of the measure.
+ */
+export const chordComplexity = (integers: number[]): number => {
+    let gradus = 1;
+    for (const [prime, count] of multipleExponents(integers)) gradus += count * (prime - 1);
+    return gradus;
+};
+
+/**
+ * How many octaves above a ratio chord's fundamental the lowest overtone every note shares stands,
+ * which is the log to base two of the lowest common multiple of its whole numbers.
+ *
+ * `4:5:6` comes to 5.9069 octaves and `1:2` to exactly 1. A chord of the whole number 1 alone comes
+ * to none.
+ */
+export const chordCycleOctaves = (integers: number[]): number => {
+    let octaves = 0;
+    for (const [prime, count] of multipleExponents(integers)) octaves += count * Math.log2(prime);
+    return octaves;
+};
 
 /**
  * The largest prime any of a chord's whole numbers is built from, which is the limit it belongs to.
@@ -47,3 +81,32 @@ export const primeFactorSum = (whole: number): number =>
  */
 export const chordPrimeLimit = (integers: number[]): number =>
     integers.reduce((highest, integer) => Math.max(highest, ...primeFactors(integer)), 1);
+
+/**
+ * How a whole number is taken apart, and what each prime in it is worth, for a search that asks of
+ * every whole number up to a given one.
+ *
+ * What a prime is worth to the complexity is one less than the prime, which needs no table.
+ */
+export type PrimeTables = {
+    /** The smallest prime dividing each whole number, and nothing at 0 and 1. */
+    smallestFactor: Int32Array;
+    /** Octaves one turn of each prime is worth, which is its log to base two. */
+    octavesOfPrime: Float64Array;
+};
+
+export function primeTablesReaching(highest: number): PrimeTables {
+    const size = Math.max(Math.ceil(highest), 1) + 1;
+    const smallestFactor = new Int32Array(size);
+    const octavesOfPrime = new Float64Array(size);
+
+    for (let number = 2; number < size; number++) {
+        if (smallestFactor[number] !== 0) continue;
+        octavesOfPrime[number] = Math.log2(number);
+        for (let multiple = number; multiple < size; multiple += number) {
+            if (smallestFactor[multiple] === 0) smallestFactor[multiple] = number;
+        }
+    }
+
+    return { smallestFactor, octavesOfPrime };
+}

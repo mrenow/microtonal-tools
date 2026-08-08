@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { worstDeviation, type ChordRow } from '../lib/chordRow';
+import type { ChordRow } from '../lib/chordRow';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
@@ -36,6 +36,10 @@ function reading(...actions: Action[]): ChordsThatFit {
 
 const justTriad: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
 const chordOf = (row: ChordRow) => row.chord.representation;
+
+/** How far a listed chord misses at its worst, whichever side that is. */
+const worstMiss = ({ deviation }: ChordRow) =>
+    Math.max(Math.abs(deviation.lowest), Math.abs(deviation.highest));
 
 /** A ratio chord's own whole numbers, apart from the pitch the search stood it on. */
 const wholeNumbersOf = (row: ChordRow) => chordOf(row).replace(/@.*$/, '');
@@ -96,7 +100,7 @@ describe('the chords that fit what is in the field', () => {
         const ratioChords = rows.slice(scaleChordCount);
 
         expect(wholeNumbersOf(ratioChords[0])).toBe('4:5:6');
-        const missed = ratioChords.map((row) => row.rmsCents);
+        const missed = ratioChords.map(worstMiss);
         expect(missed).toEqual([...missed].sort((one, other) => one - other));
     });
 
@@ -110,14 +114,42 @@ describe('the chords that fit what is in the field', () => {
         expect(complexities).toEqual([...complexities].sort((one, other) => one - other));
     });
 
-    it('orders them by the limit they reach when asked to', () => {
+    it('orders them by how soon they come round when asked to', () => {
         const { rows, scaleChordCount } = reading(justTriad, {
             type: 'setSortColumn',
-            sortColumn: 'limit',
+            sortColumn: 'cycle',
         });
-        const limits = rows.slice(scaleChordCount).map((row) => row.limit!);
+        const cycles = rows.slice(scaleChordCount).map((row) => row.cycleOctaves!);
 
-        expect(limits).toEqual([...limits].sort((one, other) => one - other));
+        expect(cycles).toEqual([...cycles].sort((one, other) => one - other));
+    });
+
+    it('searches again on a change of ranking, giving other chords and not only another order', () => {
+        const wide: Action[] = [
+            { type: 'setChordText', chordText: '0, 231, 497, 764, 1043' },
+            { type: 'setLowestNumberLimit', lowestNumberLimit: 256 },
+            { type: 'setToleranceCents', toleranceCents: 15 },
+        ];
+        const chordsUnder = (sortColumn: 'deviation' | 'complexity') =>
+            reading(...wide, { type: 'setSortColumn', sortColumn })
+                .rows.filter((row) => !row.playedOnTheScale)
+                .map(wholeNumbersOf);
+
+        const closest = chordsUnder('deviation');
+        const simplest = chordsUnder('complexity');
+        expect(simplest).not.toEqual([...closest].sort());
+        expect(simplest.filter((chord) => closest.includes(chord)).length)
+            .toBeLessThan(simplest.length);
+    });
+
+    it('lists as many ratio chords as Results shown asks for', () => {
+        for (const resultCount of [3, 12]) {
+            const { rows, scaleChordCount } = reading(justTriad, {
+                type: 'setResultCount',
+                resultCount,
+            });
+            expect(rows.length - scaleChordCount).toBe(resultCount);
+        }
     });
 
     it('orders them by how far they miss at their worst, whichever side that is', () => {
@@ -125,13 +157,13 @@ describe('the chords that fit what is in the field', () => {
             type: 'setSortColumn',
             sortColumn: 'deviation',
         });
-        const worst = rows.slice(scaleChordCount).map((row) => worstDeviation(row.deviation));
+        const worst = rows.slice(scaleChordCount).map(worstMiss);
 
         expect(worst).toEqual([...worst].sort((one, other) => one - other));
     });
 
     it('keeps the chords played on the scale at the head of the list under every ranking', () => {
-        for (const sortColumn of ['rms', 'complexity', 'limit', 'deviation'] as const) {
+        for (const sortColumn of ['deviation', 'complexity', 'cycle'] as const) {
             const { rows, scaleChordCount } = reading(
                 justTriad,
                 { type: 'setDivisions', divisions: 19 },
@@ -172,7 +204,7 @@ describe('the chords that fit what is in the field', () => {
         const { pinned, rows } = reading(
             justTriad,
             { type: 'togglePinned', chord: MAJOR_TRIAD },
-            { type: 'setIntegerLimit', integerLimit: 4 },
+            { type: 'setLowestNumberLimit', lowestNumberLimit: 4 },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
 

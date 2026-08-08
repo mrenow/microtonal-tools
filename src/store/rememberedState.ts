@@ -1,9 +1,15 @@
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
+import type { RankBy } from '../lib/findChordRatios';
 
 export type TabId = string;
 
-/** Which column the ratio chords are ordered by. */
-export type SortColumn = 'rms' | 'complexity' | 'limit' | 'deviation';
+/**
+ * Which column the ratio chords are ranked by.
+ *
+ * The search keeps its results by this column rather than ordering results it already has, so
+ * changing it searches again.
+ */
+export type SortColumn = RankBy;
 
 /** One chord as it was entered, with the pitch it was written against. */
 export type EnteredChord = {
@@ -33,7 +39,8 @@ export type ChordTab = {
      */
     chordVolume: number;
     chordText: string;
-    integerLimit: number;
+    /** The largest whole number this tab's ratio chords may put under their lowest note. */
+    lowestNumberLimit: number;
     toleranceCents: number;
     /** Steps the octave is divided into for the scale the chord is played on. */
     divisions: number;
@@ -69,7 +76,7 @@ export type FieldName =
     | 'chord'
     | 'referencePitch'
     | 'beats'
-    | 'integerLimit'
+    | 'lowestNumberLimit'
     | 'divisions'
     | 'toleranceCents';
 
@@ -100,6 +107,8 @@ export type AppState = {
     sortColumn: SortColumn;
     /** Decimals every number on the page is shown to. */
     decimals: number;
+    /** How many ratio chords the search keeps, in every tab. */
+    resultCount: number;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** Re-makes the chord now sounding whenever what it sounds at changes. */
@@ -157,7 +166,7 @@ export type Action =
     | { type: 'setNoteVolume'; note: number; volume: number }
     | { type: 'setChordVolume'; chordVolume: number }
     | { type: 'setReferenceText'; referenceText: string }
-    | { type: 'setIntegerLimit'; integerLimit: number }
+    | { type: 'setLowestNumberLimit'; lowestNumberLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }
     | { type: 'setDivisions'; divisions: number }
     | { type: 'setSortColumn'; sortColumn: SortColumn }
@@ -171,6 +180,7 @@ export type Action =
     | { type: 'setSoundFollowsTheField'; soundFollowsTheField: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
     | { type: 'setDecimals'; decimals: number }
+    | { type: 'setResultCount'; resultCount: number }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }

@@ -23,6 +23,11 @@ export const DEFAULT_DECIMALS = 2;
 export const FEWEST_DECIMALS = 0;
 export const MOST_DECIMALS = 6;
 
+/** How many ratio chords the search keeps, and the span the reader may set it within. */
+export const DEFAULT_RESULT_COUNT = 40;
+export const FEWEST_RESULTS = 1;
+export const MOST_RESULTS = 200;
+
 /** How fast the tabs play in turn until the reader says otherwise, and the range they may play at. */
 export const DEFAULT_BEATS_PER_MINUTE = 100;
 export const SLOWEST_BEATS_PER_MINUTE = 20;
@@ -55,11 +60,11 @@ const twinOf = (tab: ChordTab): ChordTab => ({
 /** How a tab searches, against which pitch, and how long it is held. */
 type TabSettings = Pick<
     ChordTab,
-    'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'beats'
+    'lowestNumberLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'beats'
 >;
 
 const DEFAULT_SETTINGS: TabSettings = {
-    integerLimit: 64,
+    lowestNumberLimit: 64,
     toleranceCents: 25,
     divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
@@ -97,8 +102,9 @@ export function initialState(): AppState {
         selectedTabIds: [first.id],
         copiedTabs: [],
         projectName: null,
-        sortColumn: 'rms',
+        sortColumn: 'deviation',
         decimals: DEFAULT_DECIMALS,
+        resultCount: DEFAULT_RESULT_COUNT,
         playOnTabChange: false,
         soundFollowsTheField: false,
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
@@ -327,8 +333,8 @@ function changed(state: AppState, action: Action): AppState {
         case 'setReferenceText':
             return keepInTheField(state, { referenceText: action.referenceText });
 
-        case 'setIntegerLimit':
-            return patchTab(state, { integerLimit: action.integerLimit });
+        case 'setLowestNumberLimit':
+            return patchTab(state, { lowestNumberLimit: action.lowestNumberLimit });
 
         case 'setToleranceCents':
             return patchTab(state, { toleranceCents: action.toleranceCents });
@@ -381,6 +387,12 @@ function changed(state: AppState, action: Action): AppState {
             return {
                 ...state,
                 decimals: Math.max(FEWEST_DECIMALS, Math.min(action.decimals, MOST_DECIMALS)),
+            };
+
+        case 'setResultCount':
+            return {
+                ...state,
+                resultCount: Math.max(FEWEST_RESULTS, Math.min(action.resultCount, MOST_RESULTS)),
             };
 
         case 'setBeatsPerMinute':

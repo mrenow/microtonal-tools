@@ -108,10 +108,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
 - The copy and paste controls in the strip name their shortcut and how it is reached, and work from any press. **[test]** **[browser]**
 - Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
-- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
+- Each tab keeps its own chord, lowest number limit, tolerance, reference pitch, pinned ratio chords, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab whose chord field is empty is named `rest`; a tab whose chord field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
-- A new tab is a twin of the tab in front: the same chord and base note, the same integer limit, tolerance and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
+- A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
 - A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
@@ -141,7 +141,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The scale is set by the divisions of the octave beside the results, and stands on the reference pitch, repeating every octave. **[test]** **[browser]**
 - Each note takes the step nearest it: the realization does not slide, since the scale is fixed against the reference pitch. **[test]**
 - A note sitting exactly halfway between two steps is as near to both, so every equally near realization is listed. **[test]** **[browser]**
-- Each realization states the steps it stands on, how far it misses in RMS, and the frequency its lowest note sounds at. **[browser]**
+- Each realization states the steps it stands on, how far it misses at its worst either side, and the frequency its lowest note sounds at. **[browser]**
 - A realization plays, and its control puts it back in the chord field as its own steps, which then matches itself with no error. **[test]** **[browser]**
 - A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the same colours. **[test]** **[browser]**
 - A drawn realization is labelled by the steps it stands on, led by the divisions they are counted on, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
@@ -156,23 +156,31 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord this app writes out reads back as the chord it wrote, whatever count of notes it holds. **[test]**
 - Ratio chords that would put two notes at the same pitch are not offered. **[test]**
 - The same chord written with doubled integers appears once, in its simplest form. **[test]**
-- No integer exceeds the integer limit. **[test]**
+- No chord's lowest whole number exceeds the lowest number limit, and the whole numbers above it are held only by the tolerance, so a chord may reach past that limit. **[test]**
 - No note deviates by more than the tolerance. **[test]**
 - An exactly just chord is found with zero error, and its offset places the fundamental where the arithmetic says. **[test]**
-- Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit. **[test]**
-- The integer limit and the tolerance are set beside the results they widen or narrow. **[browser]**
+- Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. **[test]**
+- The lowest number limit and the tolerance are set beside the results they widen or narrow. **[browser]**
 - With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, or that a chord and reference pitch are still needed. **[browser]**
-- Results are ranked by rising RMS, and can be re-ranked by rising complexity, by rising limit, or by how far a chord misses at its worst. **[test]** **[browser]**
-- A chord's complexity is the prime factors of every whole number it is built from, added up, counting each factor as often as it divides. **[test]**
-- A chord's limit is the largest prime any of its whole numbers is built from. **[test]**
+- Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. **[test]** **[browser]**
+- A chord's complexity is read off the lowest common multiple of its whole numbers: one, plus each prime that divides it counted as one less than itself, once for every time it divides. `4:5:6` comes to 9 and `4:5:7` to 13. **[test]**
+- A chord's limit is the largest prime any of its whole numbers is built from, shown for each chord. **[test]**
 - The deviation column gives how far the chord's notes land either side of the notes in the field, the nearest miss and the furthest, a note above reading positive. **[test]** **[browser]**
 - Ranking by deviation ranks by whichever end is further from the notes, either side. **[test]**
-- A chord played on a scale has no complexity and no limit to give, being built from no whole numbers. **[test]**
+- A ratio chord sits at the pitch that makes its worst miss as small as it can be, so it misses by the same amount either side and its deviation reads symmetric. **[test]**
+- The results a narrowing search holds are the same results, in the same order, as keeping every chord that fits and ranking afterwards. **[test]**
+- A chord's cycle is how many octaves above its fundamental the lowest overtone every note shares stands, which is the log to base two of the lowest common multiple of its whole numbers. `4:5:6` comes to 5.91 octaves. **[test]**
+- The complexity and the cycle are worked out from the primes the chord's whole numbers are built from, so a chord whose common multiple is too large to hold exactly still gives a true reading. **[test]**
+- The cycle column reads to the decimals the reader has set, while complexity and limit stay whole. **[browser]**
+- Two chords with the same lowest common multiple read the same complexity and the same cycle: the major triad, the sus chord and the minor triad all read 9 and 5.91. **[test]**
+- Results shown, in the Settings window, sets how many ratio chords are kept, from one to two hundred, and is the same in every tab. **[test]** **[browser]**
+- A chord whose whole numbers share a factor is offered in its simplest form, which the search reaches on its own from a lower starting number. **[test]**
+- A chord played on a scale has no complexity, no cycle, and no limit to give, being built from no whole numbers. **[test]**
 - The chords played on the scale keep their place at the head of the list under every ranking. **[test]**
 - The column the results are ranked by is the same in every tab. **[test]**
-- The closest 40 are shown, with the total found stated alongside. **[browser]**
-- A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging. **[test]** **[browser]**
-- The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second. **[browser]**
+- As many chords are shown as Results shown asks for, and the caption says what they were kept by. Where the search finished without filling the list, every chord that fits is on the page and the caption says so. **[test]** **[browser]**
+- A search that reaches its work limit says so rather than stopping silently or hanging, and says that the chords shown may not be the best that fit. **[test]**
+- A search ranked by deviation completes in single-digit milliseconds at every setting the fields allow and up to twenty notes. A search ranked by complexity or by cycle stays under half a second, and is the only ranking dear enough to reach the work limit. **[test]**
 
 ## Naming one note of a chord
 
@@ -252,7 +260,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The sound is drawn on a square, and the readings beneath it hold their room whether they take one line or two, so the drawing keeps its size however many decimals are shown. **[browser]**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
-- A pinned chord is held as the chord it is, written out in full and anchored to a pitch that stands on its own, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
+- A pinned chord is held as the chord it is, written out in full and anchored to a pitch that stands on its own, so narrowing the lowest number limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
 - A chord written out in full may carry an offset in cents on any of its whole numbers, and sounds at its anchor pitch times each whole number over the first, each note moved by its own offset. **[test]**
 - A pinned chord is let go only when its × is pressed. Retuning the chord in the field, adding a note to it, taking one away, emptying it, or changing the base note leaves every pinned chord on the plot, on its colour, sounding the same frequencies. **[test]** **[browser]**
 - Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
@@ -424,9 +432,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
-- The example chord reads as a chord and is found by the search under the default integer limit and tolerance, so a first visit opens on results rather than on an empty table. **[test]**
+- The example chord reads as a chord and is found by the search under the default lowest number limit and tolerance, so a first visit opens on results rather than on an empty table. **[test]**
 - A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
-- A number a project holds is turned down unless its own field would keep it, so a hand-written integer limit of a thousand or a scale of half a division cannot get in where typing one could not. **[test]**
+- A number a project holds is turned down unless its own field would keep it, so a hand-written lowest number limit of a thousand or a scale of half a division cannot get in where typing one could not. **[test]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 

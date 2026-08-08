@@ -11,7 +11,7 @@ type FieldEntry = {
     range?: { lowest: number; highest: number };
 };
 
-const INTEGERS = { lowest: 1, highest: 512 };
+const LOWEST_NUMBERS = { lowest: 1, highest: 512 };
 const DIVISIONS = { lowest: 1, highest: 1200 };
 const TOLERANCE = { lowest: 0, highest: 100 };
 
@@ -32,10 +32,10 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
         readTyped: canonicalBeats,
         keptBy: (beats) => ({ type: 'setBeats', beats }),
     },
-    integerLimit: {
-        readTyped: wholeNumberIn(INTEGERS.lowest, INTEGERS.highest),
-        keptBy: (kept) => ({ type: 'setIntegerLimit', integerLimit: Number(kept) }),
-        range: INTEGERS,
+    lowestNumberLimit: {
+        readTyped: wholeNumberIn(LOWEST_NUMBERS.lowest, LOWEST_NUMBERS.highest),
+        keptBy: (kept) => ({ type: 'setLowestNumberLimit', lowestNumberLimit: Number(kept) }),
+        range: LOWEST_NUMBERS,
     },
     divisions: {
         readTyped: wholeNumberIn(DIVISIONS.lowest, DIVISIONS.highest),

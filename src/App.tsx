@@ -27,8 +27,31 @@ import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
-import { loudnessOf } from './store/rememberedState';
+import type { SearchResult } from './lib/findChordRatios';
+import { loudnessOf, type SortColumn } from './store/rememberedState';
 import { useActiveTab, useAppState, useChangesEitherSide, useDispatch } from './store/useStore';
+
+/** What the ratio chords listed were kept by, in the words of the column they are ranked by. */
+const KEPT_BY: Record<SortColumn, string> = {
+    deviation: 'closest',
+    complexity: 'simplest',
+    cycle: 'soonest-repeating',
+};
+
+/**
+ * What the caption says of the ratio chords listed: how many, and what they were kept by.
+ *
+ * A search that finished without filling the list has every chord that fits on the page, and says
+ * so rather than naming a ranking that left nothing out.
+ */
+function ratioChordsKept(search: SearchResult | null, sortColumn: SortColumn): string {
+    if (!search || search.candidates.length === 0) return 'no ratio chord fits.';
+    const kept = search.candidates.length;
+    const chords = `ratio chord${kept === 1 ? '' : 's'}`;
+    return search.allThatFit
+        ? `${kept} ${chords}, all that fit.`
+        : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} that fit.`;
+}
 
 export default function App() {
     const state = useAppState();
@@ -130,10 +153,10 @@ export default function App() {
         <span className="notice notice--error" data-testid="reference-error">
             {reference.error}
         </span>
-    ) : search?.truncated ? (
+    ) : search?.stoppedAtWorkLimit ? (
         <span className="notice" data-testid="truncation-warning">
-            The search hit its work limit, so some ratio chords were never examined. Lower the
-            integer limit or the tolerance.
+            The search stopped at its work limit, so the chords shown may not be the best that fit.
+            Rank by deviation, or lower the lowest number limit or the tolerance.
         </span>
     ) : null;
 
@@ -151,8 +174,8 @@ export default function App() {
             <span data-testid="nothing-to-search">Type a chord to search.</span>
         ) : (
             <span data-testid="no-results">
-                No ratio chord fits within {tab.toleranceCents} cents using integers up to{' '}
-                {tab.integerLimit}. Raise either one.
+                No ratio chord fits within {tab.toleranceCents} cents from a lowest whole number up
+                to {tab.lowestNumberLimit}. Raise either one.
             </span>
         );
 
@@ -256,13 +279,8 @@ export default function App() {
                 <p className="results__caption">
                     {scaleChordCount > 0 &&
                         `${scaleChordCount} on ${tab.divisions}-EDO, then `}
-                    {search && search.totalFound > 0
-                        ? `${search.totalFound} ratio chord${search.totalFound === 1 ? '' : 's'}${
-                              search.totalFound > rows.length - scaleChordCount
-                                  ? `, closest ${rows.length - scaleChordCount} shown`
-                                  : ''
-                          }.${plotFull ? ` The plot holds ${MAX_PINNED}; unpin one to add another.` : ''}`
-                        : 'no ratio chord fits.'}
+                    {ratioChordsKept(search, state.sortColumn)}
+                    {plotFull && ` The plot holds ${MAX_PINNED}; unpin one to add another.`}
                 </p>
                 <CandidateTable
                     rows={rows}

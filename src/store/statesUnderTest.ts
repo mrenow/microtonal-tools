@@ -26,7 +26,7 @@ export const workedOn = (): AppState =>
     apply(
         initialState(),
         { type: 'setChordText', chordText: '4:5:6' },
-        { type: 'setIntegerLimit', integerLimit: 96 },
+        { type: 'setLowestNumberLimit', lowestNumberLimit: 96 },
         { type: 'togglePinned', chord: MAJOR_TRIAD },
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setSortColumn', sortColumn: 'complexity' },

@@ -1,36 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { chordComplexity, chordPrimeLimit, primeFactors, primeFactorSum } from './chordPrimes';
-
-describe('the prime factors of one whole number, added up', () => {
-    it('gives a prime itself', () => {
-        expect(primeFactorSum(2)).toBe(2);
-        expect(primeFactorSum(7)).toBe(7);
-        expect(primeFactorSum(97)).toBe(97);
-    });
-
-    it('counts a factor once for each time it divides', () => {
-        expect(primeFactorSum(8)).toBe(6);
-        expect(primeFactorSum(12)).toBe(7);
-        expect(primeFactorSum(64)).toBe(12);
-    });
-
-    it('gives nothing for one', () => {
-        expect(primeFactorSum(1)).toBe(0);
-    });
-});
+import { chordComplexity, chordCycleOctaves, chordPrimeLimit, primeFactors } from './chordPrimes';
 
 describe('how involved a ratio chord is', () => {
-    it('adds up what every note is built from', () => {
-        expect(chordComplexity([4, 5, 6])).toBe(14);
+    it('counts each prime of the chord\u2019s common multiple as one less than itself', () => {
+        // The multiple is 60, which is 2\u00b72\u00b73\u00b75, so 1 + 1 + 1 + 2 + 4.
+        expect(chordComplexity([4, 5, 6])).toBe(9);
     });
 
     it('separates chords their largest number would tie', () => {
-        expect(chordComplexity([4, 5, 7])).toBe(16);
-        expect(chordComplexity([6, 7, 7])).toBe(19);
+        expect(chordComplexity([4, 5, 7])).toBe(13);
+        expect(chordComplexity([4, 5, 6, 7])).toBe(15);
+        expect(chordComplexity([14, 18, 21, 27])).toBe(14);
+    });
+
+    it('reads two chords sharing a common multiple alike', () => {
+        expect(chordComplexity([3, 4, 5])).toBe(9);
+        expect(chordComplexity([10, 12, 15])).toBe(9);
     });
 
     it('reads a chord of octaves as the simplest of its size', () => {
-        expect(chordComplexity([1, 2, 4])).toBe(6);
+        expect(chordComplexity([1, 2, 4])).toBe(3);
+    });
+
+    it('reads a chord of the number one alone at the floor of the measure', () => {
+        expect(chordComplexity([1])).toBe(1);
+    });
+});
+
+describe('how many octaves a ratio chord takes to come round', () => {
+    it('gives the log to base two of the chord\u2019s common multiple', () => {
+        expect(chordCycleOctaves([4, 5, 6])).toBeCloseTo(5.9069, 4);
+        expect(chordCycleOctaves([4, 5, 6, 7])).toBeCloseTo(8.7142, 4);
+        expect(chordCycleOctaves([14, 18, 21, 27])).toBeCloseTo(8.5622, 4);
+    });
+
+    it('gives exactly one octave for a chord of one octave', () => {
+        expect(chordCycleOctaves([1, 2])).toBe(1);
+    });
+
+    it('gives none for a chord of the number one alone', () => {
+        expect(chordCycleOctaves([1])).toBe(0);
+    });
+
+    it('reads a chord whose common multiple no whole number could hold', () => {
+        // The multiple is about 9.6 \u00d7 10\u00b9\u2076, past what a whole number holds exactly, so
+        // this is the reading that would be wrong if the multiple were formed first.
+        expect(chordCycleOctaves([251, 257, 263, 269, 271, 277, 281])).toBeCloseTo(56.417867, 6);
+    });
+
+    it('reads two chords sharing a common multiple alike', () => {
+        expect(chordCycleOctaves([3, 4, 5])).toBeCloseTo(5.9069, 4);
+        expect(chordCycleOctaves([10, 12, 15])).toBeCloseTo(5.9069, 4);
     });
 });
 
@@ -65,9 +85,9 @@ describe('the limit a ratio chord belongs to', () => {
     });
 
     it('separates chords their complexity would tie', () => {
-        // Both come to 16: 2+2+5+7 and 5+5+3+3.
-        expect(chordComplexity([4, 5, 7])).toBe(chordComplexity([5, 5, 9]));
-        expect(chordPrimeLimit([4, 5, 7])).toBe(7);
-        expect(chordPrimeLimit([5, 5, 9])).toBe(5);
+        // Both come to 9, the multiples 60 and 28 costing the same in different primes.
+        expect(chordComplexity([4, 5, 6])).toBe(chordComplexity([4, 7]));
+        expect(chordPrimeLimit([4, 5, 6])).toBe(5);
+        expect(chordPrimeLimit([4, 7])).toBe(7);
     });
 });

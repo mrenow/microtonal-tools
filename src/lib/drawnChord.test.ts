@@ -92,10 +92,11 @@ describe('the chord a representation stands for', () => {
     it('sounds each note at the cents the plot draws it on', () => {
         const noteCents = [100, 150, 500, 1200];
         const { candidates } = findChordRatios(noteCents, {
-            integerLimit: 96,
+            lowestNumberLimit: 96,
             toleranceCents: 25,
             referenceHz: C4,
-            maxResults: 5,
+            resultCount: 5,
+        rankBy: 'deviation',
         });
 
         for (const candidate of candidates) {
@@ -109,10 +110,11 @@ describe('the chord a representation stands for', () => {
 
     it('draws an answer of one whole number as a chord on one note', () => {
         const [candidate] = findChordRatios([ratioToCents(0.8)], {
-            integerLimit: 64,
+            lowestNumberLimit: 64,
             toleranceCents: 25,
             referenceHz: C4,
-            maxResults: 5,
+            resultCount: 5,
+        rankBy: 'deviation',
         }).candidates;
 
         const chord = drawnRatioChord(candidate, C4);

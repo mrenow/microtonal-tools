@@ -17,10 +17,11 @@ const REFERENCE_HZ = 261.6256;
 
 const search = (notes: number[], integerLimit = 96) =>
     findChordRatios(notes, {
-        integerLimit,
+        lowestNumberLimit: integerLimit,
         toleranceCents: 25,
         referenceHz: REFERENCE_HZ,
-        maxResults: 5,
+        resultCount: 5,
+        rankBy: 'deviation',
     });
 
 describe('writing a chord out in full', () => {
@@ -86,7 +87,7 @@ describe('writing a chord out in full', () => {
 
         const reanalysed = search(centsOfNotes(parseChordInput(written, REFERENCE_HZ).notes!));
         expect(reanalysed.candidates[0].integers).toEqual(best.integers);
-        expect(reanalysed.candidates[0].rmsCents).toBeLessThan(1e-9);
+        expect(reanalysed.candidates[0].worstCents).toBeLessThan(1e-9);
     });
 });
 

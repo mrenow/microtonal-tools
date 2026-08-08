@@ -21,7 +21,7 @@ const workedInEveryWay = (): AppState =>
     apply(
         initialState(),
         { type: 'setChordText', chordText: '0, 386, 702' },
-        { type: 'setIntegerLimit', integerLimit: 96 },
+        { type: 'setLowestNumberLimit', lowestNumberLimit: 96 },
         { type: 'setToleranceCents', toleranceCents: 11 },
         { type: 'setDivisions', divisions: 19 },
         { type: 'setReferenceText', referenceText: 'A4' },
@@ -142,10 +142,11 @@ describe('tabs', () => {
         expect(parsed.notes).not.toBeNull();
 
         const { candidates } = findChordRatios(centsOfNotes(parsed.notes ?? []), {
-            integerLimit: tab.integerLimit,
+            lowestNumberLimit: tab.lowestNumberLimit,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz ?? 0,
-            maxResults: 5,
+            resultCount: 5,
+            rankBy: 'deviation',
         });
 
         expect(candidates[0].integers.join(':')).toBe('14:18:21:27');
@@ -346,7 +347,7 @@ describe('pinned chords', () => {
             initialState(),
             { type: 'setChordText', chordText: '0, 386, 702' },
             { type: 'togglePinned', chord: MAJOR_TRIAD },
-            { type: 'setIntegerLimit', integerLimit: 4 },
+            { type: 'setLowestNumberLimit', lowestNumberLimit: 4 },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
         expect(activeTabOf(state).pinnedChords[0]).toBe(MAJOR_TRIAD);
@@ -555,6 +556,21 @@ describe('the chord a tab last sounded', () => {
     it('is carried into a twin, so a twin sounds what the tab it came from sounded', () => {
         const sounded = apply(initialState(), { type: 'setLastPlayed', chord: MAJOR_TRIAD });
         expect(activeTabOf(apply(sounded, { type: 'addTab' })).lastPlayed).toBe(MAJOR_TRIAD);
+    });
+});
+
+describe('how many ratio chords are shown', () => {
+    it('opens at forty, and is the same in every tab', () => {
+        const state = apply(withTabs(2), { type: 'setResultCount', resultCount: 120 });
+        expect(initialState().resultCount).toBe(40);
+        expect(state.resultCount).toBe(120);
+        expect(apply(state, { type: 'stepTab', by: 1 }).resultCount).toBe(120);
+    });
+
+    it('keeps a count within the span the field offers', () => {
+        expect(apply(initialState(), { type: 'setResultCount', resultCount: 0 }).resultCount).toBe(1);
+        expect(apply(initialState(), { type: 'setResultCount', resultCount: 900 }).resultCount)
+            .toBe(200);
     });
 });
 
@@ -832,7 +848,7 @@ describe('a page asked for what it already shows', () => {
         { type: 'setReferenceText', referenceText: 'C4' },
         { type: 'setBeats', beats: '1' },
         { type: 'setTabName', name: null },
-        { type: 'setIntegerLimit', integerLimit: 64 },
+        { type: 'setLowestNumberLimit', lowestNumberLimit: 64 },
         { type: 'setToleranceCents', toleranceCents: 25 },
         { type: 'setDivisions', divisions: 12 },
         { type: 'setLastPlayed', chord: 'your chord' },
