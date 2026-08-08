@@ -37,6 +37,39 @@ function reading(...actions: Action[]): ChordsThatFit {
 const justTriad: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
 const chordOf = (row: { chord: { name: string } }) => row.chord.name;
 
+describe('a chord typed out of pitch order', () => {
+    const inOrder: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
+    const outOfOrder: Action = { type: 'setChordText', chordText: '701.96, 0, 386.31' };
+
+    it('finds the same chords, ranked the same way and missing by the same amounts', () => {
+        const straight = reading(inOrder);
+        const jumbled = reading(outOfOrder);
+
+        expect(jumbled.rows.map(chordOf)).toEqual(straight.rows.map(chordOf));
+        expect(jumbled.rows.map((row) => row.deviation)).toEqual(
+            straight.rows.map((row) => row.deviation),
+        );
+    });
+
+    it('hands back its notes and their names in the order its terms are written', () => {
+        const { yourNotes, noteCents, yourFrequencies } = reading(outOfOrder);
+
+        expect(noteCents).toEqual([701.96, 0, 386.31]);
+        expect(yourNotes.map((note) => note.written.display)).toEqual(['701.96', 'C4', '386.31']);
+        expect(yourFrequencies[1]).toBeLessThan(yourFrequencies[0]);
+    });
+
+    it('names a note by the term that placed it, base note and all', () => {
+        const { yourNotes } = reading({ type: 'setChordText', chordText: '0, 5/4, G4' });
+
+        expect(yourNotes.map((note) => note.written.representation)).toEqual([
+            'C4',
+            '5/4@C4',
+            'G4',
+        ]);
+    });
+});
+
 describe('the chords that fit what is in the field', () => {
     it('lists how the scale plays the chord before any ratio chord', () => {
         const { rows, scaleChordCount } = reading(justTriad, { type: 'setDivisions', divisions: 19 });

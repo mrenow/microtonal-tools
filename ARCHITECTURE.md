@@ -8,9 +8,10 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
-Four files carry the vocabulary the rest of the app speaks in:
+Five files carry the vocabulary the rest of the app speaks in:
 
 - `chordRepresentation.ts` — where any chord is written out in full and read back, and where the one way a chord's text is settled lives. Any chord that reads gains a written form anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted; whether a written form names its pitches on its own is settled by reading it against two pitches far apart rather than by its shape.
+- `noteRepresentation.ts` — where one note of a chord is written down, from the term that produced it and the scale and pitch it was read against. Two forms come out of it: a note representation, carrying every pitch the note counts from so it names one pitch on its own, and a note display name, that same name with an anchor the text around it already counts from left off.
 - `canonicalChord.ts` — where sameness is decided: two chords are the same chord, and two notes the same note, when they name the same pitches. It reads the representation library, and everything asking whether two chords are drawn or heard alike asks here. A tab's chord history asks its own question, being a record of what was written.
 - `drawnChord.ts` — a chord on its own notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from. An answer of the search is built from the numbers it already holds, and a pinned chord from the text it is stored as, which hands back nothing for text naming no chord.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it. A column a chord has no answer for is null.

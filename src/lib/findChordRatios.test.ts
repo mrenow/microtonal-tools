@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ratioToCents } from './cents';
 import { findChordRatios, type SearchOptions } from './findChordRatios';
-import { parseChordInput } from './parseChordInput';
+import { centsOfNotes, notesInPitchOrder, parseChordInput } from './parseChordInput';
 
 const REFERENCE_HZ = 261.6256;
 
@@ -73,20 +73,20 @@ describe('findChordRatios', () => {
     });
 
     it('gives the same answer whatever order the notes are typed in', () => {
-        const typed = parseChordInput('1200, 100, 500', REFERENCE_HZ);
-        const sorted = parseChordInput('100, 500, 1200', REFERENCE_HZ);
-        expect(typed.notes).toEqual(sorted.notes);
+        const typed = centsOfNotes(notesInPitchOrder(parseChordInput('1200, 100, 500', REFERENCE_HZ).notes!));
+        const sorted = centsOfNotes(notesInPitchOrder(parseChordInput('100, 500, 1200', REFERENCE_HZ).notes!));
+        expect(typed).toEqual(sorted);
 
-        const fromTyped = search(typed.notes!).candidates.map((c) => chordOf(c.integers));
-        const fromSorted = search(sorted.notes!).candidates.map((c) => chordOf(c.integers));
+        const fromTyped = search(typed).candidates.map((c) => chordOf(c.integers));
+        const fromSorted = search(sorted).candidates.map((c) => chordOf(c.integers));
         expect(fromTyped).toEqual(fromSorted);
     });
 
     it('treats a repeated cent value as one note', () => {
-        const repeated = parseChordInput('0, 702, 702', REFERENCE_HZ);
-        expect(repeated.notes).toEqual([0, 702]);
+        const repeated = centsOfNotes(parseChordInput('0, 702, 702', REFERENCE_HZ).notes!);
+        expect(repeated).toEqual([0, 702]);
 
-        const fromRepeated = search(repeated.notes!).candidates.map((c) => chordOf(c.integers));
+        const fromRepeated = search(repeated).candidates.map((c) => chordOf(c.integers));
         const fromOnce = search([0, 702]).candidates.map((c) => chordOf(c.integers));
         expect(fromRepeated).toEqual(fromOnce);
     });

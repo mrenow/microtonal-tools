@@ -1,20 +1,54 @@
 import { CENTS_PER_OCTAVE, centsPerStep, centsToHz, ratioToCents } from './cents';
+import {
+    asAFraction,
+    asAlready,
+    asAPitchOfItsOwn,
+    asTheChordsOwnPitch,
+    asTyped,
+    countedFrom,
+    finished,
+    movedBy,
+    noteRepresentation,
+    onTheScale,
+    withTheOctaveItLandedIn,
+    type NoteDraft,
+    type NoteWritten,
+} from './noteRepresentation';
 import { hzToMidi, midiToHz, noteNameSemitones, noteNameToHz } from './pitchNames';
+import { writeHertz } from './writeChordText';
+
+/** One note a chord field comes to: where it lands, and how it is written down. */
+export type ParsedNote = {
+    /** Cents against the reference pitch. */
+    cents: number;
+    /** The note written from the term that produced it, in full and as it is drawn. */
+    written: NoteWritten;
+};
 
 /**
  * What a chord field comes to: the notes it names, a rest, or the problem naming why it will not
  * read.
  *
+ * The notes stand in the order the chord's terms are written, two terms landing on one pitch
+ * counting as the one note they are and keeping the place and the name of the earlier term.
+ *
  * A rest is a field with nothing written in it, which is a deliberate silence rather than a problem
  * and so carries no message.
  */
 export type ChordInputParse =
-    | { notes: number[]; error: null; rest: false }
+    | { notes: ParsedNote[]; error: null; rest: false }
     | { notes: null; error: null; rest: true }
     | { notes: null; error: string; rest: false };
 
+/** Cents of every note of a chord, in the order the chord's terms are written. */
+export const centsOfNotes = (notes: ParsedNote[]): number[] => notes.map((note) => note.cents);
+
+/** The notes of a chord lowest first, which is the order the search and the scale fit read them in. */
+export const notesInPitchOrder = (notes: ParsedNote[]): ParsedNote[] =>
+    [...notes].sort((one, other) => one.cents - other.cents);
+
 /**
- * What a plain number means and where it is measured from.
+ * What a plain number means, where it is measured from, and how a term read here is written down.
  *
  * A plain number is a step of a scale that divides the octave; the reading starts on the scale of
  * 1200 divisions, which is what makes a plain number a cent value by default. A bracketed group
@@ -26,9 +60,62 @@ type Context = {
     divisions: number;
     /** Cents against the reference pitch that a step of zero lands on. */
     baseCents: number;
+    /** The pitch a step of zero lands on, written so it names that pitch on its own. */
+    base: NoteWritten;
+    /**
+     * Whether a term read here is written down as it stands, no scale or pitch needing restoring
+     * around it, so a step of zero is named by the pitch it counts from.
+     */
+    plain: boolean;
+    /** Restores the scale and the pitch around a term read here, so it names one pitch on its own. */
+    lift: (note: NoteDraft) => NoteDraft;
 };
 
-const DEFAULT_CONTEXT: Context = { divisions: CENTS_PER_OCTAVE, baseCents: 0 };
+/**
+ * The reading a chord field starts from, counting cents from the tab's base note.
+ *
+ * The base note is written as the reader wrote it, since that is the form a note landing on it
+ * carries. A field read against no pitch at all names its notes only against whatever base note is
+ * in force, there being no pitch to anchor them to.
+ */
+function startingContext(baseNote: string | null): Context {
+    const base: NoteWritten = { representation: baseNote ?? '', display: baseNote ?? '' };
+    return {
+        divisions: CENTS_PER_OCTAVE,
+        baseCents: 0,
+        base,
+        plain: true,
+        lift: (note) => (baseNote === null ? note : countedFrom(note, base, true, true)),
+    };
+}
+
+/** The reading inside a bracketed group, on the scale the divisions leading it name. */
+const insideGroup = (
+    outer: Context,
+    divisions: number,
+    divisionsText: string | undefined,
+): Context => ({
+    divisions,
+    baseCents: outer.baseCents,
+    base: outer.base,
+    plain: divisionsText === undefined && outer.plain,
+    lift: (note) =>
+        outer.lift(divisionsText === undefined ? note : onTheScale(note, divisionsText)),
+});
+
+/** The reading of whatever stands before an `@`, counting from the pitch named after it. */
+const countingFrom = (
+    outer: Context,
+    pitch: NoteWritten,
+    pitchCents: number,
+    pitchIsTheReference: boolean,
+): Context => ({
+    divisions: outer.divisions,
+    baseCents: pitchCents,
+    base: pitch,
+    plain: true,
+    lift: (note) => countedFrom(note, pitch, true, pitchIsTheReference),
+});
 
 /** A group of terms carrying a scale of its own, the divisions leading the brackets: `19(0, 4, 9)`. */
 const GROUP = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
@@ -99,17 +186,6 @@ const RATIO_CHORD = new RegExp(
     'i',
 );
 
-/** A term that a whole chord of whole numbers would swallow whole, as `400` and `12+5` are. */
-const ONE_WHOLE_NUMBER = new RegExp(String.raw`^${WHOLE_NUMBER_WITH_OFFSETS}$`, 'i');
-
-/**
- * Whether a term standing before an `@` would read as a chord of one whole number sitting on that
- * pitch, rather than as a step counted from it.
- *
- * `400@C4` is C4, so a term of that shape needs brackets to be counted from the pitch instead.
- */
-export const readsAsOneWholeNumber = (term: string): boolean => ONE_WHOLE_NUMBER.test(term);
-
 /** Every offset on one whole number of a ratio chord, taken one at a time. */
 const EACH_OFFSET = new RegExp(OFFSET_ON_A_WHOLE_NUMBER, 'gi');
 
@@ -126,12 +202,21 @@ const A_HAIR = 1e-9;
 /** Cents one step of the scale in force spans. */
 const stepCents = (context: Context): number => centsPerStep(context.divisions);
 
+/** Whether a pitch is the one bare steps are counted from, to the decimals a pitch is written to. */
+const namesTheReference = (cents: number, referenceHz: number | null): boolean =>
+    referenceHz === null
+        ? cents === 0
+        : writeHertz(centsToHz(cents, referenceHz)) === writeHertz(referenceHz);
+
+/** One note as it was read: where it lands, and how it is written before its offsets are folded in. */
+type ReadNote = { cents: number; note: NoteDraft };
+
 /** Where a run of terms left off, so the term after it can be measured from that note. */
-type Reading = { cents: number[]; previous: number | null };
+type Reading = { notes: ReadNote[]; previous: ReadNote | null };
 
 /**
- * Reads a chord written as a list of terms into ascending notes, in cents against the reference
- * pitch.
+ * Reads a chord written as a list of terms into notes, in cents against the reference pitch, each
+ * carrying the written form of the term that produced it.
  *
  * A term is a plain number of steps, a note name, a frequency in hertz, an interval as a ratio, a
  * whole chord of whole numbers separated by colons, or a bracketed group of any of those. Any term
@@ -154,15 +239,31 @@ type Reading = { cents: number[]; previous: number | null };
  * part no two whole numbers are read and tidied away. Notes at the same pitch collapse to one, so the
  * note count may be lower than the number of terms typed.
  *
+ * The base note is the written form a note landing on the pitch bare steps are counted from carries,
+ * and the form every relative note is anchored to. Left unsaid, it is that pitch written as hertz.
+ *
  * Text carrying no term at all is a rest, so spaces or commas alone are as empty as nothing typed.
  */
-export function parseChordInput(text: string, referenceHz: number | null): ChordInputParse {
-    const read = readTerms(text, referenceHz, DEFAULT_CONTEXT, null);
+export function parseChordInput(
+    text: string,
+    referenceHz: number | null,
+    baseNote?: string,
+): ChordInputParse {
+    const anchor = baseNote ?? (referenceHz === null ? null : noteRepresentation(referenceHz));
+    const read = readTerms(text, referenceHz, startingContext(anchor), null);
     if (typeof read === 'string') return { notes: null, error: read, rest: false };
 
-    if (read.cents.length === 0) return { notes: null, error: null, rest: true };
+    if (read.notes.length === 0) return { notes: null, error: null, rest: true };
 
-    return { notes: [...new Set(read.cents)].sort((a, b) => a - b), error: null, rest: false };
+    const notes: ParsedNote[] = [];
+    const landedOn = new Set<number>();
+    for (const { cents, note } of read.notes) {
+        if (landedOn.has(cents)) continue;
+        landedOn.add(cents);
+        notes.push({ cents, written: finished(note) });
+    }
+
+    return { notes, error: null, rest: false };
 }
 
 /** Reads every term of one list, each measured in the given context. */
@@ -170,22 +271,22 @@ function readTerms(
     text: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
+    previous: ReadNote | null,
 ): Reading | string {
     const terms = splitTerms(text);
     if (typeof terms === 'string') return terms;
 
-    const cents: number[] = [];
+    const notes: ReadNote[] = [];
     let from = previous;
 
     for (const term of terms) {
         const read = readTerm(term, referenceHz, context, from);
         if (typeof read === 'string') return read;
-        cents.push(...read.cents);
+        notes.push(...read.notes);
         from = read.previous ?? from;
     }
 
-    return { cents, previous: from };
+    return { notes, previous: from };
 }
 
 /**
@@ -262,12 +363,12 @@ export function splitAtTheAnchor(term: string): { terms: string; anchor: string 
     return null;
 }
 
-/** Cents one term stands for, one value per note it carries, or the message naming what it is not. */
+/** The notes one term stands for, in written order, or the message naming what it is not. */
 function readTerm(
     typed: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
+    previous: ReadNote | null,
 ): Reading | string {
     if (COLONS_ALONE.test(typed)) return `"${typed}" ${NOT_A_TERM}`;
     const term = withoutExtraColons(typed);
@@ -289,19 +390,32 @@ function readTerm(
     if (anchored) {
         const pitch = readAnchor(anchored.anchor, referenceHz, context, previous);
         if (typeof pitch === 'string') return pitch;
-        return readTerm(anchored.terms, referenceHz, { ...context, baseCents: pitch }, null);
+        const written = finished(pitch.note);
+        return readTerm(
+            anchored.terms,
+            referenceHz,
+            countingFrom(
+                context,
+                written,
+                pitch.cents,
+                namesTheReference(pitch.cents, referenceHz),
+            ),
+            null,
+        );
     }
 
     const group = oneBracketRun(term);
     if (group !== null) return readGroup(group, term, referenceHz, context);
 
     const pitch = readPitch(term, referenceHz, context, previous);
-    return typeof pitch === 'string' ? pitch : { cents: [pitch], previous: pitch };
+    if (typeof pitch === 'string') return pitch;
+    const note = { cents: pitch.cents, note: context.lift(pitch.note) };
+    return { notes: [note], previous: note };
 }
 
 /**
- * Cents one pitch written as a whole term stands on, or the message naming why it is no single
- * pitch.
+ * One pitch written as a whole term, where it lands and how it is written, or the message naming
+ * why it is no single pitch.
  *
  * Terms of that pitch landing together count as one note, as they do anywhere else, so the pitch is
  * named only when what is left is more than one note.
@@ -310,21 +424,25 @@ function readAnchor(
     term: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
-): number | string {
+    previous: ReadNote | null,
+): ReadNote | string {
     const read = readTerm(term, referenceHz, context, previous);
     if (typeof read === 'string') return read;
-    if (new Set(read.cents).size !== 1) return `"${term}" names more than one note`;
-    return read.cents[0];
+    if (new Set(read.notes.map((note) => note.cents)).size !== 1) {
+        return `"${term}" names more than one note`;
+    }
+    return read.notes[0];
 }
 
 /**
  * Reads a whole chord of whole numbers, one note per number, each note then moved by the offsets
  * that number carries.
  *
- * The pitch the chord sits on is where its first whole number stands before any offset on it, so an
- * offset moves its own note alone and the chord as a whole stays where its pitch puts it. The note
- * the term after the chord is measured from is its last note as that note sounds, offsets included.
+ * Each note is named as its fraction of the first whole number, anchored where the chord stands, and
+ * the first whole number is named by that pitch itself. The pitch the chord sits on is where its
+ * first whole number stands before any offset on it, so an offset moves its own note alone and the
+ * chord as a whole stays where its pitch puts it. The note the term after the chord is measured from
+ * is its last note as that note sounds, offsets included.
  */
 function readRatioChord(
     notes: string,
@@ -332,7 +450,7 @@ function readRatioChord(
     term: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
+    previous: ReadNote | null,
 ): Reading | string {
     const written = notes.split(':');
     const integers = written.map((note) => Number.parseInt(note, 10));
@@ -340,17 +458,32 @@ function readRatioChord(
         return `"${term}" needs whole numbers above zero`;
     }
 
-    const anchor =
+    // The pitch is written as it stands here rather than lifted out, so a chord counted from a step
+    // of its own group names its notes against that step.
+    const stands =
         anchorText === undefined
-            ? context.baseCents
+            ? { cents: context.baseCents, note: standingOnTheBase(context) }
             : readPitch(anchorText, referenceHz, context, previous);
-    if (typeof anchor === 'string') return anchor;
+    if (typeof stands === 'string') return stands;
+
+    const anchor = stands.note.written;
+    const anchorStandsAlone = stands.note.standsAlone;
+    const anchorIsTheReference = namesTheReference(stands.cents, referenceHz);
 
     const lowest = integers[0];
-    const cents: number[] = [];
+    const read: ReadNote[] = [];
 
     for (const [index, note] of written.entries()) {
-        let at = anchor + ratioToCents(integers[index] / lowest);
+        let at = stands.cents + ratioToCents(integers[index] / lowest);
+        let drafted =
+            index === 0
+                ? asTheChordsOwnPitch(anchor, anchorStandsAlone)
+                : countedFrom(
+                      asAFraction(integers[index], lowest),
+                      anchor,
+                      anchorStandsAlone,
+                      anchorIsTheReference,
+                  );
 
         for (const offset of note.match(EACH_OFFSET) ?? []) {
             const moved = shiftedFrom(
@@ -362,13 +495,14 @@ function readRatioChord(
                 referenceHz,
             );
             if (typeof moved === 'string') return moved;
+            drafted = movedBy(drafted, moved - at);
             at = moved;
         }
 
-        cents.push(at);
+        read.push({ cents: at, note: context.lift(drafted) });
     }
 
-    return { cents, previous: cents[cents.length - 1] };
+    return { notes: read, previous: read[read.length - 1] };
 }
 
 /** Reads a bracketed group, whose terms are measured on a scale of its own. */
@@ -384,14 +518,22 @@ function readGroup(
     if (!(divisions > 0)) return `"${term}" divides the octave into nothing`;
 
     // Terms inside start from the group's own pitch, not from the note before the group.
-    const read = readTerms(inside, referenceHz, { divisions, baseCents: context.baseCents }, null);
+    const read = readTerms(
+        inside,
+        referenceHz,
+        insideGroup(context, divisions, divisionsText),
+        null,
+    );
     if (typeof read === 'string') return read;
-    if (read.cents.length === 0) return `"${term}" holds no notes`;
+    if (read.notes.length === 0) return `"${term}" holds no notes`;
     return read;
 }
 
 /**
- * Cents one pitch term stands for, or the message naming what it is not.
+ * Where one pitch term lands and how it is written, or the message naming what it is not.
+ *
+ * The written form stands as the term does here, so it still counts from the scale and the pitch
+ * around it; restoring those is the caller's to do.
  *
  * A bracketed expression stands wherever one pitch stands, and is read as the term it is — on the
  * scale around it, counting from the pitch around it, and free to name a pitch of its own to any
@@ -401,26 +543,40 @@ function readPitch(
     term: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
-): number | string {
+    previous: ReadNote | null,
+): ReadNote | string {
     if (oneBracketRun(term) !== null) return readAnchor(term, referenceHz, context, previous);
 
-    const from = previous ?? context.baseCents;
+    const from = previous ?? { cents: context.baseCents, note: standingOnTheBase(context) };
 
     const signed = FROM_PREVIOUS.exec(term);
     if (signed) {
-        return shiftedFrom(from, Number(signed[1]), Boolean(signed[2]), term, context, referenceHz);
+        const moved = shiftedFrom(
+            from.cents,
+            Number(signed[1]),
+            Boolean(signed[2]),
+            term,
+            context,
+            referenceHz,
+        );
+        if (typeof moved === 'string') return moved;
+        return { cents: moved, note: movedBy(asAlready(from.note), moved - from.cents) };
     }
 
     const steps = Number(term);
-    if (Number.isFinite(steps)) return context.baseCents + steps * stepCents(context);
+    if (Number.isFinite(steps)) {
+        // A step of zero lands on the pitch the terms around it are counted from, and there is no
+        // shorter way to say that than the pitch's own written form.
+        const note = steps === 0 && context.plain ? standingOnTheBase(context) : asTyped(term);
+        return { cents: context.baseCents + steps * stepCents(context), note };
+    }
 
     const ratio = RATIO.exec(term);
     if (ratio) {
         const top = Number(ratio[1]);
         const bottom = Number(ratio[2]);
         if (top === 0 || bottom === 0) return `"${term}" is not an interval`;
-        return context.baseCents + ratioToCents(top / bottom);
+        return { cents: context.baseCents + ratioToCents(top / bottom), note: asTyped(term) };
     }
 
     const hertz = HERTZ.exec(term);
@@ -428,19 +584,30 @@ function readPitch(
         const hz = Number(hertz[1]);
         if (hz <= 0) return `"${term}" is not a frequency`;
         if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
-        return ratioToCents(hz / referenceHz);
+        return { cents: ratioToCents(hz / referenceHz), note: asAPitchOfItsOwn(term) };
     }
 
     const named = noteNameToHz(term);
     if (named !== null) {
         if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
-        return ratioToCents(named / referenceHz);
+        return { cents: ratioToCents(named / referenceHz), note: asAPitchOfItsOwn(term) };
     }
 
     const semitones = noteNameSemitones(term);
     if (semitones !== null) {
         if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
-        return centsOfNoteAbove(semitones, previous ?? context.baseCents, referenceHz, previous === null);
+        const cents = centsOfNoteAbove(
+            semitones,
+            previous?.cents ?? context.baseCents,
+            referenceHz,
+            previous === null,
+        );
+        return {
+            cents,
+            note: asAPitchOfItsOwn(
+                withTheOctaveItLandedIn(term, semitones, centsToHz(cents, referenceHz)),
+            ),
+        };
     }
 
     // A pitch with an offset hung on the end, read as that pitch and then the offset.
@@ -448,11 +615,24 @@ function readPitch(
     if (tweaked) {
         const base = readPitch(tweaked[1], referenceHz, context, previous);
         if (typeof base === 'string') return base;
-        return shiftedFrom(base, Number(tweaked[2]), Boolean(tweaked[3]), term, context, referenceHz);
+        const moved = shiftedFrom(
+            base.cents,
+            Number(tweaked[2]),
+            Boolean(tweaked[3]),
+            term,
+            context,
+            referenceHz,
+        );
+        if (typeof moved === 'string') return moved;
+        return { cents: moved, note: movedBy(base.note, moved - base.cents) };
     }
 
     return `"${term}" ${NOT_A_TERM}`;
 }
+
+/** A note standing exactly on the pitch the terms around it are counted from. */
+const standingOnTheBase = (context: Context): NoteDraft =>
+    asAPitchOfItsOwn(context.base.representation, context.base.display);
 
 /** A pitch moved by an offset given in steps of the context, or in hertz of the pitch it moves from. */
 function shiftedFrom(

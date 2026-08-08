@@ -1,12 +1,18 @@
 import { useMemo } from 'react';
 import { sameChord } from '../lib/canonicalChord';
-import { chordRepresentationOf } from '../lib/chordRepresentation';
+import { baseNoteAnchor, chordRepresentationOf } from '../lib/chordRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
 import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
-import { parseChordInput, type ChordInputParse } from '../lib/parseChordInput';
+import {
+    centsOfNotes,
+    notesInPitchOrder,
+    parseChordInput,
+    type ChordInputParse,
+    type ParsedNote,
+} from '../lib/parseChordInput';
 import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
 import { fitChordInScale } from '../lib/scaleFit';
 import type { SortColumn } from '../store/rememberedState';
@@ -47,7 +53,11 @@ export type PinningTheFieldsChord =
 export type ChordsThatFit = {
     reference: ReferencePitchParse;
     parsed: ChordInputParse;
-    /** Frequencies the chord in the field sounds at. */
+    /** The notes in the field, in the order its terms are written. */
+    yourNotes: ParsedNote[];
+    /** Cents of those notes, in that same order. */
+    noteCents: number[] | null;
+    /** Frequencies the chord in the field sounds at, in that same order. */
     yourFrequencies: number[];
     /** Every chord that fits, chords played on the scale first. */
     rows: ChordRow[];
@@ -84,33 +94,53 @@ export function useChordsThatFit(): ChordsThatFit {
     const { sortColumn } = useAppState();
 
     const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
+    // A note landing on the base note is named by the base note as the reader wrote it, so the
+    // reader is told where the base note stands as well as what it sounds at.
     const parsed = useMemo(
-        () => parseChordInput(tab.chordText, reference.hz),
-        [tab.chordText, reference.hz],
+        () =>
+            parseChordInput(
+                tab.chordText,
+                reference.hz,
+                baseNoteAnchor(tab.referenceText) ?? undefined,
+            ),
+        [tab.chordText, tab.referenceText, reference.hz],
+    );
+
+    const yourNotes = parsed.notes ?? [];
+    const noteCents = useMemo(
+        () => (parsed.notes ? centsOfNotes(parsed.notes) : null),
+        [parsed.notes],
+    );
+
+    // The search and the fit onto a scale read the notes lowest first, so the order the terms were
+    // typed in changes nothing about which chords are found.
+    const centsInPitchOrder = useMemo(
+        () => (parsed.notes ? centsOfNotes(notesInPitchOrder(parsed.notes)) : null),
+        [parsed.notes],
     );
 
     const search = useMemo(() => {
-        if (!parsed.notes || reference.hz === null) return null;
-        return findChordRatios(parsed.notes, {
+        if (!centsInPitchOrder || reference.hz === null) return null;
+        return findChordRatios(centsInPitchOrder, {
             integerLimit: tab.integerLimit,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz,
             maxResults: MAX_RESULTS,
         });
-    }, [parsed.notes, tab.integerLimit, tab.toleranceCents, reference.hz]);
+    }, [centsInPitchOrder, tab.integerLimit, tab.toleranceCents, reference.hz]);
 
     // How the chord is played on the scale, which stands above the ratio chords as the answer for
     // someone playing on an instrument tuned to it.
     const scaleFits = useMemo(
         () =>
-            parsed.notes && reference.hz !== null
-                ? fitChordInScale(parsed.notes, tab.divisions, reference.hz)
+            centsInPitchOrder && reference.hz !== null
+                ? fitChordInScale(centsInPitchOrder, tab.divisions, reference.hz)
                 : [],
-        [parsed.notes, tab.divisions, reference.hz],
+        [centsInPitchOrder, tab.divisions, reference.hz],
     );
 
     const rows: ChordRow[] = useMemo(() => {
-        const notes = parsed.notes;
+        const notes = centsInPitchOrder;
         const hz = reference.hz;
         if (!notes || hz === null) return [];
 
@@ -125,7 +155,7 @@ export function useChordsThatFit(): ChordsThatFit {
         const ratioChords = listed.slice(scaleFits.length);
         ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.rmsCents - b.rmsCents);
         return [...scaleChords, ...ratioChords];
-    }, [search, scaleFits, sortColumn, parsed.notes, reference.hz, tab.referenceText]);
+    }, [search, scaleFits, sortColumn, centsInPitchOrder, reference.hz, tab.referenceText]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
@@ -146,8 +176,8 @@ export function useChordsThatFit(): ChordsThatFit {
 
     const yourFrequencies = useMemo(
         () =>
-            parsed.notes && reference.hz !== null ? noteFrequencies(parsed.notes, reference.hz) : [],
-        [parsed.notes, reference.hz],
+            noteCents && reference.hz !== null ? noteFrequencies(noteCents, reference.hz) : [],
+        [noteCents, reference.hz],
     );
 
     // The chord in the field is written against the base note as the reader wrote it, so the pin it
@@ -178,6 +208,8 @@ export function useChordsThatFit(): ChordsThatFit {
     return {
         reference,
         parsed,
+        yourNotes,
+        noteCents,
         yourFrequencies,
         rows,
         scaleChordCount: scaleFits.length,

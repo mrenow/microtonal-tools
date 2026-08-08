@@ -46,7 +46,7 @@ function pageReading(chordText: string, ...actions: Action[]) {
     let dispatchTo: (action: Action) => void = () => {};
 
     function Arriving() {
-        const notes = parseChordInput(chordText, C4).notes;
+        const notes = parseChordInput(chordText, C4).notes?.map((note) => note.cents) ?? null;
         const soundTabInFront = useSoundTabInFront(notes, C4, player);
         useArrivalSound(useAppState().playOnTabChange, soundTabInFront);
         return null;

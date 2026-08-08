@@ -1,11 +1,11 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import {
     NO_OFFSETS,
-    noteRepresentation,
     ratioChordRepresentation,
     readChordRepresentation,
     scaleChordRepresentation,
 } from '../lib/chordRepresentation';
+import { noteRepresentation } from '../lib/noteRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
@@ -39,7 +39,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 14;
+export const FORMAT_VERSION = 15;
 
 type JsonObject = Record<string, unknown>;
 
@@ -148,6 +148,10 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 14,
         project: withEachTab(document.project, withTermsBeforeThePitch),
     }),
+    // Version 14 gave a tab's note volumes lowest note first. They run in the order the chord's
+    // terms are written now, and are carried through as they stand rather than re-ordered, so a
+    // chord typed out of pitch order has its volumes land on other notes.
+    14: (document) => ({ ...document, version: 15 }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -256,7 +260,7 @@ function withChordsWrittenOutInFull(tab: JsonObject): JsonObject {
             : null;
     const notes =
         typeof chord.text === 'string' && referenceHz !== null
-            ? parseChordInput(chord.text, referenceHz).notes
+            ? (parseChordInput(chord.text, referenceHz).notes?.map((note) => note.cents) ?? null)
             : null;
 
     const writtenOut = (held: unknown): string | null => {

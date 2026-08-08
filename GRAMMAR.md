@@ -90,6 +90,17 @@ A chord may be pinned, stored, keyed and compared only if it stands on its own. 
 
 A colon leading a chord of whole numbers, closing it, standing immediately before its `@`, or doubled inside it parts no two whole numbers, so it is read and tidied away: `:11+10:16:24+30:@300` is the chord `11+10:16:24+30@300`, and `11:` is the plain step 11. The colons and commas a reader types are theirs to type; what is recorded and read back to them carries only the ones that part something.
 
-## Notes at one pitch
+## Notes at one pitch, and the order they come back in
 
-Two terms landing on the same pitch are one note. The notes of a chord come back lowest first, so the order terms were typed in changes nothing about what is read, drawn, or sounded — only about what the chord is called.
+Two terms landing on the same pitch are one note, keeping the place and the name of the earlier term. The notes of a chord come back in the order its terms are written, which is the order the names, the volume sliders, the numbering on the plot and the deviation columns all follow. The search for ratio chords and the fit onto a scale read those notes lowest first, so the order terms were typed in changes nothing about which chords are found.
+
+## What each note is called
+
+Every note is named from the term that produced it, in the syntax that term was typed in, with the scale and the pitch it was read against restored around it. A note typed as a note name keeps that name and gains the octave it landed in; a cent value keeps its cents; a frequency keeps its hertz; a step of a group keeps its step; a note of a chord of whole numbers reads as its fraction of the first whole number, left unreduced, anchored where that chord stands. No note is named after the quarter tone nearest it. Offsets fold into one offset in cents hung on the end, whether they were typed in cents, in steps of a group, or in hertz.
+
+Two forms come out of that:
+
+- A **note representation** carries every pitch the note counts from, so it names one pitch on its own and may be stored, pinned, or dropped into the base note field. A term read on a scale of `d` divisions is wrapped `d(…)`, a term read from a pitch other than the one around it is anchored `…@<pitch>`, and that pitch is lifted the same way, so `3(5)@4` read inside a twelve-division group counted from C4 is `3(5)@(12(4)@C4)`. A term a chord of whole numbers would swallow whole is bracketed before its anchor, `(400)@C4`, by the rule above.
+- A **note display name** is that same name with an anchor the text around it already counts from left off. At the top level that surrounding text is the tab's base note, so `4/3@C4-10` is drawn as `4/3-10` on a C4 tab and in full on any other.
+
+A note landing on the pitch the chord is written against is named by that pitch, in the written form that pitch carries: `0, 435, 702` against a base note of `C4` names `C4`, `(435)@C4`, `(702)@C4`.

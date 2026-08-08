@@ -40,6 +40,8 @@ export default function App() {
     const {
         reference,
         parsed,
+        yourNotes,
+        noteCents,
         yourFrequencies,
         rows,
         scaleChordCount,
@@ -51,12 +53,12 @@ export default function App() {
         pinningTheFieldsChord,
     } = useChordsThatFit();
 
-    const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
+    const soundTabInFront = useSoundTabInFront(noteCents, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
     // The sound changes hands before it is played again, so a sound that follows the field is
     // called the field's chord throughout rather than passing through a chord of its own.
-    useSoundKeepsItsChord(parsed.notes, reference.hz, player);
-    useSoundFollowsTheField(parsed.notes, reference.hz, player, autoplay.interrupt);
+    useSoundKeepsItsChord(noteCents, reference.hz, player);
+    useSoundFollowsTheField(noteCents, reference.hz, player, autoplay.interrupt);
 
     // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
     // move straight off it on the next beat.
@@ -202,7 +204,7 @@ export default function App() {
                                 onLoudnessChanged={player.soundAtVolumes}
                             />
                             <NoteVolumes
-                                frequencies={yourFrequencies}
+                                noteNames={yourNotes.map((note) => note.written.display)}
                                 onVolumesChanged={player.soundAtVolumes}
                             />
                         </div>
@@ -217,7 +219,7 @@ export default function App() {
                 <h2>Frequency comparison</h2>
                 {somethingToDraw && reference.hz !== null ? (
                     <CentsPlot
-                        noteCents={parsed.notes ?? []}
+                        yourNotes={yourNotes}
                         pinned={pinned}
                         referenceHz={reference.hz}
                         soundingChord={player.sounding}

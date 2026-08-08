@@ -44,8 +44,9 @@ function spanOfChord(tab: ChordTab, accidentalStyle: AccidentalStyle): string {
     if (!notes || hz === null) return NO_CHORD;
 
     const named = (cents: number) => formatPitchName(centsToHz(cents, hz), accidentalStyle);
-    const bottom = named(notes[0]);
-    const top = named(notes[notes.length - 1]);
+    const cents = notes.map((note) => note.cents).sort((one, other) => one - other);
+    const bottom = named(cents[0]);
+    const top = named(cents[cents.length - 1]);
     if (bottom === null || top === null) return NO_CHORD;
     return bottom === top ? bottom : `${bottom}-${top}`;
 }

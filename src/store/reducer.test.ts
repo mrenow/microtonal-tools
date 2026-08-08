@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
 import { findChordRatios } from '../lib/findChordRatios';
-import { parseChordInput } from '../lib/parseChordInput';
+import { centsOfNotes, parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
@@ -141,7 +141,7 @@ describe('tabs', () => {
         const parsed = parseChordInput(tab.chordText, reference.hz);
         expect(parsed.notes).not.toBeNull();
 
-        const { candidates } = findChordRatios(parsed.notes ?? [], {
+        const { candidates } = findChordRatios(centsOfNotes(parsed.notes ?? []), {
             integerLimit: tab.integerLimit,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz ?? 0,
