@@ -3,8 +3,16 @@ import { FIELD_ENTRIES } from '../store/fieldEntry';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
 
-/** How wide a net the ratio-chord search casts, and the scale the chord is played on. */
-export function SearchSettings() {
+type SearchSettingsProps = {
+    /** What each note of the chord in the field is called, in the order its terms are written. */
+    noteNames: string[];
+};
+
+/** What the dropdown says while the answers stand on no note of your chord. */
+const NO_NOTE = 'none';
+
+/** Which note the answers stand on, how wide a net the search casts, and the scale it plays on. */
+export function SearchSettings({ noteNames }: SearchSettingsProps) {
     const tab = useActiveTab();
     const dispatch = useDispatch();
     const draftingTheLimit = useDrafting('lowestNumberLimit');
@@ -65,6 +73,35 @@ export function SearchSettings() {
                     }
                     data-testid="tolerance"
                 />
+            </label>
+
+            <label className="field">
+                <span className="field__label">Anchor note</span>
+                <select
+                    // The place chosen is kept as it stands; a chord with no note there reads as no
+                    // note named, so the choice comes back when the chord does.
+                    value={
+                        tab.anchorNote !== null && tab.anchorNote < noteNames.length
+                            ? String(tab.anchorNote)
+                            : NO_NOTE
+                    }
+                    disabled={noteNames.length === 0}
+                    onChange={(event) =>
+                        dispatch({
+                            type: 'setAnchorNote',
+                            anchorNote:
+                                event.target.value === NO_NOTE ? null : Number(event.target.value),
+                        })
+                    }
+                    data-testid="anchor-note"
+                >
+                    <option value={NO_NOTE}>No note</option>
+                    {noteNames.map((name, note) => (
+                        <option key={note} value={note}>
+                            {name}
+                        </option>
+                    ))}
+                </select>
             </label>
         </div>
     );

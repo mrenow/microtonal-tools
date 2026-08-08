@@ -12,7 +12,12 @@ export type RankBy = 'deviation' | 'complexity' | 'cycle';
 export type Candidate = {
     /** One whole number per note, ascending, sharing no common factor. */
     integers: number[];
-    /** Cents the ratio chord slides by to make its worst miss as small as it can be. */
+    /**
+     * Which of those whole numbers stands exactly on the note it is laid over, or null for a chord
+     * placed where it fits best.
+     */
+    anchorNote: number | null;
+    /** Cents the ratio chord stands from where its whole numbers alone would put it. */
     offsetCents: number;
     /** Note cents minus fitted cents, signed, one per note. */
     residualsCents: number[];
@@ -24,7 +29,7 @@ export type Candidate = {
     cycleOctaves: number;
     /** The largest prime any of the whole numbers is built from. */
     primeLimit: number;
-    /** Frequency the whole number 1 lands on once the chord is slid into place. */
+    /** Frequency the whole number 1 lands on once the chord is placed. */
     fundamentalHz: number;
 };
 
@@ -36,6 +41,11 @@ export type SearchOptions = {
     /** How many ratio chords are kept, which is what the walk narrows towards. */
     resultCount: number;
     rankBy: RankBy;
+    /**
+     * Which note, counted lowest first, every answer must stand exactly on, or null to let each
+     * answer slide to where it fits best.
+     */
+    anchorNote: number | null;
 };
 
 export type SearchResult = {
@@ -73,13 +83,19 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * Builds ratio chords up one note at a time and keeps the best of them by the reading asked for.
  *
  * A chord's whole numbers rise, its lowest is held under the given limit and the rest by the
- * tolerance alone, and the chord slides to the pitch making its worst miss as small as it can be. A
- * chord is kept only when that worst miss is within tolerance. Every reading only grows as a note
- * is added, so a branch already dearer than the worst result held can produce nothing worth
- * showing and is left; the fuller the list, the narrower the walk. A chord whose whole numbers
- * share a factor is passed over, its simplest form being reached from a lower starting number.
- * Ties fall through to the other two readings and then to the chord as it is written, so the same
- * settings always give the same order.
+ * tolerance alone. With no note named to stand on, the chord slides to the pitch making its worst
+ * miss as small as it can be; with one named, the chord stands exactly there and every other note is
+ * measured from where that one holds it. A chord is kept only when its worst miss is within
+ * tolerance. Every reading only grows as a note is added, so a branch already dearer than the worst
+ * result held can produce nothing worth showing and is left; the fuller the list, the narrower the
+ * walk. A chord whose whole numbers share a factor is passed over, its simplest form being reached
+ * from a lower starting number. Ties fall through to the other two readings and then to the chord as
+ * it is written, so the same settings always give the same order.
+ *
+ * The walk is rooted at the note the chord stands on, so the pitch is settled at the first step and
+ * every note after it, above or below, is turned away as it is placed. Rooting it at the lowest note
+ * instead would leave the pitch unknown until the walk reached the named note, and nothing below it
+ * could be turned away at all.
  */
 export function findChordRatios(noteCents: number[], options: SearchOptions): SearchResult {
     const { lowestNumberLimit, toleranceCents, referenceHz, resultCount, rankBy } = options;
@@ -89,6 +105,11 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         return { candidates: [], allThatFit: true, stoppedAtWorkLimit: false };
     }
 
+    const anchor =
+        options.anchorNote !== null && options.anchorNote >= 0 && options.anchorNote < noteCount
+            ? options.anchorNote
+            : null;
+
     // The top of a chord climbs above the limit by whatever the notes span, plus the room the slide
     // and the tolerance leave either side.
     const spanCents = Math.max(...noteCents) - Math.min(...noteCents);
@@ -96,6 +117,26 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         lowestNumberLimit * centsToRatio(spanCents + 2 * toleranceCents) + 1,
     );
     const { smallestFactor, octavesOfPrime } = primeTablesReaching(highestNumber);
+
+    // The notes in the order they are placed: the note the chord stands on first, then up to the
+    // top, then back down to the bottom. With no note named the walk runs lowest first.
+    const order: number[] =
+        anchor === null
+            ? noteCents.map((_, note) => note)
+            : [
+                  ...Array.from({ length: noteCount - anchor }, (_, step) => anchor + step),
+                  ...Array.from({ length: anchor }, (_, step) => anchor - 1 - step),
+              ];
+
+    /** The largest whole number the note the chord stands on may take. */
+    const anchorTop =
+        anchor === null || anchor === 0
+            ? lowestNumberLimit
+            : Math.ceil(
+                  lowestNumberLimit *
+                      centsToRatio(noteCents[anchor] - noteCents[0] + toleranceCents) +
+                      1,
+              );
 
     const readingOrder = [rankBy, ...READINGS.filter((reading) => reading !== rankBy)];
     const compare = (a: Candidate, b: Candidate): number => {
@@ -132,7 +173,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
     const raisedFrom = new Int32Array(noteCount * PRIMES_IN_ONE_NUMBER);
     const raisedCount = new Int32Array(noteCount);
 
-    const take = (noteIndex: number, integer: number): void => {
+    const take = (step: number, integer: number): void => {
         let left = integer;
         let raised = 0;
         while (left > 1) {
@@ -147,23 +188,23 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
                 exponents.set(prime, count);
                 gradus += (count - standing) * (prime - 1);
                 cycleOctaves += (count - standing) * octavesOfPrime[prime];
-                raisedPrime[noteIndex * PRIMES_IN_ONE_NUMBER + raised] = prime;
-                raisedFrom[noteIndex * PRIMES_IN_ONE_NUMBER + raised] = standing;
+                raisedPrime[step * PRIMES_IN_ONE_NUMBER + raised] = prime;
+                raisedFrom[step * PRIMES_IN_ONE_NUMBER + raised] = standing;
                 raised++;
             }
         }
-        raisedCount[noteIndex] = raised;
+        raisedCount[step] = raised;
 
-        chosen[noteIndex] = integer;
-        const missed = noteCents[noteIndex] - ratioToCents(integer);
-        lowestMiss[noteIndex] = noteIndex === 0 ? missed : Math.min(lowestMiss[noteIndex - 1], missed);
-        highestMiss[noteIndex] = noteIndex === 0 ? missed : Math.max(highestMiss[noteIndex - 1], missed);
+        chosen[order[step]] = integer;
+        const missed = noteCents[order[step]] - ratioToCents(integer);
+        lowestMiss[step] = step === 0 ? missed : Math.min(lowestMiss[step - 1], missed);
+        highestMiss[step] = step === 0 ? missed : Math.max(highestMiss[step - 1], missed);
     };
 
-    const giveBack = (noteIndex: number): void => {
-        for (let at = raisedCount[noteIndex] - 1; at >= 0; at--) {
-            const prime = raisedPrime[noteIndex * PRIMES_IN_ONE_NUMBER + at];
-            const standing = raisedFrom[noteIndex * PRIMES_IN_ONE_NUMBER + at];
+    const giveBack = (step: number): void => {
+        for (let at = raisedCount[step] - 1; at >= 0; at--) {
+            const prime = raisedPrime[step * PRIMES_IN_ONE_NUMBER + at];
+            const standing = raisedFrom[step * PRIMES_IN_ONE_NUMBER + at];
             const count = exponents.get(prime) ?? 0;
             gradus -= (count - standing) * (prime - 1);
             cycleOctaves -= (count - standing) * octavesOfPrime[prime];
@@ -171,6 +212,17 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
             else exponents.set(prime, standing);
         }
     };
+
+    /**
+     * How far the chord under the walk misses at its worst so far.
+     *
+     * A sliding chord is free to sit in the middle of its misses; one standing on a note of yours is
+     * held where that note's own miss puts it, which is the miss taken at the first step.
+     */
+    const worstSoFar = (step: number): number =>
+        anchor === null
+            ? (highestMiss[step] - lowestMiss[step]) / 2
+            : Math.max(highestMiss[step] - lowestMiss[0], lowestMiss[0] - lowestMiss[step]);
 
     const offer = (candidate: Candidate): void => {
         if (held.length < resultCount) {
@@ -199,15 +251,20 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
     const seed = (): void => {
         const chord = new Array<number>(noteCount);
 
-        for (let lowest = 1; lowest <= lowestNumberLimit; lowest++) {
-            chord[0] = lowest;
-            let lowestMissed = noteCents[0] - ratioToCents(lowest);
-            let highestMissed = lowestMissed;
+        for (let leading = anchor === null ? 1 : anchor + 1; leading <= anchorTop; leading++) {
+            const at = anchor ?? 0;
+            chord[at] = leading;
+            const offset = noteCents[at] - ratioToCents(leading);
+            let lowestMissed = offset;
+            let highestMissed = offset;
             let rises = true;
 
-            for (let note = 1; note < noteCount; note++) {
-                const nearest = Math.round(lowest * centsToRatio(noteCents[note] - noteCents[0]));
-                if (nearest <= chord[note - 1]) {
+            for (let note = 0; note < noteCount && rises; note++) {
+                if (note === at) continue;
+                const nearest = Math.round(
+                    leading * centsToRatio(noteCents[note] - noteCents[at]),
+                );
+                if (nearest < 1) {
                     rises = false;
                     break;
                 }
@@ -216,10 +273,17 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
                 if (missed < lowestMissed) lowestMissed = missed;
                 if (missed > highestMissed) highestMissed = missed;
             }
+            for (let note = 1; note < noteCount && rises; note++) {
+                if (chord[note] <= chord[note - 1]) rises = false;
+            }
 
-            if (!rises || (highestMissed - lowestMissed) / 2 > toleranceCents) continue;
+            const worst =
+                anchor === null
+                    ? (highestMissed - lowestMissed) / 2
+                    : Math.max(highestMissed - offset, offset - lowestMissed);
+            if (!rises || worst > toleranceCents || chord[0] > lowestNumberLimit) continue;
             if (sharesAFactor(chord)) continue;
-            offer(fittedCandidate(noteCents, chord.slice(), referenceHz));
+            offer(fittedCandidate(noteCents, chord.slice(), referenceHz, anchor));
         }
 
         if (held.length === resultCount) seedBound = readingOf(held[worstAt], rankBy);
@@ -231,7 +295,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
     const keep = (): void => {
         // What the chord comes to under the ranking is already standing, so a chord the list has no
         // room for is turned away before it is fitted and read.
-        const worst = (highestMiss[noteCount - 1] - lowestMiss[noteCount - 1]) / 2;
+        const worst = worstSoFar(noteCount - 1);
         if (worst > toleranceCents) return;
         const running =
             rankBy === 'deviation' ? worst : rankBy === 'complexity' ? gradus : cycleOctaves;
@@ -240,7 +304,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         // A chord whose whole numbers share a factor is passed over: its simplest form is reached
         // from a lower starting number, where the walk reads it as the chord it is.
         if (sharesAFactor(chosen)) return;
-        offer(fittedCandidate(noteCents, chosen.slice(), referenceHz));
+        offer(fittedCandidate(noteCents, chosen.slice(), referenceHz, anchor));
     };
 
     /** What the dearest result held costs, which is all a branch has to beat once the list is full. */
@@ -270,22 +334,38 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         rankBy === 'deviation' ? Math.min(toleranceCents, bound()) : toleranceCents;
 
     /**
-     * The span of whole numbers this note may take, given how far the misses so far have spread.
+     * The span of whole numbers the note placed at this step may take.
      *
-     * The new note's own miss has to leave every miss already standing within the window, the chord
-     * being free to slide to the middle of them.
+     * A sliding chord leaves each note twice the room, the chord being free to move to the middle of
+     * its misses; a chord standing on one of your notes has that middle already settled, so each
+     * note's window narrows to the tolerance itself.
      */
-    const spanFor = (noteIndex: number): { nearest: number; widest: number } => {
-        const room = 2 * missBound() + A_HAIR;
-        return {
-            nearest: Math.max(
-                chosen[noteIndex - 1] + 1,
-                Math.ceil(centsToRatio(noteCents[noteIndex] - (lowestMiss[noteIndex - 1] + room))),
-            ),
-            widest: Math.floor(
-                centsToRatio(noteCents[noteIndex] - (highestMiss[noteIndex - 1] - room)),
-            ),
-        };
+    const spanFor = (step: number): { nearest: number; widest: number } => {
+        const note = order[step];
+        if (anchor === null) {
+            const room = 2 * missBound() + A_HAIR;
+            return {
+                nearest: Math.max(
+                    chosen[note - 1] + 1,
+                    Math.ceil(centsToRatio(noteCents[note] - (lowestMiss[step - 1] + room))),
+                ),
+                widest: Math.floor(
+                    centsToRatio(noteCents[note] - (highestMiss[step - 1] - room)),
+                ),
+            };
+        }
+
+        const room = missBound() + A_HAIR;
+        const standsAt = lowestMiss[0];
+        let nearest = Math.max(
+            note + 1,
+            Math.ceil(centsToRatio(noteCents[note] - (standsAt + room))),
+        );
+        let widest = Math.floor(centsToRatio(noteCents[note] - (standsAt - room)));
+        if (note > anchor) nearest = Math.max(nearest, chosen[note - 1] + 1);
+        else widest = Math.min(widest, chosen[note + 1] - 1);
+        if (note === 0) widest = Math.min(widest, lowestNumberLimit);
+        return { nearest, widest };
     };
 
     /** Whether the chord under the walk is dearer than anything the list would still take. */
@@ -294,16 +374,26 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         (rankBy === 'cycle' && cycleOctaves > allowed + A_HAIR);
 
     /**
-     * Every whole number the chord's lowest note may take, up to the limit.
+     * Every whole number the note the chord stands on may take.
      *
-     * Walked from 1 upwards: the larger the lowest whole number, the wider the window of numbers
-     * every note above it opens, so the cheap starting numbers are covered while the window the
-     * results hold is still being narrowed.
+     * Walked upwards: the larger that whole number, the wider the window of numbers every other note
+     * opens, so the cheap chords are covered while the window the results hold is still being
+     * narrowed. The larger it grows the higher the chord's lowest note is driven, so once the lowest
+     * note can no longer come in under its limit, neither can any chord after this one.
      */
-    const placeLowest = (): void => {
-        for (let integer = 1; integer <= lowestNumberLimit; integer++) {
+    const placeTheFirst = (): void => {
+        const first = anchor ?? 0;
+        for (let integer = first + 1; integer <= anchorTop; integer++) {
             const allowed = bound();
             if (integer > largestAffordable(allowed)) return;
+
+            if (anchor !== null && anchor > 0) {
+                const standsAt = noteCents[anchor] - ratioToCents(integer);
+                const smallest = Math.ceil(
+                    centsToRatio(noteCents[0] - (standsAt + missBound() + A_HAIR)),
+                );
+                if (smallest > lowestNumberLimit) return;
+            }
 
             if (++work > WORK_LIMIT) {
                 stoppedAtWorkLimit = true;
@@ -316,13 +406,13 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         }
     };
 
-    const place = (noteIndex: number): void => {
-        if (noteIndex === noteCount) {
+    const place = (step: number): void => {
+        if (step === noteCount) {
             keep();
             return;
         }
-        if (noteIndex === 0) {
-            placeLowest();
+        if (step === 0) {
+            placeTheFirst();
             return;
         }
 
@@ -336,7 +426,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
             if (readAt !== narrowings) {
                 readAt = narrowings;
                 allowed = bound();
-                const span = spanFor(noteIndex);
+                const span = spanFor(step);
                 widest = Math.min(highestNumber, span.widest, largestAffordable(allowed));
                 if (integer < span.nearest) integer = span.nearest;
             }
@@ -346,9 +436,9 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
                 stoppedAtWorkLimit = true;
                 return;
             }
-            take(noteIndex, integer);
-            if (!tooDear(allowed)) place(noteIndex + 1);
-            giveBack(noteIndex);
+            take(step, integer);
+            if (!tooDear(allowed)) place(step + 1);
+            giveBack(step);
             if (stoppedAtWorkLimit) return;
         }
     };
@@ -366,43 +456,50 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
 }
 
 /**
- * Slides a ratio chord given by its whole numbers onto the notes, however far it misses.
+ * Places a ratio chord given by its whole numbers onto the notes, however far it misses.
  *
- * Null when the chord does not carry one whole number per note. The fit stands on its own, so a
+ * Null when the chord does not carry one whole number per note. The placing stands on its own, so a
  * chord kept from an earlier search is still drawable once the search settings no longer reach it.
  */
 export const fitRatioChord = (
     noteCents: number[],
     integers: number[],
     referenceHz: number,
+    anchorNote: number | null,
 ): Candidate | null =>
     integers.length === noteCents.length && integers.length > 0
-        ? fittedCandidate(noteCents, integers, referenceHz)
+        ? fittedCandidate(noteCents, integers, referenceHz, anchorNote)
         : null;
 
 /**
- * One ratio chord slid onto the notes at the pitch making its worst miss as small as it can be.
+ * One ratio chord laid over the notes at the pitch the settings ask for.
  *
- * That pitch is the middle of the largest and the smallest miss, so the chord misses by the same
- * amount either side and its deviation reads symmetric. Both readings off the lowest common
- * multiple are taken from the chord's own whole numbers here rather than from any running total, so
- * what a chord is shown as is what the chord itself comes to.
+ * With no note named, that pitch is the middle of the largest and the smallest miss, so the chord
+ * misses by the same amount either side and its deviation reads symmetric. With one named, the chord
+ * stands exactly on that note, whose residual is then zero and whose deviation reads 0.00, and the
+ * rest are measured from there. Both readings off the lowest common multiple are taken from the
+ * chord's own whole numbers here rather than from any running total, so what a chord is shown as is
+ * what the chord itself comes to.
  */
 function fittedCandidate(
     noteCents: number[],
     integers: number[],
     referenceHz: number,
+    anchorNote: number | null,
 ): Candidate {
     const missed = integers.map((integer, note) => noteCents[note] - ratioToCents(integer));
-    const lowest = Math.min(...missed);
-    const highest = Math.max(...missed);
-    const offsetCents = (lowest + highest) / 2;
+    const offsetCents =
+        anchorNote === null
+            ? (Math.min(...missed) + Math.max(...missed)) / 2
+            : missed[anchorNote];
+    const residualsCents = missed.map((miss) => miss - offsetCents);
 
     return {
         integers,
+        anchorNote,
         offsetCents,
-        residualsCents: missed.map((miss) => miss - offsetCents),
-        worstCents: (highest - lowest) / 2,
+        residualsCents,
+        worstCents: Math.max(...residualsCents.map(Math.abs)),
         complexity: chordComplexity(integers),
         cycleOctaves: chordCycleOctaves(integers),
         primeLimit: chordPrimeLimit(integers),

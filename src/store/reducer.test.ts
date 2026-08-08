@@ -23,6 +23,7 @@ const workedInEveryWay = (): AppState =>
         { type: 'setChordText', chordText: '0, 386, 702' },
         { type: 'setLowestNumberLimit', lowestNumberLimit: 96 },
         { type: 'setToleranceCents', toleranceCents: 11 },
+        { type: 'setAnchorNote', anchorNote: 2 },
         { type: 'setDivisions', divisions: 19 },
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setBeats', beats: '2' },
@@ -33,6 +34,62 @@ const workedInEveryWay = (): AppState =>
         { type: 'setTabColor', colorSlot: 2 },
         { type: 'setTabName', name: 'verse' },
     );
+
+describe('the note the answers stand on', () => {
+    it('opens every tab on the first note of its chord', () => {
+        expect(activeTabOf(initialState()).anchorNote).toBe(0);
+        expect(
+            activeTabOf(apply(initialState(), { type: 'addTab' })).anchorNote,
+        ).toBe(0);
+    });
+
+    it('is carried into a twin, as the other search settings are', () => {
+        const worked = workedInEveryWay();
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).anchorNote).toBe(2);
+    });
+
+    it('is named by its place in the chord, or by no note at all', () => {
+        const held = apply(initialState(), { type: 'setAnchorNote', anchorNote: 1 });
+        expect(activeTabOf(held).anchorNote).toBe(1);
+        expect(
+            activeTabOf(apply(held, { type: 'setAnchorNote', anchorNote: null })).anchorNote,
+        ).toBeNull();
+    });
+});
+
+describe('putting a chord back in the fields', () => {
+    it('writes the chord field alone where no pitch was lifted out of it', () => {
+        const put = apply(initialState(), {
+            type: 'putChordInFields',
+            chordText: '4:5:6',
+            referenceText: null,
+        });
+        expect(activeTabOf(put).chordText).toBe('4:5:6');
+        expect(activeTabOf(put).referenceText).toBe('C4');
+    });
+
+    it('writes both fields at once where the pitch goes into the base note field', () => {
+        const put = apply(initialState(), {
+            type: 'putChordInFields',
+            chordText: '6:4:5',
+            referenceText: '(700)@C4',
+        });
+        expect(activeTabOf(put).chordText).toBe('6:4:5');
+        expect(activeTabOf(put).referenceText).toBe('(700)@C4');
+    });
+
+    it('joins the record of the tab, the chord being one the reader settled on', () => {
+        const put = apply(initialState(), {
+            type: 'putChordInFields',
+            chordText: '6:4:5',
+            referenceText: '(700)@C4',
+        });
+        expect(activeTabOf(put).enteredChords.at(-1)).toEqual({
+            chordText: '6:4:5',
+            referenceText: '(700)@C4',
+        });
+    });
+});
 
 describe('tabs', () => {
     it('starts with one tab in front', () => {
@@ -147,6 +204,7 @@ describe('tabs', () => {
             referenceHz: reference.hz ?? 0,
             resultCount: 5,
             rankBy: 'deviation',
+            anchorNote: tab.anchorNote,
         });
 
         expect(candidates[0].integers.join(':')).toBe('14:18:21:27');

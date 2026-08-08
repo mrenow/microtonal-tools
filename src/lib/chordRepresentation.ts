@@ -1,9 +1,16 @@
 import { CENTS_PER_OCTAVE, centsToHz } from './cents';
-import type { AnchoredNode, ChordNode, GroupNode, RatioChordNode, TermNode } from './chordGrammar';
+import type {
+    AnchoredNode,
+    ChordNode,
+    GroupNode,
+    RatioChordNode,
+    TermNode,
+    WholeNumberNode,
+} from './chordGrammar';
 import { parseChordInput, readChord, soundNotes } from './parseChordInput';
 import { withoutExtraColons } from './readChordExpression';
 import { stepsToCents } from './scaleFit';
-import { noteRepresentation, pitchInHertz } from './noteRepresentation';
+import { noteRepresentation, pitchInHertz, pitchStandingOn } from './noteRepresentation';
 import { writeChordExpression } from './writeChordExpression';
 import { hertzAsWritten, writeHertz, writeOffsetCents } from './writeChordText';
 
@@ -84,23 +91,50 @@ const tidiedText = (typed: string): string =>
         typed.replace(/[,\s]+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(),
     );
 
-/** The notes of a chord of whole numbers as they are written, each carrying its own offset. */
-export const ratioChordNotes = (integers: number[], offsetCents: readonly number[]): string =>
-    integers
-        .map((integer, index) => `${integer}${writeOffsetCents(offsetCents[index] ?? 0)}`)
-        .join(':');
+/**
+ * One list of a chord's notes turned so that the note it stands on leads, the rest keeping their own
+ * ascending order behind it.
+ *
+ * The list is handed straight back where the chord stands on no note of yours, a chord placed by its
+ * fit being written lowest note first.
+ */
+export const turnedToStandOn = <T>(perNote: readonly T[], anchorNote: number | null): T[] =>
+    anchorNote === null
+        ? [...perNote]
+        : [perNote[anchorNote], ...perNote.filter((_, note) => note !== anchorNote)];
 
 /**
  * A chord of whole numbers written out in full, on the pitch its first whole number stands on.
  *
  * The pitch is where that number stands before any offset on it, so an offset moves its own note
- * alone and the chord as a whole stays where the pitch puts it.
+ * alone and the chord as a whole stays where the pitch puts it. Naming which note the chord stands
+ * on turns that note's whole number to the front, `3:4:5:10` held on its top note being written
+ * `10:3:4:5`, and every other number then reads as its fraction of that one.
  */
 export const ratioChordRepresentation = (
     integers: number[],
     offsetCents: readonly number[],
-    lowestHz: number,
-): string => `${ratioChordNotes(integers, offsetCents)}@${noteRepresentation(lowestHz)}`;
+    standsOn: string,
+    anchorNote: number | null = null,
+): string =>
+    writeChordExpression({
+        kind: 'ratioChord',
+        numbers: turnedToStandOn(
+            integers.map((integer, note) => wholeNumberWritten(integer, offsetCents[note] ?? 0)),
+            anchorNote,
+        ),
+        pitch: pitchStandingOn(standsOn),
+    });
+
+/** One whole number of a chord of whole numbers, with however far its own note stands from it. */
+function wholeNumberWritten(integer: number, offsetCents: number): WholeNumberNode {
+    const offset = writeOffsetCents(offsetCents);
+    return {
+        digits: String(integer),
+        integer,
+        offsets: offset === '' ? [] : [{ text: offset, value: Number(offset), inHertz: false }],
+    };
+}
 
 /**
  * A chord on a scale written out in full, the steps leading and the pitch they are counted from
@@ -143,6 +177,83 @@ export function chordRepresentationOf(chordText: string, baseNoteText: string): 
 
     return writeChordExpression({ kind: 'anchored', terms: chord, pitch });
 }
+
+/** What the chord field and the base note field are given when a chord is put back into them. */
+export type ChordInTheFields = {
+    chordText: string;
+    /** What the base note field is given, or null for a chord that leaves that field alone. */
+    baseNoteText: string | null;
+};
+
+/**
+ * What the two fields take when a chord written out in full is put back into them.
+ *
+ * The pitch the chord stands on comes off the chord text where it says what the base note already
+ * says, so a chord standing on a C4 tab's own base note reads plainly as `4:5:6`. Where the reader
+ * has asked for it, that pitch goes into the base note field instead and the chord text is left
+ * bare, which sounds the same pitches since a bare chord is read against the base note. Otherwise
+ * the chord goes in exactly as it is written and the base note field is left alone.
+ */
+export function chordInTheFields(
+    representation: string,
+    baseNoteText: string,
+    anchorInBaseNoteField: boolean,
+): ChordInTheFields {
+    const parted = termsAndTheirPitch(representation);
+    if (parted === null) return { chordText: representation, baseNoteText: null };
+
+    const standsOn = fixedPitchOf(parted.pitch);
+    if (standsOn !== null && standsOn === fixedPitchOf(baseNoteText.trim())) {
+        return { chordText: parted.terms, baseNoteText: null };
+    }
+
+    return anchorInBaseNoteField
+        ? { chordText: parted.terms, baseNoteText: parted.pitch }
+        : { chordText: representation, baseNoteText: null };
+}
+
+/**
+ * A chord written out in full parted into its terms and the pitch they stand on, or null for one
+ * standing on no pitch of its own.
+ *
+ * A chord of one whole number is a step of the scale once its pitch is gone, so its pitch is the one
+ * thing saying where it stands and is never parted from it.
+ */
+function termsAndTheirPitch(representation: string): { terms: string; pitch: string } | null {
+    const only = onlyTerm(readChord(representation));
+    if (only === null) return null;
+
+    if (only.kind === 'anchored') {
+        return {
+            terms: writeChordExpression(withoutTheBracketsHoldingThemTogether(only.terms)),
+            pitch: writeChordExpression(withoutIdleBrackets(only.pitch)),
+        };
+    }
+    if (only.kind === 'ratioChord' && only.pitch !== null && only.numbers.length > 1) {
+        return {
+            terms: writeChordExpression({ ...only, pitch: null }),
+            pitch: writeChordExpression(withoutIdleBrackets(only.pitch)),
+        };
+    }
+    return null;
+}
+
+/**
+ * The terms an anchor held, standing as a chord of their own.
+ *
+ * Brackets naming no scale of their own were there to keep the terms whole before the `@`, so with
+ * the anchor gone they say nothing.
+ */
+function withoutTheBracketsHoldingThemTogether(terms: ChordNode): ChordNode {
+    const only = onlyTerm(terms);
+    return only !== null && only.kind === 'group' && only.divisions === null ? only.chord : terms;
+}
+
+/** A term with brackets that hold it alone and name no scale taken off. */
+const withoutIdleBrackets = (term: TermNode): TermNode =>
+    term.kind === 'group' && term.divisions === null && term.chord.terms.length === 1
+        ? withoutIdleBrackets(term.chord.terms[0])
+        : term;
 
 /**
  * The base note as a chord is anchored to it and as a note landing on it is named, or null for a

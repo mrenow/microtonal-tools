@@ -42,6 +42,15 @@ export type ChordTab = {
     /** The largest whole number this tab's ratio chords may put under their lowest note. */
     lowestNumberLimit: number;
     toleranceCents: number;
+    /**
+     * Which note of this tab's chord every ratio chord must stand exactly on, counted from the first
+     * note as it is typed, or null to let the answers slide to where they fit best.
+     *
+     * A place in the chord rather than a pitch, so retyping the chord keeps the place and moves the
+     * choice to whatever note now stands there. A chord with no note in that place searches as
+     * though no note were named.
+     */
+    anchorNote: number | null;
     /** Steps the octave is divided into for the scale the chord is played on. */
     divisions: number;
     referenceText: string;
@@ -107,6 +116,12 @@ export type AppState = {
     sortColumn: SortColumn;
     /** Decimals every number on the page is shown to. */
     decimals: number;
+    /**
+     * Whether putting a chord in the fields writes the pitch it stands on into the base note field.
+     *
+     * With this off, that pitch stays in the chord text and the base note field is left alone.
+     */
+    anchorInBaseNoteField: boolean;
     /** How many ratio chords the search keeps, in every tab. */
     resultCount: number;
     /** Sounds a tab's chord when you move to it. */
@@ -160,6 +175,13 @@ export type Action =
     | { type: 'moveActiveTab'; by: number }
     | { type: 'moveTab'; id: TabId; toIndex: number }
     | { type: 'setChordText'; chordText: string }
+    /**
+     * Puts a chord back in front of the reader, with the pitch it stands on where that pitch is
+     * wanted in the base note field.
+     *
+     * Both fields move together, so one press of Ctrl+Z puts both back.
+     */
+    | { type: 'putChordInFields'; chordText: string; referenceText: string | null }
     /** Names the tab in front, or hands it back to the chord in it. */
     | { type: 'setTabName'; name: string | null }
     | { type: 'setBeats'; beats: string }
@@ -168,6 +190,8 @@ export type Action =
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setLowestNumberLimit'; lowestNumberLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }
+    /** Names which note of the tab's chord every ratio chord must stand on, or no note at all. */
+    | { type: 'setAnchorNote'; anchorNote: number | null }
     | { type: 'setDivisions'; divisions: number }
     | { type: 'setSortColumn'; sortColumn: SortColumn }
     /** Remembers the chord this tab sounds on arrival, written out in full. */
@@ -180,6 +204,7 @@ export type Action =
     | { type: 'setSoundFollowsTheField'; soundFollowsTheField: boolean }
     | { type: 'setBeatsPerMinute'; beatsPerMinute: number }
     | { type: 'setDecimals'; decimals: number }
+    | { type: 'setAnchorInBaseNoteField'; anchorInBaseNoteField: boolean }
     | { type: 'setResultCount'; resultCount: number }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }

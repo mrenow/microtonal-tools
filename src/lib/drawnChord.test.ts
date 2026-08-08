@@ -97,6 +97,7 @@ describe('the chord a representation stands for', () => {
             referenceHz: C4,
             resultCount: 5,
         rankBy: 'deviation',
+            anchorNote: null,
         });
 
         for (const candidate of candidates) {
@@ -115,9 +116,10 @@ describe('the chord a representation stands for', () => {
             referenceHz: C4,
             resultCount: 5,
         rankBy: 'deviation',
+            anchorNote: null,
         }).candidates;
 
-        const chord = drawnRatioChord(candidate, C4);
+        const chord = drawnRatioChord(candidate, C4, null);
         expect(chord.representation).toMatch(/^1@\d/);
         expect(chord.frequencies).toHaveLength(1);
         expect(chord.frequencies[0]).toBeCloseTo(C4 * 0.8, 6);
@@ -194,5 +196,24 @@ describe('what a chord built from several terms is drawn as', () => {
 
     it('stands on a note for every term it names, inside a group and outside one alike', () => {
         expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.frequencies).toHaveLength(4);
+    });
+
+    it('draws a chord held on one of your notes on that note, its own written order kept', () => {
+        const [candidate] = findChordRatios([0, 400, 700], {
+            lowestNumberLimit: 6,
+            toleranceCents: 25,
+            referenceHz: C4,
+            resultCount: 5,
+            rankBy: 'deviation',
+            anchorNote: 2,
+        }).candidates.filter((one) => one.integers.join(':') === '4:5:6');
+
+        const chord = drawnRatioChord(candidate, C4, '(700)@C4');
+        expect(chord.representation).toBe('6:4:5@((700)@C4)');
+        expect(chord.noteDisplayNames).toEqual(['700', '4/6@(700)', '5/6@(700)']);
+        expect(chord.frequencies[0]).toBeCloseTo(centsToHz(700, C4), 4);
+        expect(chord.frequencies[1]).toBeCloseTo((centsToHz(700, C4) * 4) / 6, 4);
+        expect(chord.frequencies[2]).toBeCloseTo((centsToHz(700, C4) * 5) / 6, 4);
+        expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
     });
 });

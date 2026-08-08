@@ -22,6 +22,7 @@ import { takesALane, useChordsThatFit } from './hooks/useChordsThatFit';
 import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
+import { chordInTheFields } from './lib/chordRepresentation';
 import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
@@ -52,6 +53,19 @@ function ratioChordsKept(search: SearchResult | null, sortColumn: SortColumn): s
         : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} that fit.`;
 }
 
+/**
+ * Why the table lists nothing: the settings that found no chord, and the note every chord was held
+ * on where one was named.
+ */
+const nothingFits = (
+    toleranceCents: number,
+    lowestNumberLimit: number,
+    heldOn: string | null,
+): string =>
+    heldOn === null
+        ? `No ratio chord fits within ${toleranceCents} cents from a lowest whole number up to ${lowestNumberLimit}. Raise either one.`
+        : `No ratio chord fits within ${toleranceCents} cents while held on ${heldOn}, from a lowest whole number up to ${lowestNumberLimit}. Raise either one, or choose No note.`;
+
 export default function App() {
     const state = useAppState();
     const tab = useActiveTab();
@@ -70,6 +84,7 @@ export default function App() {
         rows,
         scaleChordCount,
         search,
+        heldOn,
         entries,
         pinSlots,
         plotFull,
@@ -127,6 +142,20 @@ export default function App() {
     // honest as the field moves, so the name alone says whether the sound is the field's chord.
     const soundIsYourChord = player.sounding === YOUR_CHORD;
 
+    // Both fields are written as one change, so one press of Ctrl+Z puts both of them back.
+    const putChordInFields = (representation: string) => {
+        const fields = chordInTheFields(
+            representation,
+            tab.referenceText,
+            state.anchorInBaseNoteField,
+        );
+        dispatch({
+            type: 'putChordInFields',
+            chordText: fields.chordText,
+            referenceText: fields.baseNoteText,
+        });
+    };
+
     // Reaching for a chord by hand is the reader taking the output back, so the walk through the
     // tabs gives way rather than talking over them.
     const playChord = (chord: string, frequencies: number[]) => {
@@ -173,8 +202,13 @@ export default function App() {
             <span data-testid="nothing-to-search">Type a chord to search.</span>
         ) : (
             <span data-testid="no-results">
-                No ratio chord fits within {tab.toleranceCents} cents from a lowest whole number up
-                to {tab.lowestNumberLimit}. Raise either one.
+                {nothingFits(
+                    tab.toleranceCents,
+                    tab.lowestNumberLimit,
+                    heldOn.note === null
+                        ? null
+                        : showChord.written(heldOn.note, reference.hz),
+                )}
             </span>
         );
 
@@ -251,7 +285,7 @@ export default function App() {
                         onPlay={playChord}
                         onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
-                        onPutInField={(chordText) => dispatch({ type: 'setChordText', chordText })}
+                        onPutInField={putChordInFields}
                         onSoundNote={player.soundNote}
                     />
                 ) : (
@@ -270,7 +304,11 @@ export default function App() {
             <section className="card results">
                 <div className="results__head">
                     <h2>Chords that fit</h2>
-                    <SearchSettings />
+                    <SearchSettings
+                        noteNames={yourNotes.map((note) =>
+                            showChord.written(note.written.display, reference.hz),
+                        )}
+                    />
                 </div>
                 <p className="results__caption">
                     {scaleChordCount > 0 &&
@@ -289,9 +327,7 @@ export default function App() {
                     soundingChord={player.sounding}
                     onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                     onPlay={playChord}
-                    onPutInField={(chordText) =>
-                        dispatch({ type: 'setChordText', chordText })
-                    }
+                    onPutInField={putChordInFields}
                     emptyMessage={emptyMessage}
                 />
             </section>

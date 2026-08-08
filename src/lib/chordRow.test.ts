@@ -14,11 +14,12 @@ const bestRatioChord = () =>
         referenceHz: C4,
         resultCount: 1,
         rankBy: 'deviation',
+        anchorNote: null,
     }).candidates[0];
 
 describe('a row of the results table', () => {
     it('says what a ratio chord is built from and how far it reaches', () => {
-        const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4);
+        const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4, null);
         expect(row.playedOnTheScale).toBe(false);
         expect(row.complexity).toBe(9);
         expect(row.cycleOctaves).toBeCloseTo(5.91, 2);
@@ -56,18 +57,37 @@ describe('how far a chord lands either side of the notes', () => {
     });
 
     it('reads the same range for a ratio chord as the plot draws for it', () => {
-        const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4);
+        const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4, null);
         const drawn = row.chord.centsPerNote.map((cents, note) => cents - JUST_TRIAD[note]);
 
         expect(row.deviation.lowest).toBeCloseTo(Math.min(...drawn), 9);
         expect(row.deviation.highest).toBeCloseTo(Math.max(...drawn), 9);
+    });
+
+    it('pairs a chord written on your top note against your notes by pitch', () => {
+        const heldOnTop = findChordRatios(JUST_TRIAD, {
+            lowestNumberLimit: 16,
+            toleranceCents: 5,
+            referenceHz: C4,
+            resultCount: 1,
+            rankBy: 'deviation',
+            anchorNote: 2,
+        }).candidates[0];
+
+        const written = ratioChordRow(heldOnTop, JUST_TRIAD, C4, '701.96@C4');
+        expect(written.chord.representation).toBe('6:4:5@(701.96@C4)');
+
+        const inPitchOrder = ratioChordRow(heldOnTop, JUST_TRIAD, C4, null);
+        expect(written.deviation.lowest).toBeCloseTo(inPitchOrder.deviation.lowest, 4);
+        expect(written.deviation.highest).toBeCloseTo(inPitchOrder.deviation.highest, 4);
+        expect(heldOnTop.residualsCents[2]).toBeCloseTo(0, 9);
     });
 });
 
 describe('how far a row of the table misses at its worst', () => {
     it('carries what the search or the scale fit said it missed by', () => {
         const candidate = bestRatioChord();
-        const { deviation } = ratioChordRow(candidate, JUST_TRIAD, C4);
+        const { deviation } = ratioChordRow(candidate, JUST_TRIAD, C4, null);
         expect(Math.max(Math.abs(deviation.lowest), Math.abs(deviation.highest)))
             .toBeCloseTo(candidate.worstCents, 5);
 
@@ -91,11 +111,12 @@ describe('every answer the search gives', () => {
                 referenceHz: C4,
                 resultCount: 5,
                 rankBy: 'deviation',
+                anchorNote: null,
             });
             expect(candidates.length).toBeGreaterThan(0);
 
             const rows = [
-                ...candidates.map((candidate) => ratioChordRow(candidate, noteCents, C4)),
+                ...candidates.map((candidate) => ratioChordRow(candidate, noteCents, C4, null)),
                 ...fitChordInScale(noteCents, 12, C4).map((fit) => scaleChordRow(fit, C4, 'C4')),
             ];
             expect(rows.length).toBeGreaterThan(candidates.length);

@@ -44,6 +44,7 @@ describe('writing a project', () => {
         expect(tab.search).toEqual({
             lowestNumberLimit: 64,
             toleranceCents: 25,
+            anchorNote: 0,
             divisions: 12,
         });
         expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6@440Hz');
@@ -68,7 +69,12 @@ describe('writing a project', () => {
             beatsPerMinute: 100,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
-        expect(project.results).toEqual({ sortColumn: 'deviation', decimals: 2, count: 40 });
+        expect(project.results).toEqual({
+            sortColumn: 'deviation',
+            decimals: 2,
+            count: 40,
+            anchorInBaseNoteField: false,
+        });
     });
 });
 
@@ -235,12 +241,37 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 17 let every ratio chord slide, so no tab named a note to hold its answers on. */
+    const versionSeventeen = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { anchorInBaseNoteField: _neverAsked, ...results } = project.results as JsonObject;
+        return {
+            ...document,
+            version: 17,
+            project: {
+                ...project,
+                results,
+                tabs: (project.tabs as JsonObject[]).map((tab) => {
+                    const { anchorNote: _slid, ...search } = tab.search as JsonObject;
+                    return { ...tab, search };
+                }),
+            },
+        };
+    };
+
+    it('opens a version 17 project on the first note of each tab, with the setting off', () => {
+        const carried = readProject(versionSeventeen(workedOn()));
+        expect(carried?.tabs.map((tab) => tab.anchorNote)).toEqual([0]);
+        expect(carried?.anchorInBaseNoteField).toBe(false);
+    });
+
     /**
      * Version 16 ranked by RMS or by limit, bounded every whole number of a chord, and showed the
      * same forty results to everybody.
      */
     const versionSixteen = (state: AppState, sortColumn?: string): JsonObject => {
-        const document = written(state);
+        const document = versionSeventeen(state);
         const project = document.project as JsonObject;
         const { count: _everybodysForty, ...results } = project.results as JsonObject;
         return {

@@ -108,10 +108,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
 - The copy and paste controls in the strip name their shortcut and how it is reached, and work from any press. **[test]** **[browser]**
 - Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
-- Each tab keeps its own chord, lowest number limit, tolerance, reference pitch, pinned ratio chords, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
+- Each tab keeps its own chord, lowest number limit, tolerance, anchor note, reference pitch, pinned ratio chords, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab whose chord field is empty is named `rest`; a tab whose chord field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
-- A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
+- A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance, anchor note and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
 - A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
@@ -158,16 +158,16 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The same chord written with doubled integers appears once, in its simplest form. **[test]**
 - No chord's lowest whole number exceeds the lowest number limit, and the whole numbers above it are held only by the tolerance, so a chord may reach past that limit. **[test]**
 - No note deviates by more than the tolerance. **[test]**
-- An exactly just chord is found with zero error, and its offset places the fundamental where the arithmetic says. **[test]**
+- An exactly just chord is found with zero error, and the pitch it stands on is where the arithmetic says, whether it was placed by the note it is held on or by its fit. **[test]**
 - Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. **[test]**
 - The lowest number limit and the tolerance are set beside the results they widen or narrow. **[browser]**
-- With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, or that a chord and reference pitch are still needed. **[browser]**
+- With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, the note every chord was held on and missed too far from, or that a chord and reference pitch are still needed.
 - Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. **[test]** **[browser]**
 - A chord's complexity is read off the lowest common multiple of its whole numbers: one, plus each prime that divides it counted as one less than itself, once for every time it divides. `4:5:6` comes to 9 and `4:5:7` to 13. **[test]**
 - A chord's limit is the largest prime any of its whole numbers is built from, shown for each chord. **[test]**
 - The deviation column gives how far the chord's notes land either side of the notes in the field, the nearest miss and the furthest, a note above reading positive. **[test]** **[browser]**
 - Ranking by deviation ranks by whichever end is further from the notes, either side. **[test]**
-- A ratio chord sits at the pitch that makes its worst miss as small as it can be, so it misses by the same amount either side and its deviation reads symmetric. **[test]**
+- With no anchor note named, a ratio chord sits at the pitch that makes its worst miss as small as it can be, so it misses by the same amount either side and its deviation reads symmetric. **[test]**
 - The results a narrowing search holds are the same results, in the same order, as keeping every chord that fits and ranking afterwards. **[test]**
 - A chord's cycle is how many octaves above its fundamental the lowest overtone every note shares stands, which is the log to base two of the lowest common multiple of its whole numbers. `4:5:6` comes to 5.91 octaves. **[test]**
 - The complexity and the cycle are worked out from the primes the chord's whole numbers are built from, so a chord whose common multiple is too large to hold exactly still gives a true reading. **[test]**
@@ -180,7 +180,24 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The column the results are ranked by is the same in every tab. **[test]**
 - As many chords are shown as Results shown asks for, and the caption says what they were kept by. Where the search finished without filling the list, every chord that fits is on the page and the caption says so. **[test]** **[browser]**
 - A search that reaches its work limit says so rather than stopping silently or hanging, and says that the chords shown may not be the best that fit. **[test]**
-- A search ranked by deviation completes in single-digit milliseconds at every setting the fields allow and up to twenty notes. A search ranked by complexity or by cycle stays under half a second, and is the only ranking dear enough to reach the work limit. **[test]**
+- A search ranked by deviation completes in single-digit milliseconds at every setting the fields allow and up to twenty notes, held on a note of your chord or sliding. A search ranked by complexity or by cycle stays under half a second, and is the only ranking dear enough to reach the work limit. **[test]**
+
+## A chord may be held on one note of yours
+
+- A dropdown beside the lowest number limit, the divisions and the tolerance names one note of the chord in the field as its anchor note, or no note at all, and opens on the chord's first note as typed. **[test]** **[browser]**
+- The notes are named by their own display names, so the dropdown says what the volume sliders and the plot say. **[test]** **[browser]**
+- Every ratio chord offered while an anchor note is named stands exactly on that note at that place in the chord, so that note's deviation reads 0.00 and no chord slides. **[test]**
+- A chord that would fit by sliding and does not fit while held is not offered, so naming an anchor note narrows the results rather than adding to them. **[test]**
+- The anchor note is remembered by its place in the chord: retyping the chord keeps that place, and a chord with no note in that place is searched as though no note were named, the choice coming back when the chord does. **[test]** **[browser]**
+- The dropdown is unavailable while the chord field holds no chord. **[test]** **[browser]**
+- With no note named, chords slide as they always did and deviations read symmetric. **[test]** **[browser]**
+- The anchor note belongs to the tab, beside the lowest number limit and the tolerance, and a new tab carries the anchor note of the tab it was opened from. **[test]**
+- The chords played on the scale are not held on the anchor note and keep their place at the head of the list. **[test]**
+- Naming a note by where it is typed means the answers move when the same notes are typed in another order, that place being what was chosen. **[test]**
+- A chord found on an anchor note is written with that note's whole number first and the rest in ascending order after it, so a chord `3:4:5:10` held on its top note is written `10:3:4:5`. **[test]**
+- A chord written that way reads back to the same frequencies, every whole number being its fraction of the first, and is written the same way wherever it appears: the table, the strip, the plot, a pin, and the chord history. **[test]** **[browser]**
+- The pitch such a chord is written against is the note representation of the note of yours that produced it, bracketed where that representation names a pitch of its own, so `4:5:6@C4` and `6:4:5@((700)@C4)` are both written out in full. **[test]**
+- A chord's notes are paired against your own by pitch when the deviation is worked out, so a chord written anchor-note-first reports what it misses by correctly. **[test]**
 
 ## Naming one note of a chord
 
@@ -416,7 +433,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Dragging a note's volume, or a tab's chord volume, is one change however far the fader travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, a chord volume's is apart from any note's, and one tab's is apart from another's. **[test]** **[browser]**
 - A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
-- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
+- Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, whether the anchor note goes in the base note field, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
 - Whether the sound follows the chord field is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 - Moving between tabs is not itself a change, and neither is filling the clipboard or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
 - Playing a chord is a change of its own that Ctrl+Z reaches. Taking it back changes what the tab sounds on arrival and leaves the sound exactly as it is, neither starting nor stopping it. **[test]** **[browser]**
@@ -515,6 +532,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
 - Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
 - Using that control does not also pin the row. **[browser]**
+- The pitch a chord stands on is left off the chord text when it says what the tab's base note already says, so a chord held on the first note of a C4 tab is written into the field as `4:5:6`. **[test]** **[browser]**
+- With **Put the anchor note in the base note field** turned on in the Settings window, the control writes the chord's terms into the chord field and the pitch it stands on into the base note field, and the chord sounds the same pitches it was drawn at. **[test]** **[browser]**
+- With that setting off, which is how it opens, the pitch stays in the chord text and the base note field is untouched. **[test]** **[browser]**
+- Both fields are written in one change, so one press of Ctrl+Z puts both back. **[test]** **[browser]**
 
 ## Seeing the sound itself
 

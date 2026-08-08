@@ -18,6 +18,7 @@ const defaults: SearchOptions = {
     referenceHz: REFERENCE_HZ,
     resultCount: 30,
     rankBy: 'deviation',
+    anchorNote: null,
 };
 
 const search = (notes: number[], options: Partial<SearchOptions> = {}) =>
@@ -48,7 +49,7 @@ const sharesAFactor = (integers: number[]): boolean => {
  * the fit itself.
  */
 function everyChordThatFits(noteCents: number[], options: SearchOptions): Candidate[] {
-    const { lowestNumberLimit, toleranceCents, referenceHz } = options;
+    const { lowestNumberLimit, toleranceCents, referenceHz, anchorNote } = options;
     const span = Math.max(...noteCents) - Math.min(...noteCents);
     const highest = Math.ceil(lowestNumberLimit * centsToRatio(span + 2 * toleranceCents) + 1);
 
@@ -58,7 +59,7 @@ function everyChordThatFits(noteCents: number[], options: SearchOptions): Candid
     const walk = (): void => {
         if (chosen.length === noteCents.length) {
             if (sharesAFactor(chosen)) return;
-            const fit = fitRatioChord(noteCents, [...chosen], referenceHz);
+            const fit = fitRatioChord(noteCents, [...chosen], referenceHz, anchorNote);
             if (fit && fit.worstCents <= toleranceCents) found.push(fit);
             return;
         }
@@ -108,6 +109,10 @@ describe('findChordRatios', () => {
             { name: 'an exact major triad', notes: MAJOR_TRIAD_CENTS, options: { lowestNumberLimit: 20 } },
             { name: 'four notes evenly apart', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15 } },
             { name: 'two notes close together', notes: [0, 90], options: { lowestNumberLimit: 30, toleranceCents: 10 } },
+            { name: 'the example chord held on its lowest note', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, anchorNote: 0 } },
+            { name: 'the example chord held on its top note', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, anchorNote: 3 } },
+            { name: 'a major triad held on its middle note', notes: [0, 400, 700], options: { lowestNumberLimit: 20, anchorNote: 1 } },
+            { name: 'four notes evenly apart, held on the third', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15, anchorNote: 2 } },
         ];
 
         for (const { name, notes, options } of cases) {
@@ -340,5 +345,108 @@ describe('findChordRatios', () => {
                 resultCount: 40,
             }).stoppedAtWorkLimit,
         ).toBe(false);
+    });
+
+    describe('held on one note of your chord', () => {
+        /** A search narrow enough that 4:5:6 is among the answers to 0, 400, 700. */
+        const nearby = { lowestNumberLimit: 6, toleranceCents: 25 };
+
+        it('stands exactly on that note, whichever note it is, so that note misses by nothing', () => {
+            for (let held = 0; held < 3; held++) {
+                const { candidates } = search([0, 400, 700], { anchorNote: held });
+                expect(candidates.length).toBeGreaterThan(0);
+                for (const candidate of candidates) {
+                    expect(candidate.residualsCents[held]).toBeCloseTo(0, 9);
+                    expect(candidate.anchorNote).toBe(held);
+                }
+            }
+        });
+
+        it('misses one-sidedly where a sliding chord misses the same either side', () => {
+            const sliding = search([0, 400, 700], nearby).candidates.find(
+                (candidate) => chordOf(candidate.integers) === '4:5:6',
+            )!;
+            expect(sliding.residualsCents.map((cents) => -cents)).toEqual([
+                expect.closeTo(5.8656, 3),
+                expect.closeTo(-7.8206, 3),
+                expect.closeTo(7.8206, 3),
+            ]);
+            expect(sliding.worstCents).toBeCloseTo(7.8207, 3);
+
+            const onTheFirst = search([0, 400, 700], { ...nearby, anchorNote: 0 }).candidates.find(
+                (candidate) => chordOf(candidate.integers) === '4:5:6',
+            )!;
+            expect(onTheFirst.residualsCents.map((cents) => -cents)).toEqual([
+                expect.closeTo(0, 9),
+                expect.closeTo(-13.6863, 3),
+                expect.closeTo(1.9550, 3),
+            ]);
+            expect(onTheFirst.worstCents).toBeCloseTo(13.6863, 3);
+
+            const onTheThird = search([0, 400, 700], { ...nearby, anchorNote: 2 }).candidates.find(
+                (candidate) => chordOf(candidate.integers) === '4:5:6',
+            )!;
+            expect(onTheThird.residualsCents.map((cents) => -cents)).toEqual([
+                expect.closeTo(-1.9550, 3),
+                expect.closeTo(-15.6413, 3),
+                expect.closeTo(0, 9),
+            ]);
+            expect(onTheThird.worstCents).toBeCloseTo(15.6413, 3);
+        });
+
+        it('drops a chord that fits by sliding and does not fit while held', () => {
+            const tight = { toleranceCents: 10, lowestNumberLimit: 20 };
+            expect(chordsOf(search([0, 400, 700], tight).candidates)).toContain('4:5:6');
+            expect(
+                chordsOf(search([0, 400, 700], { ...tight, anchorNote: 0 }).candidates),
+            ).not.toContain('4:5:6');
+        });
+
+        it('narrows the results rather than adding to them', () => {
+            const notes = [0, 435, 702, 1137];
+            const settings = { lowestNumberLimit: 24, resultCount: 200 };
+            const sliding = chordsOf(search(notes, settings).candidates);
+            for (let held = 0; held < notes.length; held++) {
+                const kept = chordsOf(search(notes, { ...settings, anchorNote: held }).candidates);
+                expect(kept.length).toBeGreaterThan(0);
+                expect(kept.every((chord) => sliding.includes(chord))).toBe(true);
+            }
+        });
+
+        it('holds the lowest whole number under the limit however high the held note sits', () => {
+            const { candidates } = search([0, 435, 702, 1137], {
+                lowestNumberLimit: 24,
+                anchorNote: 3,
+            });
+            expect(candidates.length).toBeGreaterThan(0);
+            for (const candidate of candidates) expect(candidate.integers[0]).toBeLessThanOrEqual(24);
+        });
+
+        it('places an exactly just chord where the arithmetic says, held or sliding', () => {
+            const held = search(MAJOR_TRIAD_CENTS, { anchorNote: 0 }).candidates[0];
+            expect(chordOf(held.integers)).toBe('4:5:6');
+            expect(held.worstCents).toBeCloseTo(0, 9);
+            expect(held.fundamentalHz).toBeCloseTo(REFERENCE_HZ / 4, 6);
+        });
+
+        it('names no note where the chord has none in that place', () => {
+            const { candidates } = search([0, 400, 700], { anchorNote: 7 });
+            expect(candidates.length).toBeGreaterThan(0);
+            for (const candidate of candidates) expect(candidate.anchorNote).toBe(null);
+        });
+
+        it('is fast at every setting the fields allow', () => {
+            const settings = {
+                ...defaults,
+                lowestNumberLimit: 512,
+                toleranceCents: 100,
+                resultCount: 40,
+                anchorNote: 0,
+            };
+            findChordRatios(evenly(12, 100), settings);
+            const started = performance.now();
+            findChordRatios(evenly(12, 100), settings);
+            expect(performance.now() - started).toBeLessThan(10);
+        });
     });
 });
