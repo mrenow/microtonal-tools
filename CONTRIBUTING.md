@@ -1,6 +1,6 @@
 # Making a change here
 
-A change is finished when the app does the new thing, the documents say so, and the gates pass. [ARCHITECTURE.md](ARCHITECTURE.md) says where new code goes.
+A change is finished when the app does the new thing, the documents say so, and the gates pass. [ARCHITECTURE.md](ARCHITECTURE.md) says where new code goes. [GRAMMAR.md](GRAMMAR.md) says what the chord field takes; a change to the syntax changes that file too.
 
 ## Every feature request has its own file
 

@@ -6,7 +6,7 @@
 
 ## `src/lib` — the chord maths and the sound, with no React that knows the store
 
-Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own.
+Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
 Four files carry the vocabulary the rest of the app speaks in:
 

@@ -1,0 +1,93 @@
+# How a chord is written
+
+What the chord field takes, stated once so the reader, the writer and the saved format all mean the same thing by it. [README.md](README.md) says the same in prose, with worked examples; this file is the exact shape. What each rule comes to in frequencies is stated beside it, since a shape that reads is not the same as a shape that means what you expect.
+
+The chord field and a chord written out in full read by these same rules. A **chord written out in full** is any of them that names its pitches on its own — see "Standing on its own" below.
+
+## The shapes
+
+```
+chord      = term (separator term)*
+separator  = "," | whitespace
+
+term       = ratioChord
+           | anchored
+           | group
+           | pitch
+
+ratioChord = wholeNumber (":" wholeNumber)* [ "@" pitch ]
+wholeNumber = digits offset*
+
+anchored   = terms "@" pitch          -- split at the first "@" outside brackets
+terms      = term                     -- read as it would be read on its own
+
+group      = [ divisions ] "(" chord ")"
+divisions  = digits [ "." digits ]
+
+pitch      = step | fromPrevious | ratio | hertz | noteName | tweaked
+step       = any plain number, which may be negative and carry decimals
+fromPrevious = "+" [ "+" | "-" ] digits [ "." digits ] [ "hz" ]
+ratio      = digits "/" digits
+hertz      = digits [ "." digits ] "hz"
+noteName   = letter accidental* [ octave ]
+tweaked    = pitch offset
+offset     = ( "+" | "-" ) digits [ "." digits ] [ "hz" ]
+
+letter     = "A".."G", either case
+accidental = "#" "♯" "s" "b" "♭" "z" "𝄲" "d" "𝄳"
+octave     = one or two digits
+```
+
+Everything is case-blind. A ratio chord is read as a ratio chord only when it carries a colon or an `@`; a lone whole number is a step. An octave is one or two digits, so `C99` is a note and `C123` is not.
+
+**Two places take a pitch, and they take different things.** After a general `@` the pitch is read as a whole term, so it may be a group or be anchored in its turn: `5/4@(12(4)@C4)` reads. After a **ratio chord's** `@`, and under an offset hung on the end, the pitch is read by the plain pitch reading alone, which knows no brackets: `4:5:6@(12(4)@C4)` and `(12(4)@C4)+40` are both turned down. Widening those two is `note-base-syntax`'s work, and the grammar above shows where it lands.
+
+## Where each term is measured from
+
+Two things travel with a term while it is read: the **divisions** the octave is cut into, and the **pitch** a step of zero lands on.
+
+- Outside any group the divisions are 1200, which is what makes a plain number a cent value, and the pitch is the reference pitch, which is the tab's base note.
+- A group hands the terms inside it its own divisions, and the pitch around it.
+- An `@` hands whatever stands before it the pitch after it. Nothing else changes: the divisions carry through, and an absolute term such as `G3` stays where it is, so only the relative terms move.
+
+Two kinds of term are measured from the note before them rather than from the pitch: an offset behind a plus, and a note name carrying no octave, which takes the first note of that name above the note before it. Where either comes first in its list it is measured from the pitch instead. A term after a group, or after a ratio chord, is measured from that chord's last note.
+
+## The reading order, and the two places it matters
+
+A term is read as the first of these it matches:
+
+1. **A chord of whole numbers**, taken only when it carries a colon or an `@`.
+2. **A split at the first `@` outside brackets**: what stands before it read as itself, counting from the pitch after it.
+3. **A group**.
+4. **A pitch**.
+
+The order decides two things and nothing else:
+
+- **`400@C4` is C4**, not 400 cents above it, because the chord of whole numbers is tried first. That is why anything writing a chord out in full wraps a lone whole number: `(400)@C4`.
+- **`4:5:6@C4` keeps its whole numbers**, rather than being read as the terms `4:5:6` counted from C4. The two come to the same frequencies, so this is about what the chord is called, not where it sounds.
+
+## Standing on its own
+
+An expression **stands on its own** when it names the same frequencies whatever the base note is. This is a question about what an expression means, never about its shape: `5/4@(12(4)@C4)` stands on its own and `5/4@(12(4))` does not, and no pattern over the text can tell the two apart. The app settles it by reading the text against two pitches far apart and asking whether the frequencies come out the same.
+
+So it composes: an expression stands on its own exactly when its chain of anchors ends in something absolute, however deep the chain runs. A note name, a frequency in hertz, and anything anchored to one of those stand on their own. A plain step, an offset behind a plus, and a ratio do not, since each counts from the pitch around it.
+
+A chord may be pinned, stored, keyed and compared only if it stands on its own. Text that names a chord only against a base note stands for no chord at all, so nothing stored can drift when the base note moves.
+
+## What is turned down, and what it is told
+
+- A term of colons alone, and any term matching none of the shapes: *is not a step, a note, a frequency, or a ratio*.
+- Brackets that never close, and a bracket that closes before one opens.
+- A group of no divisions, and a group holding no terms.
+- A pitch after an `@` that names more than one note.
+- A note name or a frequency while the base note does not read, since there is no pitch to count from.
+- A step or an offset in hertz landing at or below no pitch at all.
+- **The spelling that put the pitch before the terms**, `19@G3(0 6 11)`, which is named back with the terms-first spelling it is now written in: *"19@G3(0 6 11)" is now written "19(0 6 11)@G3"*.
+
+## Colons a reader types at the edges
+
+A colon leading a chord of whole numbers, closing it, standing immediately before its `@`, or doubled inside it parts no two whole numbers, so it is read and tidied away: `:11+10:16:24+30:@300` is the chord `11+10:16:24+30@300`, and `11:` is the plain step 11. The colons and commas a reader types are theirs to type; what is recorded and read back to them carries only the ones that part something.
+
+## Notes at one pitch
+
+Two terms landing on the same pitch are one note. The notes of a chord come back lowest first, so the order terms were typed in changes nothing about what is read, drawn, or sounded — only about what the chord is called.

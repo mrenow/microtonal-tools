@@ -24,6 +24,8 @@ A bracketed group hands its terms a scale of their own, and a pitch named after 
 
 Any term at all may name the pitch it counts from after an `@`, not only a group: `5/4@440Hz` is a just third above 440 Hz, `+700@C4` is a fifth above C4, and `(0, 400, 700)@C4` is that chord counted from C4. Whatever stands before the `@` is read as it would be read on its own, and the pitch after it is read as any other pitch is, so `5/4@(12(4)@C4)` is a just third above the fourth step of twelve-tone equal temperament counted from C4.
 
+The exact shapes, and what each term is measured from, are in [GRAMMAR.md](GRAMMAR.md).
+
 Two things a group changes, and only for the terms inside it:
 
 - **What a plain number means** — a step of the scale the group names, 1200 to the octave outside any group, which is what makes a plain number a cent value by default.
