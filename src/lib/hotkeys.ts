@@ -56,7 +56,7 @@ export const HOTKEYS: Hotkey[] = [
         shift: true,
         description: 'Move this tab later',
     },
-    { action: 'newTab', keys: ['Enter'], mod: true, description: 'New tab' },
+    { action: 'newTab', keys: ['Enter'], mod: true, description: 'New tab from this one' },
     { action: 'toggleSound', keys: ['k'], mod: true, description: 'Start or stop the sound' },
     {
         action: 'playFromTheStart',

@@ -33,23 +33,21 @@ const freshTabId = (): TabId =>
         ? crypto.randomUUID()
         : `tab-${Date.now()}-${++fallbackTabNumber}`;
 
-/** Colours keep advancing past the tabs already open, cycling once they run out. */
-const freshColorSlot = (existing: ChordTab[]): number =>
-    existing.reduce((highest, tab) => Math.max(highest, tab.colorSlot), -1) + 1;
-
-const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]): ChordTab => ({
+/**
+ * A copy of a tab under an id of its own, carrying no name and an empty record of chords entered.
+ *
+ * Everything else comes across as it stands, so the copy searches, sounds and reads the same until
+ * it is worked on, and editing either leaves the other alone. It carries no name so that the chord
+ * in it names it, and its record starts empty so it fills from the chords settled on in this tab.
+ */
+const twinOf = (tab: ChordTab): ChordTab => ({
+    ...tab,
     id: freshTabId(),
     name: null,
-    chordText,
-    ...settings,
-    pinnedChords: emptyPins(),
-    noteVolumes: [],
-    lastPlayed: null,
     enteredChords: [],
-    colorSlot: freshColorSlot(existing),
 });
 
-/** What a tab carries over to the next one: how to search, against which pitch, and how long. */
+/** How a tab searches, against which pitch, and how long it is held. */
 type TabSettings = Pick<
     ChordTab,
     'integerLimit' | 'toleranceCents' | 'divisions' | 'referenceText' | 'beats'
@@ -63,12 +61,17 @@ const DEFAULT_SETTINGS: TabSettings = {
     beats: DEFAULT_BEATS,
 };
 
-const settingsOf = (tab: ChordTab): TabSettings => ({
-    integerLimit: tab.integerLimit,
-    toleranceCents: tab.toleranceCents,
-    divisions: tab.divisions,
-    referenceText: tab.referenceText,
-    beats: tab.beats,
+/** The one tab a first visit opens on, taking the first colour and every setting's default. */
+const firstTab = (): ChordTab => ({
+    id: freshTabId(),
+    name: null,
+    chordText: EXAMPLE_CHORD,
+    ...DEFAULT_SETTINGS,
+    pinnedChords: emptyPins(),
+    noteVolumes: [],
+    lastPlayed: null,
+    enteredChords: [],
+    colorSlot: 0,
 });
 
 /**
@@ -81,7 +84,7 @@ const settingsOf = (tab: ChordTab): TabSettings => ({
 const EXAMPLE_CHORD = '0, 435, 702, 1137';
 
 export function initialState(): AppState {
-    const first = withChordEntered(newTab(EXAMPLE_CHORD, DEFAULT_SETTINGS, []));
+    const first = withChordEntered(firstTab());
     return {
         tabs: [first],
         activeTabId: first.id,
@@ -97,6 +100,7 @@ export function initialState(): AppState {
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
         draft: null,
         focusDraftField: null,
+        openedTabId: null,
     };
 }
 
@@ -194,12 +198,18 @@ function changed(state: AppState, action: Action): AppState {
             return action.state;
 
         case 'addTab': {
-            const added = newTab('', settingsOf(activeTabOf(state)), state.tabs);
+            const added = twinOf(activeTabOf(state));
             const beside = state.tabs.findIndex((tab) => tab.id === state.activeTabId);
             const at = action.where === 'end' || beside < 0 ? state.tabs.length : beside + 1;
             const tabs = [...state.tabs];
             tabs.splice(at, 0, added);
-            return { ...state, tabs, activeTabId: added.id, selectedTabIds: [added.id] };
+            return {
+                ...state,
+                tabs,
+                activeTabId: added.id,
+                selectedTabIds: [added.id],
+                openedTabId: added.id,
+            };
         }
 
         case 'closeActiveTab': {
@@ -389,6 +399,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'takeDraftFocus':
             return state.focusDraftField === null ? state : { ...state, focusDraftField: null };
+
+        case 'takeOpenedFocus':
+            return state.openedTabId === null ? state : { ...state, openedTabId: null };
 
         case 'setWaveformWindowSeconds':
             return {

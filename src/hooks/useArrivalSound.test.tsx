@@ -14,14 +14,19 @@ import { useSoundTabInFront } from './useSoundTabInFront';
 const C4 = 261.6255653005986;
 
 /** A player that remembers what it was asked to sound, in place of the Web Audio graph. */
-function playerUnderTest(): Player & { played: string[] } {
+function playerUnderTest(): Player & { played: string[]; playedAt: number[][] } {
     const played: string[] = [];
+    const playedAt: number[][] = [];
     return {
         played,
+        playedAt,
         sounding: null,
         soundingFrequencies: [],
         toggle: (key) => played.push(key),
-        play: (key) => played.push(key),
+        play: (key, frequencies) => {
+            played.push(key);
+            playedAt.push(frequencies);
+        },
         stop: () => {},
         soundAtVolumes: () => {},
         soundNote: () => {},
@@ -105,6 +110,28 @@ describe('sounding a tab as the reader arrives at it', () => {
         page.act({ type: 'stepTab', by: -1 });
 
         expect(page.player.played).toEqual([MAJOR_TRIAD]);
+    });
+
+    it('sounds the chord the tab it came from sounded, straight away as a twin opens', () => {
+        const page = pageWith(playingOnArrival, { type: 'setLastPlayed', chord: MAJOR_TRIAD });
+        page.act({ type: 'addTab' });
+
+        expect(page.player.played).toEqual([MAJOR_TRIAD]);
+    });
+
+    it('sounds a twin of a tab that sounded its own chord from the field the twin holds', () => {
+        const page = pageWith(playingOnArrival);
+        page.act({ type: 'addTab' });
+
+        expect(page.player.played).toEqual(['your chord']);
+        expect(page.player.playedAt[0][0]).toBeCloseTo(C4, 6);
+    });
+
+    it('sounds nothing as a twin opens while the setting is off', () => {
+        const page = pageWith({ type: 'setLastPlayed', chord: MAJOR_TRIAD });
+        page.act({ type: 'addTab' });
+
+        expect(page.player.played).toEqual([]);
     });
 
     it('sounds nothing when the chord is edited in the tab already in front', () => {

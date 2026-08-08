@@ -16,6 +16,23 @@ const chordsOf = (state: AppState) => activeTabOf(state).enteredChords.map((entr
 const activeIndex = (state: AppState) =>
     state.tabs.findIndex((tab) => tab.id === state.activeTabId);
 
+/** A tab worked on in every way one can be, so that a twin of it has everything to carry. */
+const workedInEveryWay = (): AppState =>
+    apply(
+        initialState(),
+        { type: 'setChordText', chordText: '0, 386, 702' },
+        { type: 'setIntegerLimit', integerLimit: 96 },
+        { type: 'setToleranceCents', toleranceCents: 11 },
+        { type: 'setDivisions', divisions: 19 },
+        { type: 'setReferenceText', referenceText: 'A4' },
+        { type: 'setBeats', beats: '2' },
+        { type: 'setNoteVolume', note: 1, volume: 0.8 },
+        { type: 'togglePinned', chord: MAJOR_TRIAD },
+        { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+        { type: 'setTabColor', colorSlot: 2 },
+        { type: 'setTabName', name: 'verse' },
+    );
+
 describe('tabs', () => {
     it('starts with one tab in front', () => {
         const state = initialState();
@@ -53,26 +70,64 @@ describe('tabs', () => {
         expect(names(state).slice(0, 3)).toEqual(order);
     });
 
-    it('opens a new tab on an empty field, keeping how to search', () => {
-        const typed = apply(
-            initialState(),
-            { type: 'setChordText', chordText: '0, 386, 702' },
-            { type: 'setIntegerLimit', integerLimit: 96 },
-            { type: 'setReferenceText', referenceText: 'A4' },
-            { type: 'setBeats', beats: '2' },
-        );
-        const added = apply(typed, { type: 'addTab' });
+    it('opens a new tab as a twin of the tab in front', () => {
+        const worked = workedInEveryWay();
+        const source = activeTabOf(worked);
+        const twin = activeTabOf(apply(worked, { type: 'addTab' }));
 
-        expect(activeTabOf(added).chordText).toBe('');
-        expect(activeTabOf(added).integerLimit).toBe(96);
-        expect(activeTabOf(added).referenceText).toBe('A4');
-        expect(activeTabOf(added).beats).toBe('2');
-        expect(activeTabOf(added).name).toBeNull();
+        expect(twin.id).not.toBe(source.id);
+        expect({
+            ...twin,
+            id: source.id,
+            name: source.name,
+            enteredChords: source.enteredChords,
+        }).toEqual(source);
+    });
+
+    it('gives a twin no name of its own, so the chord in it names it', () => {
+        const worked = workedInEveryWay();
+        expect(activeTabOf(worked).name).toBe('verse');
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).name).toBeNull();
+    });
+
+    it('starts a twin on an empty record, which fills from the chord next settled on in it', () => {
+        const worked = workedInEveryWay();
+        const added = apply(worked, { type: 'addTab' });
         expect(activeTabOf(added).enteredChords).toEqual([]);
-        expect(added.tabs[0].enteredChords.at(-1)).toEqual({
+
+        const typed = apply(added, { type: 'setChordText', chordText: '0, 700' });
+        expect(activeTabOf(typed).enteredChords).toEqual([
+            { chordText: '0 700', referenceText: 'A4' },
+        ]);
+        expect(typed.tabs[0].enteredChords.at(-1)).toEqual({
             chordText: '0 386 702',
             referenceText: 'A4',
         });
+    });
+
+    it('leaves the tab a twin came from untouched by everything done to the twin', () => {
+        const worked = workedInEveryWay();
+        const source = activeTabOf(worked);
+        const edited = apply(
+            worked,
+            { type: 'addTab' },
+            { type: 'setChordText', chordText: '0, 700' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'setTabName', name: 'chorus' },
+            { type: 'setTabColor', colorSlot: 5 },
+        );
+
+        expect(edited.tabs[0]).toEqual(source);
+    });
+
+    it('asks the chord field for the caret on opening a tab, and lets it go once taken', () => {
+        const added = apply(initialState(), { type: 'addTab' });
+        expect(added.openedTabId).toBe(added.activeTabId);
+        expect(apply(added, { type: 'takeOpenedFocus' }).openedTabId).toBeNull();
+    });
+
+    it('asks for the caret nowhere on a first visit', () => {
+        expect(initialState().openedTabId).toBeNull();
     });
 
     it('opens the first tab of a first visit on an example chord', () => {
@@ -96,9 +151,15 @@ describe('tabs', () => {
         for (const off of candidates[0].residualsCents) expect(Math.abs(off)).toBeLessThan(0.1);
     });
 
-    it('gives each tab its own colour', () => {
-        const state = withTabs(3);
-        expect(new Set(state.tabs.map((tab) => tab.colorSlot)).size).toBe(3);
+    it('gives a run of tabs opened one from the next the colour they all came from', () => {
+        const state = withTabs(4);
+        expect(state.tabs.map((tab) => tab.colorSlot)).toEqual([0, 0, 0, 0]);
+    });
+
+    it('takes a colour chosen by hand into every tab opened from that one afterwards', () => {
+        const chosen = apply(initialState(), { type: 'setTabColor', colorSlot: 3 });
+        const run = apply(chosen, { type: 'addTab' }, { type: 'addTab' });
+        expect(run.tabs.map((tab) => tab.colorSlot)).toEqual([3, 3, 3]);
     });
 
     it('keeps the edits made in one tab out of the others', () => {
@@ -434,9 +495,13 @@ describe('the chord a tab last sounded', () => {
         expect(state.tabs[1].lastPlayed).toBe('4:5:6');
     });
 
-    it('starts empty on a new tab', () => {
+    it('is empty on the first tab of a first visit', () => {
         expect(activeTabOf(initialState()).lastPlayed).toBeNull();
-        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).lastPlayed).toBeNull();
+    });
+
+    it('is carried into a twin, so a twin sounds what the tab it came from sounded', () => {
+        const sounded = apply(initialState(), { type: 'setLastPlayed', chord: MAJOR_TRIAD });
+        expect(activeTabOf(apply(sounded, { type: 'addTab' })).lastPlayed).toBe(MAJOR_TRIAD);
     });
 });
 
@@ -564,7 +629,7 @@ describe('picking out several tabs', () => {
             { type: 'setTabColor', colorSlot: 4 },
         );
 
-        expect(state.tabs.map((tab) => tab.colorSlot)).toEqual([4, 1, 4]);
+        expect(state.tabs.map((tab) => tab.colorSlot)).toEqual([4, 0, 4]);
     });
 });
 

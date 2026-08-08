@@ -81,13 +81,15 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The picked-out tabs are copied, and pasted as fresh tabs just after the last picked-out tab. **[test]** **[browser]**
 - A pasted tab holds everything the tab it was copied from held, under an id of its own. **[test]**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
-- Neither what is picked out nor what was copied is saved with a project. **[test]**
-- A new tab carries over the beats of the tab it was opened beside. **[test]**
+- Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
-- Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there are more tabs than colours. **[test]** **[browser]**
-- A new tab opens on an empty chord field and comes to the front, carrying over how to search — integer limit, tolerance, reference pitch, sort order — with an empty chord history of its own. **[test]** **[browser]**
+- A new tab is a twin of the tab in front: the same chord and base note, the same integer limit, tolerance and divisions, the same beats, the same note volumes, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
+- A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
+- A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
+- A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
+- Editing a twin — its chord, its pins, its name, its colour — leaves the tab it came from untouched, and the other way about. **[test]** **[browser]**
 - A tab added from the control at the end of the strip takes its place after the last tab; that control sits behind the last tab and scrolls with them. **[test]** **[browser]**
 - A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
@@ -213,7 +215,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
 
 - Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
-- Opening a new tab puts the cursor in its chord field. **[browser]**
+- Opening a tab puts the cursor in its chord field with the whole chord selected, so typing replaces it. **[test]** **[browser]**
+- With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
 - Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
 - That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit. **[browser]**

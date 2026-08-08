@@ -452,6 +452,7 @@ function readState(value: unknown): AppState | null {
         copiedTabs: [],
         draft: null,
         focusDraftField: null,
+        openedTabId: null,
         // The name belongs to the document, not to the project inside it.
         projectName: null,
         sortColumn: results.sortColumn,
