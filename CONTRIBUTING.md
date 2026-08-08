@@ -4,7 +4,7 @@ A change is finished when the app does the new thing, the documents say so, and 
 
 ## Every feature request has its own file
 
-A request starts as a heading jotted in [FEATURE_REQUESTS.md](FEATURE_REQUESTS.md), and the next run of the pipeline gives it a file of its own. From then on it lives one per file under [feature-requests](feature-requests), naming the app area it belongs to. A request picked up for work gains the reading that was agreed with the author, the questions and their answers, and then the plan — all in that same file. A finished one moves to `feature-requests/done` with all of that still attached, so why a landed feature looks the way it does stays readable.
+A request starts as a heading jotted in `FEATURE_REQUESTS.md` at the root of your own checkout. That file is yours and is not part of the repository — make one if it is not there, and write as little as you like under a `##` heading. The next run of the pipeline copies each heading into a file of its own and empties the inbox again. From then on the request lives one per file under [feature-requests](feature-requests), naming the app area it belongs to, and that is where it becomes part of the repository. A request picked up for work gains the reading that was agreed with the author, the questions and their answers, and then the plan — all in that same file. A finished one moves to `feature-requests/done` with all of that still attached, so why a landed feature looks the way it does stays readable.
 
 `/feature-pipeline` works through the open requests: it clarifies several at once, then builds them one at a time, each in its own worktree.
 
