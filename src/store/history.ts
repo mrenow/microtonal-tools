@@ -155,6 +155,8 @@ const burstOf = (page: AppState, action: Action): Burst => {
             return { joins: `field:${action.field}`, whateverThePause: false };
         case 'setChordText':
             return foldingIntoTheDraft(page, 'chord');
+        case 'setReferenceText':
+            return foldingIntoTheDraft(page, 'referencePitch');
         case 'putFieldBack':
             return foldingIntoTheDraft(page, page.draft?.field);
         default:
@@ -221,16 +223,20 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
 
     const burst = burstOf(history.page, action);
 
+    // Keeping a field ends the run it belongs to: pressing Enter is the reader saying this entry is
+    // finished, so what they type next is a fresh change however soon it comes.
+    const carriesOn = burst && !burst.whateverThePause ? { joins: burst.joins, at } : null;
+
     // The change already behind the page is the one to go back to, so this adds none of its own.
     if (burst && continuesTheChangeBefore(history, burst, at)) {
-        return { ...history, page: settled, lastChange: { joins: burst.joins, at } };
+        return { ...history, page: settled, lastChange: carriesOn };
     }
 
     return {
         page: settled,
         behind: [...history.behind, was].slice(-MOST_CHANGES_KEPT),
         ahead: [],
-        lastChange: burst && { joins: burst.joins, at },
+        lastChange: carriesOn,
     };
 }
 

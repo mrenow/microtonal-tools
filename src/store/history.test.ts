@@ -378,3 +378,60 @@ describe('typing that has not been kept yet', () => {
         expect(walk(paused, { type: 'undo' }).page.focusDraftField).toBe('chord');
     });
 });
+
+describe('the pitch a chord is written against, half typed', () => {
+    const keystroke = (field: 'chord' | 'referencePitch', text: string): StoreAction => ({
+        type: 'typeInField',
+        field,
+        text,
+    });
+
+    it('is taken back a burst at a time, as the chord field is', () => {
+        const typed = historyReducer(
+            historyReducer(from(), { action: keystroke('referencePitch', 'A'), at: 0 }),
+            { action: keystroke('referencePitch', 'A4'), at: 60 },
+        );
+        expect(typed.behind).toHaveLength(1);
+        expect(walk(typed, { type: 'undo' }).page.draft).toBeNull();
+    });
+
+    it('is a burst of its own, apart from the chord field beside it', () => {
+        const both = historyReducer(
+            historyReducer(from(), { action: keystroke('chord', '4'), at: 0 }),
+            { action: keystroke('referencePitch', 'A'), at: 60 },
+        );
+        expect(both.behind).toHaveLength(2);
+    });
+
+    it('joins the pitch it led to, so typing one and keeping it is one change', () => {
+        const typed = historyReducer(
+            historyReducer(from(), { action: keystroke('referencePitch', 'A'), at: 0 }),
+            { action: keystroke('referencePitch', 'A4'), at: 60 },
+        );
+        const kept = historyReducer(typed, {
+            action: { type: 'setReferenceText', referenceText: 'A4' },
+            at: 4000,
+        });
+
+        expect(kept.behind).toHaveLength(1);
+        expect(activeTabOf(kept.page).referenceText).toBe('A4');
+        expect(activeTabOf(walk(kept, { type: 'undo' }).page).referenceText).toBe('C4');
+    });
+});
+
+describe('an entry the reader has finished with', () => {
+    it('ends the run, so typing straight on afterwards is a change of its own', () => {
+        const typed = historyReducer(from(), {
+            action: { type: 'typeInField', field: 'chord', text: '0, 7' },
+            at: 0,
+        });
+        const kept = historyReducer(typed, { action: typing('0, 7'), at: 60 });
+        const typedAgain = historyReducer(kept, {
+            action: { type: 'typeInField', field: 'chord', text: '0, 4' },
+            at: 120,
+        });
+
+        expect(kept.behind).toHaveLength(1);
+        expect(typedAgain.behind).toHaveLength(2);
+    });
+});

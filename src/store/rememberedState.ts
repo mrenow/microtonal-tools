@@ -44,7 +44,7 @@ export type ChordTab = {
 };
 
 /** A field whose text the page holds while it is being typed, rather than the field itself. */
-export type FieldName = 'chord';
+export type FieldName = 'chord' | 'referencePitch';
 
 /** Text standing in a field before Enter or blur keeps it, and which field it stands in. */
 export type Draft = { field: FieldName; text: string };

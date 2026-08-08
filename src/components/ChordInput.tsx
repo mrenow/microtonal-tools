@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { canonicalBeats } from '../lib/beats';
 import { useShowNumber } from '../hooks/useShowNumber';
+import type { FieldName } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 import { EnteredChordsMenu } from './EnteredChordsMenu';
 import { CommittedInput, type Drafting } from './CommittedInput';
@@ -23,16 +24,16 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
     const show = useShowNumber();
     const field = useRef<HTMLInputElement | null>(null);
 
-    // The chord field is long enough that taking back a burst of typing is worth something, so the
-    // page holds what stands in it rather than the field itself.
-    const draftingTheChord: Drafting = {
-        text: draft?.field === 'chord' ? draft.text : null,
-        onType: (text) => dispatch({ type: 'typeInField', field: 'chord', text }),
+    // These two fields are long enough that taking back a burst of typing is worth something, so
+    // the page holds what stands in them rather than the fields themselves.
+    const drafting = (field: FieldName): Drafting => ({
+        text: draft?.field === field ? draft.text : null,
+        onType: (text) => dispatch({ type: 'typeInField', field, text }),
         onPutBack: () => dispatch({ type: 'putFieldBack' }),
         onDiscard: () => dispatch({ type: 'discardDraft' }),
-        wanted: focusDraftField === 'chord',
+        wanted: focusDraftField === field,
         onTakeFocus: () => dispatch({ type: 'takeDraftFocus' }),
-    };
+    });
 
     // A tab opened on an empty field is waiting to be typed into, so the cursor is put there.
     const openedOn = useRef<string | null>(null);
@@ -62,7 +63,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         id="chord-in-cents"
                         value={tab.chordText}
                         onCommit={(chordText) => dispatch({ type: 'setChordText', chordText })}
-                        drafting={draftingTheChord}
+                        drafting={drafting('chord')}
                         placeholder="100, 150, 500, 1200 · C4, E4, G4 · 4:5:6"
                         spellCheck={false}
                         autoComplete="off"
@@ -84,6 +85,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                 <CommittedInput
                     value={tab.referenceText}
                     onCommit={(referenceText) => dispatch({ type: 'setReferenceText', referenceText })}
+                    drafting={drafting('referencePitch')}
                     placeholder="C4 or 261.63"
                     spellCheck={false}
                     autoComplete="off"
