@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; a **fixed note expression** names one pitch on its own, as `C4`, `261.63Hz`, `C4+7`, or `19(4)@C4` do, and is the only thing a base note may be; a **note expression** names one pitch and may be counted from another, so it is every fixed note expression and also `5/4`, `+700`, and `G`, and is what a note may be named as; a **chord expression** names more than one pitch, as `4:5:6` does, and is neither of those; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note as it is drawn on screen, to the decimals set, with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; a **fixed note expression** names one pitch on its own, as `C4`, `261.63Hz`, `C4+7`, or `19(4)@C4` do, and is the only thing a base note may be; a **note expression** names one pitch and may be counted from another, so it is every fixed note expression and also `5/4`, `+700`, and `G`, and is what a note may be named as; a **chord expression** names more than one pitch, as `4:5:6` does, and is neither of those; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -188,12 +188,23 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A term a chord of whole numbers would swallow whole is bracketed before its anchor, since `400@C4` names C4 rather than 400 cents above it. **[test]**
 - Offsets fold into one offset in cents hung on the end of the name, whether they were typed in cents, in steps of a group, or in hertz, so `C4+40-15` names `C4+25`. **[test]**
 - A note display name drops an anchor the text around it already counts from, so the note representation `4/3@C4-10` reads as `4/3-10` on a tab whose base note is C4 and reads in full on any other. **[test]** **[browser]**
+- A note is drawn as its display name to the decimals shown, so the same note reads `C4+4.5` at two decimals, `C4+5` at none, and `C4+4.5031` at four. **[test]**
 - Every note representation reads back as the pitch it was written for, whatever base note it is read against, so a name taken off the page and typed back into a chord sounds the note it named. **[test]** **[browser]**
 
-## Every number is shown to the same decimals
+## Every number, chord, and note is shown to the same decimals
 
 - Every number the page shows reads to the decimals set in the settings window, two of them until the reader says otherwise. **[test]** **[browser]**
-- A chord handed back to the chord field carries its own pitch in full, whatever is shown. **[test]**
+- A chord or a note handed back to the chord field is handed as its representation, in full, whatever was drawn. **[test]**
+- A chord is kept, keyed, and compared as its representation, and drawn as its display text: that representation with every number written to at most the decimals shown and any anchor already standing on the reference pitch dropped. A note is kept as its representation and drawn as its display name, the same way. **[test]**
+- A display text pads nothing: a number already carrying fewer decimals is left as it is, so `4:5:6` reads `4:5:6` at every setting, and a rounding that ends in zeros drops them, so `0 702.9999` reads `0 703`. **[test]**
+- A number that rounds away to nothing keeps the sign it was written with, so `C4+0.004` reads `C4+0`. **[test]**
+- An anchor that is already the reference pitch is dropped from what is drawn, since a chord written with no anchor stands on the reference pitch anyway: against C4, `4:5:6@261.625565Hz` is drawn `4:5:6` and `19(0 6 11)@261.625565Hz` is drawn `19(0 6 11)`. **[test]**
+- An anchor is dropped by the pitch it stands for rather than by how it is written, so a base note typed `C4` and one typed `261.625565Hz` drop the same anchors. **[test]**
+- An anchor standing anywhere but on the reference pitch is drawn, so a chord holding its own pitch while the base note moves says where it stands. **[test]** **[browser]**
+- Nothing shortened is ever kept, keyed, or compared. Two chords whose display texts read alike are two chords, and the page tells them apart by their representations. **[test]**
+- Hovering a chord or a note that has been shortened gives its representation. **[test]** **[browser]**
+- The chord history draws each entry as its display text, with the pitch beside it as a display name, and picking one puts both representations back in the fields. **[test]** **[browser]**
+- The chord a tab sounds on arrival is written out in the strip as its display text. **[browser]**
 
 ## Any chord that reads is a chord written out in full
 
@@ -228,7 +239,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
 - Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in the strip and its key in the table of chords that fit. **[browser]**
-- A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
+- A chord reads the same wherever it appears — the plot, the strip, and the table — each of them drawing its display text, and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
 - The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that no pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
@@ -236,7 +247,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
 - The row of the chord making sound is drawn heavier than the rest. No row is heavier while nothing drawn is what is sounding, which is where a chord of its own stands until something on the plot names its pitches. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
-- Hovering or focusing any note leads with where it stands in the chord and that note's display name, as `1: 4/3-10`, and gives beneath that the quarter tone nearest it and the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
+- Hovering or focusing any note leads with where it stands in the chord and that note's representation, as `1: 4/3@C4-10`, so hovering gives back whatever the display name shortened, and gives beneath that the quarter tone nearest it and the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[test]** **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
 - The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
 - The sound is drawn on a square, and the readings beneath it hold their room whether they take one line or two, so the drawing keeps its size however many decimals are shown. **[browser]**

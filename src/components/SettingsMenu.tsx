@@ -43,8 +43,10 @@ export function SettingsMenu() {
                         />
                     </label>
                     <p className="help__aside">
-                        Every number the page shows reads to this many decimals. A chord handed back to
-                        the chord field carries its own pitch in full, whatever is shown.
+                        Every number, chord, and note the page shows reads to this many decimals,
+                        cut rather than padded, with a pitch already standing on the base note left
+                        off. Hovering anything shortened gives it back in full, and a chord handed
+                        back to the chord field is handed in full, whatever is shown.
                     </p>
                 </Modal>
             )}

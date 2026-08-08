@@ -119,3 +119,43 @@ describe('the play control on the chord in the field', () => {
         );
     });
 });
+
+/** A chord standing on its own, pinned on the first colour. */
+const pinnedChord = (representation: string): PinnedChord => {
+    const chord = drawnChordOfRepresentation(representation, C4);
+    if (!chord) throw new Error(`"${representation}" reads as a chord`);
+    return { chord, slot: 0 };
+};
+
+/** A chord whose notes carry more decimals than the page shows. */
+const A_LONG_CHORD = '(0 435.126 702.9999)@C4';
+
+describe('a chord and a note are drawn to the decimals shown', () => {
+    it('draws a pinned chord shortened, and gives it in full on hovering it', () => {
+        plotShowing({ pinned: [pinnedChord(A_LONG_CHORD)] });
+        const named = document.querySelector('.strip .chord-name');
+
+        expect(named?.textContent).toBe('0 435.13 703');
+        expect(named?.getAttribute('title')).toBe(A_LONG_CHORD);
+    });
+
+    it('labels the row of a pinned chord with the same shortened notes', () => {
+        plotShowing({ pinned: [pinnedChord(A_LONG_CHORD)] });
+        const label = [...document.querySelectorAll('.lane-label')].at(-1);
+
+        expect(label?.lastChild?.textContent).toBe('0 435.13 703');
+        expect(label?.querySelector('title')?.textContent).toBe(A_LONG_CHORD);
+    });
+
+    it('draws your own chord shortened in the strip and on its row', () => {
+        plotShowing({ yourChordText: 'C4+4.5031, E4' });
+
+        expect(document.querySelector('.strip__notation')?.textContent).toBe('C4+4.5 E4');
+    });
+
+    it('leads a note readout with its representation, giving back what the drawing shortened', () => {
+        plotShowing({ yourChordText: 'C4+4.5031, E4' });
+
+        expect(screen.queryByRole('button', { name: 'Sound 1: C4+4.5031' })).not.toBe(null);
+    });
+});
