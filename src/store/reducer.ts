@@ -5,7 +5,7 @@ import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, RecordedChord, TabId } from './rememberedState';
 
 /** Chord entries one tab keeps before the oldest drop off. */
-const HISTORY_LIMIT = 40;
+const MOST_ENTERED_CHORDS = 40;
 
 /** Steps the octave is divided into for a tab that has not said otherwise. */
 export const DEFAULT_DIVISIONS = 12;
@@ -42,8 +42,8 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
     pinnedChords: emptyPins(),
     noteVolumes: [],
     lastPlayed: null,
-    history: [],
-    historyIndex: -1,
+    enteredChords: [],
+    enteredChordsIndex: -1,
     colorSlot: freshColorSlot(existing),
 });
 
@@ -261,29 +261,29 @@ function changed(state: AppState, action: Action): AppState {
         case 'setLastPlayed':
             return patchTab(state, { lastPlayed: action.chord });
 
-        case 'recordHistory':
+        case 'recordEnteredChord':
             return patchActive(state, (tab) => {
                 // Arriving at a chord by undoing is not a new edit, so it records nothing and the
                 // chords ahead stay available to redo.
-                if (sameEntry(tab.history[tab.historyIndex], action.entry)) return tab;
+                if (sameEntry(tab.enteredChords[tab.enteredChordsIndex], action.entry)) return tab;
 
                 // A fresh edit made after undoing drops the chords that were ahead.
-                const kept = tab.history.slice(0, tab.historyIndex + 1);
-                const history = [...kept, action.entry].slice(-HISTORY_LIMIT);
-                return { ...tab, history, historyIndex: history.length - 1 };
+                const kept = tab.enteredChords.slice(0, tab.enteredChordsIndex + 1);
+                const enteredChords = [...kept, action.entry].slice(-MOST_ENTERED_CHORDS);
+                return { ...tab, enteredChords, enteredChordsIndex: enteredChords.length - 1 };
             });
 
-        case 'stepHistory':
+        case 'stepEnteredChords':
             return patchActive(state, (tab) => {
-                const to = tab.historyIndex + action.by;
-                if (to < 0 || to >= tab.history.length) return tab;
-                return { ...tab, historyIndex: to, ...heldBy(tab.history[to]) };
+                const to = tab.enteredChordsIndex + action.by;
+                if (to < 0 || to >= tab.enteredChords.length) return tab;
+                return { ...tab, enteredChordsIndex: to, ...heldBy(tab.enteredChords[to]) };
             });
 
-        case 'goToHistory':
+        case 'pickEnteredChord':
             return patchActive(state, (tab) => {
-                if (action.index < 0 || action.index >= tab.history.length) return tab;
-                return { ...tab, historyIndex: action.index, ...heldBy(tab.history[action.index]) };
+                if (action.index < 0 || action.index >= tab.enteredChords.length) return tab;
+                return { ...tab, enteredChordsIndex: action.index, ...heldBy(tab.enteredChords[action.index]) };
             });
 
         case 'togglePinned':

@@ -83,7 +83,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
 - Neither what is picked out nor what was copied is saved with a project. **[test]**
 - A new tab carries over the beats of the tab it was opened beside. **[test]**
-- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
+- Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, record of chords entered, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
 - Each tab carries its own colour, held for as long as the tab exists. Colours repeat once there are more tabs than colours. **[test]** **[browser]**

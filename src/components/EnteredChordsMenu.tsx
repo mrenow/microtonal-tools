@@ -8,19 +8,19 @@ import { useActiveTab, useDispatch } from '../store/useStore';
  * Picking one puts it and the pitch it was written against back in the fields, and moves undo and
  * redo to that point, so stepping carries on from where the pick landed.
  */
-export function ChordHistoryMenu() {
+export function EnteredChordsMenu() {
     const tab = useActiveTab();
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
     const menu = useDismiss<HTMLDivElement>(open, () => setOpen(false));
 
-    const entries = tab.history.map((recorded, index) => ({ recorded, index })).reverse();
+    const entries = tab.enteredChords.map((recorded, index) => ({ recorded, index })).reverse();
 
     return (
-        <div className="history-menu" ref={menu}>
+        <div className="entered-chords" ref={menu}>
             <button
                 type="button"
-                className="history-menu__button"
+                className="entered-chords__button"
                 aria-expanded={open}
                 aria-label="Chords entered in this tab"
                 title={
@@ -30,7 +30,7 @@ export function ChordHistoryMenu() {
                 }
                 disabled={entries.length === 0}
                 onClick={() => setOpen(!open)}
-                data-testid="history-menu"
+                data-testid="entered-chords"
             >
                 {/* A clock turning back: the chords entered before this one. */}
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -41,20 +41,20 @@ export function ChordHistoryMenu() {
             </button>
 
             {open && (
-                <ul className="history-menu__list" data-testid="history-list">
+                <ul className="entered-chords__list" data-testid="entered-chords-list">
                     {entries.map(({ recorded, index }) => (
                         <li key={`${index}:${recorded.chordText}`}>
                             <button
                                 type="button"
-                                className="history-menu__entry"
-                                aria-current={index === tab.historyIndex}
+                                className="entered-chords__entry"
+                                aria-current={index === tab.enteredChordsIndex}
                                 onClick={() => {
-                                    dispatch({ type: 'goToHistory', index });
+                                    dispatch({ type: 'pickEnteredChord', index });
                                     setOpen(false);
                                 }}
                             >
                                 {recorded.chordText}
-                                <span className="history-menu__pitch">
+                                <span className="entered-chords__pitch">
                                     @{recorded.referenceText}
                                 </span>
                             </button>

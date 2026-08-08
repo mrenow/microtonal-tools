@@ -163,7 +163,7 @@ describe('reading a project back', () => {
                 at: 9,
             },
         });
-        expect(readProject(document)?.tabs[0].historyIndex).toBe(1);
+        expect(readProject(document)?.tabs[0].enteredChordsIndex).toBe(1);
     });
 });
 
@@ -293,7 +293,7 @@ describe('carrying an older project forward', () => {
         tabs: state.tabs.map((tab) => ({
             ...tab,
             divisions: 12,
-            history: tab.history.map((entry) => ({
+            enteredChords: tab.enteredChords.map((entry) => ({
                 chordText: entry.chordText,
                 referenceText: tab.referenceText,
             })),
@@ -303,7 +303,7 @@ describe('carrying an older project forward', () => {
     it('reads a version 4 project, taking each chord to have been written against its own pitch', () => {
         const state = workedOn();
         const carried = readProject(versionFour(state));
-        expect(carried?.tabs[0].history).toEqual([
+        expect(carried?.tabs[0].enteredChords).toEqual([
             { chordText: '4:5:6@440Hz', referenceText: state.tabs[0].referenceText },
         ]);
     });
@@ -339,7 +339,8 @@ describe('carrying an older project forward', () => {
         project: {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
-                history: tab.history.map((entry) => entry.chordText),
+                history: tab.enteredChords.map((entry) => entry.chordText),
+                historyIndex: tab.enteredChordsIndex,
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
@@ -358,7 +359,7 @@ describe('carrying an older project forward', () => {
         const carried = readProject(versionOne(state));
         expect(carried?.tabs[0].integerLimit).toBe(state.tabs[0].integerLimit);
         expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
-        expect(carried?.tabs[0].history).toEqual(carriedForward(state).tabs[0].history);
+        expect(carried?.tabs[0].enteredChords).toEqual(carriedForward(state).tabs[0].enteredChords);
         expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);
     });
 });

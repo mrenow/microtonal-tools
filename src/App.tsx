@@ -73,8 +73,8 @@ export default function App() {
             soundTabInFront();
         },
         playFromTheStart: autoplay.fromTheStart,
-        undoChord: () => dispatch({ type: 'stepHistory', by: -1 }),
-        redoChord: () => dispatch({ type: 'stepHistory', by: 1 }),
+        undoChord: () => dispatch({ type: 'stepEnteredChords', by: -1 }),
+        redoChord: () => dispatch({ type: 'stepEnteredChords', by: 1 }),
     });
 
     // The button beside the field is the transport for the sound: it plays the chord typed there,

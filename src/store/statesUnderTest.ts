@@ -11,7 +11,7 @@ export const workedOn = (): AppState =>
         initialState(),
         { type: 'setChordText', chordText: '4:5:6' },
         { type: 'setIntegerLimit', integerLimit: 96 },
-        { type: 'recordHistory', entry: { chordText: '4:5:6', referenceText: 'C4' } },
+        { type: 'recordEnteredChord', entry: { chordText: '4:5:6', referenceText: 'C4' } },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'setLastPlayed', chord: '4:5:6' },
         { type: 'setSortColumn', sortColumn: 'complexity' },
@@ -30,5 +30,5 @@ export const oneRatioChord = (): AppState =>
         { type: 'setChordText', chordText: '4:5:6@440Hz' },
         { type: 'togglePinned', chord: '4:5:6' },
         { type: 'setLastPlayed', chord: '4:5:6' },
-        { type: 'recordHistory', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
+        { type: 'recordEnteredChord', entry: { chordText: '4:5:6@440Hz', referenceText: 'C4' } },
     );

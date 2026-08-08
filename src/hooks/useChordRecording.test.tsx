@@ -37,7 +37,7 @@ function recordingPage(...actions: Action[]) {
     );
     return {
         type: (action: Action) => act(() => dispatchTo(action)),
-        recorded: (): RecordedChord[] => activeTabOf(held).history,
+        recorded: (): RecordedChord[] => activeTabOf(held).enteredChords,
     };
 }
 

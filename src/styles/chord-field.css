@@ -57,7 +57,7 @@
 
 .chord-field {
   display: flex;
-  /* The transport and the history control stand as tall as the field itself. */
+  /* The transport and the record control stand as tall as the field itself. */
   align-items: stretch;
   gap: 6px;
 }
@@ -69,25 +69,25 @@
 
 /* Square, and as tall as the field beside them. */
 .chord-field .play-button,
-.history-menu__button {
+.entered-chords__button {
   width: var(--field-height);
   height: var(--field-height);
   flex: none;
 }
 
 .chord-field .play-button svg,
-.history-menu__button svg {
+.entered-chords__button svg {
   width: 20px;
   height: 20px;
 }
 
-.history-menu {
+.entered-chords {
   position: relative;
   flex: none;
   display: flex;
 }
 
-.history-menu__button {
+.entered-chords__button {
   display: grid;
   place-items: center;
   padding: 0;
@@ -99,7 +99,7 @@
   cursor: pointer;
 }
 
-.history-menu__button svg {
+.entered-chords__button svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -107,23 +107,23 @@
   stroke-linejoin: round;
 }
 
-.history-menu__button:hover:enabled {
+.entered-chords__button:hover:enabled {
   color: var(--text-primary);
   border-color: var(--text-muted);
 }
 
-.history-menu__button:disabled {
+.entered-chords__button:disabled {
   color: var(--text-muted);
   cursor: default;
 }
 
-.history-menu__button:focus-visible,
-.history-menu__entry:focus-visible {
+.entered-chords__button:focus-visible,
+.entered-chords__entry:focus-visible {
   outline: 2px solid var(--series-1);
   outline-offset: 1px;
 }
 
-.history-menu__list {
+.entered-chords__list {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
@@ -140,7 +140,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
-.history-menu__entry {
+.entered-chords__entry {
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -159,19 +159,19 @@
   white-space: nowrap;
 }
 
-.history-menu__entry:hover {
+.entered-chords__entry:hover {
   color: var(--text-primary);
   background: var(--wash);
 }
 
-.history-menu__pitch {
+.entered-chords__pitch {
   font-family: var(--sans);
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--text-muted);
 }
 
-.history-menu__entry[aria-current='true'] {
+.entered-chords__entry[aria-current='true'] {
   color: var(--text-primary);
   font-weight: 600;
 }

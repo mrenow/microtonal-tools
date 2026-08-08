@@ -180,11 +180,11 @@ function writeTab(tab: ChordTab) {
         plot: { pinnedChords: tab.pinnedChords },
         playback: { chordToSound: tab.lastPlayed },
         history: {
-            entries: tab.history.map((recorded) => ({
+            entries: tab.enteredChords.map((recorded) => ({
                 chord: recorded.chordText,
                 referencePitch: recorded.referenceText,
             })),
-            at: tab.historyIndex,
+            at: tab.enteredChordsIndex,
         },
     };
 }
@@ -408,9 +408,9 @@ function readTab(value: unknown): ChordTab | null {
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
-        history: history.entries.map(readRecordedChord),
+        enteredChords: history.entries.map(readRecordedChord),
         // Stepping through chords needs a position the list actually holds.
-        historyIndex: Math.max(-1, Math.min(history.at, history.entries.length - 1)),
+        enteredChordsIndex: Math.max(-1, Math.min(history.at, history.entries.length - 1)),
         colorSlot: tab.colorSlot,
     };
 }

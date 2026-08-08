@@ -57,7 +57,8 @@ describe('a project written before the format carried its name', () => {
                 ...tab,
                 // Each tab carried its own column, the largest whole number being one of them.
                 sortColumn: state.sortColumn === 'complexity' ? 'largestInteger' : 'rms',
-                history: tab.history.map((entry) => entry.chordText),
+                history: tab.enteredChords.map((entry) => entry.chordText),
+                historyIndex: tab.enteredChordsIndex,
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
@@ -77,7 +78,7 @@ describe('a project written before the format carried its name', () => {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
                 divisions: 12,
-                history: tab.history.map((entry) => ({
+                enteredChords: tab.enteredChords.map((entry) => ({
                     chordText: entry.chordText,
                     referenceText: tab.referenceText,
                 })),

@@ -40,7 +40,7 @@ One hook per job:
 
 ## `src/components` — two kinds, and the rule for telling them apart
 
-**A card reaches for the store.** `ChordInput`, `SearchSettings`, `PlayerControls`, `SoundView`, `TabStrip`, `ProjectMenu`, `ChordHistoryMenu` each stand for a part of what the page remembers, so each reads the store and dispatches to it. They take props only for what the store does not hold — the live sound, a message to say.
+**A card reaches for the store.** `ChordInput`, `SearchSettings`, `PlayerControls`, `SoundView`, `TabStrip`, `ProjectMenu`, `EnteredChordsMenu` each stand for a part of what the page remembers, so each reads the store and dispatches to it. They take props only for what the store does not hold — the live sound, a message to say.
 
 **Every other component takes props.** It is given what to draw and hands back what was pressed, holding no state but its own working state — which of its rows is being confirmed, what has been typed but not yet committed. So the same component draws a ratio chord and a chord played on a scale without knowing which is which, and any of them can be dropped into a test or another page unchanged. The dialogs are drawing components too: `ProjectMenu` reads the projects kept in this browser and hands them down.
 

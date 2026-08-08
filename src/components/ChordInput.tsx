@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { canonicalBeats } from '../lib/beats';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useActiveTab, useDispatch } from '../store/useStore';
-import { ChordHistoryMenu } from './ChordHistoryMenu';
+import { EnteredChordsMenu } from './EnteredChordsMenu';
 import { CommittedInput } from './CommittedInput';
 import { PlayButton } from './PlayButton';
 
@@ -32,7 +32,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
 
     return (
         <div className="controls">
-            {/* Not a label around its input: the play and history controls sit in the same row, and
+            {/* Not a label around its input: the play and record controls sit in the same row, and
                 a click on either must not be forwarded to the field. */}
             <div className="field field--chord">
                 <label className="field__label" htmlFor="chord-in-cents">
@@ -55,7 +55,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         autoComplete="off"
                         data-testid="chord-input"
                     />
-                    <ChordHistoryMenu />
+                    <EnteredChordsMenu />
                 </span>
             </div>
 

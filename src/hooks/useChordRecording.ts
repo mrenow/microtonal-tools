@@ -16,7 +16,7 @@ export function useChordRecording(notes: number[] | null) {
     useEffect(() => {
         if (!notes) return;
         dispatch({
-            type: 'recordHistory',
+            type: 'recordEnteredChord',
             entry: {
                 chordText: canonicalChordText(tab.chordText),
                 referenceText: tab.referenceText.trim(),

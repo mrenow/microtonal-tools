@@ -38,9 +38,9 @@ export type ChordTab = {
     /** Chord this tab sounded most recently, played again on returning to the tab. */
     lastPlayed: string | null;
     /** Chords entered in this tab that read as a chord, oldest first. */
-    history: RecordedChord[];
+    enteredChords: RecordedChord[];
     /** Which entry the chord field is showing, moved by undo and redo. */
-    historyIndex: number;
+    enteredChordsIndex: number;
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;
 };
@@ -105,9 +105,9 @@ export type Action =
     | { type: 'setSortColumn'; sortColumn: SortColumn }
     /** Remembers the chord this tab sounded, to be sounded again on returning to it. */
     | { type: 'setLastPlayed'; chord: string }
-    | { type: 'recordHistory'; entry: RecordedChord }
-    | { type: 'stepHistory'; by: number }
-    | { type: 'goToHistory'; index: number }
+    | { type: 'recordEnteredChord'; entry: RecordedChord }
+    | { type: 'stepEnteredChords'; by: number }
+    | { type: 'pickEnteredChord'; index: number }
     | { type: 'togglePinned'; chord: string }
     | { type: 'releasePinsOfOtherNoteCount'; noteCount: number }
     | { type: 'setProjectName'; projectName: string | null }
