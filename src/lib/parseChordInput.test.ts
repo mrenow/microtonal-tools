@@ -700,3 +700,79 @@ describe('a bracketed expression standing where one pitch stands', () => {
         );
     });
 });
+
+describe('every way a chord is turned down, word for word', () => {
+    it('names a term that is none of the things a term may be', () => {
+        expect(errorOf('bananas')).toBe('"bananas" is not a step, a note, a frequency, or a ratio');
+    });
+
+    it('names a term of colons alone by the colons that were typed', () => {
+        expect(errorOf(':')).toBe('":" is not a step, a note, a frequency, or a ratio');
+        expect(errorOf('0, ::, 700')).toBe(
+            '"::" is not a step, a note, a frequency, or a ratio',
+        );
+    });
+
+    it('names two bracket runs standing side by side the same way', () => {
+        expect(errorOf('(0 400)(3)')).toBe(
+            '"(0 400)(3)" is not a step, a note, a frequency, or a ratio',
+        );
+    });
+
+    it('says a bracket opens and never closes', () => {
+        expect(errorOf('19(0, 4@C4')).toBe('A bracket opens and never closes');
+    });
+
+    it('says a bracket closes before one opens', () => {
+        expect(errorOf('0, 4)')).toBe('A bracket closes before one opens');
+    });
+
+    it('says a group divides the octave into nothing', () => {
+        expect(errorOf('0(5)')).toBe('"0(5)" divides the octave into nothing');
+    });
+
+    it('says a group holds no notes', () => {
+        expect(errorOf('()')).toBe('"()" holds no notes');
+        expect(errorOf('()@C4')).toBe('"()" holds no notes');
+    });
+
+    it('says a chord of whole numbers needs whole numbers above zero', () => {
+        expect(errorOf('0+10:5:6')).toBe('"0+10:5:6" needs whole numbers above zero');
+    });
+
+    it('says a ratio of nothing is not an interval', () => {
+        expect(errorOf('0/4')).toBe('"0/4" is not an interval');
+        expect(errorOf('4/0')).toBe('"4/0" is not an interval');
+    });
+
+    it('says a frequency at or below zero is not a frequency', () => {
+        expect(errorOf('0Hz')).toBe('"0Hz" is not a frequency');
+    });
+
+    it('says a pitch names more than one note', () => {
+        expect(errorOf('5/4@(0 400)')).toBe('"(0 400)" names more than one note');
+        expect(errorOf('4:5:6@((0 400)@C4)')).toBe('"((0 400)@C4)" names more than one note');
+    });
+
+    it('says a term needs a reference pitch that reads', () => {
+        expect(errorOf('C4', null)).toBe('"C4" needs a reference pitch that reads');
+        expect(errorOf('440Hz', null)).toBe('"440Hz" needs a reference pitch that reads');
+        expect(errorOf('C', null)).toBe('"C" needs a reference pitch that reads');
+        expect(errorOf('+10hz', null)).toBe('"+10hz" needs a reference pitch that reads');
+    });
+
+    it('says a term lands below any pitch', () => {
+        expect(errorOf('C4-1000hz')).toBe('"C4-1000hz" lands below any pitch');
+        expect(errorOf('+-1000hz')).toBe('"+-1000hz" lands below any pitch');
+        expect(errorOf('4:5-1000hz:6')).toBe('"4:5-1000hz:6" lands below any pitch');
+    });
+
+    it('names back the terms-first spelling in full, for the spelling that put the pitch first', () => {
+        expect(errorOf('19@G3(0 6 11)')).toBe(
+            '"19@G3(0 6 11)" is now written "19(0 6 11)@G3"',
+        );
+        expect(errorOf('@C4(100 150)')).toBe(
+            '"@C4(100 150)" is now written "(100 150)@C4"',
+        );
+    });
+});
