@@ -44,8 +44,13 @@ const TWEAKED = /^(.+)([+-]\d+(?:\.\d+)?)(hz)?$/i;
 /** A term carrying one interval as a ratio of whole numbers, as in `5/4`. */
 const RATIO = /^(\d+)\/(\d+)$/;
 
-/** A term carrying a whole chord of whole numbers, with an optional pitch to sit on. */
-const RATIO_CHORD = /^(\d+(?::\d+)+)(?:@(.+))?$/;
+/**
+ * A term carrying a whole chord of whole numbers, with an optional pitch to sit on.
+ *
+ * A single whole number is a chord only when a pitch follows it, as `1@209.300452Hz`; on its own it
+ * stays a step of the scale in force.
+ */
+const RATIO_CHORD = /^(\d+(?::\d+)*)(?:@(.+))?$/;
 
 const NEEDS_REFERENCE = 'needs a reference pitch that reads';
 
@@ -148,7 +153,7 @@ function readTerm(
     if (group) return readGroup(group, term, referenceHz, context, previous);
 
     const chord = RATIO_CHORD.exec(term);
-    if (chord) {
+    if (chord && (chord[1].includes(':') || chord[2] !== undefined)) {
         const integers = chord[1].split(':').map(Number);
         if (integers.some((integer) => integer < 1)) {
             return `"${term}" needs whole numbers above zero`;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ratioChordRow, scaleChordRow, worstDeviation } from './chordRow';
+import { drawnChordOfRepresentation } from './drawnChord';
 import { findChordRatios } from './findChordRatios';
 import { fitChordInScale } from './scaleFit';
 
@@ -67,6 +68,34 @@ describe('how far a row of the table misses the notes overall', () => {
 
         const [fit] = fitChordInScale(JUST_TRIAD, 12, C4);
         expect(scaleChordRow(fit, C4).rmsCents).toBe(fit.rmsCents);
+    });
+});
+
+describe('every answer the search gives', () => {
+    const SIX_NOTES = [0, 386.31, 701.96, 968.83, 1200, 1586.31];
+
+    it('is written out and read back as the same chord, from one note up to six', () => {
+        for (let noteCount = 1; noteCount <= SIX_NOTES.length; noteCount++) {
+            const noteCents = SIX_NOTES.slice(0, noteCount);
+            const { candidates } = findChordRatios(noteCents, {
+                integerLimit: 32,
+                toleranceCents: 15,
+                referenceHz: C4,
+                maxResults: 5,
+            });
+            expect(candidates.length).toBeGreaterThan(0);
+
+            const rows = [
+                ...candidates.map((candidate) => ratioChordRow(candidate, noteCents, C4)),
+                ...fitChordInScale(noteCents, 12, C4).map((fit) => scaleChordRow(fit, C4)),
+            ];
+            expect(rows.length).toBeGreaterThan(candidates.length);
+
+            for (const { chord } of rows) {
+                expect(chord.frequencies).toHaveLength(noteCount);
+                expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
+            }
+        }
     });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { noteName } from './noteName';
 import { centsToHz, ratioToCents } from './cents';
 import { findChordRatios } from './findChordRatios';
-import { drawnChordOfRepresentation, drawnScaleChord } from './drawnChord';
+import { drawnChordOfRepresentation, drawnRatioChord, drawnScaleChord } from './drawnChord';
 import { scaleChordRepresentation, YOUR_CHORD } from './chordRepresentation';
 import { fitChordInScale } from './scaleFit';
 
@@ -71,6 +71,22 @@ describe('the chord a representation stands for', () => {
                 expect(chord.frequencies[index]).toBeCloseTo(centsToHz(cents, C4), 6);
             });
         }
+    });
+
+    it('draws an answer of one whole number as a chord on one note', () => {
+        const [candidate] = findChordRatios([ratioToCents(0.8)], {
+            integerLimit: 64,
+            toleranceCents: 25,
+            referenceHz: C4,
+            maxResults: 5,
+        }).candidates;
+
+        const chord = drawnRatioChord(candidate, C4);
+        expect(chord.name).toBe('1');
+        expect(chord.frequencies).toHaveLength(1);
+        expect(chord.frequencies[0]).toBeCloseTo(C4 * 0.8, 6);
+        expect(chord.namedNotes).toEqual([{ at: 'integer', integer: 1 }]);
+        expect(drawnChordOfRepresentation(chord.representation, C4)).toEqual(chord);
     });
 
     it('stands for nothing when the text names no chord of notes', () => {

@@ -10,8 +10,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A cent value may be negative and may carry decimals. **[test]**
 - A note name is read as its distance from the reference pitch, including the quarter-tone accidentals, so `Gz3`, `G#z3`, and `Gdb3` all place a note. **[test]** **[browser]**
 - A frequency such as `440Hz` is read as its distance from the reference pitch, in either case of the unit. **[test]**
-- An interval written as a ratio of whole numbers, such as `5/4`, places one note. **[test]**
+- An interval written as a ratio of whole numbers, such as `5/4`, places one note at the base note times that fraction. A fraction below one, such as `4/5`, places it below the base note. **[test]**
+- A fraction is counted from the base note, or from the pitch its group counts from, never from the note before it, so `G4, 5/4` puts its second note a major third above the base note rather than above G4. **[test]**
 - A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
+- A whole number carrying a pitch after an `@` places one note at that pitch, so a one-note answer reads back into the chord field. A whole number with no pitch after it stays a step of the scale in force. **[test]**
 - A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency — keeping its intervals wherever it sits. **[test]**
 - Notations mix freely in one chord. **[test]**
 - A note name carrying no octave takes the first note of that name above the note before it, so a name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
@@ -123,7 +125,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Finding ratio chords
 
-- Every returned ratio chord holds one integer per note, ascending, sharing no common factor. **[test]**
+- Every returned ratio chord holds one integer per note, ascending, sharing no common factor. A chord of one note is answered by the single whole number 1. **[test]**
+- A chord field holding one note lists that note's realization on the scale and the ratio chord `1`, and the page goes on drawing. **[test]** **[browser]**
+- A chord this app writes out reads back as the chord it wrote, whatever count of notes it holds. **[test]**
 - Ratio chords that would put two notes at the same pitch are not offered. **[test]**
 - The same chord written with doubled integers appears once, in its simplest form. **[test]**
 - No integer exceeds the integer limit. **[test]**

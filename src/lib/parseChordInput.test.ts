@@ -329,6 +329,36 @@ describe('ratios', () => {
     it('turns down a ratio with nothing to divide by', () => {
         expect(notesOf('5/0')).toBeNull();
     });
+
+    it('places a fraction below one below the base note', () => {
+        expect(notesOf('4/5')?.[0]).toBeCloseTo(ratioToCents(0.8), 9);
+    });
+
+    it('counts a fraction from the base note rather than from the note before it', () => {
+        const notes = notesOf('G4, 5/4') ?? [];
+        expect(notes).toHaveLength(2);
+        expect(notes[0]).toBeCloseTo(ratioToCents(1.25), 9);
+        expect(notes[1]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+    });
+
+    it('counts a fraction inside a group from the pitch the group counts from', () => {
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        expect(notesOf('19@G3(0, 5/4)')?.[1]).toBeCloseTo(g3 + ratioToCents(1.25), 9);
+    });
+});
+
+describe('a chord of one whole number', () => {
+    it('places one note at the pitch the whole number carries after an at sign', () => {
+        expect(notesOf('1@700')).toEqual([700]);
+        expect(notesOf('1@209.300452Hz')?.[0]).toBeCloseTo(ratioToCents(209.300452 / C4), 9);
+        expect(notesOf('19@G4')?.[0]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+    });
+
+    it('leaves a whole number with no pitch after it a step of the scale in force', () => {
+        expect(notesOf('500')).toEqual([500]);
+        expect(notesOf('0')).toEqual([0]);
+        expect(notesOf('19@C4(4)')?.[0]).toBeCloseTo((4 * 1200) / 19, 9);
+    });
 });
 
 describe('ratio chords', () => {
