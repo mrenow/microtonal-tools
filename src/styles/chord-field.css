@@ -69,6 +69,7 @@
 
 /* Square, and as tall as the field beside them. */
 .chord-field .play-button,
+.pin-chord,
 .entered-chords__button {
   width: var(--field-height);
   height: var(--field-height);
@@ -79,6 +80,36 @@
 .entered-chords__button svg {
   width: 20px;
   height: 20px;
+}
+
+/* Puts the chord in the field on the plot, and takes it off again. */
+.pin-chord {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.pin-chord:hover:enabled {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.pin-chord:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.pin-chord:disabled {
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .entered-chords {

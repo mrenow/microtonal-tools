@@ -42,8 +42,8 @@ export const ratioChordRow = (
     };
 };
 
-export const scaleChordRow = (fit: ScaleFit, referenceHz: number): ChordRow => {
-    const chord = drawnScaleChord(fit, referenceHz);
+export const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: string): ChordRow => {
+    const chord = drawnScaleChord(fit, referenceHz, baseNote);
     return {
         chord,
         rmsCents: fit.rmsCents,

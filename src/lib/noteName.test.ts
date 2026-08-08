@@ -58,7 +58,7 @@ describe('naming a note on a step of a scale', () => {
     it('falls back to the step it stands on when no pitch name reaches it', () => {
         expect(
             noteName({ at: 'scaleStep', divisions: 12, degree: 100000, referenceHz: 103.2 }, 'symbol'),
-        ).toBe('12@103.2Hz(100000)');
+        ).toBe('12(100000)@103.2Hz');
     });
 });
 

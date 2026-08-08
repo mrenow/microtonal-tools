@@ -26,18 +26,18 @@ describe('a row of the results table', () => {
 
     it('has nothing to say about the whole numbers of a chord played on a scale', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
-        const row = scaleChordRow(fit, C4);
+        const row = scaleChordRow(fit, C4, 'C4');
         expect(row.chord.name).toBe('0 6 11 19-EDO');
         expect(row.complexity).toBeNull();
         expect(row.limit).toBeNull();
-        expect(row.chord.representation).toBe('19@261.625565Hz(0 6 11)');
+        expect(row.chord.representation).toBe('19(0 6 11)@C4');
     });
 });
 
 describe('how far a chord lands either side of the notes', () => {
     it('gives the nearest miss and the furthest, a note above reading positive', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 12, C4);
-        const { deviation } = scaleChordRow(fit, C4);
+        const { deviation } = scaleChordRow(fit, C4, 'C4');
 
         // Twelve-tone equal temperament puts the third sharp of just and the fifth flat of it.
         expect(deviation.lowest).toBeCloseTo(-1.96, 2);
@@ -46,7 +46,7 @@ describe('how far a chord lands either side of the notes', () => {
 
     it('gives a range of nothing to a chord that lands on every note', () => {
         const [fit] = fitChordInScale([0, 400, 700], 12, C4);
-        const { deviation } = scaleChordRow(fit, C4);
+        const { deviation } = scaleChordRow(fit, C4, 'C4');
 
         expect(deviation.lowest).toBeCloseTo(0, 9);
         expect(deviation.highest).toBeCloseTo(0, 9);
@@ -67,7 +67,7 @@ describe('how far a row of the table misses the notes overall', () => {
         expect(ratioChordRow(candidate, JUST_TRIAD, C4).rmsCents).toBe(candidate.rmsCents);
 
         const [fit] = fitChordInScale(JUST_TRIAD, 12, C4);
-        expect(scaleChordRow(fit, C4).rmsCents).toBe(fit.rmsCents);
+        expect(scaleChordRow(fit, C4, 'C4').rmsCents).toBe(fit.rmsCents);
     });
 });
 
@@ -87,7 +87,7 @@ describe('every answer the search gives', () => {
 
             const rows = [
                 ...candidates.map((candidate) => ratioChordRow(candidate, noteCents, C4)),
-                ...fitChordInScale(noteCents, 12, C4).map((fit) => scaleChordRow(fit, C4)),
+                ...fitChordInScale(noteCents, 12, C4).map((fit) => scaleChordRow(fit, C4, 'C4')),
             ];
             expect(rows.length).toBeGreaterThan(candidates.length);
 

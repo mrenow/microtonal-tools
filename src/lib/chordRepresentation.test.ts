@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-    CHORD_WITH_NO_WRITTEN_FORM,
+    chordRepresentationOf,
+    fixedFrequenciesOf,
     frequenciesOfRepresentation,
     NO_OFFSETS,
     ratioChordRepresentation,
     readChordRepresentation,
     scaleChordRepresentation,
-    YOUR_CHORD,
 } from './chordRepresentation';
+import { centsToHz } from './cents';
 import { findChordRatios } from './findChordRatios';
 import { parseChordInput } from './parseChordInput';
+import { parseReferencePitch } from './parseReferencePitch';
 
 const REFERENCE_HZ = 261.6256;
 
@@ -52,9 +54,9 @@ describe('writing a chord out in full', () => {
         expect(ratioChordRepresentation([4, 5, 6], [0, 0, 0], 400)).toBe('4:5:6@400Hz');
     });
 
-    it('writes a chord on a scale so no chord of whole numbers can be mistaken for it', () => {
-        expect(scaleChordRepresentation(19, [0, 6, 11], REFERENCE_HZ)).toBe('19@261.6256Hz(0 6 11)');
-        expect(scaleChordRepresentation(12, [-12, 0], 440)).toBe('12@440Hz(-12 0)');
+    it('writes a chord on a scale terms first, the divisions leading and the pitch following', () => {
+        expect(scaleChordRepresentation(19, [0, 6, 11], '261.6256Hz')).toBe('19(0 6 11)@261.6256Hz');
+        expect(scaleChordRepresentation(12, [-12, 0], 'C4')).toBe('12(-12 0)@C4');
     });
 
     it('reads back into the chord field as the same chord at the same pitch', () => {
@@ -89,15 +91,6 @@ describe('writing a chord out in full', () => {
 });
 
 describe('reading a chord written out in full', () => {
-    it('knows the chord field by the stand-in that points at it', () => {
-        expect(readChordRepresentation(YOUR_CHORD)).toEqual({ kind: 'yours' });
-    });
-
-    it('keeps the name for a chord with no written form apart from every chord written out', () => {
-        expect(readChordRepresentation(CHORD_WITH_NO_WRITTEN_FORM)).toEqual({ kind: 'other' });
-        expect(frequenciesOfRepresentation(CHORD_WITH_NO_WRITTEN_FORM)).toBeNull();
-    });
-
     it('reads a chord of whole numbers with the pitch it stands on', () => {
         expect(readChordRepresentation('4:5:6@262.217374Hz')).toEqual({
             kind: 'ratio',
@@ -154,12 +147,23 @@ describe('reading a chord written out in full', () => {
         });
     });
 
-    it('names no chord for a chord of whole numbers whose offset is given in hertz', () => {
-        expect(readChordRepresentation('4:5-2hz:6@400Hz').kind).toBe('other');
+    it('reads a chord of whole numbers anchored to a base note as it was written', () => {
+        expect(readChordRepresentation('4:5:6@C4')).toEqual({
+            kind: 'ratio',
+            integers: [4, 5, 6],
+            offsetCents: [0, 0, 0],
+            baseHz: 261.625565,
+        });
+    });
+
+    it('reads whole numbers carrying an offset in hertz as a chord in its own right', () => {
+        const chord = readChordRepresentation('4:5-2hz:6@400Hz');
+        expect(chord.kind).toBe('general');
+        expect(frequenciesOfRepresentation('4:5-2hz:6@400Hz')![1]).toBeCloseTo(498, 6);
     });
 
     it('reads the scale, the steps, and the pitch of a chord on a scale', () => {
-        expect(readChordRepresentation('19@261.6256Hz(0 6 11)')).toEqual({
+        expect(readChordRepresentation('19(0 6 11)@261.6256Hz')).toEqual({
             kind: 'scale',
             divisions: 19,
             degrees: [0, 6, 11],
@@ -167,24 +171,55 @@ describe('reading a chord written out in full', () => {
         });
     });
 
+    it('reads a chord on a scale anchored to a base note as it was written', () => {
+        expect(readChordRepresentation('19(0 6 11)@C4')).toEqual({
+            kind: 'scale',
+            divisions: 19,
+            degrees: [0, 6, 11],
+            baseHz: 261.625565,
+        });
+    });
+
     it('reads a chord written with commas as the chord it is', () => {
-        expect(readChordRepresentation('19@261.6256Hz(0, 6, 11)')).toEqual(
-            readChordRepresentation('19@261.6256Hz(0 6 11)'),
+        expect(readChordRepresentation('19(0, 6, 11)@261.6256Hz')).toEqual(
+            readChordRepresentation('19(0 6 11)@261.6256Hz'),
         );
+    });
+
+    it('reads any other chord naming its pitches on its own by the terms it was written with', () => {
+        expect(readChordRepresentation('(0 400 700)@C4')).toMatchObject({
+            kind: 'general',
+            terms: '0 400 700',
+            divisions: null,
+        });
+        expect(readChordRepresentation('C4 E4 G4')).toMatchObject({
+            kind: 'general',
+            terms: 'C4 E4 G4',
+            divisions: null,
+        });
+        expect(readChordRepresentation('5/4@440Hz')).toMatchObject({
+            kind: 'general',
+            terms: '5/4',
+            divisions: null,
+        });
     });
 
     it('names no chord for text naming no chord this app writes', () => {
         for (const written of [
             '4:5:6',
+            '0 400 700',
             '19edo:0,6,11',
             '4:five:6@440Hz',
             '4:0:6@440Hz',
-            '0@440Hz(1)',
             '4:5:6@0Hz',
             'nonsense',
         ]) {
             expect(readChordRepresentation(written).kind).toBe('other');
         }
+    });
+
+    it('turns down the spelling that put the pitch before the terms', () => {
+        expect(readChordRepresentation('19@261.6256Hz(0 6 11)').kind).toBe('other');
     });
 });
 
@@ -194,7 +229,7 @@ describe('where a chord written out in full sounds', () => {
     });
 
     it('sounds a chord on a scale on the steps it stands on, counted from its own pitch', () => {
-        const frequencies = frequenciesOfRepresentation('12@440Hz(-12 0 12)')!;
+        const frequencies = frequenciesOfRepresentation('12(-12 0 12)@440Hz')!;
         expect(frequencies[0]).toBeCloseTo(220, 9);
         expect(frequencies[1]).toBeCloseTo(440, 9);
         expect(frequencies[2]).toBeCloseTo(880, 9);
@@ -211,8 +246,123 @@ describe('where a chord written out in full sounds', () => {
         expect(frequenciesOfRepresentation('4:5:6+0@400Hz')).toEqual([400, 500, 600]);
     });
 
-    it('sounds nothing for the chord field stand-in, or for text naming no chord', () => {
-        expect(frequenciesOfRepresentation(YOUR_CHORD)).toBeNull();
+    it('sounds nothing for text naming no chord written out in full', () => {
+        expect(frequenciesOfRepresentation('your chord')).toBeNull();
         expect(frequenciesOfRepresentation('4:5:6')).toBeNull();
+    });
+});
+
+/** Where a written form's notes sound, so a form can be read against the frequencies it was written from. */
+const soundsAt = (representation: string) => frequenciesOfRepresentation(representation)!;
+
+/** Where a typed chord's notes sound against one base note. */
+const typedAt = (chordText: string, referenceHz: number) =>
+    parseChordInput(chordText, referenceHz).notes!.map((cents) => centsToHz(cents, referenceHz));
+
+describe('writing the chord in the field out in full', () => {
+    it('leaves a chord already naming its pitches on its own exactly as it was typed', () => {
+        expect(chordRepresentationOf('C4 E4 G4', 'C4')).toBe('C4 E4 G4');
+        expect(chordRepresentationOf('4:5:6@440Hz', 'C4')).toBe('4:5:6@440Hz');
+    });
+
+    it('anchors one term to the base note as it stands', () => {
+        expect(chordRepresentationOf('4:5:6', 'C4')).toBe('4:5:6@C4');
+        expect(chordRepresentationOf('19(0 6 11)', 'G3')).toBe('19(0 6 11)@G3');
+        expect(chordRepresentationOf('(0 400 700)', 'C4')).toBe('(0 400 700)@C4');
+        expect(chordRepresentationOf('5/4', 'C4')).toBe('5/4@C4');
+        expect(chordRepresentationOf('+700', 'C4')).toBe('+700@C4');
+        expect(chordRepresentationOf('G', 'C4')).toBe('G@C4');
+    });
+
+    it('wraps a list of terms in brackets before anchoring it', () => {
+        expect(chordRepresentationOf('0, 400, 700', 'C4')).toBe('(0 400 700)@C4');
+        expect(chordRepresentationOf('C4, 400', 'G3')).toBe('(C4 400)@G3');
+        expect(chordRepresentationOf('4:5:6@+700', 'C4')).toBe('(4:5:6@+700)@C4');
+    });
+
+    it('wraps a plain number, which anchored on its own would be a chord of one whole number', () => {
+        expect(chordRepresentationOf('400', 'C4')).toBe('(400)@C4');
+        expect(chordRepresentationOf('12+5', 'C4')).toBe('(12+5)@C4');
+    });
+
+    it('keeps the terms as they were typed, only settled the one way a chord is written', () => {
+        expect(chordRepresentationOf(':4:5:6:', 'C4')).toBe('4:5:6@C4');
+        expect(chordRepresentationOf('11+10:16:24+30', 'C4')).toBe('11+10:16:24+30@C4');
+    });
+
+    it('anchors to the base note as it was written, converting nothing to hertz', () => {
+        expect(chordRepresentationOf('0, 400, 700', 'C4')).toBe('(0 400 700)@C4');
+        // A bare number is the one spelling the base note field leaves a unit off, so the anchor
+        // gains that unit rather than the pitch being worked out.
+        expect(chordRepresentationOf('0, 400, 700', ' 261.625565 ')).toBe(
+            '(0 400 700)@261.625565Hz',
+        );
+    });
+
+    it('writes no form for a field holding no chord that reads', () => {
+        expect(chordRepresentationOf('', 'C4')).toBeNull();
+        expect(chordRepresentationOf('   ', 'C4')).toBeNull();
+        expect(chordRepresentationOf('nonsense', 'C4')).toBeNull();
+    });
+
+    it('writes no form against a base note that does not stand on its own', () => {
+        expect(chordRepresentationOf('0, 400, 700', '(12(4))')).toBeNull();
+        expect(chordRepresentationOf('0, 400, 700', '+700')).toBeNull();
+        expect(chordRepresentationOf('0, 400, 700', '')).toBeNull();
+    });
+
+    it('reads back to the frequencies it was written from, whatever base note it is read against', () => {
+        const typed = [
+            '0, 400, 700',
+            'C4, 400',
+            '4:5:6',
+            '1/1 5/4 3/2',
+            '19(0 6 11)',
+            '400',
+            '5/4',
+            '+700',
+            'G',
+            'C4 E4 G4',
+            '4:5:6@440Hz',
+            '11+10:16:24+30',
+            '0, 4:5:6@+1200',
+        ];
+
+        for (const baseNote of ['C4', 'G3', '261.625565']) {
+            const baseHz = parseReferencePitch(baseNote).hz!;
+            for (const chordText of typed) {
+                const written = chordRepresentationOf(chordText, baseNote)!;
+                expect(written).not.toBeNull();
+
+                const wanted = typedAt(chordText, baseHz);
+                soundsAt(written).forEach((hz, note) => expect(hz).toBeCloseTo(wanted[note], 5));
+
+                // Read against another base note entirely, the written form does not move.
+                expect(fixedFrequenciesOf(written)).not.toBeNull();
+            }
+        }
+    });
+});
+
+describe('whether a written form names its pitches on its own', () => {
+    it('follows the chain of anchors to whatever it ends in, however deep it runs', () => {
+        expect(fixedFrequenciesOf('(0 400 700)@(12(4)@C4)')).not.toBeNull();
+        expect(fixedFrequenciesOf('(0 400 700)@(12(4))')).toBeNull();
+        expect(readChordRepresentation('(0 400 700)@(12(4)@C4)').kind).toBe('general');
+        expect(readChordRepresentation('(0 400 700)@(12(4))').kind).toBe('other');
+    });
+
+    it('stands for no chord at all where the pitches are named only against a base note', () => {
+        expect(frequenciesOfRepresentation('(0 400 700)@(12(4))')).toBeNull();
+        expect(frequenciesOfRepresentation('0 400 700')).toBeNull();
+    });
+
+    it('sounds where it was written whatever base note it is read against', () => {
+        const written = chordRepresentationOf('0, 400, 700', 'C4')!;
+        const sounding = soundsAt(written);
+
+        expect(sounding[0]).toBeCloseTo(261.625565, 5);
+        expect(sounding[1]).toBeCloseTo(329.627557, 5);
+        expect(sounding[2]).toBeCloseTo(391.995436, 5);
     });
 });

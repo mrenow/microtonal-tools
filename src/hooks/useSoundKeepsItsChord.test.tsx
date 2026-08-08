@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/chordRepresentation';
+import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import type { Player } from '../lib/usePlayer';

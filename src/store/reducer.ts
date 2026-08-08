@@ -1,5 +1,6 @@
 import { DEFAULT_BEATS } from '../lib/beats';
-import { canonicalChordText, sameChord } from '../lib/canonicalChord';
+import { sameChord } from '../lib/canonicalChord';
+import { canonicalChordText } from '../lib/chordRepresentation';
 import {
     DEFAULT_CHORD_VOLUME,
     DEFAULT_NOTE_VOLUME,
@@ -469,10 +470,15 @@ function withChordEntered(tab: ChordTab): ChordTab {
     return { ...tab, enteredChords: [...olderEntries, entry].slice(-MOST_ENTERED_CHORDS) };
 }
 
-/** Whether two entries are the same chord written against the same pitch. */
+/**
+ * Whether two entries are the same entry: the chord and the base note written the same.
+ *
+ * The chord history is a record of what the reader wrote, so it is what they wrote that tells two
+ * entries apart. Chords that sound alike but were written differently are entries of their own.
+ */
 const sameEntry = (recorded: EnteredChord | undefined, entry: EnteredChord): boolean =>
     recorded !== undefined &&
-    sameChord(recorded.chordText, entry.chordText) &&
+    recorded.chordText === entry.chordText &&
     recorded.referenceText === entry.referenceText;
 
 /** What the fields hold when a recorded chord is put back in front of the reader. */

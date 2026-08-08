@@ -283,10 +283,28 @@ describe('pinned chords', () => {
     it('holds the same chord once, however it was written', () => {
         const twice = apply(
             initialState(),
-            { type: 'togglePinned', chord: '19@261.625565Hz(0 6 11)' },
-            { type: 'togglePinned', chord: '19@261.625565Hz(0, 6, 11)' },
+            { type: 'togglePinned', chord: '19(0 6 11)@261.625565Hz' },
+            { type: 'togglePinned', chord: '19(0, 6, 11)@261.625565Hz' },
         );
         expect(activeTabOf(twice).pinnedChords.filter((chord) => chord !== null)).toHaveLength(0);
+    });
+
+    it('takes off the pin naming the same pitches, however differently it is written', () => {
+        const twice = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '4:5:6@C4' },
+            { type: 'togglePinned', chord: '(1/1 5/4 3/2)@C4' },
+        );
+        expect(activeTabOf(twice).pinnedChords.filter((chord) => chord !== null)).toHaveLength(0);
+    });
+
+    it('pins the chord in the field as it is written out in full', () => {
+        const pinned = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '0, 400, 700' },
+            { type: 'togglePinned', chord: '(0 400 700)@C4' },
+        );
+        expect(activeTabOf(pinned).pinnedChords[0]).toBe('(0 400 700)@C4');
     });
 
     it('holds the same whole numbers at another pitch as a second chord', () => {
@@ -465,6 +483,40 @@ describe('the chord history holding each chord-and-pitch once', () => {
             { chordText: '4:5:6', referenceText: 'A4' },
             { chordText: '4:5:6', referenceText: 'C4' },
         ]);
+    });
+
+    it('files two chords that sound alike but were written differently as two entries', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '4:5:6' },
+            { type: 'setChordText', chordText: '1/1 5/4 3/2' },
+        );
+        expect(activeTabOf(state).enteredChords.slice(-2)).toEqual([
+            { chordText: '4:5:6', referenceText: 'C4' },
+            { chordText: '1/1 5/4 3/2', referenceText: 'C4' },
+        ]);
+    });
+
+    it('files one chord against two spellings of one base note as two entries', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '4:5:6' },
+            { type: 'setReferenceText', referenceText: '261.625565' },
+        );
+        expect(activeTabOf(state).enteredChords.slice(-2)).toEqual([
+            { chordText: '4:5:6', referenceText: 'C4' },
+            { chordText: '4:5:6', referenceText: '261.625565' },
+        ]);
+    });
+
+    it('keeps one entry for one chord typed with commas and then with spaces', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '0, 400, 700' },
+            { type: 'setChordText', chordText: '0 400 700' },
+        );
+        expect(activeTabOf(state).enteredChords.filter((entry) => entry.chordText === '0 400 700'))
+            .toHaveLength(1);
     });
 
     it('loses none of its forty when a chord already in it is settled on again', () => {

@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { audibleOnly } from '../lib/chordPlayer';
-import { sameChord } from '../lib/canonicalChord';
-import { YOUR_CHORD } from '../lib/chordRepresentation';
-import { frequenciesOfChord, sameFrequencies } from '../lib/soundedChord';
+import {
+    frequenciesOfChord,
+    sameFrequencies,
+    sameSoundedChord,
+    YOUR_CHORD,
+} from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
 import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
@@ -70,7 +73,7 @@ export function useSoundFollowsTheField(
             chord: now.chord,
             frequencies: now.wanted.frequencies,
         };
-        if (was.tabId !== now.tab.id || !sameChord(was.chord, now.chord) || !was.frequencies) return;
+        if (was.tabId !== now.tab.id || !sameSoundedChord(was.chord, now.chord) || !was.frequencies) return;
         if (sameFrequencies(was.frequencies, now.wanted.frequencies)) return;
 
         if (!now.soundFollowsTheField || now.player.sounding === null) return;
@@ -91,7 +94,7 @@ function whatTheTabShouldSound(
     referenceHz: number | null,
 ): WantedSound | null {
     const own = heard(frequenciesOfChord(chord, notes, referenceHz), false);
-    if (own || sameChord(chord, YOUR_CHORD)) return own;
+    if (own || chord === YOUR_CHORD) return own;
 
     return heard(frequenciesOfChord(YOUR_CHORD, notes, referenceHz), true);
 }

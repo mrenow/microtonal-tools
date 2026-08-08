@@ -7,7 +7,7 @@
 
 import { centsToHz, ratioToCents } from './cents';
 import { formatPitchName, noteNameToHz, type AccidentalStyle } from './pitchNames';
-import { scaleChordRepresentation } from './chordRepresentation';
+import { noteRepresentation, scaleChordRepresentation } from './chordRepresentation';
 import { stepsToCents } from './scaleFit';
 import { writeHertz } from './writeChordText';
 
@@ -36,7 +36,7 @@ export type NoteToName =
  * A whole number is named as the term of a ratio chord it is, `:5`. A pitch is named after the
  * quarter tone nearest it, `A♯3`, carrying the cents it misses that name by when it misses,
  * `A♯3-4.50`. A step of a scale is named as the pitch it sounds at, and as the step it stands on,
- * `12@103.2Hz(2)`, when no pitch name reaches it.
+ * `12(2)@103.2Hz`, when no pitch name reaches it.
  */
 export function noteName(note: NoteToName, accidentalStyle: AccidentalStyle): string {
     switch (note.at) {
@@ -48,7 +48,7 @@ export function noteName(note: NoteToName, accidentalStyle: AccidentalStyle): st
             const hz = centsToHz(stepsToCents(note.degree, note.divisions), note.referenceHz);
             return (
                 pitchName(hz, accidentalStyle) ??
-                scaleChordRepresentation(note.divisions, [note.degree], note.referenceHz)
+                scaleChordRepresentation(note.divisions, [note.degree], noteRepresentation(note.referenceHz))
             );
         }
     }

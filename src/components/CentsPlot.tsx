@@ -7,7 +7,8 @@ import { useShowNumber } from '../hooks/useShowNumber';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
 import { sameChord, sameNote } from '../lib/canonicalChord';
-import { noteRepresentation, YOUR_CHORD } from '../lib/chordRepresentation';
+import { noteRepresentation } from '../lib/chordRepresentation';
+import { YOUR_CHORD } from '../lib/soundedChord';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
@@ -125,6 +126,11 @@ export function CentsPlot({
     const sounds = (chord: DrawnChord) =>
         selectedChord !== null && sameChord(selectedChord, chord.representation);
 
+    // Two chords naming the same pitches sound alike, so the control that started one shows a stop
+    // whichever of the two spellings is playing.
+    const makesTheSound = (representation: string) =>
+        soundingChord !== null && sameChord(soundingChord, representation);
+
     // Two chords reading alike in the strip are told apart by their pitch, and a chord standing on
     // the tab's own base note is the one that needs no telling apart.
     const yourBaseNote = noteRepresentation(referenceHz);
@@ -176,7 +182,7 @@ export function CentsPlot({
                     <li className={stripItemClass(sounds(chord))} key={chord.representation}>
                         <PlayButton
                             chord={chord.name}
-                            sounding={soundingChord === chord.representation}
+                            sounding={makesTheSound(chord.representation)}
                             onToggle={() => onPlay(chord.representation, chord.frequencies)}
                         />
                         <span className="strip__key" style={{ background: seriesColor(slot) }} />
@@ -197,7 +203,7 @@ export function CentsPlot({
                     <li className={stripItemClass(sounds(selectedOffPlot))} data-testid="selected-chord">
                         <PlayButton
                             chord={selectedOffPlot.name}
-                            sounding={soundingChord === selectedOffPlot.representation}
+                            sounding={makesTheSound(selectedOffPlot.representation)}
                             onToggle={() =>
                                 onPlay(selectedOffPlot.representation, selectedOffPlot.frequencies)
                             }
@@ -440,7 +446,7 @@ function PitchMap({
 
             {lanes.map(({ chord, color }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
-                const sounding = soundingChord === chord.representation;
+                const sounding = soundingChord !== null && sameChord(soundingChord, chord.representation);
                 // A chord carrying one note per note of yours is read against them note by note;
                 // one carrying another count of notes stands on its own.
                 const alongside = chord.centsPerNote.length === noteCents.length;

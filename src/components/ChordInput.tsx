@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import type { PinningTheFieldsChord } from '../hooks/useChordsThatFit';
+import { MAX_PINNED } from '../lib/seriesColors';
 import { FIELD_ENTRIES } from '../store/fieldEntry';
 import { EXAMPLE_CHORD } from '../store/reducer';
 import { useShowNumber } from '../hooks/useShowNumber';
@@ -17,10 +19,31 @@ type ChordInputProps = {
     stale: boolean;
     /** True while the field holds no chord to play. */
     nothingToPlay: boolean;
+    /** What the pin control can do with the chord in the field. */
+    pinning: PinningTheFieldsChord;
+    /** Puts the chord in the field on the plot, or takes the pin naming its pitches off. */
+    onTogglePinned: (chord: string) => void;
     onPlay: () => void;
 };
 
-export function ChordInput({ referenceHz, sounding, stale, nothingToPlay, onPlay }: ChordInputProps) {
+/** What the pin control says it will do, or why it can do nothing. */
+const PINNING_SAYS: Record<PinningTheFieldsChord['state'], string> = {
+    pin: 'Put the chord in the field on the plot',
+    unpin: 'Take the chord in the field off the plot',
+    noChord: 'Nothing to put on the plot until a chord reads',
+    noWrittenForm: 'The base note names no pitch of its own, so this chord cannot be written down',
+    plotFull: `The plot holds ${MAX_PINNED}; take one off to add another`,
+};
+
+export function ChordInput({
+    referenceHz,
+    sounding,
+    stale,
+    nothingToPlay,
+    pinning,
+    onTogglePinned,
+    onPlay,
+}: ChordInputProps) {
     const tab = useActiveTab();
     const { openedTabId } = useAppState();
     const dispatch = useDispatch();
@@ -67,6 +90,22 @@ export function ChordInput({ referenceHz, sounding, stale, nothingToPlay, onPlay
                         autoComplete="off"
                         data-testid="chord-input"
                     />
+                    <button
+                        type="button"
+                        className="pin-chord"
+                        aria-label={PINNING_SAYS[pinning.state]}
+                        title={PINNING_SAYS[pinning.state]}
+                        aria-pressed={pinning.state === 'unpin'}
+                        disabled={pinning.state !== 'pin' && pinning.state !== 'unpin'}
+                        onClick={() => {
+                            if (pinning.state === 'pin' || pinning.state === 'unpin') {
+                                onTogglePinned(pinning.chord);
+                            }
+                        }}
+                        data-testid="pin-your-chord"
+                    >
+                        {pinning.state === 'unpin' ? '−' : '+'}
+                    </button>
                     <EnteredChordsMenu />
                 </span>
             </div>

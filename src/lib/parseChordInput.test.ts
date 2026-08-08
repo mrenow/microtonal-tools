@@ -187,16 +187,16 @@ describe('a group carrying a scale of its own', () => {
     const step19 = 1200 / 19;
 
     it('reads plain numbers as steps of the scale the group names', () => {
-        const notes = notesOf('19@C4(0, 4, 9)') ?? [];
+        const notes = notesOf('19(0, 4, 9)@C4') ?? [];
         expect(notes[0]).toBeCloseTo(0, 9);
         expect(notes[1]).toBeCloseTo(4 * step19, 9);
         expect(notes[2]).toBeCloseTo(9 * step19, 9);
     });
 
-    it('counts the steps from the pitch behind the at sign', () => {
+    it('counts the steps from the pitch after the at sign', () => {
         const g3 = notesOf('G3')?.[0] ?? 0;
-        expect(notesOf('19@G3(0, 4)')?.[0]).toBeCloseTo(g3, 9);
-        expect(notesOf('19@G3(0, 4)')?.[1]).toBeCloseTo(g3 + 4 * step19, 9);
+        expect(notesOf('19(0, 4)@G3')?.[0]).toBeCloseTo(g3, 9);
+        expect(notesOf('19(0, 4)@G3')?.[1]).toBeCloseTo(g3 + 4 * step19, 9);
     });
 
     it('counts from the reference pitch when the group names no pitch', () => {
@@ -204,25 +204,25 @@ describe('a group carrying a scale of its own', () => {
     });
 
     it('reads cent values as the same thing written out', () => {
-        expect(notesOf('1200@C4(100, 150, 500)')).toEqual(notesOf('100, 150, 500'));
+        expect(notesOf('1200(100, 150, 500)@C4')).toEqual(notesOf('100, 150, 500'));
         expect(notesOf('1200(0, 700)')).toEqual(notesOf('0, 700'));
     });
 
     it('carries steps past the octave', () => {
-        expect(notesOf('19@C4(20)')?.[0]).toBeCloseTo(1200 + step19, 9);
+        expect(notesOf('19(20)@C4')?.[0]).toBeCloseTo(1200 + step19, 9);
     });
 
     it('steps from the note before it in the scale of the group', () => {
-        const notes = notesOf('19@C4(0, 4, +13)') ?? [];
+        const notes = notesOf('19(0, 4, +13)@C4') ?? [];
         expect(notes[2]).toBeCloseTo((4 + 13) * step19, 9);
     });
 
     it('measures the first step of a group from the pitch the group counts from', () => {
-        expect(notesOf('19@C4(+4)')?.[0]).toBeCloseTo(4 * step19, 9);
+        expect(notesOf('19(+4)@C4')?.[0]).toBeCloseTo(4 * step19, 9);
     });
 
     it('leaves notes, frequencies and ratios alone inside a group', () => {
-        const inside = notesOf('19@C4(0, G3, 440Hz)') ?? [];
+        const inside = notesOf('19(0, G3, 440Hz)@C4') ?? [];
         expect(inside).toContain(notesOf('G3')?.[0]);
         expect(inside).toContain(notesOf('440Hz')?.[0]);
     });
@@ -235,49 +235,49 @@ describe('a group carrying a scale of its own', () => {
     });
 
     it('reads the whole example, one term of each kind', () => {
-        expect(notesOf('19@C4(0, 4, 9, +13, G3, +-30hz, 20)')).toHaveLength(7);
+        expect(notesOf('19(0, 4, 9, +13, G3, +-30hz, 20)@C4')).toHaveLength(7);
     });
 
     it('hangs an offset on a pitch in the steps of the group', () => {
-        expect(notesOf('19@C4(C4+1)')?.[0]).toBeCloseTo(step19, 9);
-        expect(notesOf('19@C4(0+2)')?.[0]).toBeCloseTo(2 * step19, 9);
+        expect(notesOf('19(C4+1)@C4')?.[0]).toBeCloseTo(step19, 9);
+        expect(notesOf('19(0+2)@C4')?.[0]).toBeCloseTo(2 * step19, 9);
     });
 
     it('sits a ratio chord on the pitch the group counts from', () => {
-        const notes = notesOf('19@G3(4:5:6)') ?? [];
+        const notes = notesOf('19(4:5:6)@G3') ?? [];
         expect(notes[0]).toBeCloseTo(notesOf('G3')?.[0] ?? 0, 9);
     });
 
     it('mixes a group with terms outside it', () => {
-        expect(notesOf('0, 19@C4(4, 9), 1200')).toHaveLength(4);
+        expect(notesOf('0, 19(4, 9)@C4, 1200')).toHaveLength(4);
     });
 
     it('goes back to cent values after the group closes', () => {
-        const notes = notesOf('19@C4(4), 700') ?? [];
+        const notes = notesOf('19(4)@C4, 700') ?? [];
         expect(notes).toContain(700);
     });
 
     it('measures a step after a group from the last note of the group', () => {
-        const notes = notesOf('19@C4(0, 4), +100') ?? [];
+        const notes = notesOf('19(0, 4)@C4, +100') ?? [];
         expect(notes[2]).toBeCloseTo(4 * step19 + 100, 9);
     });
 
     it('reads a group inside a group, each on its own scale', () => {
-        const notes = notesOf('19@C4(0, 12@C4(3))') ?? [];
+        const notes = notesOf('19(0, 12(3)@C4)@C4') ?? [];
         expect(notes).toContain(0);
         expect(notes[1]).toBeCloseTo(300, 9);
     });
 
     it('turns down a scale of no divisions', () => {
-        expect(notesOf('0@C4(1)')).toBeNull();
+        expect(notesOf('0(1)@C4')).toBeNull();
     });
 
     it('turns down a group holding nothing', () => {
-        expect(notesOf('19@C4()')).toBeNull();
+        expect(notesOf('19()@C4')).toBeNull();
     });
 
     it('turns down brackets that do not match', () => {
-        expect(errorOf('19@C4(0, 4')).toContain('never closes');
+        expect(errorOf('19(0, 4@C4')).toContain('never closes');
         expect(errorOf('0, 4)')).toContain('closes before');
     });
 });
@@ -368,7 +368,7 @@ describe('ratios', () => {
 
     it('counts a fraction inside a group from the pitch the group counts from', () => {
         const g3 = notesOf('G3')?.[0] ?? 0;
-        expect(notesOf('19@G3(0, 5/4)')?.[1]).toBeCloseTo(g3 + ratioToCents(1.25), 9);
+        expect(notesOf('19(0, 5/4)@G3')?.[1]).toBeCloseTo(g3 + ratioToCents(1.25), 9);
     });
 });
 
@@ -382,7 +382,7 @@ describe('a chord of one whole number', () => {
     it('leaves a whole number with no pitch after it a step of the scale in force', () => {
         expect(notesOf('500')).toEqual([500]);
         expect(notesOf('0')).toEqual([0]);
-        expect(notesOf('19@C4(4)')?.[0]).toBeCloseTo((4 * 1200) / 19, 9);
+        expect(notesOf('19(4)@C4')?.[0]).toBeCloseTo((4 * 1200) / 19, 9);
     });
 });
 
@@ -461,8 +461,8 @@ describe('offsets on the whole numbers of a ratio chord', () => {
     });
 
     it('counts an offset in the steps of the group it sits in', () => {
-        expect(notesOf('12@C4(4:5:6+1)')?.[2]).toBeCloseTo(ratioToCents(1.5) + 100, 9);
-        expect(notesOf('19@C4(4:5:6+1)')?.[2]).toBeCloseTo(ratioToCents(1.5) + 1200 / 19, 9);
+        expect(notesOf('12(4:5:6+1)@C4')?.[2]).toBeCloseTo(ratioToCents(1.5) + 100, 9);
+        expect(notesOf('19(4:5:6+1)@C4')?.[2]).toBeCloseTo(ratioToCents(1.5) + 1200 / 19, 9);
     });
 
     it('turns down an offset in hertz that would land below any pitch', () => {
@@ -509,7 +509,7 @@ describe('colons that part no two whole numbers', () => {
     });
 
     it('tidies the colons of a chord inside a group', () => {
-        expect(notesOf('19@C4(:4:5:6:)')).toEqual(notesOf('19@C4(4:5:6)'));
+        expect(notesOf('19(:4:5:6:)@C4')).toEqual(notesOf('19(4:5:6)@C4'));
     });
 
     it('reads a whole number closed by a colon as the plain step it is', () => {
@@ -521,5 +521,89 @@ describe('colons that part no two whole numbers', () => {
         expect(notesOf(':')).toBeNull();
         expect(errorOf(':')).toBe('":" is not a step, a note, a frequency, or a ratio');
         expect(errorOf('0, ::, 700')).toBe('"::" is not a step, a note, a frequency, or a ratio');
+    });
+});
+
+describe('a term naming the pitch it counts from', () => {
+    const step19 = 1200 / 19;
+
+    it('reads whatever stands before the at sign as it would be read on its own', () => {
+        expect(notesOf('5/4@440Hz')?.[0]).toBeCloseTo(ratioToCents(550 / C4), 6);
+        expect(notesOf('+700@C4')?.[0]).toBeCloseTo(700, 9);
+        expect(notesOf('G@C4')?.[0]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+        expect(notesOf('(0 400 700)@C4')).toEqual([0, 400, 700]);
+    });
+
+    it('puts the divisions before the brackets and the pitch after them', () => {
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        const notes = notesOf('19(0 6 11)@G3') ?? [];
+        expect(notes[0]).toBeCloseTo(g3, 9);
+        expect(notes[1]).toBeCloseTo(g3 + 6 * step19, 9);
+        expect(notes[2]).toBeCloseTo(g3 + 11 * step19, 9);
+    });
+
+    it('sounds the terms-first spelling at the frequencies it names', () => {
+        const notes = notesOf('19(0 6 11)@G3') ?? [];
+        const hz = notes.map((cents) => C4 * 2 ** (cents / 1200));
+        expect(hz[0]).toBeCloseTo(195.997718, 5);
+        expect(hz[1]).toBeCloseTo(243.956907, 5);
+        expect(hz[2]).toBeCloseTo(292.773348, 5);
+    });
+
+    it('anchors the relative terms only, leaving an absolute term where it is', () => {
+        const notes = notesOf('(C4 400)@G3') ?? [];
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        expect(notes).toContain(0);
+        expect(notes.some((cents) => Math.abs(cents - (g3 + 400)) < 1e-9)).toBe(true);
+    });
+
+    it('reads a pitch that is itself counted from something, and keeps it relative', () => {
+        expect(notesOf('5/4@(12(4))')?.[0]).toBeCloseTo(400 + ratioToCents(1.25), 9);
+        expect(notesOf('5/4@(12(4)@C4)')?.[0]).toBeCloseTo(400 + ratioToCents(1.25), 9);
+
+        // Only the one counting from the base note moves when that base note moves.
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        expect(notesOf('5/4@(12(4))', 195.99771799087463)?.[0]).toBeCloseTo(
+            400 + ratioToCents(1.25),
+            9,
+        );
+        expect(notesOf('5/4@(12(4)@C4)', 195.99771799087463)?.[0]).toBeCloseTo(
+            -g3 + 400 + ratioToCents(1.25),
+            6,
+        );
+    });
+
+    it('turns down the spelling that put the pitch before the terms, naming the new one', () => {
+        expect(notesOf('19@G3(0 6 11)')).toBeNull();
+        expect(errorOf('19@G3(0 6 11)')).toContain('19(0 6 11)@G3');
+        expect(errorOf('@C4(100 150)')).toContain('(100 150)@C4');
+    });
+
+    it('leaves a chord of whole numbers before an at sign meaning what it means', () => {
+        expect(notesOf('4:5:6@C4')?.[0]).toBeCloseTo(0, 9);
+        expect(notesOf('1@209.300452Hz')?.[0]).toBeCloseTo(ratioToCents(209.300452 / C4), 9);
+        expect(notesOf('4@C4')).toEqual(notesOf('C4'));
+        expect(notesOf('400@C4')).toEqual(notesOf('C4'));
+    });
+
+    it('hangs an offset written after the pitch on that pitch', () => {
+        expect(notesOf('(0 400)@C4+40')).toEqual([40, 440]);
+    });
+
+    it('turns down a pitch naming more than one note, and terms holding none', () => {
+        expect(errorOf('5/4@(0 400)')).toContain('names more than one note');
+        expect(errorOf('()@C4')).toContain('holds no notes');
+    });
+
+    it('reads a group inside a group, each carrying a pitch of its own', () => {
+        const notes = notesOf('(0 12(3)@G3)@C4') ?? [];
+        const g3 = notesOf('G3')?.[0] ?? 0;
+        expect(notes).toContain(0);
+        expect(notes.some((cents) => Math.abs(cents - (g3 + 300)) < 1e-9)).toBe(true);
+    });
+
+    it("measures a term after an anchored group from the group's last note", () => {
+        const notes = notesOf('(0 400)@C4, +100') ?? [];
+        expect(notes[2]).toBeCloseTo(500, 9);
     });
 });

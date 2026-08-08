@@ -6,16 +6,25 @@ import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
+import type { PinningTheFieldsChord } from '../hooks/useChordsThatFit';
 import { ChordInput } from './ChordInput';
 
 const C4 = 261.6255653005986;
 
-/** What the card is told about the sound, beyond the work the store holds. */
-type SoundState = { sounding?: boolean; nothingToPlay?: boolean };
+/** What the card is told beyond the work the store holds. */
+type CardState = {
+    sounding?: boolean;
+    nothingToPlay?: boolean;
+    pinning?: PinningTheFieldsChord;
+};
 
 /** The chord card over a page of work, with the tabs it can be sent between afterwards. */
-function cardOver(work: AppState, { sounding = false, nothingToPlay = false }: SoundState = {}) {
+function cardOver(
+    work: AppState,
+    { sounding = false, nothingToPlay = false, pinning = { state: 'noChord' } }: CardState = {},
+) {
     let dispatchTo: (action: StoreAction) => void = () => {};
+    const pinned: string[] = [];
 
     function Page() {
         const [history, stamp] = useReducer(historyReducer, undefined, () => startingFrom(work));
@@ -27,6 +36,8 @@ function cardOver(work: AppState, { sounding = false, nothingToPlay = false }: S
                     sounding={sounding}
                     stale={false}
                     nothingToPlay={nothingToPlay}
+                    pinning={pinning}
+                    onTogglePinned={(chord) => pinned.push(chord)}
                     onPlay={() => {}}
                 />
             </StoreContext.Provider>
@@ -39,6 +50,8 @@ function cardOver(work: AppState, { sounding = false, nothingToPlay = false }: S
         field: () => screen.getByTestId('chord-input') as HTMLInputElement,
         playControl: () =>
             screen.getByRole('button', { name: /your chord|the sound/ }) as HTMLButtonElement,
+        pinControl: () => screen.getByTestId('pin-your-chord') as HTMLButtonElement,
+        pinnedByPressing: () => pinned,
         act: (action: Action) => act(() => dispatchTo(action)),
     };
 }
@@ -109,5 +122,47 @@ describe('the play control beside the chord field', () => {
         const card = cardOver(initialState());
 
         expect(card.playControl().disabled).toBe(false);
+    });
+});
+
+describe('the pin control beside the chord field', () => {
+    it('reads as a plus that puts the chord in the field on the plot', () => {
+        const card = cardOver(initialState(), {
+            pinning: { state: 'pin', chord: '(0 400 700)@C4' },
+        });
+
+        expect(card.pinControl().disabled).toBe(false);
+        expect(card.pinControl().textContent).toBe('+');
+        expect(card.pinControl().title).toBe('Put the chord in the field on the plot');
+
+        card.pinControl().click();
+        expect(card.pinnedByPressing()).toEqual(['(0 400 700)@C4']);
+    });
+
+    it('reads as a minus that takes the pin naming its pitches away', () => {
+        const card = cardOver(initialState(), {
+            pinning: { state: 'unpin', chord: '4:5:6@C4' },
+        });
+
+        expect(card.pinControl().disabled).toBe(false);
+        expect(card.pinControl().textContent).toBe('−');
+        expect(card.pinControl().title).toBe('Take the chord in the field off the plot');
+
+        card.pinControl().click();
+        expect(card.pinnedByPressing()).toEqual(['4:5:6@C4']);
+    });
+
+    it.each([
+        ['no chord that reads', { state: 'noChord' }, /until a chord reads/],
+        ['no written form', { state: 'noWrittenForm' }, /base note names no pitch of its own/],
+        ['six chords already pinned', { state: 'plotFull' }, /take one off to add another/],
+    ] as const)('is unavailable and says why with %s', (_reason, pinning, why) => {
+        const card = cardOver(initialState(), { pinning });
+
+        expect(card.pinControl().disabled).toBe(true);
+        expect(card.pinControl().title).toMatch(why);
+
+        card.pinControl().click();
+        expect(card.pinnedByPressing()).toEqual([]);
     });
 });
