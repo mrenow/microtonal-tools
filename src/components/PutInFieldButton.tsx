@@ -16,7 +16,7 @@ export function PutInFieldButton({ chord, onPutInField }: PutInFieldButtonProps)
             // The press is the button's alone, so a control around it does not act on it as well.
             onClick={(event) => {
                 event.stopPropagation();
-                onPutInField(chord.fieldText);
+                onPutInField(chord.representation);
             }}
         >
             ↦

@@ -15,7 +15,7 @@ Three places, all holding the same document:
 ```json
 {
   "format": "microtonal-tools/chord-ratio-finder",
-  "version": 10,
+  "version": 11,
   "savedAt": "2026-08-06T09:41:12.418Z",
   "name": "7-limit study",
   "project": {
@@ -29,8 +29,8 @@ Three places, all holding the same document:
         "colorSlot": 0,
         "chord": { "text": "4:5:6@440Hz", "referencePitch": "C4" },
         "search": { "integerLimit": 64, "toleranceCents": 25, "divisions": 19 },
-        "plot": { "pinnedChords": ["4:5:6", null, null, null, null, null] },
-        "playback": { "chordToSound": "4:5:6" },
+        "plot": { "pinnedChords": ["4:5:6@440Hz", null, null, null, null, null] },
+        "playback": { "chordToSound": "4:5:6@440Hz" },
         "history": {
           "entries": [
             { "chord": "0, 400, 700", "referencePitch": "C4" },
@@ -63,8 +63,8 @@ The name is read back from an entry in storage, so the page knows which project 
 - `chord.text` — the chord exactly as it was typed, in whichever notation was used. Kept as text rather than as numbers, so a chord written as whole numbers stays exact and stays readable.
 - `chord.referencePitch` — the pitch 0 cents means, as typed.
 - `search` — how wide a net the ratio search casts, and how many divisions of the octave the scale the chord is played on has. Each is a whole number within the span its own control offers, and a project holding anything else is turned down.
-- `plot.pinnedChords` — one entry per plot colour, or `null` for a colour nothing holds. An entry is a ratio chord written `4:5:6`, or a chord played on a scale written `19edo:0,6,11` — the divisions, then the steps it stands on. The length is the number of colours the plot has.
-- `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a chord written the way a pinned one is. `null` before the tab has sounded anything.
+- `plot.pinnedChords` — one entry per plot colour, or `null` for a colour nothing holds. An entry is a chord written out in full with the pitch it sounds on: a chord of whole numbers written `4:5:6@262.21718Hz`, the pitch being where its lowest note sounds, or a chord on a scale written `19@261.625565Hz(0 6 11)` — the divisions, the pitch its steps are counted from, then the steps. The pitch is part of the chord, so nothing typed into the tab's fields moves a pinned chord. The length is the number of colours the plot has.
+- `playback.chordToSound` — the chord this tab sounds on arrival: `your chord`, which points at the chord field rather than at any chord, or a chord written out in full the way a pinned one is. A chord written out in full sounds again as it was heard, whatever the tab's fields now hold. `null` before the tab has sounded anything.
 - `history.entries` — this tab's chord history, oldest first, holding each chord-and-pitch once. Each entry holds the chord in the one written form and the pitch it was written against, since the same chord means other notes against another pitch. A project written by an earlier release may hold the same chord-and-pitch more than once, and is read back exactly as written; the second copy goes as soon as that chord is settled on again.
 - `history.at` — written as the index of the last entry, and read only far enough to turn down a project missing it. The fields say for themselves which entry they are showing, by matching. It stays in the shape because a release that reads it refuses a whole project without it, and a refused project is read as a first visit, so dropping it would lose the work of anyone on an older tab or a rolled-back build.
 
@@ -81,7 +81,7 @@ Which tabs are picked out, and which were copied to be pasted, belong to the vis
 
 A project is read whole or not at all. Every field is checked before it is trusted, since the document may have been written by an older release or edited by hand, and a project that fails any check is treated as though nothing were saved — a half-read project would replace real work with a mixture.
 
-- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat; version 8 added the speed the tabs play in turn at, a project carried forward from version 7 taking the usual hundred beats a minute; version 9 kept a tab's beats as text rather than as a number, gave each note of a chord its own volume, and set how many decimals the page shows, a project carried forward from version 8 keeping the count it held, leaving every note at its usual halfway, and showing two decimals; version 10 let the chords that fit be ranked by two more columns, which a release that knows only the first two must not read as its own.
+- **An older version** is carried forward one step at a time: version 1 becomes version 2, version 2 becomes version 3, and so on until it reaches the version this release writes. Each step is a small function, and the steps are read in order, so no step ever has to know about more than the one shape before it. Version 1 held every tab field flat; version 2 grouped them as they are grouped now; version 3 added the name; version 4 added the divisions of the octave, which a tab carried forward from version 3 takes as twelve; version 5 recorded the pitch beside each chord, which a chord carried forward from version 4 takes from the pitch its own tab holds; version 6 lifted the ranking column out of each tab onto the page and replaced ranking by largest whole number with ranking by complexity, a project carried forward from version 5 taking the column its tab in front held; version 7 gave a tab a name of its own and a length in beats, a tab carried forward from version 6 keeping the name its chord gives it and being held one beat; version 8 added the speed the tabs play in turn at, a project carried forward from version 7 taking the usual hundred beats a minute; version 9 kept a tab's beats as text rather than as a number, gave each note of a chord its own volume, and set how many decimals the page shows, a project carried forward from version 8 keeping the count it held, leaving every note at its usual halfway, and showing two decimals; version 10 let the chords that fit be ranked by two more columns, which a release that knows only the first two must not read as its own; version 11 wrote every pinned chord, and the chord a tab sounds, out in full with the pitch it sounds on, a chord of whole numbers carried forward from version 10 keeping the pitch its tab drew it at, one its tab's chord never had a place for standing on that tab's base note, and a chord on a scale taking the base note its steps were counted from.
 - **A later version** is left alone. Only the release that wrote it knows its shape, and guessing would quietly drop whatever it holds.
 - **A version no release ever wrote** is refused.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { YOUR_CHORD } from './chordKey';
+import { YOUR_CHORD } from './chordRepresentation';
 import { frequenciesOfChord, sameFrequencies } from './soundedChord';
 
 describe('frequenciesOfChord', () => {
@@ -7,35 +7,31 @@ describe('frequenciesOfChord', () => {
         expect(frequenciesOfChord(YOUR_CHORD, [0, 1200], 440)).toEqual([440, 880]);
     });
 
-    it('sounds a ratio chord at its fundamental times each integer', () => {
-        const frequencies = frequenciesOfChord('4:5:6', [0, 386.31, 701.96], 440);
-        expect(frequencies).not.toBeNull();
-        const [low, middle, high] = frequencies!;
-        expect(middle / low).toBeCloseTo(1.25, 6);
-        expect(high / low).toBeCloseTo(1.5, 6);
+    it('sounds nothing for the typed chord while the field holds no chord that reads', () => {
+        expect(frequenciesOfChord(YOUR_CHORD, null, 440)).toBeNull();
     });
 
-    it('lays a ratio chord over notes the current search would reject', () => {
-        // A tempered triad, which 4:5:6 misses by more than any usual tolerance.
-        expect(frequenciesOfChord('4:5:6', [0, 400, 700], 440)).toHaveLength(3);
+    it('sounds a chord of whole numbers at its own pitch, whatever the field holds', () => {
+        for (const inTheField of [[0, 386.31, 701.96], [0, 1200], null]) {
+            const frequencies = frequenciesOfChord('4:5:6@440Hz', inTheField, 261.6256)!;
+            expect(frequencies[0]).toBeCloseTo(440, 9);
+            expect(frequencies[1] / frequencies[0]).toBeCloseTo(1.25, 9);
+            expect(frequencies[2] / frequencies[0]).toBeCloseTo(1.5, 9);
+        }
     });
 
-    it('sounds nothing for a ratio chord of another count of notes', () => {
-        expect(frequenciesOfChord('4:5:6', [0, 1200], 440)).toBeNull();
-    });
-
-    it('sounds a chord played on a scale at the pitches its steps stand on', () => {
-        const frequencies = frequenciesOfChord('12edo:0,12', [0, 400], 440);
+    it('sounds a chord on a scale at the pitches its steps stand on', () => {
+        const frequencies = frequenciesOfChord('12@440Hz(0 12)', [0, 400], 261.6256);
         expect(frequencies?.[0]).toBeCloseTo(440, 9);
         expect(frequencies?.[1]).toBeCloseTo(880, 9);
     });
 
-    it('sounds a step below the reference pitch', () => {
-        expect(frequenciesOfChord('12edo:-12', [0], 440)?.[0]).toBeCloseTo(220, 9);
+    it('sounds a chord on a scale where it was heard, whatever the reference pitch is now', () => {
+        expect(frequenciesOfChord('12@440Hz(-12)', [0], 261.6256)?.[0]).toBeCloseTo(220, 9);
     });
 
-    it('sounds a chord on a scale whatever the chord in the field holds', () => {
-        expect(frequenciesOfChord('19edo:0,6,11', [0], 440)).toHaveLength(3);
+    it('sounds nothing for text naming no chord', () => {
+        expect(frequenciesOfChord('4:5:6', [0, 386.31, 701.96], 440)).toBeNull();
     });
 });
 

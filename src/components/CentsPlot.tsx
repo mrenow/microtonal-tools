@@ -6,24 +6,26 @@ import type { ShowNumber } from '../lib/showNumber';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
-import { YOUR_CHORD } from '../lib/chordKey';
+import { sameChord, sameNote } from '../lib/canonicalChord';
+import { noteRepresentation, YOUR_CHORD } from '../lib/chordRepresentation';
 import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
 
 type CentsPlotProps = {
+    /** Cents of the notes in the field, or none while the field holds no chord that reads. */
     noteCents: number[];
     pinned: PinnedChord[];
     referenceHz: number;
     soundingChord: string | null;
     /** Chord this tab sounds on arrival, which the strip carries whether or not it is drawn. */
     selectedChord: string | null;
-    /** The chord sounded on arrival, laid over the notes, when nothing on the plot carries it. */
+    /** The chord sounded on arrival, on its own notes, when nothing on the plot carries it. */
     selectedOffPlot: DrawnChord | null;
     /** The chord in the field, written the one way a chord is written. */
     yourChordText: string;
     onPlay: (chord: string, frequencies: number[]) => void;
-    /** Takes a ratio chord off the plot. */
+    /** Takes a chord off the plot. */
     onUnpin: (chord: string) => void;
     /** Puts a chord's own notes into the chord field. */
     onPutInField: (text: string) => void;
@@ -120,17 +122,32 @@ export function CentsPlot({
         .map((hz) => naming.name({ at: 'pitch', hz }))
         .join(' ');
 
+    const sounds = (chord: DrawnChord) =>
+        selectedChord !== null && sameChord(selectedChord, chord.representation);
+
+    // Two chords reading alike in the strip are told apart by their pitch, and a chord standing on
+    // the tab's own base note is the one that needs no telling apart.
+    const yourBaseNote = noteRepresentation(referenceHz);
+    const carriesItsPitch = (chord: DrawnChord) =>
+        pinned.filter(({ chord: other }) => readsAlike(other, chord)).length > 1 &&
+        !sameNote(noteRepresentation(chord.baseHz), yourBaseNote, referenceHz);
+
     // The chord a tab sounds on arrival reads as the notes it is made of, so what will be heard is
     // written out in full rather than named.
     const stripLabel = (chord: DrawnChord) =>
-        selectedChord === chord.key ? (
-            <span className="strip__notation">{chord.fieldText}</span>
+        sounds(chord) ? (
+            <span className="strip__notation">{chord.representation}</span>
         ) : (
-            <ChordName steps={chord.steps} scale={chord.scale} />
+            <>
+                <ChordName steps={chord.steps} scale={chord.scale} />
+                {carriesItsPitch(chord) && (
+                    <span className="strip__pitch">{show.plain(chord.baseHz)} Hz</span>
+                )}
+            </>
         );
 
-    const stripItemClass = (key: string) =>
-        `strip__item${selectedChord === key ? ' strip__item--selected' : ''}`;
+    const stripItemClass = (selected: boolean) =>
+        `strip__item${selected ? ' strip__item--selected' : ''}`;
 
     // The chord sounded on arrival is drawn below the pinned chords, in no colour of its own, so
     // the plot shows what the tab will play without spending one of the plot's colours on it.
@@ -142,18 +159,20 @@ export function CentsPlot({
     return (
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
             <ul className="strip">
-                <li className={stripItemClass(YOUR_CHORD)}>
-                    <span className="strip__key strip__key--yours" />
-                    <span className="strip__notation">
-                        {selectedChord === YOUR_CHORD ? yourChordText : yourChordName}
-                    </span>
-                </li>
+                {noteCents.length > 0 && (
+                    <li className={stripItemClass(selectedChord === YOUR_CHORD)}>
+                        <span className="strip__key strip__key--yours" />
+                        <span className="strip__notation">
+                            {selectedChord === YOUR_CHORD ? yourChordText : yourChordName}
+                        </span>
+                    </li>
+                )}
                 {pinned.map(({ chord, slot }) => (
-                    <li className={stripItemClass(chord.key)} key={chord.key}>
+                    <li className={stripItemClass(sounds(chord))} key={chord.representation}>
                         <PlayButton
                             chord={chord.name}
-                            sounding={soundingChord === chord.key}
-                            onToggle={() => onPlay(chord.key, chord.frequencies)}
+                            sounding={soundingChord === chord.representation}
+                            onToggle={() => onPlay(chord.representation, chord.frequencies)}
                         />
                         <span className="strip__key" style={{ background: seriesColor(slot) }} />
                         {stripLabel(chord)}
@@ -163,18 +182,20 @@ export function CentsPlot({
                             className="strip__unpin"
                             aria-label={`Take ${chord.name} off the plot`}
                             title={`Take ${chord.name} off the plot`}
-                            onClick={() => onUnpin(chord.key)}
+                            onClick={() => onUnpin(chord.representation)}
                         >
                             ×
                         </button>
                     </li>
                 ))}
                 {selectedOffPlot && (
-                    <li className={stripItemClass(selectedOffPlot.key)} data-testid="selected-chord">
+                    <li className={stripItemClass(sounds(selectedOffPlot))} data-testid="selected-chord">
                         <PlayButton
                             chord={selectedOffPlot.name}
-                            sounding={soundingChord === selectedOffPlot.key}
-                            onToggle={() => onPlay(selectedOffPlot.key, selectedOffPlot.frequencies)}
+                            sounding={soundingChord === selectedOffPlot.representation}
+                            onToggle={() =>
+                                onPlay(selectedOffPlot.representation, selectedOffPlot.frequencies)
+                            }
                         />
                         <span className="strip__key strip__key--off-plot" />
                         {stripLabel(selectedOffPlot)}
@@ -208,6 +229,10 @@ export function CentsPlot({
         </div>
     );
 }
+
+/** Whether two chords read the same in the strip, where only their notes and scale are given. */
+const readsAlike = (one: DrawnChord, other: DrawnChord): boolean =>
+    one.steps === other.steps && one.scale === other.scale;
 
 /** Holds the plot's space when there are no notes to draw, so the card keeps its height. */
 export function PlotPlaceholder({ message }: { message: string }) {
@@ -288,28 +313,36 @@ function HitTarget({
     );
 }
 
+/** One note of your own to read a chord's note against, or null when there is none to match it. */
+type YourNote = { hz: number; cents: number };
+
 /**
  * The readout for one note of a chord on the plot.
  *
  * The note leads, called by where it stands in the chord and what it is named; which chord it
- * belongs to is the row it is drawn on and is left unsaid.
+ * belongs to is the row it is drawn on and is left unsaid. Your own note and the deviation come
+ * with it only where the chord carries one note per note of yours, there being nothing to read a
+ * note against otherwise.
  */
 function noteReadout(
     chord: DrawnChord,
     noteIndex: number,
-    noteCent: number,
-    yourHz: number,
+    yourNote: YourNote | null,
     naming: Naming,
 ): { value: string; rows: HoverRow[] } {
-    const deviation = chord.centsPerNote[noteIndex] - noteCent;
-    return {
-        value: `${noteIndex + 1}: ${naming.name(chord.namedNotes[noteIndex])}`,
-        rows: [
-            { text: `${naming.show.plain(chord.frequencies[noteIndex])} Hz` },
-            { text: `your note ${naming.show.plain(yourHz)} Hz (${naming.show.plain(noteCent)} c)` },
+    const rows: HoverRow[] = [{ text: `${naming.show.plain(chord.frequencies[noteIndex])} Hz` }];
+
+    if (yourNote) {
+        const deviation = chord.centsPerNote[noteIndex] - yourNote.cents;
+        rows.push(
+            {
+                text: `your note ${naming.show.plain(yourNote.hz)} Hz (${naming.show.plain(yourNote.cents)} c)`,
+            },
             { text: `${naming.show.signed(deviation)} c` },
-        ],
-    };
+        );
+    }
+
+    return { value: `${noteIndex + 1}: ${naming.name(chord.namedNotes[noteIndex])}`, rows };
 }
 
 /** How the plot names a note and writes a number, which every readout on it agrees on. */
@@ -319,7 +352,8 @@ type Naming = { name: (note: NoteToName) => string; show: ShowNumber };
  * Where every note sits on an absolute cents axis.
  *
  * Deviations are far smaller than the span between notes, so this panel carries the chord's shape
- * while the deviation chart carries the size of each miss.
+ * while the deviation chart carries the size of each miss. The axis spans every note drawn, your
+ * own and every chord's, so nothing drawn falls off it.
  */
 function PitchMap({
     noteCents,
@@ -334,8 +368,9 @@ function PitchMap({
     const plotBottom = PITCH_MAP_BOTTOM;
     const height = PITCH_MAP_HEIGHT;
 
-    const lowest = noteCents[0];
-    const highest = noteCents[noteCents.length - 1];
+    const drawnCents = [...noteCents, ...lanes.flatMap(({ chord }) => chord.centsPerNote)];
+    const lowest = drawnCents.length > 0 ? Math.min(...drawnCents) : 0;
+    const highest = drawnCents.length > 0 ? Math.max(...drawnCents) : 0;
     const pad = Math.max((highest - lowest) * 0.06, 30);
     const min = lowest - pad;
     const max = highest + pad;
@@ -367,11 +402,13 @@ function PitchMap({
                 />
             ))}
 
-            <g className={soundingChord === YOUR_CHORD ? 'lane lane--sounding' : 'lane'}>
-                <text x={GUTTER - 12} y={INPUT_ROW_Y + 4} className="lane-label" textAnchor="end">
-                    {yourChordName}
-                </text>
-            </g>
+            {noteCents.length > 0 && (
+                <g className={soundingChord === YOUR_CHORD ? 'lane lane--sounding' : 'lane'}>
+                    <text x={GUTTER - 12} y={INPUT_ROW_Y + 4} className="lane-label" textAnchor="end">
+                        {yourChordName}
+                    </text>
+                </g>
+            )}
             {noteCents.map((cents, index) => (
                 <g key={cents}>
                     <line
@@ -398,24 +435,27 @@ function PitchMap({
 
             {lanes.map(({ chord, color }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
-                const sounding = soundingChord === chord.key;
+                const sounding = soundingChord === chord.representation;
+                // A chord carrying one note per note of yours is read against them note by note;
+                // one carrying another count of notes stands on its own.
+                const alongside = chord.centsPerNote.length === noteCents.length;
                 return (
-                    <g key={chord.key} className={sounding ? 'lane lane--sounding' : 'lane'}>
+                    <g key={chord.representation} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
                             {chord.steps}
                             {chord.scale && <tspan className="lane-label__scale"> {chord.scale}</tspan>}
                         </text>
-                        {noteCents.map((noteCent, index) => {
-                            const at = chord.centsPerNote[index];
+                        {chord.centsPerNote.map((at, index) => {
                             const readout = noteReadout(
                                 chord,
                                 index,
-                                noteCent,
-                                yourFrequencies[index],
+                                alongside
+                                    ? { hz: yourFrequencies[index], cents: noteCents[index] }
+                                    : null,
                                 naming,
                             );
                             return (
-                                <g key={noteCent}>
+                                <g key={at}>
                                     <circle
                                         cx={toX(at)}
                                         cy={y}

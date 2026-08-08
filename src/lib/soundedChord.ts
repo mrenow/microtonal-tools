@@ -1,8 +1,5 @@
-import { centsToHz } from './cents';
-import { readChordKey } from './chordKey';
+import { frequenciesOfRepresentation, readChordRepresentation } from './chordRepresentation';
 import { noteFrequencies } from './chordPlayer';
-import { drawnChordOfKey } from './drawnChord';
-import { stepsToCents } from './scaleFit';
 
 /** How far apart two frequencies may be and still count as the same note. */
 const SAME_NOTE_HZ = 0.01;
@@ -18,25 +15,19 @@ export function sameFrequencies(one: number[], other: number[]): boolean {
 }
 
 /**
- * Frequencies a chord sounds at, whichever kind of chord its key names.
+ * Frequencies a chord representation sounds at.
  *
- * A chord on a scale sounds where the scale puts it, however many notes are in the field. A ratio
- * chord slides to meet the notes, so it is null when the field carries a different count of them.
+ * A chord written out in full sounds where it says it does, whatever the fields now hold. Only the
+ * chord field's own stand-in is worked out from the notes in the field, and it sounds nothing while
+ * that field holds no chord that reads.
  */
 export function frequenciesOfChord(
-    chord: string,
-    noteCents: number[],
-    referenceHz: number,
+    representation: string,
+    noteCents: number[] | null,
+    referenceHz: number | null,
 ): number[] | null {
-    const named = readChordKey(chord);
-
-    if (named.kind === 'yours') return noteFrequencies(noteCents, referenceHz);
-
-    if (named.kind === 'scale') {
-        return named.degrees.map((degree) =>
-            centsToHz(stepsToCents(degree, named.divisions), referenceHz),
-        );
+    if (readChordRepresentation(representation).kind === 'yours') {
+        return noteCents && referenceHz !== null ? noteFrequencies(noteCents, referenceHz) : null;
     }
-
-    return drawnChordOfKey(chord, noteCents, referenceHz)?.frequencies ?? null;
+    return frequenciesOfRepresentation(representation);
 }

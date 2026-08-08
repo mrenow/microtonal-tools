@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned ratio chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full with the pitch it sounds on, as `4:5:6@262.21718Hz` or `19@261.625565Hz(0 6 11)`, which is how a chord is stored and how two chords are told apart, while a **chord display text** is that same chord as it is drawn on screen, to the decimals set; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -100,7 +100,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Closing the tab in front puts a neighbour there. **[test]** **[browser]**
 - The last tab stays open, and its close control says so rather than doing nothing silently. **[test]** **[browser]**
 - With the setting near the title turned on, arriving at a tab sounds the chord that tab sounded last, whether that was your typed chord or one of its pinned ratio chords; editing a chord you have already arrived at does not replay it. **[test]** **[browser]**
-- A tab that has sounded nothing, or whose last chord no longer fits the notes in its field, sounds the typed chord on arrival. **[browser]**
+- A tab that has sounded nothing sounds the chord in its field on arrival. **[browser]**
+- A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, waveform, and decay are shared by every tab. **[test]**
 
@@ -114,7 +115,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A realization plays, and its control puts it back in the chord field as its own steps, which then matches itself with no error. **[test]** **[browser]**
 - A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the same colours. **[test]** **[browser]**
 - A drawn realization is labelled by its scale and steps, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
-- A drawn realization holds its steps whatever the divisions beside the results are changed to; it is let go only when the chord in the field takes another count of notes. **[test]** **[browser]**
+- A drawn realization holds its steps and its pitch whatever the divisions beside the results are changed to; it is let go only when its × is pressed. **[test]** **[browser]**
 - A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
 - A scale of nineteen places a just third closer than a scale of twelve, which is the point of looking. **[test]**
 
@@ -153,6 +154,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Every number the page shows reads to the decimals set in the settings window, two of them until the reader says otherwise. **[test]** **[browser]**
 - A chord handed back to the chord field carries its own pitch in full, whatever is shown. **[test]**
 
+## Two chords are the same chord when they are written the same
+
+- Two chords are the same chord when they are written the same, once written the one way a chord is written. A row of the chords that fit reads as pinned when what it is written as matches a pinned chord. **[test]**
+- A row that fits at another pitch after the chord in the field is edited reads as unpinned, and pinning it puts a second chord on the plot at that pitch. **[test]** **[browser]**
+
 ## A chord reads the same on the plot, in the strip, and in the table
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
@@ -160,19 +166,23 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord reads the same wherever it appears — the plot, the strip, and the table — and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
 - The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
-- The chord a tab sounds on arrival is in the strip and on the plot whether or not it is pinned, and reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
+- The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that no pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
+- That row points at the chord field when the field's own chord is what sounded, so arriving at the tab plays whatever the field now holds. **[test]** **[browser]**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
 - The row of the chord making sound is drawn heavier than the rest. **[browser]**
 - A note's drawn position matches its deviation. **[browser]**
-- Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on, your own note's frequency and cents, and the deviation. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
+- Hovering or focusing any note leads with where it stands in the chord and what it is named, as `1: G♭3`, and gives beneath that the frequency it lands on. Your own note's frequency and cents and the deviation come with it only where that chord carries one note per note of yours. Which chord it belongs to is the row it is drawn on and is left unsaid. **[browser]**
 - Deviations are far smaller than the span between notes, so the axis is not expected to show them; the hover readout carries them. **[browser]**
 - The plot reserves a row for each of its colours and one more for the chord sounded on arrival, so what is drawn never changes its height. **[browser]**
 - The sound is drawn on a square, and the readings beneath it hold their room whether they take one line or two, so the drawing keeps its size however many decimals are shown. **[browser]**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
-- A pinned chord is drawn from its own integers laid over your notes, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
-- A pinned chord is let go only when the chord in the field takes a different count of notes, since it carries one integer per note. Changing the reference pitch can change that count on its own, a pitch given in hertz or by name being read against it. **[test]** **[browser]**
-- A project that arrives holding a pin of a length its chord never had lets that pin go on opening, rather than leaving a plot colour spoken for and nothing drawn in it. **[test]**
+- A pinned chord is held as the chord it is, written out in full with the pitch it sounds on, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
+- A pinned chord is let go only when its × is pressed. Retuning the chord in the field, adding a note to it, taking one away, emptying it, or changing the base note leaves every pinned chord on the plot, on its colour, sounding the same frequencies. **[test]** **[browser]**
+- Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
+- The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
+- The plot is drawn whenever there is anything to draw — the chord in the field or any pinned chord — and gives its message only when there is nothing. **[browser]**
+- Where two pinned chords would read alike in the strip, the one whose base note is not the tab's own base note carries its pitch after its name. A pinned chord standing on the tab's base note reads plainly. **[browser]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 
@@ -260,10 +270,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, and picking a chord out of a tab's chord history are each a change of their own. **[test]**
 - Taking back a chord picked out of the chord history puts back both the fields and the order the history stood in. **[test]**
 - Dragging a note's volume is one change however far the slider travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, and one tab's from another's. **[test]** **[browser]**
-- A burst runs on through anything that records nothing of its own, so playing a chord part-way through a drag does not break it in two. **[test]**
+- A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
 - Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
-- Moving between tabs is not itself a change, and neither is playing a chord, filling the clipboard, or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
+- Moving between tabs is not itself a change, and neither is filling the clipboard or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
+- Playing a chord is a change of its own that Ctrl+Z reaches. Taking it back changes what the tab sounds on arrival and leaves the sound exactly as it is, neither starting nor stopping it. **[test]** **[browser]**
 - A page asked for what it already shows records no change, so Ctrl+Z never appears to do nothing. **[test]**
 - Undo and redo hold still at either end rather than wrapping. **[test]** **[browser]**
 - A fresh change drops whatever lay ahead of it. **[test]**

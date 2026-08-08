@@ -5,7 +5,7 @@ import { worstDeviation } from '../lib/chordRow';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
-import { apply, storeHolding } from '../store/statesUnderTest';
+import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
 
@@ -51,7 +51,7 @@ describe('the chords that fit what is in the field', () => {
         const ratioChords = rows.slice(scaleChordCount);
 
         expect(chordOf(ratioChords[0])).toBe('4:5:6');
-        const missed = ratioChords.map((row) => row.chord.rmsCents);
+        const missed = ratioChords.map((row) => row.rmsCents);
         expect(missed).toEqual([...missed].sort((one, other) => one - other));
     });
 
@@ -97,18 +97,36 @@ describe('the chords that fit what is in the field', () => {
         }
     });
 
-    it('says where on the plot each listed chord is held, and -1 for the rest', () => {
-        const { rows, pinSlots } = reading(justTriad, { type: 'togglePinned', chord: '4:5:6' });
+    it('says where on the plot each listed chord is held, by what the row is written as', () => {
+        const listed = reading(justTriad);
+        const majorTriad = listed.rows.find((row) => chordOf(row) === '4:5:6')!;
+
+        const { rows, pinSlots } = reading(justTriad, {
+            type: 'togglePinned',
+            chord: majorTriad.chord.representation,
+        });
         const held = rows.findIndex((row) => chordOf(row) === '4:5:6');
 
         expect(pinSlots[held]).toBe(0);
         expect(pinSlots.filter((slot) => slot >= 0)).toHaveLength(1);
     });
 
+    it('reads a row that now fits at another pitch as unpinned', () => {
+        const { rows, pinSlots } = reading(
+            justTriad,
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'setChordText', chordText: '0, 400, 700' },
+        );
+        const majorTriad = rows.findIndex((row) => chordOf(row) === '4:5:6');
+
+        expect(majorTriad).toBeGreaterThanOrEqual(0);
+        expect(pinSlots[majorTriad]).toBe(-1);
+    });
+
     it('draws a pinned chord the search no longer reaches', () => {
         const { pinned, rows } = reading(
             justTriad,
-            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setIntegerLimit', integerLimit: 4 },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
@@ -117,14 +135,17 @@ describe('the chords that fit what is in the field', () => {
         expect(pinned.map((held) => held.chord.name)).toEqual(['4:5:6']);
     });
 
-    it('lets a pinned chord go once the field takes another count of notes', () => {
-        const { pinned } = reading(
-            justTriad,
-            { type: 'togglePinned', chord: '4:5:6' },
-            { type: 'setChordText', chordText: '0, 700' },
-        );
+    it('draws a pinned chord on its own notes whatever the field takes', () => {
+        for (const chordText of ['0, 700', '', 'not a chord']) {
+            const { pinned } = reading(
+                justTriad,
+                { type: 'togglePinned', chord: MAJOR_TRIAD },
+                { type: 'setChordText', chordText },
+            );
 
-        expect(pinned).toEqual([]);
+            expect(pinned.map((held) => held.chord.representation)).toEqual([MAJOR_TRIAD]);
+            expect(pinned[0].chord.centsPerNote).toHaveLength(3);
+        }
     });
 
     it('lists nothing while the chord will not read', () => {
@@ -135,17 +156,20 @@ describe('the chords that fit what is in the field', () => {
     });
 
     it('hands over the chord this tab sounds on arrival while the plot draws none of it', () => {
-        const { selectedOffPlot } = reading(justTriad, { type: 'setLastPlayed', chord: '4:5:6' });
+        const { selectedOffPlot } = reading(justTriad, {
+            type: 'setLastPlayed',
+            chord: MAJOR_TRIAD,
+        });
 
         expect(selectedOffPlot?.name).toBe('4:5:6');
-        expect(selectedOffPlot?.fieldText).toMatch(/^4:5:6@\d/);
+        expect(selectedOffPlot?.representation).toBe(MAJOR_TRIAD);
     });
 
     it('leaves the chord sounded on arrival to the plot once it is drawn there', () => {
         const { selectedOffPlot } = reading(
             justTriad,
-            { type: 'setLastPlayed', chord: '4:5:6' },
-            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
         );
 
         expect(selectedOffPlot).toBeNull();

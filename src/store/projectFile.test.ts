@@ -43,8 +43,8 @@ describe('writing a project', () => {
             toleranceCents: 25,
             divisions: 12,
         });
-        expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6');
-        expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
+        expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6@440Hz');
+        expect(tab.playback).toEqual({ chordToSound: '4:5:6@440Hz' });
         expect(tab.history).toEqual({
             entries: [
                 { chord: '0 435 702 1137', referencePitch: 'C4' },
@@ -201,8 +201,74 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 10 held a pinned chord as whole numbers or scale steps, with no pitch of its own. */
+    const versionTen = (state: AppState): JsonObject => ({ ...written(state), version: 10 });
+
+    it('reads a version 10 project, holding every chord written out in full as it stands', () => {
+        const state = workedOn();
+        const carried = readProject(versionTen(state));
+        expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
+        expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);
+    });
+
+    it('reads a version 10 pinned chord at the pitch its tab drew it at', () => {
+        const document = withVersionTenChords(
+            { text: '0, 400, 700', referencePitch: 'C4' },
+            ['4:5:6', '19edo:0,6,11'],
+            '4:5:6',
+        );
+        const [tab] = readProject(document)?.tabs ?? [];
+
+        // 4:5:6 slid 3.91 cents up to fit the tempered triad, and is kept where it was drawn.
+        expect(tab.pinnedChords[0]).toBe('4:5:6@262.21718Hz');
+        expect(tab.pinnedChords[1]).toBe('19@261.625565Hz(0 6 11)');
+        expect(tab.lastPlayed).toBe('4:5:6@262.21718Hz');
+    });
+
+    it('reads a version 10 pinned chord its tab never drew, standing it on the base note', () => {
+        const document = withVersionTenChords(
+            { text: '0, 400', referencePitch: 'C4' },
+            ['4:5:6'],
+            'your chord',
+        );
+        const [tab] = readProject(document)?.tabs ?? [];
+
+        expect(tab.pinnedChords[0]).toBe('4:5:6@261.625565Hz');
+        expect(tab.lastPlayed).toBe('your chord');
+    });
+
+    /** A version 10 project whose first tab holds these chords, as version 10 wrote them. */
+    const withVersionTenChords = (
+        chord: JsonObject,
+        pinnedChords: string[],
+        chordToSound: string,
+    ): JsonObject => {
+        const document = versionTen(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            project: {
+                ...project,
+                tabs: [
+                    {
+                        ...tab,
+                        chord,
+                        plot: {
+                            pinnedChords: [
+                                ...pinnedChords,
+                                ...Array.from({ length: 6 - pinnedChords.length }, () => null),
+                            ],
+                        },
+                        playback: { chordToSound },
+                    },
+                ],
+            },
+        };
+    };
+
     /** Version 9 ranked the chords that fit by RMS or by complexity, and by nothing else. */
-    const versionNine = (state: AppState): JsonObject => ({ ...written(state), version: 9 });
+    const versionNine = (state: AppState): JsonObject => ({ ...versionTen(state), version: 9 });
 
     it('reads a version 9 project, keeping the column it was ranked by', () => {
         const byComplexity: AppState = { ...workedOn(), sortColumn: 'complexity' };

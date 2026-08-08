@@ -16,8 +16,8 @@ type CandidateTableProps = {
     sortColumn: SortColumn;
     onSortColumnChange: (column: SortColumn) => void;
     soundingChord: string | null;
-    onPin: (key: string) => void;
-    onPlay: (key: string, frequencies: number[]) => void;
+    onPin: (chord: string) => void;
+    onPlay: (chord: string, frequencies: number[]) => void;
     /** Puts a chord's own notes into the chord field. */
     onPutInField: (text: string) => void;
     /** What the table window shows while no chord is listed. */
@@ -99,21 +99,21 @@ export function CandidateTable({
                         const playedOnAScale = chord.scale !== null;
                         return (
                             <tr
-                                key={chord.key}
+                                key={chord.representation}
                                 className={`${playedOnAScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
                                 // The button cells are not part of the pin target, including the
                                 // padding around the buttons.
                                 onClick={(event) => {
                                     if ((event.target as HTMLElement).closest('.row-actions')) return;
-                                    onPin(chord.key);
+                                    onPin(chord.representation);
                                 }}
                                 aria-selected={pinned}
                             >
                                 <td className="row-actions">
                                     <PlayButton
                                         chord={chord.name}
-                                        sounding={soundingChord === chord.key}
-                                        onToggle={() => onPlay(chord.key, chord.frequencies)}
+                                        sounding={soundingChord === chord.representation}
+                                        onToggle={() => onPlay(chord.representation, chord.frequencies)}
                                     />
                                 </td>
                                 <td>
@@ -125,7 +125,7 @@ export function CandidateTable({
                                         <ChordName steps={chord.steps} scale={chord.scale} />
                                     </span>
                                 </td>
-                                <td>{show.plain(chord.rmsCents)}</td>
+                                <td>{show.plain(row.rmsCents)}</td>
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
                                 <td>{row.limit ?? NOTHING_TO_SAY}</td>
                                 <td>

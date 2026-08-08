@@ -5,7 +5,7 @@ import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
-import { apply } from './statesUnderTest';
+import { MAJOR_TRIAD, apply } from './statesUnderTest';
 import type { Action, AppState } from './rememberedState';
 
 const withTabs = (count: number): AppState =>
@@ -209,13 +209,34 @@ describe('the record of chords entered', () => {
     });
 });
 
-describe('pinned ratio chords', () => {
+describe('pinned chords', () => {
     it('pins into the first free colour and unpins on a second toggle', () => {
-        const pinned = apply(initialState(), { type: 'togglePinned', chord: '4:5:6' });
-        expect(activeTabOf(pinned).pinnedChords[0]).toBe('4:5:6');
+        const pinned = apply(initialState(), { type: 'togglePinned', chord: MAJOR_TRIAD });
+        expect(activeTabOf(pinned).pinnedChords[0]).toBe(MAJOR_TRIAD);
 
-        const unpinned = apply(pinned, { type: 'togglePinned', chord: '4:5:6' });
+        const unpinned = apply(pinned, { type: 'togglePinned', chord: MAJOR_TRIAD });
         expect(activeTabOf(unpinned).pinnedChords[0]).toBeNull();
+    });
+
+    it('holds the same chord once, however it was written', () => {
+        const twice = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '19@261.625565Hz(0 6 11)' },
+            { type: 'togglePinned', chord: '19@261.625565Hz(0, 6, 11)' },
+        );
+        expect(activeTabOf(twice).pinnedChords.filter((chord) => chord !== null)).toHaveLength(0);
+    });
+
+    it('holds the same whole numbers at another pitch as a second chord', () => {
+        const both = apply(
+            initialState(),
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: '4:5:6@262.217374Hz' },
+        );
+        expect(activeTabOf(both).pinnedChords.slice(0, 2)).toEqual([
+            MAJOR_TRIAD,
+            '4:5:6@262.217374Hz',
+        ]);
     });
 
     it('leaves the remaining colours alone when one chord is unpinned', () => {
@@ -244,23 +265,46 @@ describe('pinned ratio chords', () => {
         const state = apply(
             initialState(),
             { type: 'setChordText', chordText: '0, 386, 702' },
-            { type: 'togglePinned', chord: '4:5:6' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setIntegerLimit', integerLimit: 4 },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
-        expect(activeTabOf(state).pinnedChords[0]).toBe('4:5:6');
+        expect(activeTabOf(state).pinnedChords[0]).toBe(MAJOR_TRIAD);
     });
 
-    it('releases a pinned chord once the chord in the field takes another count of notes', () => {
-        const state = apply(
+    it('keeps every pinned chord through anything typed into the fields', () => {
+        const pinned = apply(
             initialState(),
             { type: 'setChordText', chordText: '0, 386, 702' },
-            { type: 'togglePinned', chord: '4:5:6' },
-            { type: 'togglePinned', chord: '4:5:6:8' },
-            { type: 'setChordText', chordText: '0, 386, 702, 1200' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: '19@261.625565Hz(0 6 11)' },
         );
-        expect(activeTabOf(state).pinnedChords[0]).toBeNull();
-        expect(activeTabOf(state).pinnedChords[1]).toBe('4:5:6:8');
+
+        const edited = apply(
+            pinned,
+            // A chord of another count of notes, a retuning, an empty field, and another base note.
+            { type: 'setChordText', chordText: '0, 386, 702, 1200' },
+            { type: 'setChordText', chordText: '0, 400, 700' },
+            { type: 'setChordText', chordText: '' },
+            { type: 'setReferenceText', referenceText: 'A4' },
+        );
+        expect(activeTabOf(edited).pinnedChords.slice(0, 2)).toEqual([
+            MAJOR_TRIAD,
+            '19@261.625565Hz(0 6 11)',
+        ]);
+    });
+
+    it('keeps every pinned chord when a chord is picked out of the chord history', () => {
+        const pinned = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '0, 386, 702' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'setChordText', chordText: '0, 700' },
+        );
+        const picked = apply(pinned, { type: 'pickEnteredChord', index: 1 });
+
+        expect(activeTabOf(picked).chordText).toBe('0 386 702');
+        expect(activeTabOf(picked).pinnedChords[0]).toBe(MAJOR_TRIAD);
     });
 });
 
