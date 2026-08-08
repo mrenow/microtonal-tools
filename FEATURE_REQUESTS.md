@@ -8,4 +8,4 @@ This page is where a request starts. Jot it down here under a `##` heading, in a
 
 # New requests
 
-Nothing waiting. The three requests written here on 8 August 2026 — a play button beside your chord on the frequency comparison screen, the formatting and layout tidy-up, and copy and paste being blocked — now have their own files under [feature-requests](feature-requests).
+Nothing waiting.
