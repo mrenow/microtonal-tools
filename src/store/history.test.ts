@@ -9,8 +9,14 @@ import {
 import { activeTabOf, initialState } from './reducer';
 import type { Action, AppState } from './rememberedState';
 
+/**
+ * Puts a history through a run of actions, well apart in time so that none of them burst together.
+ *
+ * A test about bursts hands the reducer its own times instead.
+ */
+let clock = 0;
 const walk = (history: History, ...actions: StoreAction[]): History =>
-    actions.reduce(historyReducer, history);
+    actions.reduce((held, action) => historyReducer(held, { action, at: (clock += 10_000) }), history);
 
 const from = (...actions: StoreAction[]): History => walk(startingFrom(initialState()), ...actions);
 
@@ -175,7 +181,7 @@ describe('a run of changes walked back and forward again', () => {
                 const pool = POOL(history.page);
                 const action = pool[Math.floor(next() * pool.length)];
                 run.push(action);
-                history = historyReducer(history, action);
+                history = historyReducer(history, { action, at: (clock += 10_000) });
             }
 
             const before = workOf(history);
@@ -185,9 +191,9 @@ describe('a run of changes walked back and forward again', () => {
             for (let presses = 1; presses <= depth; presses += 1) {
                 let walked = history;
                 for (let back = 0; back < presses; back += 1)
-                    walked = historyReducer(walked, { type: 'undo' });
+                    walked = walk(walked, { type: 'undo' });
                 for (let forward = 0; forward < presses; forward += 1)
-                    walked = historyReducer(walked, { type: 'redo' });
+                    walked = walk(walked, { type: 'redo' });
 
                 expect(workOf(walked), `${presses} back and forward again over ${JSON.stringify(run)}`).toBe(before);
             }
@@ -211,5 +217,70 @@ describe('how far back the history reaches', () => {
 
         expect(tapped.behind).toHaveLength(history.behind.length);
         expect(tapped.behind[0]).toEqual(history.behind[0]);
+    });
+});
+
+describe('a run of changes close together in time', () => {
+    const dragging = (...at: number[]): History =>
+        at.reduce(
+            (held, moment, step) =>
+                historyReducer(held, {
+                    action: { type: 'setNoteVolume', note: 0, volume: 0.1 * (step + 1) },
+                    at: moment,
+                }),
+            from(),
+        );
+
+    const behind = (history: History) => history.behind.length;
+
+    it('makes one change of a drag with no pause in it', () => {
+        expect(behind(dragging(0, 100, 200, 300, 400))).toBe(1);
+    });
+
+    it('parts at a pause, so letting go and dragging again is two', () => {
+        expect(behind(dragging(0, 100, 200, 900, 1000))).toBe(2);
+    });
+
+    it('goes back to where the drag began, in one press', () => {
+        const dragged = dragging(0, 100, 200, 300);
+        const back = walk(dragged, { type: 'undo' });
+        expect(back.page.tabs[0].noteVolumes).toEqual([]);
+        expect(dragged.page.tabs[0].noteVolumes).toEqual([0.4]);
+    });
+
+    it('keeps one note apart from another, and one tab apart from another', () => {
+        const twoNotes = historyReducer(
+            historyReducer(from(), { action: { type: 'setNoteVolume', note: 0, volume: 0.2 }, at: 0 }),
+            { action: { type: 'setNoteVolume', note: 1, volume: 0.2 }, at: 100 },
+        );
+        expect(behind(twoNotes)).toBe(2);
+    });
+
+    it('runs on through what records nothing of its own', () => {
+        const interrupted = historyReducer(
+            historyReducer(
+                historyReducer(from(), {
+                    action: { type: 'setNoteVolume', note: 0, volume: 0.2 },
+                    at: 0,
+                }),
+                { action: { type: 'setLastPlayed', chord: '4:5:6' }, at: 100 },
+            ),
+            { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
+        );
+        expect(behind(interrupted)).toBe(1);
+    });
+
+    it('starts afresh after a change of another kind', () => {
+        const parted = historyReducer(
+            historyReducer(
+                historyReducer(from(), {
+                    action: { type: 'setNoteVolume', note: 0, volume: 0.2 },
+                    at: 0,
+                }),
+                { action: typing('0, 700'), at: 100 },
+            ),
+            { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
+        );
+        expect(behind(parted)).toBe(3);
     });
 });

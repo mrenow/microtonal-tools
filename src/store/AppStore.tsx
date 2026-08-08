@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import { historyReducer, startingFrom } from './history';
+import { historyReducer, stamping, startingFrom } from './history';
 import { StoreContext } from './useStore';
 import { loadState, saveState } from './persistence';
 import { saveProject } from './projectLibrary';
@@ -21,15 +21,16 @@ function keep(state: AppState): void {
 }
 
 export function AppStore({ children }: { children: ReactNode }) {
-    const [history, dispatch] = useReducer(historyReducer, undefined, () =>
+    const [history, stamp] = useReducer(historyReducer, undefined, () =>
         startingFrom(loadState() ?? initialState()),
     );
+    const dispatch = useMemo(() => stamping(stamp), [stamp]);
     const state = history.page;
     const behind = history.behind.length > 0;
     const ahead = history.ahead.length > 0;
     const store = useMemo(
         () => ({ state, dispatch, changesEitherSide: { behind, ahead } }),
-        [state, behind, ahead],
+        [state, dispatch, behind, ahead],
     );
 
     const latestState = useRef(state);

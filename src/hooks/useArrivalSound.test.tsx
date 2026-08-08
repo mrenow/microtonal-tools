@@ -3,7 +3,7 @@ import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { parseChordInput } from '../lib/parseChordInput';
 import type { Player } from '../lib/usePlayer';
-import { historyReducer, startingFrom } from '../store/history';
+import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
@@ -42,10 +42,11 @@ function pageWith(...actions: Action[]) {
     }
 
     function Page({ children }: { children: ReactNode }) {
-        const [history, dispatch] = useReducer(historyReducer, undefined, () =>
+        const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
         const state = history.page;
+        const dispatch = stamping(stamp);
         dispatchTo = dispatch;
         return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
     }

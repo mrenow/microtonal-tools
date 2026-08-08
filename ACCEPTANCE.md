@@ -248,7 +248,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - One history covers the whole page rather than one tab each, so Ctrl+Z takes back the last change made anywhere in it. **[test]** **[browser]**
 - Taking back a change made on another tab brings that tab to the front, so the change is seen going. **[test]** **[browser]**
 - However many times Ctrl+Z is pressed, the same number of Ctrl+Shift+Z presses brings the page back exactly as it was, including anything changed in between that records nothing of its own. **[test]**
-- Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, moving a note's volume, and picking a chord out of a tab's record are each a change of their own. **[test]**
+- Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, and picking a chord out of a tab's record are each a change of their own. **[test]**
+- Dragging a note's volume is one change however far the slider travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, and one tab's from another's. **[test]** **[browser]**
+- A burst runs on through anything that records nothing of its own, so playing a chord part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its record. **[test]** **[browser]**
 - Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
 - Moving between tabs is not itself a change, and neither is playing a chord, filling the clipboard, or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**

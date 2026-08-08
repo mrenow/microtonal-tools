@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { worstDeviation } from '../lib/chordRow';
-import { historyReducer, startingFrom } from '../store/history';
+import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
@@ -19,10 +19,11 @@ function reading(...actions: Action[]): ChordsThatFit {
     }
 
     function Page({ children }: { children: ReactNode }) {
-        const [history, dispatch] = useReducer(historyReducer, undefined, () =>
+        const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
         const state = history.page;
+        const dispatch = stamping(stamp);
         return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
     }
 

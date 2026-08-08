@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../lib/usePlayer';
-import { historyReducer, startingFrom } from '../store/history';
+import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { apply } from '../store/statesUnderTest';
@@ -46,7 +46,7 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
     }
 
     function Page({ children }: { children: ReactNode }) {
-        const [history, dispatch] = useReducer(historyReducer, undefined, () => {
+        const [history, stamp] = useReducer(historyReducer, undefined, () => {
             const three = apply(initialState(), { type: 'addTab' }, { type: 'addTab' });
             const order = three.tabs.map((tab) => tab.id);
             return startingFrom(apply(
@@ -59,6 +59,7 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
             ));
         });
         const state = history.page;
+        const dispatch = stamping(stamp);
         held = state;
         return <StoreContext.Provider value={{ state, dispatch, changesEitherSide: { behind: history.behind.length > 0, ahead: history.ahead.length > 0 } }}>{children}</StoreContext.Provider>;
     }
