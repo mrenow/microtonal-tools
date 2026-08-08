@@ -189,6 +189,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
 - Pressing the control again stops what is playing. **[test]** **[browser]**
 - Playing from the first tab starts again whether or not the tabs were already playing. **[test]**
+- A control in the Sound Bar, beside the one that plays from the tab in front, plays the tabs in turn from the first tab of the run, and carries the shortcut that does the same. **[test]** **[browser]**
+- Playing from the first tab starts at the first tab the run covers, so a run narrowed to tabs picked out starts at the first of those rather than at the first tab of the strip. **[test]** **[browser]**
 - A tab left out of a picking of several is passed over. **[test]**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
 

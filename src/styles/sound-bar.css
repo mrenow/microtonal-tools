@@ -14,7 +14,15 @@
   border-radius: 10px;
 }
 
-.sound-bar__play {
+/* Playing from the first tab and playing from the tab in front, side by side as one transport. */
+.sound-bar__transport-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bar-control-height);
+}
+
+.sound-bar__transport {
   width: var(--bar-control-height);
   height: var(--bar-control-height);
   flex: none;
@@ -29,20 +37,20 @@
   cursor: pointer;
 }
 
-.sound-bar__play svg {
+.sound-bar__transport svg {
   width: 12px;
   height: 12px;
   fill: currentColor;
 }
 
+.sound-bar__transport:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
 .sound-bar__play[aria-pressed='true'] {
   border-color: var(--series-1);
   color: var(--series-1);
-}
-
-.sound-bar__play:focus-visible {
-  outline: 2px solid var(--series-1);
-  outline-offset: 1px;
 }
 
 /* How loud, with what sound, and how long it takes to fade: three controls read as one group. */

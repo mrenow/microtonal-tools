@@ -1,0 +1,97 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useReducer, type ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import type { Autoplay } from '../hooks/useAutoplay';
+import { hotkeyTextFor } from '../lib/hotkeys';
+import { historyReducer, stamping, startingFrom } from '../store/history';
+import { initialState } from '../store/reducer';
+import type { Action } from '../store/rememberedState';
+import { apply, storeHolding } from '../store/statesUnderTest';
+import { StoreContext } from '../store/useStore';
+import { SoundBar } from './SoundBar';
+
+/** An autoplay that only records which of its entry points a control asked for. */
+function autoplayUnderTest(): Autoplay & { asked: string[] } {
+    const asked: string[] = [];
+    return {
+        asked,
+        running: false,
+        toggle: () => asked.push('toggle'),
+        fromTheStart: () => asked.push('fromTheStart'),
+        stop: () => asked.push('stop'),
+        interrupt: () => asked.push('interrupt'),
+    };
+}
+
+/**
+ * The Sound Bar over a page of three tabs, with an autoplay whose entry points are recorded.
+ *
+ * Further changes are given as a function of the tabs' ids, since a tab's id is drawn at random as
+ * the page is set up.
+ */
+function barOver(andThen: (order: string[]) => Action[] = () => []) {
+    const autoplay = autoplayUnderTest();
+
+    function Page({ children }: { children: ReactNode }) {
+        const [history, stamp] = useReducer(historyReducer, undefined, () => {
+            const three = apply(initialState(), { type: 'addTab' }, { type: 'addTab' });
+            const order = three.tabs.map((tab) => tab.id);
+            return startingFrom(apply(three, ...andThen(order)));
+        });
+        return (
+            <StoreContext.Provider value={storeHolding(history, stamping(stamp))}>
+                {children}
+            </StoreContext.Provider>
+        );
+    }
+
+    render(
+        <Page>
+            <SoundBar autoplay={autoplay} />
+        </Page>,
+    );
+
+    return {
+        autoplay,
+        fromTheFirst: () => screen.getByTestId('autoplay-from-start'),
+        play: () => screen.getByTestId('autoplay'),
+    };
+}
+
+describe('the controls that play the tabs in turn', () => {
+    it('asks for a run from the first tab when the control beside play is pressed', () => {
+        const bar = barOver();
+        fireEvent.click(bar.fromTheFirst());
+
+        expect(bar.autoplay.asked).toEqual(['fromTheStart']);
+    });
+
+    it('leaves the play control starting and stopping the run as it did', () => {
+        const bar = barOver();
+        fireEvent.click(bar.play());
+
+        expect(bar.autoplay.asked).toEqual(['toggle']);
+    });
+
+    it('says on both controls how many tabs the run covers', () => {
+        const bar = barOver((order) => [
+            { type: 'selectTab', id: order[1] },
+            { type: 'selectTab', id: order[2], add: true },
+        ]);
+
+        expect(bar.fromTheFirst().getAttribute('aria-label')).toBe(
+            'Play the 2 picked-out tabs from the first',
+        );
+        expect(bar.play().getAttribute('aria-label')).toBe(
+            'Play the 2 picked-out tabs in turn from this one',
+        );
+    });
+
+    it('names the shortcut for playing from the first on the control that does it', () => {
+        const bar = barOver();
+
+        expect(bar.fromTheFirst().getAttribute('title')).toContain(
+            hotkeyTextFor('playFromTheStart'),
+        );
+    });
+});
