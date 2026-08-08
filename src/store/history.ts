@@ -220,7 +220,11 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
 
     // Leaving the last change as it stands, so that a play button pressed part-way through typing
     // neither puts what lies ahead out of reach, nor wipes the draft, nor breaks the burst in two.
-    if (changeKindOf[action.type] === 'recordsNothing') return { ...history, page };
+    // Another tab coming to the front does end the run: what is typed next belongs to that tab.
+    if (changeKindOf[action.type] === 'recordsNothing') {
+        const movedTab = page.activeTabId !== history.page.activeTabId;
+        return { ...history, page, lastChange: movedTab ? null : history.lastChange };
+    }
 
     // Anything recorded settles the field it came from, one keystroke aside.
     const settled = action.type === 'typeInField' ? page : withNoDraft(page);
@@ -248,5 +252,8 @@ export function historyReducer(history: History, { action, at }: Arriving): Hist
     };
 }
 
+/** A draft waiting on another tab is that tab's, so a change made here leaves it standing. */
 const withNoDraft = (page: AppState): AppState =>
-    page.draft === null ? page : { ...page, draft: null };
+    page.draft === null || page.draft.tabId !== page.activeTabId
+        ? page
+        : { ...page, draft: null };

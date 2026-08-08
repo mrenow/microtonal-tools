@@ -272,7 +272,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Pressing Enter ends the run, so a second entry typed straight after the first is a change of its own however soon it comes. **[test]** **[browser]**
 - Retyping what a field already holds is one change, not a burst followed by a discard, and leaving such a field lets the caret go. **[test]** **[browser]**
 - Escape throws what was typed away as a change of its own, so one press of Ctrl+Z brings it back. Typing resumed afterwards does not join it. **[test]** **[browser]**
-- A half-typed chord stands through playing a chord, moving tab, and a run through the tabs. **[test]** **[browser]**
+- Moving to another tab keeps what stands half typed, against the tab it was typed in. Leaving a field is leaving a field, whether by pressing Enter, clicking away, or going to another tab. **[test]** **[browser]**
+- An entry the field would not have kept is thrown away by moving tab, as it is by leaving the field any other way. **[test]**
+- Typing and then moving tab is one press of Ctrl+Z, and the press brings that tab back to the front. **[test]** **[browser]**
+- A half-typed chord stands through playing a chord and through a run of the tabs, a run moving the tab in front without the reader having left anything. It waits for its own tab to come round rather than showing against another tab's chord, and is kept by nothing done on any other tab. **[test]** **[browser]**
 - Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut. **[browser]**
 - Each is unavailable when there is nothing behind or nothing ahead, so a press that reached something out of sight is told apart from one that reached nothing. **[browser]**
 

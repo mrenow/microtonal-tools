@@ -58,8 +58,14 @@ export type FieldName =
     | 'divisions'
     | 'toleranceCents';
 
-/** Text standing in a field before Enter or blur keeps it, and which field it stands in. */
-export type Draft = { field: FieldName; text: string };
+/**
+ * Text standing in a field before Enter or blur keeps it, and where it stands.
+ *
+ * A draft belongs to the tab it was typed in. A run through the tabs moves the tab in front without
+ * the reader having left anything, so the draft waits for its own tab to come round again rather
+ * than showing against another tab's chord.
+ */
+export type Draft = { tabId: TabId; field: FieldName; text: string };
 
 export type AppState = {
     tabs: ChordTab[];
@@ -90,8 +96,7 @@ export type AppState = {
     /**
      * Text standing in a field before it is kept, or null while no field is part-way typed into.
      *
-     * One slot is enough: only one field can hold the caret. It belongs to the tab in front, which
-     * is put back alongside it when a change is taken back.
+     * One slot is enough: only one field can hold the caret.
      */
     draft: Draft | null;
     /** A field the caret belongs in, put there by a change being taken back or put forward. */
@@ -144,8 +149,8 @@ export type Action =
     /** Holds what has been typed into a field so far, before the reader has finished with it. */
     | { type: 'typeInField'; field: FieldName; text: string }
     /** The field could not keep what was typed, or it was what the field already held. */
-    | { type: 'putFieldBack' }
+    | { type: 'putFieldBack'; field: FieldName }
     /** Escape in a field: what was typed is thrown away. */
-    | { type: 'discardDraft' }
+    | { type: 'discardDraft'; field: FieldName }
     /** A field saying it has taken the caret that a change taken back asked it to take. */
     | { type: 'takeDraftFocus' };

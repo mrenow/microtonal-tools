@@ -10,15 +10,18 @@ import { useAppState, useDispatch } from '../store/useStore';
  * change the reader never asked for at that moment, and putting what lay ahead out of reach.
  */
 export function useDrafting(field: FieldName): Drafting {
-    const { draft, focusDraftField } = useAppState();
+    const { draft, focusDraftField, activeTabId } = useAppState();
     const dispatch = useDispatch();
 
+    // A draft belonging to another tab is that tab's to show, so this field holds what it kept.
+    const standingHere = draft?.field === field && draft.tabId === activeTabId;
+
     return {
-        text: draft?.field === field ? draft.text : null,
+        text: standingHere ? draft.text : null,
         onType: (text) => dispatch({ type: 'typeInField', field, text }),
-        onPutBack: () => dispatch({ type: 'putFieldBack' }),
-        onDiscard: () => dispatch({ type: 'discardDraft' }),
-        wanted: focusDraftField === field,
+        onPutBack: () => dispatch({ type: 'putFieldBack', field }),
+        onDiscard: () => dispatch({ type: 'discardDraft', field }),
+        wanted: focusDraftField === field && standingHere,
         onTakeFocus: () => dispatch({ type: 'takeDraftFocus' }),
     };
 }

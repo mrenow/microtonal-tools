@@ -150,6 +150,8 @@ describe('a run of changes walked back and forward again', () => {
         typing('0, 700'),
         typing('0, 386, 702'),
         typing('4:5:6'),
+        { type: 'typeInField', field: 'chord', text: '0, 5' },
+        { type: 'typeInField', field: 'beats', text: '3' },
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setReferenceText', referenceText: 'C4' },
         { type: 'addTab' },
@@ -182,6 +184,13 @@ describe('a run of changes walked back and forward again', () => {
                 const action = pool[Math.floor(next() * pool.length)];
                 run.push(action);
                 history = historyReducer(history, { action, at: (clock += 10_000) });
+
+                // A draft is only ever shown against the tab it was typed in, so one belonging to
+                // another tab could never be seen, taken back, or kept.
+                const { draft, tabs } = history.page;
+                if (draft) {
+                    expect(tabs.some((tab) => tab.id === draft.tabId), JSON.stringify(run)).toBe(true);
+                }
             }
 
             const before = workOf(history);
@@ -332,7 +341,7 @@ describe('typing that has not been kept yet', () => {
 
     it('is one change to retype what a field already holds, the entry being put back', () => {
         const typed = typedAt(0, 60, 120, 180, 240);
-        const putBack = historyReducer(typed, { action: { type: 'putFieldBack' }, at: 4000 });
+        const putBack = historyReducer(typed, { action: { type: 'putFieldBack', field: 'chord' }, at: 4000 });
 
         expect(putBack.behind).toHaveLength(1);
         expect(draftOf(putBack)).toBeNull();
@@ -341,7 +350,7 @@ describe('typing that has not been kept yet', () => {
 
     it('brings back what was thrown away by Escape', () => {
         const typed = typedAt(0, 60, 120);
-        const escaped = historyReducer(typed, { action: { type: 'discardDraft' }, at: 200 });
+        const escaped = historyReducer(typed, { action: { type: 'discardDraft', field: 'chord' }, at: 200 });
 
         expect(draftOf(escaped)).toBeNull();
         expect(draftOf(walk(escaped, { type: 'undo' }))).toBe('4:5');
@@ -349,7 +358,7 @@ describe('typing that has not been kept yet', () => {
 
     it('does not let typing resumed after an Escape join the throwing away', () => {
         const escaped = historyReducer(typedAt(0, 60, 120), {
-            action: { type: 'discardDraft' },
+            action: { type: 'discardDraft', field: 'chord' },
             at: 200,
         });
         const again = historyReducer(escaped, { action: keystroke('0'), at: 260 });
@@ -467,5 +476,156 @@ describe('a field the history cannot see', () => {
         // Nothing is left over to be kept on the way out, so what lies ahead stays reachable.
         const leftAlone = historyReducer(takenBack, { action: keeping, at: 60 });
         expect(chordOf(walk(leftAlone, { type: 'redo' }))).toBe('0, 700');
+    });
+});
+
+describe('a field half typed into when another tab comes to the front', () => {
+    const typeIn = (field: FieldName, text: string): StoreAction => ({
+        type: 'typeInField',
+        field,
+        text,
+    });
+
+    const twoTabs = () => {
+        const opened = from(typing('0, 700'), { type: 'addTab' }, typing('4:5:6'));
+        return { history: opened, tabs: opened.page.tabs.map((tab) => tab.id) };
+    };
+
+    it('lands on the tab it was typed in, not the one arrived at', () => {
+        const { history, tabs } = twoTabs();
+        const halfTyped = walk(history, typeIn('chord', '9, 9, 9'));
+        const moved = walk(halfTyped, { type: 'selectTab', id: tabs[0] });
+
+        expect(moved.page.tabs[1].chordText).toBe('9, 9, 9');
+        expect(moved.page.tabs[0].chordText).toBe('0, 700');
+        expect(moved.page.draft).toBeNull();
+    });
+
+    it('leaves nothing standing to be kept against the tab arrived at', () => {
+        const { history, tabs } = twoTabs();
+        const moved = walk(
+            history,
+            typeIn('chord', '9, 9, 9'),
+            { type: 'selectTab', id: tabs[0] },
+            typing('9, 9, 9'),
+        );
+
+        // Keeping it again on the tab arrived at is the reader's own doing, not the draft's.
+        expect(moved.page.tabs[1].chordText).toBe('9, 9, 9');
+    });
+
+    it('throws away an entry the field would not have kept', () => {
+        const { history, tabs } = twoTabs();
+        const moved = walk(history, typeIn('beats', 'not a count'), {
+            type: 'selectTab',
+            id: tabs[0],
+        });
+
+        expect(moved.page.tabs[1].beats).toBe('1');
+        expect(moved.page.draft).toBeNull();
+    });
+
+    it('reads a number field the same way its own control would', () => {
+        const { history, tabs } = twoTabs();
+        const moved = walk(history, typeIn('integerLimit', '0096'), {
+            type: 'selectTab',
+            id: tabs[0],
+        });
+
+        expect(moved.page.tabs[1].integerLimit).toBe(96);
+    });
+
+    it('is taken back along with the typing, in one press', () => {
+        const { history, tabs } = twoTabs();
+        const moved = walk(history, typeIn('chord', '9, 9, 9'), { type: 'selectTab', id: tabs[0] });
+        const back = walk(moved, { type: 'undo' });
+
+        expect(back.page.tabs[1].chordText).toBe('4:5:6');
+        expect(back.page.draft).toBeNull();
+    });
+
+    it('ends the run, so typing on the tab arrived at is a change of its own', () => {
+        const { history, tabs } = twoTabs();
+        const moved = historyReducer(
+            historyReducer(history, { action: typeIn('chord', '9'), at: 0 }),
+            { action: { type: 'selectTab', id: tabs[0] }, at: 60 },
+        );
+        const typedThere = historyReducer(moved, { action: typeIn('chord', '8'), at: 120 });
+
+        expect(typedThere.behind).toHaveLength(moved.behind.length + 1);
+    });
+
+    it('is settled by every way the reader leaves the tab', () => {
+        const theReaderLeaves: StoreAction[] = [
+            { type: 'stepTab', by: -1 },
+            { type: 'addTab' },
+            { type: 'closeActiveTab' },
+        ];
+
+        for (const move of theReaderLeaves) {
+            const { history } = twoTabs();
+            const moved = walk(history, typeIn('chord', '9, 9, 9'), move);
+            expect(moved.page.draft, `after ${move.type}`).toBeNull();
+        }
+    });
+
+    it('waits for its own tab rather than being kept on a beat of a run', () => {
+        const { history, tabs } = twoTabs();
+        const halfTyped = walk(history, typeIn('chord', '9, 9'));
+        const aBeatOn = walk(halfTyped, { type: 'visitTab', id: tabs[0] });
+
+        // Still standing, and still belonging to the tab it was typed in.
+        expect(aBeatOn.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+        expect(aBeatOn.page.tabs[1].chordText).toBe('4:5:6');
+    });
+});
+
+describe('a draft waiting on the tab it was typed in', () => {
+    const typeIn = (field: FieldName, text: string): StoreAction => ({
+        type: 'typeInField',
+        field,
+        text,
+    });
+
+    /** Two tabs, the reader typing on the second, then a run moving to the first. */
+    const parked = () => {
+        const opened = from(typing('0, 700'), { type: 'addTab' }, typing('4:5:6'));
+        const tabs = opened.page.tabs.map((tab) => tab.id);
+        return { tabs, history: walk(opened, typeIn('chord', '9, 9'), { type: 'visitTab', id: tabs[0] }) };
+    };
+
+    it('is left standing by a field on the tab in front being put back', () => {
+        const { history, tabs } = parked();
+        const blurred = walk(history, { type: 'putFieldBack', field: 'chord' });
+        expect(blurred.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+    });
+
+    it('is left standing by Escape in a field on the tab in front', () => {
+        const { history, tabs } = parked();
+        const escaped = walk(history, { type: 'discardDraft', field: 'chord' });
+        expect(escaped.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+    });
+
+    it('is left standing by a change made on the tab in front', () => {
+        const { history, tabs } = parked();
+        const elsewhere = walk(history, { type: 'togglePinned', chord: '4:5:6' });
+        expect(elsewhere.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+    });
+
+    it('is left standing by the reader moving between other tabs', () => {
+        const { history, tabs } = parked();
+        const opened = walk(history, { type: 'addTab' });
+        const moved = walk(opened, { type: 'selectTab', id: tabs[0] });
+        expect(moved.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+    });
+
+    it('is there again on coming back to its own tab, and is kept on leaving it', () => {
+        const { history, tabs } = parked();
+        const back = walk(history, { type: 'selectTab', id: tabs[1] });
+        expect(back.page.draft).toEqual({ tabId: tabs[1], field: 'chord', text: '9, 9' });
+
+        const awayAgain = walk(back, { type: 'selectTab', id: tabs[0] });
+        expect(awayAgain.page.tabs[1].chordText).toBe('9, 9');
+        expect(awayAgain.page.draft).toBeNull();
     });
 });

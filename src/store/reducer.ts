@@ -2,10 +2,11 @@ import { DEFAULT_BEATS } from '../lib/beats';
 import { canonicalChordText } from '../lib/canonicalChord';
 import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { noteCountOfKey } from '../lib/chordKey';
+import { DRAFTED_FIELDS } from './draftedField';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
-import type { Action, AppState, ChordTab, RecordedChord, TabId } from './rememberedState';
+import type { Action, AppState, ChordTab, FieldName, RecordedChord, TabId } from './rememberedState';
 
 /** Chord entries one tab keeps before the oldest drop off. */
 const MOST_ENTERED_CHORDS = 40;
@@ -122,8 +123,39 @@ function pickedAfter(
 /** Wraps an index into the tab list, so stepping past either end lands on the other. */
 const wrap = (index: number, length: number): number => ((index % length) + length) % length;
 
+/**
+ * Actions by which the reader themselves leaves the tab they are on.
+ *
+ * A run through the tabs is not among them: it moves the tab in front without the reader having
+ * left anything, so what they are typing waits for its own tab rather than being kept on a beat.
+ */
+const THE_READER_LEAVES_THE_TAB: ReadonlySet<Action['type']> = new Set([
+    'selectTab',
+    'stepTab',
+    'addTab',
+    'closeActiveTab',
+    'pasteTabs',
+]);
+
 export function reducer(state: AppState, action: Action): AppState {
-    return keepThePickedWhole(changed(state, action));
+    const from = THE_READER_LEAVES_THE_TAB.has(action.type) ? settledBeforeLeaving(state) : state;
+    return keepThePickedWhole(changed(from, action));
+}
+
+/**
+ * Keeps what stands half typed in a field before another tab comes to the front.
+ *
+ * Moving tab is leaving the field, so an entry lands on the tab it was typed in — a draft carried
+ * over would show against the arriving tab's chord and be kept against that tab instead. An entry
+ * the field will not keep is thrown away, as it is on leaving the field any other way.
+ */
+function settledBeforeLeaving(state: AppState): AppState {
+    if (state.draft === null || state.draft.tabId !== state.activeTabId) return state;
+
+    const { readTyped, keeping } = DRAFTED_FIELDS[state.draft.field];
+    const kept = readTyped ? readTyped(state.draft.text) : state.draft.text;
+    const settled: AppState = { ...state, draft: null };
+    return kept === null ? settled : keepInTheField(settled, keeping(kept));
 }
 
 /**
@@ -322,11 +354,14 @@ function changed(state: AppState, action: Action): AppState {
             return { ...state, player: action.player };
 
         case 'typeInField':
-            return { ...state, draft: { field: action.field, text: action.text } };
+            return {
+                ...state,
+                draft: { tabId: state.activeTabId, field: action.field, text: action.text },
+            };
 
         case 'putFieldBack':
         case 'discardDraft':
-            return state.draft === null ? state : { ...state, draft: null };
+            return standsInFront(state, action.field) ? { ...state, draft: null } : state;
 
         case 'takeDraftFocus':
             return state.focusDraftField === null ? state : { ...state, focusDraftField: null };
@@ -341,6 +376,10 @@ function changed(state: AppState, action: Action): AppState {
             };
     }
 }
+
+/** Whether the draft is this field's, on the tab in front — another tab's is not this one's to touch. */
+const standsInFront = (state: AppState, field: FieldName): boolean =>
+    state.draft !== null && state.draft.field === field && state.draft.tabId === state.activeTabId;
 
 /** The notes a tab's chord comes to against the pitch it is written on, or null while it will not read. */
 const notesOf = (tab: ChordTab): number[] | null =>
