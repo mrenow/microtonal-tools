@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 import { sameChord } from '../lib/canonicalChord';
 import type { ChordRow } from '../lib/chordRow';
 
+import { useState } from 'react';
+import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
+import { nearestChordNames, nearestChordNamesWithOffsets } from '../lib/pitchNames';
+import { useAppState } from '../store/useStore';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDisplayText } from '../hooks/useDisplayText';
 import { seriesColor } from '../lib/seriesColors';
@@ -47,6 +51,8 @@ export function CandidateTable({
 }: CandidateTableProps) {
     const show = useShowNumber();
     const showChord = useDisplayText();
+    const { nearestNames } = useAppState();
+    const [accidentalStyle] = useState(supportedAccidentalStyle);
 
     return (
         <div className="table-scroll">
@@ -57,6 +63,11 @@ export function CandidateTable({
                             <span className="visually-hidden">Play</span>
                         </th>
                         <th scope="col">Chord</th>
+                        {nearestNames !== null && (
+                            <th scope="col" className="nearest-names">
+                                {`Nearest ${nearestNames}-tone`}
+                            </th>
+                        )}
                         <th scope="col">
                             <button
                                 type="button"
@@ -135,6 +146,26 @@ export function CandidateTable({
                                         </span>
                                     </span>
                                 </td>
+                                {nearestNames !== null && (
+                                    <td
+                                        className="nearest-names"
+                                        title={
+                                            nearestChordNamesWithOffsets(
+                                                chord.frequencies,
+                                                nearestNames,
+                                                concertPitchHz,
+                                                accidentalStyle,
+                                            ) ?? undefined
+                                        }
+                                    >
+                                        {nearestChordNames(
+                                            chord.frequencies,
+                                            nearestNames,
+                                            concertPitchHz,
+                                            accidentalStyle,
+                                        ) ?? NOTHING_TO_SAY}
+                                    </td>
+                                )}
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
                                 <td>
                                     {row.cycleOctaves === null

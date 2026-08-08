@@ -12,6 +12,7 @@ import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { DEFAULT_CHORD_VOLUME, LONGEST_GLIDE_MS, NO_GLIDE_MS } from '../lib/chordPlayer';
+import type { NameGrid } from '../lib/pitchNames';
 import { isSound } from '../lib/sounds';
 import {
     DEFAULT_ANCHOR_NOTE,
@@ -19,6 +20,7 @@ import {
     NO_BEND,
     DEFAULT_CONCERT_PITCH_HZ,
     DEFAULT_DECIMALS,
+    DEFAULT_NEAREST_NAMES,
     DEFAULT_RESULT_COUNT,
     HIGHEST_CONCERT_PITCH_HZ,
     LOWEST_CONCERT_PITCH_HZ,
@@ -48,7 +50,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 22;
+export const FORMAT_VERSION = 23;
 
 type JsonObject = Record<string, unknown>;
 
@@ -241,6 +243,19 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             tuning: { concertPitchHz: DEFAULT_CONCERT_PITCH_HZ },
         },
     }),
+    // Version 22 spelled no chord in letters. A project carried forward is spelled on the
+    // twelve-tone grid, which is where a project made today opens.
+    22: (document) => ({
+        ...document,
+        version: 23,
+        project: {
+            ...(asRecord(document.project) ?? {}),
+            results: {
+                ...(asRecord(asRecord(document.project)?.results) ?? {}),
+                nearestNames: DEFAULT_NEAREST_NAMES,
+            },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -278,6 +293,7 @@ export function writeProject(state: AppState): JsonObject {
                 decimals: state.decimals,
                 count: state.resultCount,
                 anchorInBaseNoteField: state.anchorInBaseNoteField,
+                nearestNames: state.nearestNames,
             },
         },
     };
@@ -637,6 +653,10 @@ const SORT_COLUMNS: SortColumn[] = ['deviation', 'complexity', 'cycle'];
 const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
 
+/** Whether a saved spelling grid is one of the two on offer, or no spelling at all. */
+const isNearestNames = (value: unknown): value is NameGrid | null =>
+    value === null || value === 12 || value === 24;
+
 /** Whether a saved anchor note names a place in a chord, or no note at all. */
 const isAnchorNote = (value: unknown): value is number | null =>
     value === null || (isFiniteNumber(value) && Number.isInteger(value) && value >= 0);
@@ -726,6 +746,8 @@ function readState(value: unknown): AppState | null {
         return null;
     }
 
+    if (!isNearestNames(results.nearestNames)) return null;
+
     const tuning = asRecord(project.tuning);
     if (
         !tuning ||
@@ -769,6 +791,7 @@ function readState(value: unknown): AppState | null {
         concertPitchHz: tuning.concertPitchHz,
         resultCount: results.count,
         anchorInBaseNoteField: results.anchorInBaseNoteField,
+        nearestNames: results.nearestNames,
         playOnTabChange: playback.playOnTabChange,
         soundFollowsTheField: playback.soundFollowsTheField,
         beatsPerMinute: playback.beatsPerMinute,

@@ -219,6 +219,22 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Ranked by complexity or by cycle the walk is far wider — hundreds of thousands of whole numbers at the widest settings — which is why those are the only rankings dear enough to reach the work limit. A cycle ranking reaches it from sixteen notes, a complexity ranking only when two hundred results are asked for. Holding the chord on its lowest note narrows the walk enough that both finish where a sliding search stops; holding it on the top note does not. **[test]**
 - Entering a chord never leaves the page hanging: at the widest settings the fields allow and up to twenty notes, held on a note of your chord or sliding, the page's longest busy stretch stays under half a second under any ranking, and under a tenth of a second ranked by deviation. Asking for the most results the Settings window allows costs about half as much again, staying under a second under any ranking and under a quarter of a second ranked by deviation. **[browser]**
 
+## Every chord that fits can be read as letter names on the nearest grid
+
+- **Nearest names**, in the Settings window, spells the chords that fit as letter names on the nearest twelve-tone or twenty-four-tone grid, or takes the column away. It opens on twelve tones and is the same in every tab. **[test]** **[browser]**
+- The column stands after the chord itself and its header says which grid is in force, so the setting is readable without opening the Settings window. **[test]** **[browser]**
+- Every chord in the table is spelled, the realizations on your scale and the ratio chords alike, each note taking the name nearest the pitch it sounds at, one name per note. **[test]**
+- A note lying exactly between two names takes the upper one, a spelling naming one pitch per note rather than listing every equally near neighbour. **[test]**
+- The two grids differ exactly where a note lies nearer a quarter tone than a semitone: the chord `14:18:21:27` answering `0, 435, 702, 1137` against C4 is spelled `C4 E4 G4 B4` at twelve tones and `C4 E𝄲4 G4 B𝄲4` at twenty-four. **[test]**
+- A chord's notes are spelled in the chord's own note order, so a chord written anchor-note-first is spelled anchor-note-first. **[test]**
+- The spelling is read off the pitches the chord sounds at, so it reads the same whether the base note is typed `C4` or `261.625565Hz`. **[test]**
+- Hovering a spelling gives the same chord in letters with each note's distance in cents from the pitch it is named after, in full, and that text read into the chord field sounds the chord's own frequencies. **[test]** **[browser]**
+- The spelling is never kept, keyed, compared, pinned, or handed to a field by the app: a chord is still kept and keyed as its own representation, and its notes are still named from the terms that produced them wherever they are drawn. **[test]**
+- Turning the setting off leaves the table as it stands without it. **[test]** **[browser]**
+- The spelling reads against the pitch A4 stands at, as every other name on the page does. **[test]**
+- A quarter-tone spelling shows the proper symbols where the font can draw them and falls back to the letters you would type where it cannot, as every other name on the page does. **[test]** **[browser]**
+- The reader who wants the chord on that grid rather than the spelling of it sets the divisions of the octave to 12 or 24 and takes the realization at the head of the table, which plays, pins, and goes back into the chord field. **[browser]**
+
 ## A chord may be held on one note of yours
 
 - A dropdown beside the lowest number limit, the divisions and the tolerance names one note of the chord in the field as its anchor note, or no note at all, and opens on the chord's first note as typed. **[test]** **[browser]**
@@ -242,7 +258,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note representation carries every pitch the note counts from, so it names one pitch on its own and reads back with nothing about the tab consulted. **[test]**
 - A note typed as a note name keeps that name, gaining the octave of the note it landed on where it was written without one, so `C4, E, G` names `C4`, `E4`, `G4`. **[test]**
 - A note typed as a cent value, a frequency, or a step of a group keeps that form: `0, 435, 702` against C4 names `C4`, `(435)@C4`, `(702)@C4`, and a note of `19(0 6 11)@G3` names `19(6)@G3`. **[test]**
-- Alphabetical note names appear only where one was typed. A note that was not typed as a note name is never named after the quarter tone nearest it. **[test]** **[browser]**
+- Alphabetical note names appear only where one was typed: a note that was not typed as a note name is never named after the quarter tone nearest it. The nearest-names column beside the results, the quarter tone under a hovered note on the plot, and a tab's own name are read off frequency by design and are not a note's name. **[test]** **[browser]**
 - A note of a chord of whole numbers is named as its fraction of the first whole number, left unreduced, anchored where that chord stands: the notes of `4:5:6@440Hz` are `440Hz`, `5/4@440Hz`, `6/4@440Hz`. **[test]** **[browser]**
 - The first whole number of such a chord is named by the pitch the chord stands on, written as zero counted on that pitch where the pitch is one the chord counts from rather than one that stands alone. **[test]**
 - A note that names no pitch of its own — a step of zero, or the first whole number of a chord standing where the chord stands — is named by the pitch the chord is written against, in the written form that pitch carries. **[test]**
@@ -642,6 +658,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A message longer than one line takes a second, and the card holding it grows by that one line for as long as it is showing. Nothing else about the page's height depends on what any message says. **[browser]**
 - Every message stands in the place it is about: what the chord field or the base note field will not read, above the chord field; what the search did not finish, in the commentary under Chords that fit; the reason nothing is listed, inside the fixed table window; the reason nothing is drawn, inside the plot; and word of the project, in the header under the Project Menu. No place on the page speaks about anything but itself. **[test]** **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
+- The page is the same height whether the nearest-names column is shown or hidden, and at either grid. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**

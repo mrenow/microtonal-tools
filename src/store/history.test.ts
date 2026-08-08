@@ -122,6 +122,7 @@ describe('what the history is left alone by', () => {
         { type: 'setBeatsPerMinute', beatsPerMinute: 140 },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
         { type: 'setAnchorInBaseNoteField', anchorInBaseNoteField: true },
+        { type: 'setNearestNames', nearestNames: 24 },
     ];
 
     it.each(settling)('records nothing for $type', (action) => {
@@ -135,6 +136,14 @@ describe('what the history is left alone by', () => {
 
         expect(walk(set, { type: 'undo' }).page.decimals).toBe(5);
         expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.decimals).toBe(5);
+    });
+
+    it('leaves the grid the chords that fit are spelled on where the reader put it, both ways', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, { type: 'setNearestNames', nearestNames: 24 });
+
+        expect(walk(set, { type: 'undo' }).page.nearestNames).toBe(24);
+        expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.nearestNames).toBe(24);
     });
 
     it('leaves the concert pitch where the reader put it, going back and coming forward alike', () => {

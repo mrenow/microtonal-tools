@@ -3,7 +3,7 @@ import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { centsToHz } from '../lib/cents';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
-import { formatPitchName, type AccidentalStyle } from '../lib/pitchNames';
+import { nearestPitchName, QUARTER_TONES, type AccidentalStyle } from '../lib/pitchNames';
 import type { ChordTab } from '../store/rememberedState';
 import { useAppState } from '../store/useStore';
 
@@ -52,7 +52,7 @@ function spanOfChord(
     if (!notes || hz === null) return NO_CHORD;
 
     const named = (cents: number) =>
-        formatPitchName(centsToHz(cents, hz), concertPitchHz, accidentalStyle);
+        nearestPitchName(centsToHz(cents, hz), QUARTER_TONES, concertPitchHz, accidentalStyle);
     const cents = notes.map((note) => note.cents).sort((one, other) => one - other);
     const bottom = named(cents[0]);
     const top = named(cents[cents.length - 1]);

@@ -10,6 +10,11 @@ import { SettingsMenu } from './SettingsMenu';
 
 /** The Settings window open over a page put through the given changes. */
 function settingsWindow(...actions: Action[]) {
+    return openSettings(...actions).concertPitch;
+}
+
+/** Every control of the Settings window, over a page put through the given changes. */
+function openSettings(...actions: Action[]) {
     function Page({ children }: { children: ReactNode }) {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
@@ -27,7 +32,10 @@ function settingsWindow(...actions: Action[]) {
         </Page>,
     );
     fireEvent.click(screen.getByTestId('settings'));
-    return screen.getByTestId('concert-pitch') as HTMLInputElement;
+    return {
+        concertPitch: screen.getByTestId('concert-pitch') as HTMLInputElement,
+        nearestNames: screen.getByTestId('nearest-names') as HTMLSelectElement,
+    };
 }
 
 /** Types into the field and leaves it, which is what keeps what was typed. */
@@ -73,5 +81,39 @@ describe('the pitch the note name A4 stands at', () => {
 
     it('shows the pitch a project was opened at', () => {
         expect(settingsWindow({ type: 'setConcertPitch', hz: 415 }).value).toBe('415');
+    });
+});
+
+describe('which grid the chords that fit are spelled on', () => {
+    it('opens on twelve tones', () => {
+        expect(openSettings().nearestNames.value).toBe('12');
+    });
+
+    it('offers the two grids and no spelling at all', () => {
+        const { nearestNames } = openSettings();
+        expect([...nearestNames.options].map((option) => option.textContent)).toEqual([
+            'Off',
+            '12-tone',
+            '24-tone',
+        ]);
+    });
+
+    it('keeps each of the three settings', () => {
+        const { nearestNames } = openSettings();
+
+        fireEvent.change(nearestNames, { target: { value: '24' } });
+        expect(nearestNames.value).toBe('24');
+
+        fireEvent.change(nearestNames, { target: { value: 'off' } });
+        expect(nearestNames.value).toBe('off');
+
+        fireEvent.change(nearestNames, { target: { value: '12' } });
+        expect(nearestNames.value).toBe('12');
+    });
+
+    it('shows the grid a project was opened on', () => {
+        expect(
+            openSettings({ type: 'setNearestNames', nearestNames: 24 }).nearestNames.value,
+        ).toBe('24');
     });
 });

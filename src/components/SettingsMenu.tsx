@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { numberIn } from '../lib/numberIn';
+import type { NameGrid } from '../lib/pitchNames';
 import { wholeNumberIn } from '../lib/wholeNumberIn';
 import {
     CONCERT_PITCH_DECIMALS,
@@ -22,12 +23,16 @@ const CONCERT_PITCH = numberIn(
     CONCERT_PITCH_DECIMALS,
 );
 
+/** What the dropdown holds for a table spelling no chord in letters. */
+const OFF = 'off';
+
 /** The smallest step the field moves by, as fine as it reads. */
 const CONCERT_PITCH_STEP = 1 / 10 ** CONCERT_PITCH_DECIMALS;
 
 /** How the page is shown, as against what it holds. */
 export function SettingsMenu() {
-    const { decimals, concertPitchHz, resultCount, anchorInBaseNoteField } = useAppState();
+    const { decimals, concertPitchHz, resultCount, nearestNames, anchorInBaseNoteField } =
+        useAppState();
     const dispatch = useDispatch();
     const [open, setOpen] = useState(false);
 
@@ -109,6 +114,34 @@ export function SettingsMenu() {
                         How many ratio chords the search keeps, from one to two hundred. It keeps
                         them by whichever column the results are ranked by, so changing the ranking
                         searches again rather than re-ordering what was already found.
+                    </p>
+
+                    <label className="field">
+                        <span className="field__label">Nearest names</span>
+                        <select
+                            value={nearestNames === null ? OFF : String(nearestNames)}
+                            onChange={(event) =>
+                                dispatch({
+                                    type: 'setNearestNames',
+                                    nearestNames:
+                                        event.target.value === OFF
+                                            ? null
+                                            : (Number(event.target.value) as NameGrid),
+                                })
+                            }
+                            data-testid="nearest-names"
+                        >
+                            <option value={OFF}>Off</option>
+                            <option value="12">12-tone</option>
+                            <option value="24">24-tone</option>
+                        </select>
+                    </label>
+                    <p className="help__aside">
+                        Which grid the chords that fit are spelled on in letters, in a column of
+                        their own beside each chord. It is a way of reading the answers: it changes
+                        nothing about which chords are found, how they are kept, or what any note of
+                        one is called. The chord standing on that grid is the realization at the head
+                        of the table when the divisions of the octave are set to 12 or to 24.
                     </p>
 
                     <label className="modal__setting">

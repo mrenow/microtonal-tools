@@ -1,5 +1,5 @@
 /**
- * Note names on a 24-step octave, so a pitch landing between semitones still has a name.
+ * Note names on a 12-step or 24-step octave, so a pitch landing between semitones still has a name.
  *
  * Quarter tones are written with the Stein-Zimmermann half-sharp and half-flat symbols, and every
  * name carries exactly one accidental — three-halves spellings are always expressible as a half
@@ -10,6 +10,8 @@
  * call — the pitch the note name A4 stands at — so the whole naming grid moves with that setting
  * and no frequency of its own is held here.
  */
+
+import { writeOffsetCents } from './writeChordText';
 
 export const SHARP = '♯';
 const FLAT = '♭';
@@ -151,18 +153,25 @@ export function noteNameMidi(text: string): number | null {
 }
 
 /**
- * Names the quarter tone nearest a frequency, as in `C4`, `A♯3`, `D𝄳4`.
+ * How finely an octave is cut for the names on offer: the twelve semitones, or the twenty-four
+ * quarter tones.
  *
- * Returns null for a frequency no note names, which a caller reads as having no name to show.
+ * The twelve-step grid takes every second name of the twenty-four, so both grids are spelled from
+ * one table and numbered by one octave rule.
  */
-export function formatPitchName(
-    hz: number,
-    concertPitchHz: number,
-    style: AccidentalStyle = 'symbol',
-): string | null {
-    if (!Number.isFinite(hz) || hz <= 0) return null;
+export type NameGrid = 12 | 24;
 
-    const quarterSteps = Math.round(hzToMidi(hz, concertPitchHz) * 2);
+/** The grid a readout naming the quarter tone nearest a pitch asks for. */
+export const QUARTER_TONES = 24 satisfies NameGrid;
+
+/** Where the name nearest a frequency stands, counted in quarter tones from the numbering's zero. */
+const nearestQuarterSteps = (hz: number, grid: NameGrid, concertPitchHz: number): number => {
+    const quarterStepsPerName = QUARTER_STEPS_PER_OCTAVE / grid;
+    const names = Math.round((hzToMidi(hz, concertPitchHz) * 2) / quarterStepsPerName);
+    return names * quarterStepsPerName;
+};
+
+const nameAtQuarterSteps = (quarterSteps: number, style: AccidentalStyle): string => {
     const withinOctave =
         ((quarterSteps % QUARTER_STEPS_PER_OCTAVE) + QUARTER_STEPS_PER_OCTAVE) %
         QUARTER_STEPS_PER_OCTAVE;
@@ -170,4 +179,65 @@ export function formatPitchName(
 
     const step = OCTAVE_STEPS[withinOctave];
     return `${step.letter}${accidentalGlyph(step, style)}${octave}`;
+};
+
+/**
+ * Names the pitch of the given grid nearest a frequency, as in `C4`, `A♯3`, `F𝄲3`.
+ *
+ * A frequency lying exactly between two names takes the upper one, so one frequency has one name.
+ * Null for a frequency no note names, which a caller reads as having no name to show.
+ */
+export function nearestPitchName(
+    hz: number,
+    grid: NameGrid,
+    concertPitchHz: number,
+    style: AccidentalStyle = 'symbol',
+): string | null {
+    if (!Number.isFinite(hz) || hz <= 0) return null;
+
+    return nameAtQuarterSteps(nearestQuarterSteps(hz, grid, concertPitchHz), style);
+}
+
+/**
+ * Spells a chord's notes as the names of the given grid nearest them, in the order handed in.
+ *
+ * Null where any note lands on no name at all, so a chord is spelled whole or not at all.
+ */
+export function nearestChordNames(
+    frequencies: number[],
+    grid: NameGrid,
+    concertPitchHz: number,
+    style: AccidentalStyle = 'symbol',
+): string | null {
+    if (frequencies.length === 0) return null;
+
+    const names = frequencies.map((hz) => nearestPitchName(hz, grid, concertPitchHz, style));
+    return names.every((name) => name !== null) ? names.join(' ') : null;
+}
+
+/**
+ * Spells a chord as the names of the given grid nearest it, each name carrying in cents how far the
+ * note stands from the pitch that name stands at.
+ *
+ * The text names the frequencies handed in, so a chord field reading it comes back to the chord it
+ * was made from.
+ */
+export function nearestChordNamesWithOffsets(
+    frequencies: number[],
+    grid: NameGrid,
+    concertPitchHz: number,
+    style: AccidentalStyle = 'symbol',
+): string | null {
+    if (frequencies.length === 0) return null;
+
+    const written = frequencies.map((hz) => {
+        if (!Number.isFinite(hz) || hz <= 0) return null;
+
+        const quarterSteps = nearestQuarterSteps(hz, grid, concertPitchHz);
+        const offCents = (hzToMidi(hz, concertPitchHz) - quarterSteps / 2) * 100;
+        // A note standing where its name puts it as far as the offset is written carries none.
+        const offset = writeOffsetCents(offCents);
+        return `${nameAtQuarterSteps(quarterSteps, style)}${Number(offset) === 0 ? '' : offset}`;
+    });
+    return written.every((name) => name !== null) ? written.join(' ') : null;
 }

@@ -89,6 +89,7 @@ describe('writing a project', () => {
             decimals: 2,
             count: 40,
             anchorInBaseNoteField: false,
+            nearestNames: 12,
         });
     });
 });
@@ -180,6 +181,22 @@ describe('reading a project back', () => {
         expect(readProject(outside(43))).toBeNull();
         expect(readProject(outside(4400))).toBeNull();
         expect(readProject(withProject(({ tuning: _none, ...rest }) => rest))).toBeNull();
+    });
+
+    it('keeps which grid the chords that fit are spelled on', () => {
+        expect(readProject(written({ ...workedOn(), nearestNames: 24 }))?.nearestNames).toBe(24);
+        expect(readProject(written({ ...workedOn(), nearestNames: null }))?.nearestNames).toBeNull();
+    });
+
+    it('turns down a project spelled on a grid the app does not offer', () => {
+        const spelledOn = (nearestNames: unknown) =>
+            withProject((project) => ({
+                ...project,
+                results: { ...(project.results as JsonObject), nearestNames },
+            }));
+        expect(readProject(spelledOn(19))).toBeNull();
+        expect(readProject(spelledOn('12-tone'))).toBeNull();
+        expect(readProject(spelledOn(undefined))).toBeNull();
     });
 
     it('refuses a project with no tabs', () => {
@@ -297,16 +314,29 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 22 spelled no chord that fits in letters, so it kept no grid to spell them on. */
+    const versionTwentyTwo = (state: AppState): JsonObject => {
+        const document: JsonObject = { ...written(state), version: 22 };
+        const project = document.project as JsonObject;
+        const { nearestNames: _spelledNothing, ...results } = project.results as JsonObject;
+        return { ...document, project: { ...project, results } };
+    };
+
+    it('opens a version 22 project spelling the chords that fit at twelve tones', () => {
+        const state = { ...workedOn(), nearestNames: 12 as const };
+        expect(readProject(versionTwentyTwo(state))).toEqual(state);
+    });
+
     /** Version 21 read every note name against A4 at 440 Hz, that being the only pitch it stood at. */
     const versionTwentyOne = (state: AppState): JsonObject => {
-        const document: JsonObject = { ...written(state), version: 21 };
+        const document: JsonObject = { ...versionTwentyTwo(state), version: 21 };
         const project = document.project as JsonObject;
         const { tuning: _alwaysFourForty, ...rest } = project;
         return { ...document, project: rest };
     };
 
     it('opens a version 21 project with A4 at 440 Hz, where every name reads as it did', () => {
-        const state = { ...workedOn(), concertPitchHz: 440 };
+        const state = { ...workedOn(), concertPitchHz: 440, nearestNames: 12 as const };
         expect(readProject(versionTwentyOne(state))).toEqual(state);
     });
 
