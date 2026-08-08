@@ -86,7 +86,7 @@ Any two chords with the same LCM now read the same Complexity: major `4:5:6`, su
 
 # The plan
 
-Made against `master` at **cf36266**.
+Made against `master` at **cf36266**. This request is no longer built on its own — the plan below travels inside `faster-chord-search-scheme`, which now owns both readings. See the closing section for what carries over and what is dropped.
 
 ## What the app does once this lands
 
@@ -148,3 +148,24 @@ Unchanged but re-confirmed — *"The chords played on the scale keep their place
 - **`faster-chord-search-scheme`** (unclaimed) — it changes which chords are *found*; this changes how the found ones are *ranked*, and adds one ranking. They touch the same file, `findChordRatios.ts`, in different places, so whichever lands second rebases onto the other. This adds no measurable cost to the search: both numbers are worked out only for chords that are kept, from whole numbers no larger than the integer limit, and neither ever forms the lowest common multiple.
 - **`update-playback-on-commit`** and **`chord-offset-slider`** also carry format steps keyed at build time; the steps are independent and any order of landing works.
 - Nothing else on the board reads or writes the Complexity column or the ranking word.
+
+---
+
+# Where this work went
+
+This request is not built on its own. It is folded into **`faster-chord-search-scheme`**, which now owns both halves — the gradus taking over Complexity, and the Cycle (oct) column beside it. Nothing here is dropped; it lands there.
+
+**Why.** That request's measurements led the author to rescope the search into a walk that builds a chord up one note at a time and looks for the shortest path in one of three costs: worst deviation, Euler's gradus, and log₂ of the LCM. Both readings planned here stop being numbers worked out for chords the search has already chosen, and become two of the three costs the walk prunes on. Built apart, this plan would add two columns, a fifth ranking word and a format step, and that plan would then delete those call sites, rebuild both readings as running costs, drop a ranking word and step the format a second time. One piece of work, one format step.
+
+**What travels with it.**
+
+- The gradus supersedes the current complexity calculation, as the original request asked. `4:5:6` reads 9, `4:5:7` reads 13, `14:18:21:27` reads 14.
+- The reason the gradus replaced the totient of the recipe at the top: the totient of the LCM outgrows the largest whole number this app holds exactly. A seven-note chord at a high integer limit — `251:257:263:269:271:277:281` — has an LCM of 96,265,407,405,451,883, past about 9.0 × 10¹⁵. The gradus stays small on every chord this app can produce. Step 4 of the recipe was never a rounding problem: a totient is a whole number by construction.
+- The second column is called **Cycle (oct)**, with the tooltip *"Octaves from the chord's fundamental up to the lowest overtone every note shares"*.
+- Cycle (oct) is written to the decimals the reader has set, through the one writer the RMS and deviation columns use — it is the only one of these readings that is not a whole number, which is what `chord-display-decimal-places` needs to know.
+- log₂ is added up from the primes, counted as often as each divides, so the LCM is never formed and a chord whose common multiple is too large to hold exactly still gives a true reading. On the seven-note chord above that gives 56.417867, where forming the LCM first gives a number seven too high.
+- A one-note chord reads Complexity 1 and Cycle 0.00, where Complexity reads 0 today.
+- Ranking by Complexity keeps its winner on the chords checked but reorders the tail, and major `4:5:6`, sus `3:4:5` and minor `10:12:15` all read 9, sharing the LCM 60. Limit is what still separates them.
+- Chords played on a scale have no complexity, no limit and no cycle to give, and keep their place at the head of the list.
+
+**What does not travel.** The file-by-file plan above was written for a change that only re-read chords the search had already found. Where it names call sites in `findChordRatios.ts`, the columns to add, the fifth ranking word and the format step, `faster-chord-search-scheme` decides those for the walk it is building. The readings themselves, the numbers above, and every decision recorded in this file stand.
