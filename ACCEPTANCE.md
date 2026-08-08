@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; a **fixed note expression** names one pitch on its own, as `C4`, `261.63Hz`, `C4+7`, or `19(4)@C4` do, and is the only thing a base note may be; a **note expression** names one pitch and may be counted from another, so it is every fixed note expression and also `5/4`, `+700`, and `G`, and is what a note may be named as; a **chord expression** names more than one pitch, as `4:5:6` does, and is neither of those; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -60,14 +60,20 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Setting the reference pitch
 
-- A plain number is read as a frequency in hertz. **[test]**
-- A note name in scientific pitch notation is read as that note's frequency, against A4 at 440 Hz in twelve-tone equal temperament. **[test]**
+- The base note takes any fixed note expression — one naming a pitch on its own, needing nothing to count from. **[test]**
+- A note name in scientific pitch notation names its pitch, against A4 at 440 Hz in twelve-tone equal temperament. **[test]**
+- A frequency carries its unit: `261.63Hz` names a frequency, and a plain `261.63` is turned down, naming the unit it needs. **[test]** **[browser]**
+- Offsets may be hung on a pitch, in cents or in hertz, so `C4+7`, `A4-3.5hz`, and `A4+40-15` each place the base note. **[test]** **[browser]**
+- A group places the base note on a step of a scale: `19(4)@C4` is four steps of nineteen to the octave above C4, and the divisions beside the results are left alone by it. **[test]** **[browser]**
+- An expression needing a pitch to count from is turned down and says so, since the base note is what such a term would be counted from: a ratio such as `5/4`, an offset with nothing before it such as `+700`, and a name carrying no octave such as `G`. **[test]**
+- A pitch anchored on another is fixed only when the chain of anchors ends in a pitch standing on its own, so `5/4@440Hz` places the base note while `5/4@(12(4))` is turned down for moving with the base note it would be counted from. **[test]**
+- An octave is read only where it is written against the note name, so `C-1` is the name `C` with an offset of one cent and is turned down for having nothing to count from. **[test]**
+- An expression naming more than one note is turned down as naming a chord rather than one note, so `4:5:6` and `C4 E4` are not base notes. **[test]** **[browser]**
 - Sharps and flats are accepted, including several on one note and both spellings of one pitch. **[test]**
 - A lower-case letter and `s` for a sharp are accepted. **[test]**
-- An octave is read only where it is written against the note name, so `C-1` is not a note. **[test]**
 - The field shows the frequency the entry reads as. **[browser]**
 - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
-- A frequency at or below zero is turned down. **[test]**
+- A frequency of zero, and one landing outside the usable span of frequencies, are turned down. **[test]**
 
 ## Naming pitches between the semitones
 
@@ -405,6 +411,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
+- A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
 - The example chord reads as a chord and is found by the search under the default integer limit and tolerance, so a first visit opens on results rather than on an empty table. **[test]**

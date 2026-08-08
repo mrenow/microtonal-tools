@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { centsToHz } from '../lib/cents';
 import { parseChordInput } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import { formatPitchName, type AccidentalStyle } from '../lib/pitchNames';
 import type { ChordTab } from '../store/rememberedState';
 import { useAppState } from '../store/useStore';
@@ -36,7 +36,7 @@ export function useTabNames(): Record<string, string> {
  * to count from that pitch.
  */
 function spanOfChord(tab: ChordTab, accidentalStyle: AccidentalStyle): string {
-    const hz = parseReferencePitch(tab.referenceText).hz;
+    const hz = readFixedNoteExpression(tab.referenceText).hz;
     const parsed = parseChordInput(tab.chordText, hz);
     if (parsed.rest) return REST;
 

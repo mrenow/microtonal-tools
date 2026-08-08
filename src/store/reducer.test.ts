@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
 import { findChordRatios } from '../lib/findChordRatios';
 import { centsOfNotes, parseChordInput } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
 import { MAJOR_TRIAD, apply } from './statesUnderTest';
@@ -137,7 +137,7 @@ describe('tabs', () => {
 
     it('opens on a chord the search answers under the settings that come with it', () => {
         const tab = activeTabOf(initialState());
-        const reference = parseReferencePitch(tab.referenceText);
+        const reference = readFixedNoteExpression(tab.referenceText);
         const parsed = parseChordInput(tab.chordText, reference.hz);
         expect(parsed.notes).not.toBeNull();
 

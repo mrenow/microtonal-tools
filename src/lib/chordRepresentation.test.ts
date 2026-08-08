@@ -11,7 +11,7 @@ import {
 import { centsToHz } from './cents';
 import { findChordRatios } from './findChordRatios';
 import { centsOfNotes, parseChordInput } from './parseChordInput';
-import { parseReferencePitch } from './parseReferencePitch';
+import { readFixedNoteExpression } from './noteExpression';
 
 const REFERENCE_HZ = 261.6256;
 
@@ -292,9 +292,7 @@ describe('writing the chord in the field out in full', () => {
 
     it('anchors to the base note as it was written, converting nothing to hertz', () => {
         expect(chordRepresentationOf('0, 400, 700', 'C4')).toBe('(0 400 700)@C4');
-        // A bare number is the one spelling the base note field leaves a unit off, so the anchor
-        // gains that unit rather than the pitch being worked out.
-        expect(chordRepresentationOf('0, 400, 700', ' 261.625565 ')).toBe(
+        expect(chordRepresentationOf('0, 400, 700', ' 261.625565Hz ')).toBe(
             '(0 400 700)@261.625565Hz',
         );
     });
@@ -328,8 +326,8 @@ describe('writing the chord in the field out in full', () => {
             '0, 4:5:6@+1200',
         ];
 
-        for (const baseNote of ['C4', 'G3', '261.625565']) {
-            const baseHz = parseReferencePitch(baseNote).hz!;
+        for (const baseNote of ['C4', 'G3', '261.625565Hz']) {
+            const baseHz = readFixedNoteExpression(baseNote).hz!;
             for (const chordText of typed) {
                 const written = chordRepresentationOf(chordText, baseNote)!;
                 expect(written).not.toBeNull();

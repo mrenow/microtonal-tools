@@ -123,7 +123,7 @@ export function ChordInput({
                     value={tab.referenceText}
                     onCommit={(referenceText) => dispatch({ type: 'setReferenceText', referenceText })}
                     drafting={draftingThePitch}
-                    placeholder="C4 or 261.63"
+                    placeholder="C4 or 261.63Hz"
                     spellCheck={false}
                     autoComplete="off"
                     data-testid="reference-pitch"
