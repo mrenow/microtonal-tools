@@ -17,15 +17,16 @@ type ChordVolumeProps = {
 /**
  * How loud everything this tab sounds is, one fader against the whole chord.
  *
- * The track carries a mark where the chord would begin to pass full scale at the volume the Sound
- * Bar is set to, and the stretch above the mark is drawn as the warning it is.
+ * The track carries a mark where the chord would begin to pass full scale at the volume and the
+ * sound the Sound Bar is set to, and the stretch above the mark is drawn as the warning it is. A
+ * sound reaching further than a sine brings the mark down the fader.
  */
 export function ChordVolume({ frequencies, onLoudnessChanged }: ChordVolumeProps) {
     const tab = useActiveTab();
-    const outputVolume = useAppState().player.volume;
+    const { volume: outputVolume, sound } = useAppState().player;
     const dispatch = useDispatch();
 
-    const reach = peakFactorOf(tab.noteVolumes, audibleOnly(frequencies).length);
+    const reach = peakFactorOf(tab.noteVolumes, audibleOnly(frequencies).length, sound);
     const fullScaleAt = fullScaleChordVolume(outputVolume, reach);
 
     const change = (chordVolume: number) => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
+import { shapeOf, type Sound } from '../lib/sounds';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { activeTabOf, initialState } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
@@ -46,11 +47,11 @@ function faderOver(frequencies: number[], ...changes: Action[]) {
     };
 }
 
-const outputAt = (volume: number): Action => ({
+const outputAt = (volume: number, sound: Sound = 'sine'): Action => ({
     type: 'setPlayerSettings',
     player: {
         volume,
-        waveform: 'triangle',
+        sound,
         decaySeconds: 0.35,
         glideMilliseconds: 0,
     } satisfies PlayerSettings,
@@ -96,6 +97,16 @@ describe('the mark where a chord would pass full scale', () => {
     it('is absent while the whole fader fits under full scale', () => {
         expect(faderOver(THREE_NOTES, outputAt(0.45)).markAt()).toBeNull();
         expect(faderOver(THREE_NOTES, outputAt(0.5)).markAt()).toBeNull();
+    });
+
+    it('comes down the fader for a sound reaching further than a sine', () => {
+        const onSoftSawtooth = faderOver(THREE_NOTES, outputAt(0.6, 'soft sawtooth')).markAt();
+
+        // Where the same chord on a sine stands five sixths up, as the mark above says.
+        expect(onSoftSawtooth).toBe(
+            (1 / (1.2 * Math.sqrt(shapeOf('soft sawtooth').peak))).toFixed(3),
+        );
+        expect(Number(onSoftSawtooth)).toBeLessThan(5 / 6);
     });
 
     it('is absent while the field holds no chord to pass full scale', () => {

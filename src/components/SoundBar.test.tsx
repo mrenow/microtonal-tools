@@ -56,6 +56,7 @@ function barOver(andThen: (order: string[]) => Action[] = () => []) {
         fromTheFirst: () => screen.getByTestId('autoplay-from-start'),
         play: () => screen.getByTestId('autoplay'),
         glide: () => screen.getByTestId('glide') as HTMLInputElement,
+        sound: () => screen.getByTestId('sound') as HTMLSelectElement,
     };
 }
 
@@ -116,6 +117,32 @@ describe('how long a chord takes to slide into the next', () => {
         fireEvent.change(bar.glide(), { target: { value: '120' } });
 
         expect(bar.glide().closest('label')?.textContent).toBe('Glide 120 ms');
+    });
+});
+
+describe('the sound every chord is played in', () => {
+    it('offers nine sounds, the four it always had before the five added beside them', () => {
+        const listed = [...barOver().sound().options].map((option) => option.value);
+
+        expect(listed).toEqual([
+            'sine',
+            'triangle',
+            'sawtooth',
+            'square',
+            'organ',
+            'clarinet',
+            'harmonic stack',
+            'soft square',
+            'soft sawtooth',
+        ]);
+    });
+
+    it('stands where the project holds it, and keeps what it is moved to', () => {
+        const bar = barOver();
+        expect(bar.sound().value).toBe('triangle');
+
+        fireEvent.change(bar.sound(), { target: { value: 'soft sawtooth' } });
+        expect(bar.sound().value).toBe('soft sawtooth');
     });
 });
 

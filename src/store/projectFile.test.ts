@@ -103,6 +103,12 @@ describe('reading a project back', () => {
         expect(carried?.tabs[0].glidesIn).toBe(false);
     });
 
+    it('reads a project back on the sound it names, added sounds and all', () => {
+        const state = workedOn();
+        const onOrgan = { ...state, player: { ...state.player, sound: 'organ' as const } };
+        expect(readProject(writeProject(onOrgan))?.player.sound).toBe('organ');
+    });
+
     it('carries a tab back at the chord volume it was left at', () => {
         const state = workedOn();
         const quiet = { ...state, tabs: [{ ...state.tabs[0], chordVolume: 0.2 }] };
@@ -195,7 +201,7 @@ describe('reading a project back', () => {
 
     it.each([
         ['a volume outside its range', { volume: 4 }],
-        ['an unknown waveform', { waveform: 'trumpet' }],
+        ['a sound this release does not offer', { waveform: 'trumpet' }],
         ['a decay that is not a number', { decaySeconds: null }],
         ['no setting for playing on arrival', { playOnTabChange: undefined }],
         ['a setting for following the chord field that is not yes or no', { soundFollowsTheField: 'yes' }],
@@ -264,9 +270,19 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 20 offered four sounds, so a project of it names one of those four. */
+    const versionTwenty = (state: AppState): JsonObject => ({ ...written(state), version: 20 });
+
+    it('opens a version 20 project on the sound it named', () => {
+        const state = workedOn();
+        const carried = readProject(versionTwenty(state));
+        expect(carried?.player.sound).toBe(state.player.sound);
+        expect(carried).toEqual(state);
+    });
+
     /** Version 19 slid between no chords, every chord starting with an attack of its own. */
     const versionNineteen = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionTwenty(state);
         const project = document.project as JsonObject;
         const { glideMilliseconds: _struckThroughout, ...playback } = project.playback as JsonObject;
         return {
@@ -769,7 +785,8 @@ describe('carrying an older project forward', () => {
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
-            player: state.player,
+            // Version 1 kept the sound under the word the format still uses for it.
+            player: { ...state.player, waveform: state.player.sound },
             waveformWindowSeconds: state.waveformWindowSeconds,
         },
     });

@@ -1,10 +1,5 @@
-import {
-    LONGEST_GLIDE_MS,
-    NO_GLIDE_MS,
-    WAVEFORMS,
-    type PlayerSettings,
-    type Waveform,
-} from '../lib/chordPlayer';
+import { LONGEST_GLIDE_MS, NO_GLIDE_MS, type PlayerSettings } from '../lib/chordPlayer';
+import { SOUNDS, type Sound } from '../lib/sounds';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useAppState, useDispatch } from '../store/useStore';
 
@@ -40,13 +35,13 @@ export function PlayerControls() {
             <label className="field">
                 <span className="field__label">Sound</span>
                 <select
-                    value={settings.waveform}
-                    onChange={(event) => update({ waveform: event.target.value as Waveform })}
-                    data-testid="waveform"
+                    value={settings.sound}
+                    onChange={(event) => update({ sound: event.target.value as Sound })}
+                    data-testid="sound"
                 >
-                    {WAVEFORMS.map((waveform) => (
-                        <option key={waveform} value={waveform}>
-                            {waveform}
+                    {SOUNDS.map((sound) => (
+                        <option key={sound} value={sound}>
+                            {sound}
                         </option>
                     ))}
                 </select>
