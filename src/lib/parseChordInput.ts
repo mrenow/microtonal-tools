@@ -44,15 +44,34 @@ const TWEAKED = /^(.+)([+-]\d+(?:\.\d+)?)(hz)?$/i;
 /** A term carrying one interval as a ratio of whole numbers, as in `5/4`. */
 const RATIO = /^(\d+)\/(\d+)$/;
 
+/** An offset hung on a whole number of a ratio chord, in steps or in hertz: `+13.686`, `-2hz`. */
+const OFFSET_ON_A_WHOLE_NUMBER = String.raw`[+-]\d+(?:\.\d+)?(?:hz)?`;
+
+/** One note of a ratio chord: a whole number carrying as many offsets as are written on its end. */
+const WHOLE_NUMBER_WITH_OFFSETS = String.raw`\d+(?:${OFFSET_ON_A_WHOLE_NUMBER})*`;
+
 /**
  * A term carrying a whole chord of whole numbers, with an optional pitch to sit on.
  *
- * A single whole number is a chord only when a pitch follows it, as `1@209.300452Hz`; on its own it
- * stays a step of the scale in force.
+ * Each whole number may carry offsets on its end, as `4:5+13.686:6` does.
+ *
+ * A single whole number is a chord only when a pitch follows it, as `1@209.300452Hz`; on its own,
+ * with or without offsets, it stays a step of the scale in force.
  */
-const RATIO_CHORD = /^(\d+(?::\d+)*)(?:@(.+))?$/;
+const RATIO_CHORD = new RegExp(
+    String.raw`^(${WHOLE_NUMBER_WITH_OFFSETS}(?::${WHOLE_NUMBER_WITH_OFFSETS})*)(?:@(.+))?$`,
+    'i',
+);
+
+/** Every offset on one whole number of a ratio chord, taken one at a time. */
+const EACH_OFFSET = new RegExp(OFFSET_ON_A_WHOLE_NUMBER, 'gi');
+
+/** An offset given in hertz of the pitch it moves from, rather than in steps. */
+const IN_HERTZ = /hz$/i;
 
 const NEEDS_REFERENCE = 'needs a reference pitch that reads';
+
+const NOT_A_TERM = 'is not a step, a note, a frequency, or a ratio';
 
 /** Keeps a note off the pitch it is measured up from, where equal pitches would otherwise meet. */
 const A_HAIR = 1e-9;
@@ -75,8 +94,10 @@ type Reading = { cents: number[]; previous: number | null };
  *
  * Two kinds of term are read against the note before them, or against the pitch their group counts
  * from when they come first: an offset behind a plus is measured from it, and a note name carrying no
- * octave takes the first note of that name above it. Any pitch may carry an offset on its end. Notes
- * at the same pitch collapse to one, so the note count may be lower than the number of terms typed.
+ * octave takes the first note of that name above it. Any pitch may carry an offset on its end, a
+ * whole chord's own whole numbers among them, where an offset moves its own note alone. Colons that
+ * part no two whole numbers are read and tidied away. Notes at the same pitch collapse to one, so the
+ * note count may be lower than the number of terms typed.
  */
 export function parseChordInput(text: string, referenceHz: number | null): ChordInputParse {
     const read = readTerms(text, referenceHz, DEFAULT_CONTEXT, null);
@@ -142,36 +163,96 @@ function splitTerms(text: string): string[] | string {
     return terms;
 }
 
+/** A term holding colons and nothing else, which stands for no chord and no pitch. */
+const COLONS_ALONE = /^:+$/;
+
+/**
+ * Text with the colons that part no two whole numbers gone, term by term.
+ *
+ * A colon leading a ratio chord, closing it, standing immediately before its `@`, or doubled inside
+ * it parts nothing, so a chord half typed reads as the chord it is on its way to. The colons a reader
+ * types at the edges are theirs to type, as their commas are. A term of colons alone is left as it is,
+ * so it can be named back to the reader as the term it was typed as.
+ */
+export const withoutExtraColons = (text: string): string =>
+    text
+        .replace(/:{2,}/g, ':')
+        .replace(/(^|[\s(]):(?=[^\s)@])/g, '$1')
+        .replace(/(?<=[^\s(]):(?=[\s)@]|$)/g, '');
+
 /** Cents one term stands for, one value per note it carries, or the message naming what it is not. */
 function readTerm(
-    term: string,
+    typed: string,
     referenceHz: number | null,
     context: Context,
     previous: number | null,
 ): Reading | string {
+    if (COLONS_ALONE.test(typed)) return `"${typed}" ${NOT_A_TERM}`;
+    const term = withoutExtraColons(typed);
+
     const group = GROUP.exec(term);
     if (group) return readGroup(group, term, referenceHz, context, previous);
 
     const chord = RATIO_CHORD.exec(term);
     if (chord && (chord[1].includes(':') || chord[2] !== undefined)) {
-        const integers = chord[1].split(':').map(Number);
-        if (integers.some((integer) => integer < 1)) {
-            return `"${term}" needs whole numbers above zero`;
-        }
-
-        const anchor =
-            chord[2] === undefined
-                ? context.baseCents
-                : readPitch(chord[2], referenceHz, context, previous);
-        if (typeof anchor === 'string') return anchor;
-
-        const lowest = integers[0];
-        const cents = integers.map((integer) => anchor + ratioToCents(integer / lowest));
-        return { cents, previous: cents[cents.length - 1] };
+        return readRatioChord(chord[1], chord[2], term, referenceHz, context, previous);
     }
 
     const pitch = readPitch(term, referenceHz, context, previous);
     return typeof pitch === 'string' ? pitch : { cents: [pitch], previous: pitch };
+}
+
+/**
+ * Reads a whole chord of whole numbers, one note per number, each note then moved by the offsets
+ * that number carries.
+ *
+ * The pitch the chord sits on is where its first whole number stands before any offset on it, so an
+ * offset moves its own note alone and the chord as a whole stays where its pitch puts it. The note
+ * the term after the chord is measured from is its last note as that note sounds, offsets included.
+ */
+function readRatioChord(
+    notes: string,
+    anchorText: string | undefined,
+    term: string,
+    referenceHz: number | null,
+    context: Context,
+    previous: number | null,
+): Reading | string {
+    const written = notes.split(':');
+    const integers = written.map((note) => Number.parseInt(note, 10));
+    if (integers.some((integer) => integer < 1)) {
+        return `"${term}" needs whole numbers above zero`;
+    }
+
+    const anchor =
+        anchorText === undefined
+            ? context.baseCents
+            : readPitch(anchorText, referenceHz, context, previous);
+    if (typeof anchor === 'string') return anchor;
+
+    const lowest = integers[0];
+    const cents: number[] = [];
+
+    for (const [index, note] of written.entries()) {
+        let at = anchor + ratioToCents(integers[index] / lowest);
+
+        for (const offset of note.match(EACH_OFFSET) ?? []) {
+            const moved = shiftedFrom(
+                at,
+                Number.parseFloat(offset),
+                IN_HERTZ.test(offset),
+                term,
+                context,
+                referenceHz,
+            );
+            if (typeof moved === 'string') return moved;
+            at = moved;
+        }
+
+        cents.push(at);
+    }
+
+    return { cents, previous: cents[cents.length - 1] };
 }
 
 /** Reads a bracketed group, whose terms are measured on a scale and pitch of their own. */
@@ -252,7 +333,7 @@ function readPitch(
         return shiftedFrom(base, Number(tweaked[2]), Boolean(tweaked[3]), term, context, referenceHz);
     }
 
-    return `"${term}" is not a step, a note, a frequency, or a ratio`;
+    return `"${term}" ${NOT_A_TERM}`;
 }
 
 /** A pitch moved by an offset given in steps of the context, or in hertz of the pitch it moves from. */

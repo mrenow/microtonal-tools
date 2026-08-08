@@ -1,6 +1,8 @@
 import { centsToHz, ratioToCents } from './cents';
 import type { NoteToName } from './noteName';
 import {
+    NO_OFFSETS,
+    ratioChordNotes,
     readChordRepresentation,
     ratioChordRepresentation,
     scaleChordRepresentation,
@@ -45,6 +47,7 @@ export type PinnedChord = {
 export const drawnRatioChord = (candidate: Candidate, referenceHz: number): DrawnChord =>
     ratioChordDrawn(
         candidate.integers,
+        NO_OFFSETS,
         candidate.fundamentalHz * candidate.integers[0],
         referenceHz,
     );
@@ -66,7 +69,7 @@ export function drawnChordOfRepresentation(
     const chord = readChordRepresentation(representation);
 
     if (chord.kind === 'ratio') {
-        return ratioChordDrawn(chord.integers, chord.baseHz, referenceHz);
+        return ratioChordDrawn(chord.integers, chord.offsetCents, chord.baseHz, referenceHz);
     }
     if (chord.kind === 'scale') {
         return scaleChordDrawn(chord.divisions, chord.degrees, chord.baseHz, referenceHz);
@@ -75,14 +78,24 @@ export function drawnChordOfRepresentation(
     return null;
 }
 
-/** A chord of whole numbers on its own notes, its lowest note sounding at the given pitch. */
-function ratioChordDrawn(integers: number[], pitch: number, referenceHz: number): DrawnChord {
+/**
+ * A chord of whole numbers on its own notes, its first whole number standing at the given pitch and
+ * each note then moved by its own offset in cents.
+ */
+function ratioChordDrawn(
+    integers: number[],
+    offsetCents: readonly number[],
+    pitch: number,
+    referenceHz: number,
+): DrawnChord {
     const lowestHz = hertzAsWritten(pitch);
-    const frequencies = integers.map((integer) => (lowestHz * integer) / integers[0]);
-    const written = integers.join(':');
+    const frequencies = integers.map((integer, index) =>
+        centsToHz(offsetCents[index] ?? 0, (lowestHz * integer) / integers[0]),
+    );
+    const written = ratioChordNotes(integers, offsetCents);
     return {
         ...onEveryNote(frequencies, referenceHz),
-        representation: ratioChordRepresentation(integers, lowestHz),
+        representation: ratioChordRepresentation(integers, offsetCents, lowestHz),
         name: written,
         steps: written,
         scale: null,

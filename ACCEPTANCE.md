@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full with the pitch it sounds on, as `4:5:6@262.21718Hz` or `19@261.625565Hz(0 6 11)`, which is how a chord is stored and how two chords are told apart, while a **chord display text** is that same chord as it is drawn on screen, to the decimals set; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full with the pitch it sounds on, as `4:5:6@262.21718Hz`, `11+10:16:24+30@311.126984Hz`, or `19@261.625565Hz(0 6 11)`, which is how a chord is stored and how two chords are told apart, while a **chord display text** is that same chord as it is drawn on screen, to the decimals set; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -12,9 +12,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A frequency such as `440Hz` is read as its distance from the reference pitch, in either case of the unit. **[test]**
 - An interval written as a ratio of whole numbers, such as `5/4`, places one note at the base note times that fraction. A fraction below one, such as `4/5`, places it below the base note. **[test]**
 - A fraction is counted from the base note, or from the pitch its group counts from, never from the note before it, so `G4, 5/4` puts its second note a major third above the base note rather than above G4. **[test]**
-- A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
+- A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents unless a number carries an offset. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
 - A whole number carrying a pitch after an `@` places one note at that pitch, so a one-note answer reads back into the chord field. A whole number with no pitch after it stays a step of the scale in force. **[test]**
-- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency — keeping its intervals wherever it sits. **[test]**
+- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency — keeping its intervals wherever it sits. That pitch is where its first whole number stands before any offset on that number. **[test]**
+- Each whole number of a ratio chord may carry offsets on its end, in cents or in hertz of that note, so `4:5+13.686:6` is a just triad whose third is dragged up to twelve-tone equal temperament. An offset moves only its own note, from where that note would have stood in the ratio. **[test]**
+- Offsets on a ratio chord's whole numbers follow one another and are counted in the steps of the group they sit in, as every other offset is. **[test]**
+- A colon leading a ratio chord, closing it, standing before its `@`, or doubled inside it is read and tidied away, so `:11+10:16:24+30:@300` is the chord `11+10:16:24+30@300`. **[test]** **[browser]**
+- A term of a colon alone holds no chord and is named back to you, and `11:` is the plain cent value 11. **[test]**
+- A term after a ratio chord is measured from its last note as that note sounds, offsets included. **[test]**
 - Notations mix freely in one chord. **[test]**
 - A note name carrying no octave takes the first note of that name above the note before it, so a name repeated climbs an octave each time rather than standing still. **[test]** **[browser]**
 - An offset behind a plus is a step from the note before it, in cents or in hertz of that note, so a chord can be typed as a stack of steps. A step downwards carries its own minus behind the plus. **[test]** **[browser]**
@@ -166,6 +171,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Two chords are the same chord when they are written the same, once written the one way a chord is written. A row of the chords that fit reads as pinned when what it is written as matches a pinned chord. **[test]**
 - A row that fits at another pitch after the chord in the field is edited reads as unpinned, and pinning it puts a second chord on the plot at that pitch. **[test]** **[browser]**
+- A ratio chord and the same ratio chord carrying an offset are two chords; colons tidied away are no difference at all. **[test]**
 
 ## A chord reads the same on the plot, in the strip, and in the table
 
@@ -186,6 +192,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Up to six ratio chords share the plot. Pinning a seventh is refused with a message rather than replacing one. **[browser]**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
 - A pinned chord is held as the chord it is, written out in full with the pitch it sounds on, so narrowing the integer limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
+- A chord written out in full may carry an offset in cents on any of its whole numbers, and sounds at its anchor pitch times each whole number over the first, each note moved by its own offset. **[test]**
 - A pinned chord is let go only when its × is pressed. Retuning the chord in the field, adding a note to it, taking one away, emptying it, or changing the base note leaves every pinned chord on the plot, on its colour, sounding the same frequencies. **[test]** **[browser]**
 - Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
 - The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
