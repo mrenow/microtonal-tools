@@ -14,7 +14,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A fraction is counted from the base note, or from the pitch its group counts from, never from the note before it, so `G4, 5/4` puts its second note a major third above the base note rather than above G4. **[test]**
 - A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents unless a number carries an offset. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
 - A whole number carrying a pitch after an `@` places one note at that pitch, so a one-note answer reads back into the chord field. A whole number with no pitch after it stays a step of the scale in force. **[test]**
-- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, or a frequency — keeping its intervals wherever it sits. That pitch is where its first whole number stands before any offset on that number. **[test]**
+- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, a frequency, or a bracketed expression naming one pitch — keeping its intervals wherever it sits. That pitch is where its first whole number stands before any offset on that number. **[test]**
 - Each whole number of a ratio chord may carry offsets on its end, in cents or in hertz of that note, so `4:5+13.686:6` is a just triad whose third is dragged up to twelve-tone equal temperament. An offset moves only its own note, from where that note would have stood in the ratio. **[test]**
 - Offsets on a ratio chord's whole numbers follow one another and are counted in the steps of the group they sit in, as every other offset is. **[test]**
 - A colon leading a ratio chord, closing it, standing before its `@`, or doubled inside it is read and tidied away, so `:11+10:16:24+30:@300` is the chord `11+10:16:24+30@300`. **[test]** **[browser]**
@@ -38,7 +38,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Any term may name the pitch it counts from after an `@`, so `5/4@440Hz` is a just third above 440 Hz and `(0 400 700)@C4` is a chord counted from C4. Whatever stands before the `@` is read as it would be read on its own. **[test]**
 - The pitch after an `@` anchors the relative terms only, so an absolute term such as `G3` stays where it is and a mixed chord keeps its shape. **[test]**
 - The divisions lead the brackets, and the pitch follows them: `19(0 6 11)@G3`. **[test]**
-- The pitch after an `@` may itself be counted from something, so `5/4@(12(4))` reads and is a chord counted from the base note in its turn. **[test]**
+- The pitch after an `@` may itself be counted from something, so `5/4@(12(4))` reads and is a chord counted from the base note in its turn, naming one pitch that moves as that base note moves. **[test]**
+- A bracketed expression may stand wherever one pitch may stand: the pitch a group is anchored to, the pitch a ratio chord sits on, and the pitch an offset is hung on. **[test]** **[browser]**
+- A bracketed expression standing as a pitch is read as it would be read as a term of its own — on the scale around it, counting from the pitch around it — so a group may be anchored to a pitch that lives on another scale, to any depth. **[test]**
+- An offset hung on such a pitch is counted in the steps around it rather than the steps inside it, so `3(5)@(12(4))+600` is 600 cents above the pitch the group counts from. **[test]**
+- A bracketed expression standing where one pitch is expected is turned down when it names more than one note, and named back as naming more than one note. **[test]**
+- Two terms of such an expression landing on the same pitch count as one note there as anywhere else, so it still names one pitch. **[test]**
+- A term made of two bracket runs with nothing between them names no pitch and is named back as none of the things a term may be. **[test]**
 - The spelling that put the pitch before the terms, `19@G3(0 6 11)`, is turned down and named back with the terms-first spelling. **[test]** **[browser]**
 - Naming no scale leaves the group on the scale around it; naming no pitch leaves it counting from the pitch around it. **[test]**
 - A plain list of cent values is that same thing with nothing changed, so `1200(100, 150)@C4` and `100, 150` agree when the reference pitch is C4. **[test]**
