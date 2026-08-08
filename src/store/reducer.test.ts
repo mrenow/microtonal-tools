@@ -27,6 +27,7 @@ const workedInEveryWay = (): AppState =>
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setBeats', beats: '2' },
         { type: 'setNoteVolume', note: 1, volume: 0.8 },
+        { type: 'setChordVolume', chordVolume: 0.7 },
         { type: 'togglePinned', chord: MAJOR_TRIAD },
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setTabColor', colorSlot: 2 },
@@ -708,12 +709,48 @@ describe('how loud each note of a chord is', () => {
             initialState(),
             { type: 'setNoteVolume', note: 0, volume: 0.2 },
             { type: 'setNoteVolume', note: 1, volume: 0.8 },
+        { type: 'setChordVolume', chordVolume: 0.7 },
         );
         expect(activeTabOf(state).noteVolumes).toEqual([0.2, 0.8]);
     });
 
     it('starts a tab with no volume set, so every note stands at its usual', () => {
         expect(activeTabOf(initialState()).noteVolumes).toEqual([]);
+    });
+});
+
+describe('how loud a whole chord is', () => {
+    it('opens halfway, where the chord sounds as loud as its notes alone make it', () => {
+        expect(activeTabOf(initialState()).chordVolume).toBe(0.5);
+    });
+
+    it('keeps what the fader was moved to', () => {
+        const state = apply(initialState(), { type: 'setChordVolume', chordVolume: 0.8 });
+        expect(activeTabOf(state).chordVolume).toBe(0.8);
+    });
+
+    it('leaves the page exactly as it stands when asked for the value it already holds', () => {
+        const start = initialState();
+        expect(apply(start, { type: 'setChordVolume', chordVolume: 0.5 })).toBe(start);
+    });
+
+    it('belongs to the tab, so another tab keeps its own', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordVolume', chordVolume: 0.8 },
+            { type: 'addTab' },
+            { type: 'setChordVolume', chordVolume: 0.2 },
+        );
+        expect(state.tabs.map((tab) => tab.chordVolume)).toEqual([0.8, 0.2]);
+    });
+
+    it('is carried by a tab opened as a twin of the tab in front', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordVolume', chordVolume: 0.8 },
+            { type: 'addTab' },
+        );
+        expect(activeTabOf(state).chordVolume).toBe(0.8);
     });
 });
 

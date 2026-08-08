@@ -87,7 +87,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab with no readable chord says so in place of a name. **[browser]**
-- A new tab is a twin of the tab in front: the same chord and base note, the same integer limit, tolerance and divisions, the same beats, the same note volumes, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
+- A new tab is a twin of the tab in front: the same chord and base note, the same integer limit, tolerance and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
 - A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
@@ -224,6 +224,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note outside hearing leaves the chord and is not counted, so a chord of four notes with one above hearing is as loud as any chord of three. **[test]**
 - A note rung from the plot sounds at one voice of a two-note chord. **[test]** **[browser]**
 - A large chord, above all on a rich sound and at a high output volume, can pass full scale and crackle. The output volume is what holds it back. **[browser]**
+- The chord in the tab has a volume of its own, a taller fader standing at the left of the note volumes, which moves how loud the whole chord sounds without touching the balance between its notes. **[test]** **[browser]**
+- The chord volume opens halfway, where the chord sounds exactly as loud as its notes alone make it, and reaches silence at the bottom and four times that amplitude at the top. **[test]** **[browser]**
+- The chord volume tracks loudness rather than amplitude, so it is squared the way the output volume is. **[test]** **[browser]**
+- A tab's chord volume applies to everything that tab sounds: the typed chord, a ratio chord from the results, a pinned chord, and the chord the tab sounds on arrival. **[browser]**
+- A chord volume moved while a chord is sounding is heard as it moves. **[browser]**
+- A chord volume at silence leaves the tab sounding nothing while it goes on holding its chord, searching, being drawn, and being named after its notes; a run through the tabs holds it for its beats with the output silent. **[test]** **[browser]**
+- A tab's chord volume is its own: it is kept with the project, carried by a tab opened as a twin, and stands halfway on a project opened from a document written before chords had one. **[test]** **[browser]**
+- Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume the Sound Bar is set to and how far this chord reaches past it, and carries none while the whole fader fits under full scale. **[test]** **[browser]**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
 
 - Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
@@ -295,7 +303,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - However many times Ctrl+Z is pressed, the same number of Ctrl+Shift+Z presses brings the page back exactly as it was, including anything changed in between that records nothing of its own. **[test]**
 - Opening a tab, closing one, moving one, renaming one, colouring the picked-out tabs, pasting tabs, pinning and unpinning a chord, keeping a chord or a pitch or a per-tab setting, and picking a chord out of a tab's chord history are each a change of their own. **[test]**
 - Taking back a chord picked out of the chord history puts back both the fields and the order the history stood in. **[test]**
-- Dragging a note's volume is one change however far the slider travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, and one tab's from another's. **[test]** **[browser]**
+- Dragging a note's volume, or a tab's chord volume, is one change however far the fader travels, a pause of about half a second parting one drag from the next. One note's drag is apart from another's, a chord volume's is apart from any note's, and one tab's is apart from another's. **[test]** **[browser]**
 - A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
 - Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**

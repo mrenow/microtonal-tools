@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
-import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
+import { DEFAULT_NOTE_VOLUME, type ChordLoudness } from '../lib/chordPlayer';
 import { noteName } from '../lib/noteName';
+import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab, useDispatch } from '../store/useStore';
 
 type NoteVolumesProps = {
     /** Where each note of the chord in the field sounds, lowest first. */
     frequencies: number[];
     /** Rebalances what is sounding, so a volume moved is heard while it moves. */
-    onVolumesChanged: (volumes: number[]) => void;
+    onVolumesChanged: (loudness: ChordLoudness) => void;
 };
 
 /**
@@ -26,8 +27,8 @@ export function NoteVolumes({ frequencies, onVolumesChanged }: NoteVolumesProps)
 
     const change = (note: number, volume: number) => {
         dispatch({ type: 'setNoteVolume', note, volume });
-        const volumes = frequencies.map((_unused, at) => (at === note ? volume : volumeOf(at)));
-        onVolumesChanged(volumes);
+        const notes = frequencies.map((_unused, at) => (at === note ? volume : volumeOf(at)));
+        onVolumesChanged({ ...loudnessOf(tab), notes });
     };
 
     return (

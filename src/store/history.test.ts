@@ -195,6 +195,7 @@ describe('a run of changes walked back and forward again', () => {
         { type: 'moveActiveTab', by: 1 },
         { type: 'setIntegerLimit', integerLimit: 32 },
         { type: 'setNoteVolume', note: 0, volume: 0.8 },
+        { type: 'setChordVolume', chordVolume: 0.8 },
         // Recording nothing themselves, these are what a run has to survive between changes.
         { type: 'selectTab', id: page.tabs[0].id },
         { type: 'visitTab', id: page.tabs[0].id },
@@ -331,6 +332,56 @@ describe('a run of changes close together in time', () => {
             { action: { type: 'setNoteVolume', note: 0, volume: 0.3 }, at: 200 },
         );
         expect(behind(parted)).toBe(3);
+    });
+});
+
+describe('dragging a chord volume', () => {
+    const dragging = (...at: number[]): History =>
+        at.reduce(
+            (held, moment, step) =>
+                historyReducer(held, {
+                    action: { type: 'setChordVolume', chordVolume: 0.1 * (step + 1) },
+                    at: moment,
+                }),
+            from(),
+        );
+
+    const behind = (history: History) => history.behind.length;
+
+    it('makes one change of a drag with no pause in it', () => {
+        expect(behind(dragging(0, 100, 200, 300, 400))).toBe(1);
+    });
+
+    it('parts at a pause, so letting go and dragging again is two', () => {
+        expect(behind(dragging(0, 100, 200, 900, 1000))).toBe(2);
+    });
+
+    it('goes back to where the drag began, in one press', () => {
+        const dragged = dragging(0, 100, 200, 300);
+        expect(activeTabOf(dragged.page).chordVolume).toBeCloseTo(0.4, 9);
+        expect(activeTabOf(walk(dragged, { type: 'undo' }).page).chordVolume).toBe(0.5);
+    });
+
+    it('stands apart from a note volume dragged at the same moment', () => {
+        const both = historyReducer(
+            historyReducer(from(), { action: { type: 'setChordVolume', chordVolume: 0.2 }, at: 0 }),
+            { action: { type: 'setNoteVolume', note: 0, volume: 0.2 }, at: 100 },
+        );
+        expect(behind(both)).toBe(2);
+    });
+
+    it('stands apart from the chord volume of another tab', () => {
+        const twoTabs = historyReducer(
+            historyReducer(
+                historyReducer(from(), {
+                    action: { type: 'setChordVolume', chordVolume: 0.2 },
+                    at: 0,
+                }),
+                { action: { type: 'addTab' }, at: 100 },
+            ),
+            { action: { type: 'setChordVolume', chordVolume: 0.3 }, at: 200 },
+        );
+        expect(behind(twoTabs)).toBe(3);
     });
 });
 

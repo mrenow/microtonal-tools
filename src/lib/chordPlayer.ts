@@ -28,6 +28,32 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
 /** How loud a note is until the reader says otherwise, halfway between silent and full. */
 export const DEFAULT_NOTE_VOLUME = 0.5;
 
+/**
+ * Where a chord's own volume stands until the reader moves it, halfway between silent and full.
+ *
+ * Halfway is where the chord sounds exactly as loud as its notes alone make it, so a chord nobody
+ * has moved sounds as it did before chords had a volume of their own.
+ */
+export const DEFAULT_CHORD_VOLUME = 0.5;
+
+/**
+ * How much louder or quieter a chord's own volume makes the whole chord.
+ *
+ * Squaring makes the fader track loudness rather than amplitude; the four puts the untouched
+ * halfway at one, leaving silence at the bottom and four times at the top.
+ */
+export const chordGain = (chordVolume: number): number => 4 * chordVolume * chordVolume;
+
+/**
+ * How loud a chord sounds: the balance between its notes, and the chord's own volume over them.
+ *
+ * A note the balance says nothing about stands at its usual halfway.
+ */
+export type ChordLoudness = { notes: number[]; chord: number };
+
+/** A chord left exactly as loud as its notes alone make it. */
+export const NOTES_ALONE: ChordLoudness = { notes: [], chord: DEFAULT_CHORD_VOLUME };
+
 /** Frequencies the typed chord sounds at, one per note. */
 export const noteFrequencies = (noteCents: number[], referenceHz: number): number[] =>
     noteCents.map((cents) => centsToHz(cents, referenceHz));
@@ -87,6 +113,19 @@ export const noteGains = (volumes: number[], count: number): number[] => {
  */
 export const peakFactorOf = (volumes: number[], count: number): number =>
     noteGains(volumes, count).reduce((sum, gain) => sum + gain, 0);
+
+/**
+ * Where on a chord's own fader the chord begins to pass full scale, or null while none of it does.
+ *
+ * Null says the whole fader fits under full scale at this output volume, so there is nothing to
+ * mark. A chord reaching further past the output volume brings the point down the fader, as does a
+ * higher output volume.
+ */
+export const fullScaleChordVolume = (outputVolume: number, peakFactor: number): number | null => {
+    if (outputVolume <= 0 || peakFactor <= 0) return null;
+    const at = 1 / (2 * outputVolume * Math.sqrt(peakFactor));
+    return at < 1 ? at : null;
+};
 
 /** Loudness of a note rung on its own, matching one voice of a two-note chord. */
 export const SINGLE_NOTE_GAIN = noteGains([], 2)[0];
@@ -151,8 +190,8 @@ export class ChordPlayer {
      * Null when none of them are. A frequency outside hearing takes its volume out of the chord
      * with it, so the notes that are heard keep the balance they were given.
      */
-    play(frequencies: number[], volumes: number[] = []): number[] | null {
-        const heard = notesHeard(frequencies, volumes);
+    play(frequencies: number[], loudness: ChordLoudness = NOTES_ALONE): number[] | null {
+        const heard = notesHeard(frequencies, loudness.notes);
         if (heard.length === 0) return null;
 
         const context = this.wake();
@@ -161,7 +200,10 @@ export class ChordPlayer {
 
         const gain = context.createGain();
         gain.gain.setValueAtTime(0, context.currentTime);
-        gain.gain.linearRampToValueAtTime(1, context.currentTime + ATTACK_SECONDS);
+        gain.gain.linearRampToValueAtTime(
+            chordGain(loudness.chord),
+            context.currentTime + ATTACK_SECONDS,
+        );
         gain.connect(this.master!);
 
         const gains = noteGains(
@@ -188,16 +230,21 @@ export class ChordPlayer {
         return heard.map((note) => note.hz);
     }
 
-    /** Rebalances the chord now sounding, so a volume moved is heard while it moves. */
-    soundAtVolumes(volumes: number[]): void {
+    /** Resets how loud the chord now sounding is, so a volume moved is heard while it moves. */
+    soundAtVolumes(loudness: ChordLoudness): void {
         const { voices, context } = this;
         if (!voices || !context) return;
 
-        const gains = noteGains(volumes, voices.perNote.length);
+        const gains = noteGains(loudness.notes, voices.perNote.length);
         this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
         voices.perNote.forEach((own, note) => {
             own.gain.setTargetAtTime(gains[note], context.currentTime, 0.01);
         });
+        // The attack may still be running, and a bare cancel would drop the gain back to where the
+        // ramp started, which is a click.
+        voices.gain.gain.cancelScheduledValues(context.currentTime);
+        voices.gain.gain.setValueAtTime(voices.gain.gain.value, context.currentTime);
+        voices.gain.gain.setTargetAtTime(chordGain(loudness.chord), context.currentTime, 0.01);
     }
 
     /**

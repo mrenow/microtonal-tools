@@ -9,7 +9,7 @@ import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
 import { MAX_PINNED } from '../lib/seriesColors';
-import { WAVEFORMS, type Waveform } from '../lib/chordPlayer';
+import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
     DEFAULT_BEATS_PER_MINUTE,
     DEFAULT_DECIMALS,
@@ -37,7 +37,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 12;
+export const FORMAT_VERSION = 13;
 
 type JsonObject = Record<string, unknown>;
 
@@ -129,6 +129,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 12,
         project: withPlayback(document.project, { soundFollowsTheField: false }),
     }),
+    // Version 12 gave a tab no volume of its own, the note volumes settling how loud its chord
+    // was. Every tab carried forward stands halfway, where it sounds exactly as it did.
+    12: (document) => ({
+        ...document,
+        version: 13,
+        project: withEachTab(document.project, (tab) => ({
+            ...tab,
+            chordVolume: DEFAULT_CHORD_VOLUME,
+        })),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -196,6 +206,7 @@ function writeTab(tab: ChordTab) {
         name: tab.name,
         beats: tab.beats,
         volumes: tab.noteVolumes,
+        chordVolume: tab.chordVolume,
         colorSlot: tab.colorSlot,
         chord: { text: tab.chordText, referencePitch: tab.referenceText },
         search: {
@@ -477,6 +488,7 @@ function readTab(value: unknown): ChordTab | null {
     if (tab.name !== null && typeof tab.name !== 'string') return null;
     if (typeof tab.beats !== 'string' || canonicalBeats(tab.beats) === null) return null;
     if (!isVolumes(tab.volumes)) return null;
+    if (!isFiniteNumber(tab.chordVolume) || tab.chordVolume < 0 || tab.chordVolume > 1) return null;
 
     const chord = asRecord(tab.chord);
     if (!chord || typeof chord.text !== 'string' || typeof chord.referencePitch !== 'string') {
@@ -519,6 +531,7 @@ function readTab(value: unknown): ChordTab | null {
         name: tab.name,
         beats: tab.beats,
         noteVolumes: tab.volumes,
+        chordVolume: tab.chordVolume,
         chordText: chord.text,
         referenceText: chord.referencePitch,
         integerLimit: search.integerLimit,

@@ -1,6 +1,10 @@
 import { DEFAULT_BEATS } from '../lib/beats';
 import { canonicalChordText, sameChord } from '../lib/canonicalChord';
-import { DEFAULT_NOTE_VOLUME, DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
+import {
+    DEFAULT_CHORD_VOLUME,
+    DEFAULT_NOTE_VOLUME,
+    DEFAULT_PLAYER_SETTINGS,
+} from '../lib/chordPlayer';
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
@@ -69,6 +73,7 @@ const firstTab = (): ChordTab => ({
     ...DEFAULT_SETTINGS,
     pinnedChords: emptyPins(),
     noteVolumes: [],
+    chordVolume: DEFAULT_CHORD_VOLUME,
     lastPlayed: null,
     enteredChords: [],
     colorSlot: 0,
@@ -310,6 +315,13 @@ function changed(state: AppState, action: Action): AppState {
                 noteVolumes[action.note] = action.volume;
                 return { ...tab, noteVolumes };
             });
+
+        case 'setChordVolume':
+            return patchActive(state, (tab) =>
+                tab.chordVolume === action.chordVolume
+                    ? tab
+                    : { ...tab, chordVolume: action.chordVolume },
+            );
 
         case 'setReferenceText':
             return keepInTheField(state, { referenceText: action.referenceText });

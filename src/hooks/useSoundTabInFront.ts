@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { YOUR_CHORD } from '../lib/chordRepresentation';
 import { frequenciesOfChord } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
+import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab } from '../store/useStore';
 
 /**
@@ -34,6 +35,6 @@ export function useSoundTabInFront(
             now.player.stop();
             return;
         }
-        now.player.play(wanted, frequencies, now.tab.noteVolumes);
+        now.player.play(wanted, frequencies, loudnessOf(now.tab));
     }, []);
 }

@@ -4,6 +4,7 @@ import { sameChord } from '../lib/canonicalChord';
 import { YOUR_CHORD } from '../lib/chordRepresentation';
 import { frequenciesOfChord, sameFrequencies } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
+import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
 /** What the tab in front should sound, and whether the chord field is standing in for its chord. */
@@ -76,7 +77,7 @@ export function useSoundFollowsTheField(
 
         now.stopTheRun();
         const sounded = now.wanted.givesWayToTheField ? YOUR_CHORD : now.chord;
-        now.player.play(sounded, now.wanted.frequencies, now.tab.noteVolumes);
+        now.player.play(sounded, now.wanted.frequencies, loudnessOf(now.tab));
         if (now.wanted.givesWayToTheField) {
             now.dispatch({ type: 'setLastPlayed', chord: YOUR_CHORD });
         }

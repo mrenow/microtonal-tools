@@ -2,6 +2,7 @@ import './App.css';
 import { CandidateTable } from './components/CandidateTable';
 import { CentsPlot, PlotPlaceholder } from './components/CentsPlot';
 import { ChordInput } from './components/ChordInput';
+import { ChordVolume } from './components/ChordVolume';
 import { NoteVolumes } from './components/NoteVolumes';
 import { CloseTabButton } from './components/CloseTabButton';
 import { HelpMenu } from './components/HelpMenu';
@@ -26,6 +27,7 @@ import { MAX_PINNED } from './lib/seriesColors';
 import { sameFrequencies } from './lib/soundedChord';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
+import { loudnessOf } from './store/rememberedState';
 import { useActiveTab, useAppState, useChangesEitherSide, useDispatch } from './store/useStore';
 
 export default function App() {
@@ -101,7 +103,7 @@ export default function App() {
     // tabs gives way rather than talking over them.
     const playChord = (chord: string, frequencies: number[]) => {
         autoplay.interrupt();
-        player.toggle(chord, frequencies, tab.noteVolumes);
+        player.toggle(chord, frequencies, loudnessOf(tab));
         if (tab.lastPlayed === null || !sameChord(chord, tab.lastPlayed)) {
             dispatch({ type: 'setLastPlayed', chord });
         }
@@ -187,10 +189,16 @@ export default function App() {
                                 if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                             }}
                         />
-                        <NoteVolumes
-                            frequencies={yourFrequencies}
-                            onVolumesChanged={player.soundAtVolumes}
-                        />
+                        <div className="volumes-row">
+                            <ChordVolume
+                                frequencies={yourFrequencies}
+                                onLoudnessChanged={player.soundAtVolumes}
+                            />
+                            <NoteVolumes
+                                frequencies={yourFrequencies}
+                                onVolumesChanged={player.soundAtVolumes}
+                            />
+                        </div>
                     </div>
 
                     <SoundView player={player} />
