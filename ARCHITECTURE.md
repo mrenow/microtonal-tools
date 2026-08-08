@@ -8,7 +8,7 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
-Eleven files carry the vocabulary the rest of the app speaks in:
+Twelve files carry the vocabulary the rest of the app speaks in:
 
 - `chordGrammar.ts` — the shapes a chord may be written in, one kind of node per shape [GRAMMAR.md](GRAMMAR.md) names. Types only, read by everything below it.
 - `readChordExpression.ts` — chord text read into the shape it was written in, or the message naming why the text is no chord. The order the shapes are tried in is the app's one statement of the rule that a chord of whole numbers is tried before the split at `@`.
@@ -21,6 +21,7 @@ Eleven files carry the vocabulary the rest of the app speaks in:
 - `canonicalChord.ts` — where sameness is decided: two chords are the same chord, and two notes the same note, when they name the same pitches. It reads the representation library, and everything asking whether two chords are drawn or heard alike asks here. A tab's chord history asks its own question, being a record of what was written.
 - `drawnChord.ts` — a chord on its own notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from. An answer of the search is built from the numbers it already holds, and a pinned chord from the text it is stored as, which hands back nothing for text naming no chord.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it. A column a chord has no answer for is null.
+- `sounds.ts` — what sounds the app offers and what each one is made of: the four the output already carries, and five named by their harmonics, each carrying what levels it against a sine and how far it reaches once levelled. This is the one place saying what sounds exist, so the picker, a saved project, and the mark on the chord fader all read the same list.
 
 The hooks that know nothing of the store live here too: `usePlayer` drives the audio graph, `useHotkeys` answers the shortcuts, `useDismiss` closes what is open on the page.
 

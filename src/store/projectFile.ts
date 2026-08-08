@@ -11,13 +11,8 @@ import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
-import {
-    DEFAULT_CHORD_VOLUME,
-    LONGEST_GLIDE_MS,
-    NO_GLIDE_MS,
-    WAVEFORMS,
-    type Waveform,
-} from '../lib/chordPlayer';
+import { DEFAULT_CHORD_VOLUME, LONGEST_GLIDE_MS, NO_GLIDE_MS } from '../lib/chordPlayer';
+import { isSound } from '../lib/sounds';
 import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
@@ -50,7 +45,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 20;
+export const FORMAT_VERSION = 21;
 
 type JsonObject = Record<string, unknown>;
 
@@ -229,6 +224,9 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             },
         },
     }),
+    // Version 20 knew four sounds and no more. A project naming one of the five added since must
+    // not be read by a release that would find no such sound, so it carries a version of its own.
+    20: (document) => ({ ...document, version: 21 }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -252,7 +250,7 @@ export function writeProject(state: AppState): JsonObject {
             tabs: state.tabs.map(writeTab),
             playback: {
                 volume: state.player.volume,
-                waveform: state.player.waveform,
+                waveform: state.player.sound,
                 decaySeconds: state.player.decaySeconds,
                 glideMilliseconds: state.player.glideMilliseconds,
                 playOnTabChange: state.playOnTabChange,
@@ -679,7 +677,7 @@ function readState(value: unknown): AppState | null {
     ) {
         return null;
     }
-    if (!WAVEFORMS.includes(playback.waveform as Waveform)) return null;
+    if (!isSound(playback.waveform)) return null;
     if (typeof playback.playOnTabChange !== 'boolean') return null;
     if (typeof playback.soundFollowsTheField !== 'boolean') return null;
     if (
@@ -747,7 +745,7 @@ function readState(value: unknown): AppState | null {
         beatsPerMinute: playback.beatsPerMinute,
         player: {
             volume: playback.volume,
-            waveform: playback.waveform as Waveform,
+            sound: playback.waveform,
             decaySeconds: playback.decaySeconds,
             glideMilliseconds: playback.glideMilliseconds,
         },

@@ -152,7 +152,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab that has sounded nothing sounds the chord in its field on arrival. **[browser]**
 - A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
-- Volume, waveform, decay, and how long a slide takes are shared by every tab. **[test]**
+- Volume, sound, decay, and how long a slide takes are shared by every tab. **[test]**
 - A new project opens with its output volume set to leave room for a large chord; a saved project opens at the volume it holds. **[test]**
 
 ## A chord is offered on your scale before any ratio chord
@@ -368,7 +368,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord volume moved while a chord is sounding is heard as it moves. **[browser]**
 - A chord volume at silence leaves the tab sounding nothing while it goes on holding its chord, searching, being drawn, and being named after its notes; a run through the tabs holds it for its beats with the output silent. **[test]** **[browser]**
 - A tab's chord volume is its own: it is kept with the project, carried by a tab opened as a twin, and stands halfway on a project opened from a document written before chords had one. **[test]** **[browser]**
-- Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume the Sound Bar is set to and how far this chord reaches past it, and carries none while the whole fader fits under full scale. **[test]** **[browser]**
+- Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume and the sound the Sound Bar is set to and how far this chord reaches past them, and carries none while the whole fader fits under full scale. A sound reaching further than a sine brings the mark down the fader. **[test]** **[browser]**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
 - A bend moved while your own chord is sounding is heard as it moves: the notes already sounding are retuned, with no fresh attack and no restart of the drawing, and the square control beside the chord field keeps the sounding colour. **[browser]**
 - A bend moved while a chord carrying its own frequencies is sounding leaves that sound exactly as it is. **[browser]**
@@ -390,10 +390,18 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The pitches sounded match the cents drawn. **[test]**
 - Chords sound until stopped, then fade over the decay time. **[browser]**
 - Starting a chord takes the output from whatever was sounding, and the button of the sounding chord shows a stop control. **[browser]**
-- Volume and waveform take effect on the chord already sounding; decay applies at the next stop. **[browser]**
+- Volume and sound take effect on the chord already sounding; decay applies at the next stop. **[browser]**
 - Volume tracks loudness rather than amplitude. **[browser]**
 - Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
+
+- The Sound picker offers nine sounds: sine, triangle, sawtooth, square, organ, clarinet, harmonic stack, soft square, and soft sawtooth. **[test]** **[browser]**
+- Every sound holds an exact steady pitch, built from partials at whole multiples of the note, so a note never wavers or beats against itself. **[test]**
+- Every sound is matched to the same loudness, so switching sound while a chord is sounding changes the tone and not the level. **[test]** **[browser]**
+- Organ, clarinet, and harmonic stack carry harmonics a sine has not, so two notes sharing a harmonic lock audibly still when the interval is just and beat at a countable rate when it is missed. Which intervals a sound shows follows the harmonics it holds: organ and harmonic stack show a fifth, while clarinet, soft square and square, holding odd harmonics only, show the intervals whose two whole numbers are both odd, such as a just major sixth. **[browser]**
+- Soft square holds the same harmonics as square, and soft sawtooth the same as sawtooth, with the phases spread; the beating between notes is therefore the same and only the edge of the tone differs. **[test]** **[browser]**
+- A note rung on its own from the plot uses the chosen sound. **[browser]**
+- A sound carries no partial at or above half the sample rate at the note being played, so a high note sheds the partials that would fold back down against it. Soft square and soft sawtooth therefore carry fewer partials the higher the note, and are matched to the same loudness throughout. **[test]** **[browser]**
 
 - The Sound Bar carries a setting for the sound to follow the chord field while playing, off until it is turned on. **[test]** **[browser]**
 - While it is on, a chord already sounding is played again at once whenever what it sounds at changes: a chord kept, a base note kept, a change taken back or put forward, or a chord picked out of the chord history. **[test]** **[browser]**
@@ -598,7 +606,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the inner edge is silence. **[test]** **[browser]**
 - The plot sits in a square panel beside the chord fields, so the sound and the numbers describing it are read together. **[browser]**
 - How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the panel states the stretch in milliseconds alongside the base note and how many turns it makes. **[test]** **[browser]**
-- A single note draws one still figure of two lobes, since squared amplitude repeats twice per cycle. **[test]** **[browser]**
+- A single note draws one still figure, of two lobes on a sound built from odd harmonics only and one lobe on a sound carrying an even harmonic, since squared amplitude repeats twice a cycle only when the harmonics are all odd. **[test]** **[browser]**
 - A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops appear. Its partials are whole multiples of a cycle four times longer than the base note's. **[test]** **[browser]**
 - The same chord tempered turns instead of closing, since its partials share no cycle. This is the point of drawing it this way. **[test]** **[browser]**
 - With nothing sounding the circle is empty and the caption says to play a chord. **[browser]**

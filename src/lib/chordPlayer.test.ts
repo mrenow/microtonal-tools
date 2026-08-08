@@ -12,6 +12,7 @@ import {
     peakFactorOf,
     SINGLE_NOTE_GAIN,
 } from './chordPlayer';
+import { shapeOf, SOUNDS } from './sounds';
 
 /** A chord of this many notes, every one at the volume it stands at until the reader moves it. */
 const halfway = (count: number): number[] => Array.from({ length: count }, () => 0.5);
@@ -73,12 +74,21 @@ describe('noteGains', () => {
 
 describe('peakFactorOf', () => {
     it('is one at the chord size the loudness is anchored at', () => {
-        expect(peakFactorOf(halfway(3), 3)).toBeCloseTo(1, 9);
+        expect(peakFactorOf(halfway(3), 3, 'sine')).toBeCloseTo(1, 9);
     });
 
     it('rises with the note count, so a large chord can pass full scale', () => {
-        expect(peakFactorOf(halfway(4), 4)).toBeCloseTo(Math.sqrt(4 / 3), 9);
-        expect(peakFactorOf(halfway(12), 12)).toBeCloseTo(2, 9);
+        expect(peakFactorOf(halfway(4), 4, 'sine')).toBeCloseTo(Math.sqrt(4 / 3), 9);
+        expect(peakFactorOf(halfway(12), 12, 'sine')).toBeCloseTo(2, 9);
+    });
+
+    it('rises with the sound, a soft sawtooth reaching furthest of the nine', () => {
+        for (const sound of SOUNDS) {
+            expect(peakFactorOf(halfway(3), 3, sound)).toBeCloseTo(shapeOf(sound).peak, 9);
+        }
+        expect(peakFactorOf(halfway(3), 3, 'soft sawtooth')).toBeGreaterThan(
+            peakFactorOf(halfway(3), 3, 'triangle'),
+        );
     });
 });
 
@@ -119,15 +129,15 @@ describe('chordGain', () => {
 
 describe('fullScaleChordVolume', () => {
     it('stands five sixths up for a chord reaching no further than the output volume at 0.6', () => {
-        expect(fullScaleChordVolume(0.6, peakFactorOf(halfway(3), 3))).toBeCloseTo(5 / 6, 9);
+        expect(fullScaleChordVolume(0.6, peakFactorOf(halfway(3), 3, 'sine'))).toBeCloseTo(5 / 6, 9);
     });
 
     it('stands exactly halfway with the output at full, so any boost passes full scale', () => {
-        expect(fullScaleChordVolume(1, peakFactorOf(halfway(3), 3))).toBeCloseTo(0.5, 9);
+        expect(fullScaleChordVolume(1, peakFactorOf(halfway(3), 3, 'sine'))).toBeCloseTo(0.5, 9);
     });
 
     it('comes down the fader as the chord reaches further past the output volume', () => {
-        const twelve = peakFactorOf(halfway(12), 12);
+        const twelve = peakFactorOf(halfway(12), 12, 'sine');
         expect(fullScaleChordVolume(DEFAULT_PLAYER_SETTINGS.volume, twelve)).toBeCloseTo(
             1 / (2 * 0.45 * Math.sqrt(2)),
             9,
@@ -135,13 +145,13 @@ describe('fullScaleChordVolume', () => {
     });
 
     it('marks nothing while the whole fader fits under full scale', () => {
-        const three = peakFactorOf(halfway(3), 3);
+        const three = peakFactorOf(halfway(3), 3, 'sine');
         expect(fullScaleChordVolume(DEFAULT_PLAYER_SETTINGS.volume, three)).toBeNull();
         expect(fullScaleChordVolume(0.5, three)).toBeNull();
-        expect(fullScaleChordVolume(0.25, peakFactorOf(halfway(12), 12))).toBeNull();
+        expect(fullScaleChordVolume(0.25, peakFactorOf(halfway(12), 12, 'sine'))).toBeNull();
     });
 
     it('marks nothing while there is no chord to pass full scale', () => {
-        expect(fullScaleChordVolume(1, peakFactorOf([], 0))).toBeNull();
+        expect(fullScaleChordVolume(1, peakFactorOf([], 0, 'sine'))).toBeNull();
     });
 });

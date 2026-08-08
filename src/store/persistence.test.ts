@@ -64,7 +64,8 @@ describe('a project written before the format carried its name', () => {
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,
-            player: state.player,
+            // Those entries kept the sound under the word the format still uses for it.
+            player: { ...state.player, waveform: state.player.sound },
             waveformWindowSeconds: state.waveformWindowSeconds,
         },
     });
