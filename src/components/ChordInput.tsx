@@ -15,10 +15,12 @@ type ChordInputProps = {
     sounding: boolean;
     /** True while the sound no longer matches what the field now holds. */
     stale: boolean;
+    /** True while the field holds no chord to play. */
+    nothingToPlay: boolean;
     onPlay: () => void;
 };
 
-export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputProps) {
+export function ChordInput({ referenceHz, sounding, stale, nothingToPlay, onPlay }: ChordInputProps) {
     const tab = useActiveTab();
     const { openedTabId } = useAppState();
     const dispatch = useDispatch();
@@ -51,6 +53,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         chord="your chord"
                         sounding={sounding}
                         stale={stale}
+                        nothingToPlay={nothingToPlay}
                         onToggle={onPlay}
                     />
                     <CommittedInput

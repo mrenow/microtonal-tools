@@ -10,6 +10,9 @@ import { useAppState } from '../store/useStore';
 /** What a tab is called while its chord will not read. */
 const NO_CHORD = 'no chord';
 
+/** What a tab is called while its chord field is empty. */
+const REST = 'rest';
+
 /**
  * Each tab named after the notes its chord spans, so the strip reads as a progression.
  *
@@ -26,10 +29,18 @@ export function useTabNames(): Record<string, string> {
     }, [state.tabs, accidentalStyle]);
 }
 
-/** The lowest note of a tab's chord and its highest, as `C4-G4`, or one name for a single note. */
+/**
+ * The lowest note of a tab's chord and its highest, as `C4-G4`, or one name for a single note.
+ *
+ * An empty chord field is a rest whatever the tab's base note reads as, since a rest names no note
+ * to count from that pitch.
+ */
 function spanOfChord(tab: ChordTab, accidentalStyle: AccidentalStyle): string {
     const hz = parseReferencePitch(tab.referenceText).hz;
-    const notes = parseChordInput(tab.chordText, hz).notes;
+    const parsed = parseChordInput(tab.chordText, hz);
+    if (parsed.rest) return REST;
+
+    const notes = parsed.notes;
     if (!notes || hz === null) return NO_CHORD;
 
     const named = (cents: number) => formatPitchName(centsToHz(cents, hz), accidentalStyle);

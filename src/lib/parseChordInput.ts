@@ -1,7 +1,17 @@
 import { CENTS_PER_OCTAVE, centsPerStep, centsToHz, ratioToCents } from './cents';
 import { hzToMidi, midiToHz, noteNameSemitones, noteNameToHz } from './pitchNames';
 
-export type ChordInputParse = { notes: number[]; error: null } | { notes: null; error: string };
+/**
+ * What a chord field comes to: the notes it names, a rest, or the problem naming why it will not
+ * read.
+ *
+ * A rest is a field with nothing written in it, which is a deliberate silence rather than a problem
+ * and so carries no message.
+ */
+export type ChordInputParse =
+    | { notes: number[]; error: null; rest: false }
+    | { notes: null; error: null; rest: true }
+    | { notes: null; error: string; rest: false };
 
 /**
  * What a plain number means and where it is measured from.
@@ -98,16 +108,16 @@ type Reading = { cents: number[]; previous: number | null };
  * whole chord's own whole numbers among them, where an offset moves its own note alone. Colons that
  * part no two whole numbers are read and tidied away. Notes at the same pitch collapse to one, so the
  * note count may be lower than the number of terms typed.
+ *
+ * Text carrying no term at all is a rest, so spaces or commas alone are as empty as nothing typed.
  */
 export function parseChordInput(text: string, referenceHz: number | null): ChordInputParse {
     const read = readTerms(text, referenceHz, DEFAULT_CONTEXT, null);
-    if (typeof read === 'string') return { notes: null, error: read };
+    if (typeof read === 'string') return { notes: null, error: read, rest: false };
 
-    if (read.cents.length === 0) {
-        return { notes: null, error: 'Type a chord, e.g. 0, 386.3, 702 or 4:5:6 or C4, E4, G4' };
-    }
+    if (read.cents.length === 0) return { notes: null, error: null, rest: true };
 
-    return { notes: [...new Set(read.cents)].sort((a, b) => a - b), error: null };
+    return { notes: [...new Set(read.cents)].sort((a, b) => a - b), error: null, rest: false };
 }
 
 /** Reads every term of one list, each measured in the given context. */

@@ -10,8 +10,11 @@ import { ChordInput } from './ChordInput';
 
 const C4 = 261.6255653005986;
 
+/** What the card is told about the sound, beyond the work the store holds. */
+type SoundState = { sounding?: boolean; nothingToPlay?: boolean };
+
 /** The chord card over a page of work, with the tabs it can be sent between afterwards. */
-function cardOver(work: AppState) {
+function cardOver(work: AppState, { sounding = false, nothingToPlay = false }: SoundState = {}) {
     let dispatchTo: (action: StoreAction) => void = () => {};
 
     function Page() {
@@ -19,7 +22,13 @@ function cardOver(work: AppState) {
         dispatchTo = stamping(stamp);
         return (
             <StoreContext.Provider value={storeHolding(history, dispatchTo)}>
-                <ChordInput referenceHz={C4} sounding={false} stale={false} onPlay={() => {}} />
+                <ChordInput
+                    referenceHz={C4}
+                    sounding={sounding}
+                    stale={false}
+                    nothingToPlay={nothingToPlay}
+                    onPlay={() => {}}
+                />
             </StoreContext.Provider>
         );
     }
@@ -28,6 +37,8 @@ function cardOver(work: AppState) {
 
     return {
         field: () => screen.getByTestId('chord-input') as HTMLInputElement,
+        playControl: () =>
+            screen.getByRole('button', { name: /your chord|the sound/ }) as HTMLButtonElement,
         act: (action: Action) => act(() => dispatchTo(action)),
     };
 }
@@ -77,5 +88,26 @@ describe('the grey text of an empty chord field', () => {
 
         expect(card.field().placeholder).toContain('C4, E4, G4');
         expect(card.field().placeholder).toContain('4:5:6');
+    });
+});
+
+describe('the play control beside the chord field', () => {
+    it('is unavailable while the field holds nothing to play and nothing is sounding', () => {
+        const card = cardOver(emptyChordField(), { nothingToPlay: true });
+
+        expect(card.playControl().disabled).toBe(true);
+        expect(card.playControl().title).toBe('Nothing to play');
+    });
+
+    it('stops the sound while something is sounding, whatever the field holds', () => {
+        const card = cardOver(emptyChordField(), { nothingToPlay: true, sounding: true });
+
+        expect(card.playControl().disabled).toBe(false);
+    });
+
+    it('is available while the field holds a chord to play', () => {
+        const card = cardOver(initialState());
+
+        expect(card.playControl().disabled).toBe(false);
     });
 });

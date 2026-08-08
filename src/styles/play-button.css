@@ -26,6 +26,13 @@
   border-color: var(--text-muted);
 }
 
+/* Greyed and unpressable while there is no chord to play, as the other unavailable controls are. */
+.play-button:disabled {
+  color: var(--text-muted);
+  border-color: var(--baseline);
+  cursor: default;
+}
+
 .play-button[aria-pressed='true'] {
   color: var(--surface-1);
   background: var(--series-1);

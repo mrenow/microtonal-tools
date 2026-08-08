@@ -23,11 +23,6 @@ describe('cent values', () => {
         expect(notesOf('1200, 100, 500')).toEqual(notesOf('100, 500, 1200'));
     });
 
-    it('asks for a chord when given nothing', () => {
-        expect(notesOf('   ')).toBeNull();
-        expect(errorOf('   ')).toContain('4:5:6');
-    });
-
     it('names the term it could not read', () => {
         expect(notesOf('100, abc')).toBeNull();
         expect(errorOf('100, abc')).toContain('abc');
@@ -35,6 +30,36 @@ describe('cent values', () => {
 
     it('reads cent values without any reference pitch', () => {
         expect(notesOf('0, 700', null)).toEqual([0, 700]);
+    });
+});
+
+describe('an empty chord field', () => {
+    it('is a rest, holding no notes and reporting no problem', () => {
+        expect(parseChordInput('', C4)).toEqual({ notes: null, error: null, rest: true });
+    });
+
+    it('is a rest whether it holds spaces, commas, or both', () => {
+        expect(parseChordInput('   ', C4).rest).toBe(true);
+        expect(parseChordInput(',,', C4).rest).toBe(true);
+        expect(parseChordInput(' , , ', C4).rest).toBe(true);
+    });
+
+    it('is a rest with no reference pitch to read the field against', () => {
+        expect(parseChordInput('  ', null).rest).toBe(true);
+    });
+
+    it('is not a rest when the field holds a term that will not read', () => {
+        expect(parseChordInput('bananas', C4).rest).toBe(false);
+        expect(errorOf('bananas')).toContain('bananas');
+    });
+
+    it('is not a rest when a bracketed group holds nothing', () => {
+        expect(parseChordInput('()', C4).rest).toBe(false);
+        expect(errorOf('()')).toContain('holds no notes');
+    });
+
+    it('is not a rest when a chord reads', () => {
+        expect(parseChordInput('0, 700', C4).rest).toBe(false);
     });
 });
 

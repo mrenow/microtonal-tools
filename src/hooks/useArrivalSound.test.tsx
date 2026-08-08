@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { YOUR_CHORD } from '../lib/chordRepresentation';
 import { parseChordInput } from '../lib/parseChordInput';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom } from '../store/history';
@@ -14,24 +15,28 @@ import { useSoundTabInFront } from './useSoundTabInFront';
 const C4 = 261.6255653005986;
 
 /** A player that remembers what it was asked to sound, in place of the Web Audio graph. */
-function playerUnderTest(): Player & { played: string[]; playedAt: number[][] } {
+function playerUnderTest(): Player & { played: string[]; playedAt: number[][]; stops: number } {
     const played: string[] = [];
     const playedAt: number[][] = [];
-    return {
+    const player = {
         played,
         playedAt,
+        stops: 0,
         sounding: null,
         soundingFrequencies: [],
-        toggle: (key) => played.push(key),
-        play: (key, frequencies) => {
+        toggle: (key: string) => played.push(key),
+        play: (key: string, frequencies: number[]) => {
             played.push(key);
             playedAt.push(frequencies);
         },
-        stop: () => {},
+        stop: () => {
+            player.stops += 1;
+        },
         soundAtVolumes: () => {},
         soundNote: () => {},
         readWaveform: () => null,
     };
+    return player;
 }
 
 /** A page the reader can be sent between tabs on, with a player that records what it sounds. */
@@ -110,6 +115,19 @@ describe('sounding a tab as the reader arrives at it', () => {
         page.act({ type: 'stepTab', by: -1 });
 
         expect(page.player.played).toEqual([MAJOR_TRIAD]);
+        expect(page.player.stops).toBe(0);
+    });
+
+    it('falls silent on a tab whose chord field is empty and which sounded that field', () => {
+        const page = pageWithNoChord(
+            playingOnArrival,
+            { type: 'setLastPlayed', chord: YOUR_CHORD },
+            { type: 'addTab' },
+        );
+        page.act({ type: 'stepTab', by: -1 });
+
+        expect(page.player.played).toEqual([]);
+        expect(page.player.stops).toBe(1);
     });
 
     it('sounds the chord the tab it came from sounded, straight away as a twin opens', () => {

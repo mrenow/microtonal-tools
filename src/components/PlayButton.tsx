@@ -4,12 +4,31 @@ type PlayButtonProps = {
     sounding: boolean;
     /** True while the sound is no longer the chord this button would play. */
     stale?: boolean;
+    /** True while there is no chord for this button to play. */
+    nothingToPlay?: boolean;
     onToggle: () => void;
 };
 
-export function PlayButton({ chord, sounding, stale = false, onToggle }: PlayButtonProps) {
+/**
+ * The square control that starts a chord and stops it.
+ *
+ * With no chord to play and nothing sounding the control is unavailable and says so; a sound already
+ * running is stopped from it whatever there is to play.
+ */
+export function PlayButton({
+    chord,
+    sounding,
+    stale = false,
+    nothingToPlay = false,
+    onToggle,
+}: PlayButtonProps) {
+    const unavailable = nothingToPlay && !sounding;
     const label = sounding ? (stale ? 'Stop the sound' : `Stop ${chord}`) : `Play ${chord}`;
-    const title = sounding && stale ? 'Stop the sound, which is no longer this chord' : label;
+    const title = unavailable
+        ? 'Nothing to play'
+        : sounding && stale
+          ? 'Stop the sound, which is no longer this chord'
+          : label;
 
     return (
         <button
@@ -18,6 +37,7 @@ export function PlayButton({ chord, sounding, stale = false, onToggle }: PlayBut
             aria-pressed={sounding}
             aria-label={label}
             title={title}
+            disabled={unavailable}
             data-stale={sounding && stale ? 'true' : undefined}
             // The press is the button's alone, so a control around it does not act on it as well.
             onClick={(event) => {

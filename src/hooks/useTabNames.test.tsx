@@ -81,4 +81,37 @@ describe('what a tab is called', () => {
     it('says a tab holds no chord while its field will not read', () => {
         expect(nameInFront({ type: 'setChordText', chordText: 'not a chord' })).toBe('no chord');
     });
+
+    it('calls a tab whose chord field is empty a rest', () => {
+        expect(nameInFront({ type: 'setChordText', chordText: '' })).toBe('rest');
+        expect(nameInFront({ type: 'setChordText', chordText: '  ' })).toBe('rest');
+    });
+
+    it('calls an empty chord field a rest even while the base note will not read', () => {
+        expect(
+            nameInFront(
+                { type: 'setChordText', chordText: '' },
+                { type: 'setReferenceText', referenceText: 'not a pitch' },
+            ),
+        ).toBe('rest');
+    });
+
+    it('keeps a name the reader gave it once the chord field is emptied', () => {
+        expect(
+            nameInFront(
+                { type: 'setTabName', name: 'bridge' },
+                { type: 'setChordText', chordText: '' },
+            ),
+        ).toBe('bridge');
+    });
+
+    it('calls the tab a rest again once that name is taken away', () => {
+        expect(
+            nameInFront(
+                { type: 'setTabName', name: 'bridge' },
+                { type: 'setChordText', chordText: '' },
+                { type: 'setTabName', name: null },
+            ),
+        ).toBe('rest');
+    });
 });

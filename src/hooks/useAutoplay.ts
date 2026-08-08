@@ -19,9 +19,15 @@ export type Autoplay = {
 
 const SECONDS_PER_MINUTE = 60;
 
-/** The tabs one run covers: those picked out, or every one of them while only one is picked out. */
-const tabsToWalk = (tabs: ChordTab[], selectedTabIds: TabId[]): ChordTab[] =>
-    selectedTabIds.length > 1 ? tabs.filter((tab) => selectedTabIds.includes(tab.id)) : tabs;
+/**
+ * The tabs one run covers: those picked out, or every one of them while only one is picked out, and
+ * of those only the tabs held for more than no beats.
+ */
+const tabsToWalk = (tabs: ChordTab[], selectedTabIds: TabId[]): ChordTab[] => {
+    const pickedOut =
+        selectedTabIds.length > 1 ? tabs.filter((tab) => selectedTabIds.includes(tab.id)) : tabs;
+    return pickedOut.filter((tab) => beatsOf(tab.beats) > 0);
+};
 
 /**
  * Plays the tabs in turn, each held for the beats it carries, and stops after the last.
@@ -29,6 +35,9 @@ const tabsToWalk = (tabs: ChordTab[], selectedTabIds: TabId[]): ChordTab[] =>
  * Picking out several tabs narrows the walk to those; with one tab picked out the walk covers every
  * tab, since moving to a tab picks out that tab alone and the reader asking to play has asked to
  * hear the progression rather than the one chord in front of them.
+ *
+ * A tab held for no beats is left out of the run, so it is neither brought to the front nor sounded
+ * by one, and a run with no tab left to cover plays nothing.
  *
  * A run begins at the tab in front, so pressing play picks the progression up where the reader is
  * standing; starting from the first tab is asked for on its own.
