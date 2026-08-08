@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
@@ -10,16 +11,17 @@ import type { Action } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext, useActiveTab } from '../store/useStore';
 import { useSoundFollowsTheField } from './useSoundFollowsTheField';
+import { useStartChord } from './useStartChord';
 
 /** What the stand-in player was asked to sound, in place of the Web Audio graph. */
 type Sounded = { chord: string; frequencies: number[] };
 
-function playerUnderTest(): Player & { sounded: Sounded[] } {
+function playerUnderTest(): Player & { sounded: Sounded[]; slid: Sounded[] } {
     const player = {
         sounded: [] as Sounded[],
+        slid: [] as Sounded[],
         sounding: null as string | null,
         soundingFrequencies: [] as number[],
-        toggle: () => {},
         callSoundingBy: () => {},
         play: (chord: string, frequencies: number[]) => {
             player.sounded.push({ chord, frequencies });
@@ -31,7 +33,12 @@ function playerUnderTest(): Player & { sounded: Sounded[] } {
             player.soundingFrequencies = [];
         },
         soundAtVolumes: () => {},
-        soundAtFrequencies: () => false,
+        soundAtFrequencies: (chord: string, frequencies: number[]) => {
+            player.slid.push({ chord, frequencies });
+            player.sounding = chord;
+            player.soundingFrequencies = frequencies;
+            return true;
+        },
         soundNote: () => {},
         readWaveform: () => null,
     };
@@ -48,7 +55,7 @@ function pageWith(...actions: Action[]) {
         const tab = useActiveTab();
         const referenceHz = readFixedNoteExpression(tab.referenceText).hz;
         const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
-        useSoundFollowsTheField(notes, referenceHz, player, () => {
+        useSoundFollowsTheField(notes, referenceHz, player, useStartChord(player), () => {
             runStopped.times += 1;
         });
         return null;
@@ -84,6 +91,11 @@ function pageWith(...actions: Action[]) {
 }
 
 const following: Action = { type: 'setSoundFollowsTheField', soundFollowsTheField: true };
+/** A slide of 120 ms, which the whole project shares. */
+const gliding: Action = {
+    type: 'setPlayerSettings',
+    player: { ...DEFAULT_PLAYER_SETTINGS, glideMilliseconds: 120 },
+};
 const yourTriad: Action = { type: 'setChordText', chordText: '0, 400, 700' };
 
 /** 0, 400, 700 cents above C4, to the tenth of a hertz the tests read them to. */
@@ -204,5 +216,23 @@ describe('following the chord field while a chord is playing', () => {
 
         expect(page.player.sounded.length).toBe(1);
         expect(page.runStopped.times).toBe(0);
+    });
+
+    it('slides the chord played again into its new pitches while a slide takes some time', () => {
+        const page = pageWith(following, gliding, yourTriad);
+        page.startTheFieldsChord(YOUR_TRIAD_HZ);
+        page.act({ type: 'setChordText', chordText: '0, 386, 702' });
+
+        expect(page.player.sounded.length).toBe(1);
+        expect(toATenth(page.player.slid[0].frequencies)).toEqual(RETUNED_HZ);
+    });
+
+    it('strikes the chord played again on a tab that does not glide in', () => {
+        const page = pageWith(following, gliding, yourTriad, { type: 'setGlidesIn', glidesIn: false });
+        page.startTheFieldsChord(YOUR_TRIAD_HZ);
+        page.act({ type: 'setChordText', chordText: '0, 386, 702' });
+
+        expect(page.player.slid).toEqual([]);
+        expect(toATenth(page.player.sounded[1].frequencies)).toEqual(RETUNED_HZ);
     });
 });

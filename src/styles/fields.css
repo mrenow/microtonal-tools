@@ -24,8 +24,9 @@
 }
 
 .field--chord {
-  /* Narrow enough that the reference pitch stays on the same row beside it. */
-  flex: 1 1 240px;
+  /* Narrow enough that the fields beside it — the base note, the beats, the glide-in choice and
+     the bend — all stay on the same row. */
+  flex: 1 1 200px;
 }
 
 .field__label {

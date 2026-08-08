@@ -7,8 +7,8 @@ import {
     YOUR_CHORD,
 } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
-import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
+import type { StartChord } from './useStartChord';
 
 /** What the tab in front should sound, and whether the chord field is standing in for its chord. */
 type WantedSound = {
@@ -27,6 +27,9 @@ type WantedSound = {
  * tab then remembers as what it sounds. A field holding no chord that reads leaves the sound as it
  * is.
  *
+ * A chord played again takes over from what was sounding as any other chord does, so it slides in
+ * where the tab in front glides in and a slide is set to take some time at all.
+ *
  * Nothing is started and nothing is stopped: with the setting off, or with nothing sounding, every
  * change is silent, and a chord chosen by hand is left to sound once. A change that already moved
  * the sound onto the notes it wanted, as a bend does, is silent too, there being nothing left to
@@ -37,6 +40,7 @@ export function useSoundFollowsTheField(
     notes: number[] | null,
     referenceHz: number | null,
     player: Player,
+    startChord: StartChord,
     stopTheRun: () => void,
 ) {
     const { soundFollowsTheField } = useAppState();
@@ -47,8 +51,26 @@ export function useSoundFollowsTheField(
     const wanted = whatTheTabShouldSound(chord, notes, referenceHz);
 
     // Read through a ref so the effect watches the frequencies and the tab, and nothing else.
-    const held = useRef({ chord, wanted, tab, player, soundFollowsTheField, stopTheRun, dispatch });
-    held.current = { chord, wanted, tab, player, soundFollowsTheField, stopTheRun, dispatch };
+    const held = useRef({
+        chord,
+        wanted,
+        tab,
+        player,
+        startChord,
+        soundFollowsTheField,
+        stopTheRun,
+        dispatch,
+    });
+    held.current = {
+        chord,
+        wanted,
+        tab,
+        player,
+        startChord,
+        soundFollowsTheField,
+        stopTheRun,
+        dispatch,
+    };
 
     // What this tab last wanted, rather than what is sounding: a chord started before the setting
     // was turned on is something else again, and comparing against it would move a sound the reader
@@ -84,7 +106,7 @@ export function useSoundFollowsTheField(
 
         now.stopTheRun();
         const sounded = now.wanted.givesWayToTheField ? YOUR_CHORD : now.chord;
-        now.player.play(sounded, now.wanted.frequencies, loudnessOf(now.tab));
+        now.startChord.start(sounded, now.wanted.frequencies);
         if (now.wanted.givesWayToTheField) {
             now.dispatch({ type: 'setLastPlayed', chord: YOUR_CHORD });
         }

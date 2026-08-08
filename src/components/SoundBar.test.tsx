@@ -55,6 +55,7 @@ function barOver(andThen: (order: string[]) => Action[] = () => []) {
         autoplay,
         fromTheFirst: () => screen.getByTestId('autoplay-from-start'),
         play: () => screen.getByTestId('autoplay'),
+        glide: () => screen.getByTestId('glide') as HTMLInputElement,
     };
 }
 
@@ -93,5 +94,27 @@ describe('the controls that play the tabs in turn', () => {
         expect(bar.fromTheFirst().getAttribute('title')).toContain(
             hotkeyTextFor('playFromTheStart'),
         );
+    });
+});
+
+describe('how long a chord takes to slide into the next', () => {
+    it('opens at no slide at all, so a project sounds as it always did', () => {
+        expect(barOver().glide().value).toBe('0');
+    });
+
+    it('runs from no slide at all to half a second, and is shared by every tab', () => {
+        const bar = barOver();
+        expect(bar.glide().min).toBe('0');
+        expect(bar.glide().max).toBe('500');
+
+        fireEvent.change(bar.glide(), { target: { value: '250' } });
+        expect(bar.glide().value).toBe('250');
+    });
+
+    it('says the milliseconds it stands at beside its name', () => {
+        const bar = barOver();
+        fireEvent.change(bar.glide(), { target: { value: '120' } });
+
+        expect(bar.glide().closest('label')?.textContent).toBe('Glide 120 ms');
     });
 });

@@ -11,6 +11,7 @@ import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext, useAppState } from '../store/useStore';
 import { useArrivalSound } from './useArrivalSound';
 import { useSoundTabInFront } from './useSoundTabInFront';
+import { useStartChord } from './useStartChord';
 
 const C4 = 261.6255653005986;
 
@@ -24,7 +25,6 @@ function playerUnderTest(): Player & { played: string[]; playedAt: number[][]; s
         stops: 0,
         sounding: null,
         soundingFrequencies: [],
-        toggle: (key: string) => played.push(key),
         callSoundingBy: () => {},
         play: (key: string, frequencies: number[]) => {
             played.push(key);
@@ -48,7 +48,7 @@ function pageReading(chordText: string, ...actions: Action[]) {
 
     function Arriving() {
         const notes = parseChordInput(chordText, C4).notes?.map((note) => note.cents) ?? null;
-        const soundTabInFront = useSoundTabInFront(notes, C4, player);
+        const soundTabInFront = useSoundTabInFront(notes, C4, player, useStartChord(player));
         useArrivalSound(useAppState().playOnTabChange, soundTabInFront);
         return null;
     }

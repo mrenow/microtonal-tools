@@ -48,7 +48,12 @@ function faderOver(frequencies: number[], ...changes: Action[]) {
 
 const outputAt = (volume: number): Action => ({
     type: 'setPlayerSettings',
-    player: { volume, waveform: 'triangle', decaySeconds: 0.35 } satisfies PlayerSettings,
+    player: {
+        volume,
+        waveform: 'triangle',
+        decaySeconds: 0.35,
+        glideMilliseconds: 0,
+    } satisfies PlayerSettings,
 });
 
 describe('the chord volume fader', () => {

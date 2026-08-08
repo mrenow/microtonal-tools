@@ -1,45 +1,113 @@
 import { describe, expect, it } from 'vitest';
 import {
-    angleSincePlay,
+    angleAtTurns,
     peakSquared,
     radiusFraction,
     sampleTime,
     trailAlpha,
     turnsOver,
+    turnsThrough,
+    turnsWhileSliding,
+    type PitchStretch,
 } from './waveformCircle';
 
 const TURN = Math.PI * 2;
 const SAMPLE_RATE = 48000;
 
-describe('angleSincePlay', () => {
-    it('starts every play at the top of the circle', () => {
-        for (const baseHz of [100, 261.6256, 440]) expect(angleSincePlay(0, baseHz)).toBe(0);
+describe('angleAtTurns', () => {
+    it('starts a note that has turned through nothing at the top of the circle', () => {
+        expect(angleAtTurns(0)).toBe(0);
     });
 
-    it('completes exactly one turn over one cycle of the base note', () => {
-        expect(angleSincePlay(0, 100)).toBe(0);
-        expect(angleSincePlay(0.0025, 100)).toBeCloseTo(TURN * 0.25, 9);
-        expect(angleSincePlay(0.005, 100)).toBeCloseTo(TURN * 0.5, 9);
-        expect(angleSincePlay(0.0075, 100)).toBeCloseTo(TURN * 0.75, 9);
+    it('completes exactly one turn over one cycle of the lowest note', () => {
+        expect(angleAtTurns(0.25)).toBeCloseTo(TURN * 0.25, 9);
+        expect(angleAtTurns(0.5)).toBeCloseTo(TURN * 0.5, 9);
+        expect(angleAtTurns(0.75)).toBeCloseTo(TURN * 0.75, 9);
     });
 
     it('brings moments a whole cycle apart back to the same angle', () => {
-        for (const cycles of [1, 2, 17, 2600]) {
-            expect(angleSincePlay(cycles / 100, 100)).toBeCloseTo(0, 8);
-            expect(angleSincePlay((cycles + 0.25) / 100, 100)).toBeCloseTo(TURN * 0.25, 8);
+        for (const turns of [1, 2, 17, 2600]) {
+            expect(angleAtTurns(turns)).toBeCloseTo(0, 8);
+            expect(angleAtTurns(turns + 0.25)).toBeCloseTo(TURN * 0.25, 8);
         }
     });
 
-    it('stays within one turn however long the sound has played', () => {
-        for (let seconds = 0; seconds < 60; seconds += 0.37) {
-            const angle = angleSincePlay(seconds, 261.6256);
-            expect(angle).toBeGreaterThanOrEqual(0);
-            expect(angle).toBeLessThan(TURN);
+    it('stays within one turn however many turns the note has made', () => {
+        for (let turns = 0; turns < 6000; turns += 37.3) {
+            expect(angleAtTurns(turns)).toBeGreaterThanOrEqual(0);
+            expect(angleAtTurns(turns)).toBeLessThan(TURN);
         }
     });
+});
 
-    it('turns faster for a higher base note', () => {
-        expect(angleSincePlay(0.0025, 200)).toBeCloseTo(TURN * 0.5, 9);
+describe('turnsWhileSliding', () => {
+    it('counts the steady turns when the note lands where it set out', () => {
+        expect(turnsWhileSliding(0.05, 200, 200, 0.12)).toBeCloseTo(turnsOver(0.05, 200), 9);
+        expect(turnsWhileSliding(0.12, 440, 440, 0.12)).toBeCloseTo(turnsOver(0.12, 440), 9);
+    });
+
+    it('sits between the counts the two pitches would each give on their own', () => {
+        const sliding = turnsWhileSliding(0.12, 200, 300, 0.12);
+        expect(sliding).toBeGreaterThan(turnsOver(0.12, 200));
+        expect(sliding).toBeLessThan(turnsOver(0.12, 300));
+    });
+
+    it('counts a slide down as the same travel taken the other way', () => {
+        expect(turnsWhileSliding(0.12, 300, 200, 0.12)).toBeCloseTo(
+            turnsWhileSliding(0.12, 200, 300, 0.12),
+            9,
+        );
+    });
+
+    it('adds up across two halves of one slide taken as a whole', () => {
+        const half = 0.06;
+        const first = turnsWhileSliding(half, 200, 300, 0.12);
+        // The second half sets out where the first arrived and covers the rest of the distance.
+        const midHz = 200 * Math.pow(300 / 200, 0.5);
+        const second = turnsWhileSliding(half, midHz, 300, half);
+        expect(first + second).toBeCloseTo(turnsWhileSliding(0.12, 200, 300, 0.12), 9);
+    });
+});
+
+describe('turnsThrough', () => {
+    const standing = (hz: number, at = 0): PitchStretch => ({
+        from: at,
+        to: at,
+        fromHz: hz,
+        toHz: hz,
+        turnsAtStart: 0,
+    });
+
+    it('counts nothing while nothing has sounded', () => {
+        expect(turnsThrough([], 5)).toBe(0);
+    });
+
+    it('counts a note standing still as time by its own frequency', () => {
+        expect(turnsThrough([standing(200)], 0.05)).toBeCloseTo(10, 9);
+    });
+
+    it('carries the turns already made into the stretch that follows', () => {
+        const stretches: PitchStretch[] = [
+            standing(200),
+            { from: 0.05, to: 0.17, fromHz: 200, toHz: 300, turnsAtStart: 10 },
+        ];
+        expect(turnsThrough(stretches, 0.05)).toBeCloseTo(10, 9);
+        expect(turnsThrough(stretches, 0.11)).toBeCloseTo(
+            10 + turnsWhileSliding(0.06, 200, 300, 0.12),
+            9,
+        );
+    });
+
+    it('holds the pitch it arrives at once the slide is over', () => {
+        const stretches: PitchStretch[] = [
+            { from: 0, to: 0.12, fromHz: 200, toHz: 300, turnsAtStart: 0 },
+        ];
+        const arrived = turnsWhileSliding(0.12, 200, 300, 0.12);
+        expect(turnsThrough(stretches, 0.22)).toBeCloseTo(arrived + turnsOver(0.1, 300), 9);
+    });
+
+    it('counts a moment older than anything sounded back at the pitch it opened on', () => {
+        expect(turnsThrough([standing(200, 1)], 0.95)).toBeCloseTo(-10, 9);
     });
 });
 

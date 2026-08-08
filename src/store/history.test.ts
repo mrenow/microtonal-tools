@@ -170,6 +170,19 @@ describe('what the history is left alone by', () => {
         expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.soundFollowsTheField).toBe(true);
     });
 
+    it('leaves how long a slide takes where the reader put it, both ways', () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, {
+            type: 'setPlayerSettings',
+            player: { ...initialState().player, glideMilliseconds: 200 },
+        });
+
+        expect(walk(set, { type: 'undo' }).page.player.glideMilliseconds).toBe(200);
+        expect(
+            walk(set, { type: 'undo' }, { type: 'redo' }).page.player.glideMilliseconds,
+        ).toBe(200);
+    });
+
     it('leaves the picking where the reader put it', () => {
         const two = from({ type: 'addTab' }, typing('0, 700'));
         const both = walk(two, { type: 'selectTab', id: two.page.tabs[0].id, add: true });
@@ -177,6 +190,18 @@ describe('what the history is left alone by', () => {
 
         expect(taken.page.selectedTabIds).toEqual(both.page.selectedTabIds);
     });
+});
+
+describe('whether a tab glides in', () => {
+    it('takes back whether a tab glides in, that being part of the tab it stands on', () => {
+        const edited = from(typing('0, 700'));
+        const struck = walk(edited, { type: 'setGlidesIn', glidesIn: false });
+
+        expect(struck.page.tabs[0].glidesIn).toBe(false);
+        expect(walk(struck, { type: 'undo' }).page.tabs[0].glidesIn).toBe(true);
+        expect(walk(struck, { type: 'undo' }, { type: 'redo' }).page.tabs[0].glidesIn).toBe(false);
+    });
+
 });
 
 describe('every field of the page is spoken for', () => {

@@ -207,6 +207,24 @@
   font-weight: 600;
 }
 
+/* Whether this tab's chord slides in from whatever was sounding before it. */
+
+.glide-in {
+  display: flex;
+  align-items: center;
+  /* Stands as tall as the fields beside it, so the row of fields keeps its height. */
+  height: var(--field-height);
+}
+
+.field--glide-in input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
 /* How far the whole chord is bent: a slider and the number beside it, in one field block. */
 
 .bend {

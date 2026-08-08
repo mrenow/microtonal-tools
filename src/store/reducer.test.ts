@@ -30,11 +30,30 @@ const workedInEveryWay = (): AppState =>
         { type: 'setNoteVolume', note: 1, volume: 0.8 },
         { type: 'setChordVolume', chordVolume: 0.7 },
         { type: 'setBendCents', bendCents: -3.5 },
+        { type: 'setGlidesIn', glidesIn: false },
         { type: 'togglePinned', chord: MAJOR_TRIAD },
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setTabColor', colorSlot: 2 },
         { type: 'setTabName', name: 'verse' },
     );
+
+describe('whether a tab glides in from whatever was sounding before it', () => {
+    it('opens every tab gliding in', () => {
+        expect(activeTabOf(initialState()).glidesIn).toBe(true);
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).glidesIn).toBe(true);
+    });
+
+    it('is turned off and on again on the tab in front', () => {
+        const struck = apply(initialState(), { type: 'setGlidesIn', glidesIn: false });
+        expect(activeTabOf(struck).glidesIn).toBe(false);
+        expect(activeTabOf(apply(struck, { type: 'setGlidesIn', glidesIn: true })).glidesIn).toBe(true);
+    });
+
+    it('is carried into a twin, as everything else the tab holds is', () => {
+        const worked = workedInEveryWay();
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).glidesIn).toBe(false);
+    });
+});
 
 describe('the note the answers stand on', () => {
     it('opens every tab on the first note of its chord', () => {
@@ -687,7 +706,7 @@ describe('output settings', () => {
         const state = apply(
             withTabs(2),
             { type: 'setPlayOnTabChange', playOnTabChange: true },
-            { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1 } },
+            { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1, glideMilliseconds: 0 } },
         );
         expect(state.playOnTabChange).toBe(true);
         expect(state.player.waveform).toBe('square');

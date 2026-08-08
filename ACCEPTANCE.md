@@ -126,7 +126,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each tab keeps its own chord, lowest number limit, tolerance, anchor note, reference pitch, pinned ratio chords, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
 - A tab whose chord field is empty is named `rest`; a tab whose chord field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
-- A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance, anchor note and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
+- A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance, anchor note and divisions, the same beats, the same choice of gliding in, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
 - A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
@@ -147,7 +147,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab that has sounded nothing sounds the chord in its field on arrival. **[browser]**
 - A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
-- Volume, waveform, and decay are shared by every tab. **[test]**
+- Volume, waveform, decay, and how long a slide takes are shared by every tab. **[test]**
 - A new project opens with its output volume set to leave room for a large chord; a saved project opens at the volume it holds. **[test]**
 
 ## A chord is offered on your scale before any ratio chord
@@ -367,7 +367,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A bend moved while your own chord is sounding is heard as it moves: the notes already sounding are retuned, with no fresh attack and no restart of the drawing, and the square control beside the chord field keeps the sounding colour. **[browser]**
 - A bend moved while a chord carrying its own frequencies is sounding leaves that sound exactly as it is. **[browser]**
 
-- Volume, sound, and decay stand with the speed the tabs play at, one output being what they all describe. **[browser]**
+- Volume, sound, decay, and how long a slide takes stand with the speed the tabs play at, one output being what they all describe. **[browser]**
 - Opening a tab puts the cursor in its chord field with the whole chord selected, so typing replaces it. **[test]** **[browser]**
 - With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
@@ -383,7 +383,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
 - The pitches sounded match the cents drawn. **[test]**
 - Chords sound until stopped, then fade over the decay time. **[browser]**
-- Starting a chord replaces whatever was sounding, and the button of the sounding chord shows a stop control. **[browser]**
+- Starting a chord takes the output from whatever was sounding, and the button of the sounding chord shows a stop control. **[browser]**
 - Volume and waveform take effect on the chord already sounding; decay applies at the next stop. **[browser]**
 - Volume tracks loudness rather than amplitude. **[browser]**
 - Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
@@ -406,6 +406,24 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A field coming back to the pitches that are sounding calls the sound your chord again, so taking an edit back puts the sound back in the field's hands. **[test]** **[browser]**
 - A field holding no chord that reads leaves the sound called what it was called, there being no other chord for the field to hold. **[test]**
 - A chord of its own is never remembered as what a tab sounds on arrival, that slot going on pointing at the chord field, so arriving at the tab plays whatever the field then holds. **[test]**
+
+## Sliding from one chord into the next
+
+- The Sound Bar says how long a chord takes to slide into the next, from none at all to half a second, and is shared by every tab. **[test]** **[browser]**
+- Each tab says whether it glides in from whatever was sounding before it, from a checkbox beside its beats, on until the reader turns it off. **[test]** **[browser]**
+- A chord starting while another is sounding slides into it when the glide length is above nothing and the tab in front glides in: the notes already sounding stay sounding and travel to the new pitches, with no fresh attack and nothing cut loose. **[browser]**
+- With the glide length at nothing, or on a tab that does not glide in, a chord starting replaces whatever was sounding, the old chord fading over the decay time under the new chord's attack. **[browser]**
+- A chord starting from silence attacks, whatever the glide length says. **[test]** **[browser]**
+- The slide is even in cents, so every note covers the same musical distance at each moment and all of them arrive together. **[browser]**
+- Notes are paired by nearest pitch, the nearest pair taken first, and voices may cross: two notes a hundred cents apart sliding to a pair fifty cents below and thirty cents above end with the lower voice above the upper one. **[test]**
+- A note with no note to slide to holds its pitch and fades to silence across the slide; a note with no note to come from fades in at its own pitch across the slide. **[test]** **[browser]**
+- The note gains ramp across the slide, so a chord changing size stays as loud as it was and no gain steps. **[browser]**
+- A slide broken into by another chord starts again from where the notes have got to. **[browser]**
+- A chord arriving on the pitches already sounding moves nothing and attacks nothing. **[browser]**
+- A chord arriving with no note within hearing stops the sound, there being nothing to slide to. **[test]**
+- Sliding is how every chord takes over from another: walking the tabs, arriving at a tab, playing a chord from the plot or the results table, playing the typed chord, and a chord played again because the sound follows the chord field. **[test]** **[browser]**
+- A tab that does not glide in is struck fresh in a run however generous the glide length, which is how a phrase is heard to begin again. **[test]** **[browser]**
+- Whether a tab glides in is part of that tab's work, so Ctrl+Z reaches it; the glide length is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 
 ## A field keeps what is typed only once the reader has finished with it
 
@@ -478,8 +496,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Everything on the page comes back on the next visit
 
-- Every tab and everything in it comes back on the next visit: the chords as they were typed, how far each is bent, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
+- Every tab and everything in it comes back on the next visit: the chords as they were typed, how far each is bent, whether each glides in, how each tab searches, its pinned ratio chords, the chord each sounded last, its chord history, which tab was in front, the output settings including how long a slide takes, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - A project written before a chord could be bent opens with every tab unbent, where it sounds exactly as it did. **[test]**
+- A project written before chords slid into one another opens with no slide at all and every tab ready to glide in, so it sounds exactly as it did until the reader asks for a slide. **[test]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
 - A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**
@@ -561,9 +580,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Seeing the sound itself
 
 - The plot draws the sound that reached the output, tapped on its way there. **[browser]**
-- The last stretch of it is wrapped around a circle that turns once per cycle of the lowest note sounding. **[test]** **[browser]**
+- The last stretch of it is wrapped around a circle that turns once per cycle of the lowest note sounding, following that note as it slides. **[test]** **[browser]**
 - Samples a whole number of base-note cycles apart land on the same angle, so a partial that is a whole multiple of the base note holds still while anything else drifts round. **[test]** **[browser]**
-- Angles are measured from the moment the chord began playing, so the sound starts at the top of the circle and the same chord is drawn in the same place every time it is played. **[test]** **[browser]**
+- Angles count the cycles the lowest note has turned through since it began, so a chord struck from silence starts at the top of the circle and is drawn the same way every time it is struck. **[test]** **[browser]**
+- A chord reached by sliding is anchored the same way, its lowest note's cycle beginning at the top, and the figure turns and changes shape continuously across the slide rather than jumping at either end. Its notes carry the phases they arrived with, so the shape it settles into depends on the chord it came from rather than matching the same chord struck from silence. **[browser]**
 - Angles do not come from a sample's place in the stretch on screen. That stretch slides forward continuously, so measuring from its start would turn the whole figure a little every frame — a chord that should hold still would appear to drift. **[test]** **[browser]**
 - The newer half of the stretch is drawn at full strength and the older half fades evenly away, giving the figure a trail. The trail is a share of the stretch rather than a fixed length, so it stays in proportion however much sound is drawn. **[test]** **[browser]**
 - Distance from the inner edge is squared amplitude, so a sample half as loud sits a quarter of the way out, and a swing either way reads the same. **[test]**
@@ -586,7 +606,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
-- The chord card is no taller for carrying the bend: its fields hold one line at the usual window width and at a narrowed one. **[browser]**
+- The chord card is no taller for carrying the bend and the glide-in choice: its fields hold one line at the usual window width and at a narrowed one. **[browser]**
+- The Sound Bar is no taller for carrying how long a slide takes. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone

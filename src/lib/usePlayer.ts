@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ChordPlayer,
     NOTES_ALONE,
+    RETUNE_SECONDS,
     type ChordLoudness,
     type PlayerSettings,
     type WaveformWindow,
@@ -13,8 +14,6 @@ export type Player = {
     sounding: string | null;
     /** Frequencies being sounded, lowest first, empty when nothing is. */
     soundingFrequencies: number[];
-    /** Sounds these frequencies under this key, or stops them when the key is already sounding. */
-    toggle: (key: string, frequencies: number[], loudness?: ChordLoudness) => void;
     /** Sounds these frequencies whatever is already sounding. */
     play: (key: string, frequencies: number[], loudness?: ChordLoudness) => void;
     /**
@@ -27,13 +26,18 @@ export type Player = {
     /** Resets how loud the chord now sounding is, so a volume moved is heard while it moves. */
     soundAtVolumes: (loudness: ChordLoudness) => void;
     /**
-     * Moves the chord now sounding onto these frequencies, saying whether it went.
+     * Moves the chord now sounding onto these frequencies over this long, saying whether it went.
      *
-     * False leaves what is heard exactly as it was, so a caller wanting these frequencies heard
-     * plays the chord instead. The sound keeps the chord it was called by, and what is sounding is
-     * reported as where it now stands, so a page reading the sound sees the chord it moved.
+     * The sound takes the key given and is reported as standing where it arrives, from the moment it
+     * sets out, so a page reading the sound sees the chord it moved onto. False leaves what is heard
+     * exactly as it was, so a caller wanting these frequencies heard plays the chord instead.
      */
-    soundAtFrequencies: (frequencies: number[]) => boolean;
+    soundAtFrequencies: (
+        key: string,
+        frequencies: number[],
+        loudness?: ChordLoudness,
+        seconds?: number,
+    ) => boolean;
     /** Silences whatever chord is sounding. */
     stop: () => void;
     /** Rings one note alongside whatever is sounding. */
@@ -80,27 +84,26 @@ export function usePlayer(settings: PlayerSettings): Player {
         setSoundingFrequencies([]);
     }, []);
 
-    const toggle = useCallback(
-        (key: string, frequencies: number[], loudness: ChordLoudness = NOTES_ALONE) => {
-            if (sounding === key) {
-                stop();
-                return;
-            }
-            play(key, frequencies, loudness);
-        },
-        [sounding, play, stop],
-    );
-
     const soundAtVolumes = useCallback((loudness: ChordLoudness) => {
         playerRef.current?.soundAtVolumes(loudness);
     }, []);
 
-    const soundAtFrequencies = useCallback((frequencies: number[]) => {
-        const sounded = playerRef.current?.soundAtFrequencies(frequencies) ?? null;
-        if (!sounded) return false;
-        setSoundingFrequencies([...sounded].sort((a, b) => a - b));
-        return true;
-    }, []);
+    const soundAtFrequencies = useCallback(
+        (
+            key: string,
+            frequencies: number[],
+            loudness: ChordLoudness = NOTES_ALONE,
+            seconds: number = RETUNE_SECONDS,
+        ) => {
+            const sounded =
+                playerRef.current?.soundAtFrequencies(frequencies, loudness, seconds) ?? null;
+            if (!sounded) return false;
+            setSounding(key);
+            setSoundingFrequencies([...sounded].sort((a, b) => a - b));
+            return true;
+        },
+        [],
+    );
 
     const soundNote = useCallback((hz: number) => {
         playerRef.current?.soundNote(hz);
@@ -114,7 +117,6 @@ export function usePlayer(settings: PlayerSettings): Player {
     return {
         sounding,
         soundingFrequencies,
-        toggle,
         play,
         callSoundingBy,
         soundAtVolumes,
