@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { hotkeyTextFor } from '../lib/hotkeys';
+import { labelNamingHotkey } from '../lib/hotkeys';
 import { useAppState, useDispatch } from '../store/useStore';
 import { ChordTabButton } from './ChordTabButton';
 
 /** How many tabs a control acts on, in the words a label uses for them. */
 const countOfTabs = (count: number): string => `${count} tab${count === 1 ? '' : 's'}`;
 
-/** How a control names the shortcut doing the same thing, and how that shortcut is reached. */
-const afterPressingATab = (action: 'copyTabs' | 'pasteTabs'): string =>
-    `(${hotkeyTextFor(action)} after pressing a tab)`;
+/** The condition copying and pasting tabs from the keyboard act under. */
+const AFTER_PRESSING_A_TAB = 'after pressing a tab';
 
 type TabStripProps = {
     /** Name each tab shows, keyed by tab id. */
@@ -20,6 +19,19 @@ export function TabStrip({ namesById }: TabStripProps) {
     const dispatch = useDispatch();
     const [draggingId, setDraggingId] = useState<string | null>(null);
 
+    const previousTab = labelNamingHotkey('Previous chord tab', 'previousTab');
+    const nextTab = labelNamingHotkey('Next chord tab', 'nextTab');
+    const addBeside = labelNamingHotkey('Add a copy of this tab just after it', 'newTab');
+    const copyTabs = labelNamingHotkey(
+        `Copy ${countOfTabs(selectedTabIds.length)}`,
+        'copyTabs',
+        AFTER_PRESSING_A_TAB,
+    );
+    const pasteTabs = labelNamingHotkey(
+        `Paste ${countOfTabs(copiedTabs.length)} after the last picked out`,
+        'pasteTabs',
+        AFTER_PRESSING_A_TAB,
+    );
 
     // The strip scrolls, so the tab in front is brought within sight however it was reached.
     const strip = useRef<HTMLUListElement | null>(null);
@@ -35,8 +47,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-step"
                 onClick={() => dispatch({ type: 'stepTab', by: -1 })}
-                aria-label="Previous chord tab"
-                title={`Previous chord tab (${hotkeyTextFor('previousTab')})`}
+                aria-label={previousTab}
+                title={previousTab}
             >
                 ‹
             </button>
@@ -73,8 +85,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-step"
                 onClick={() => dispatch({ type: 'stepTab', by: 1 })}
-                aria-label="Next chord tab"
-                title={`Next chord tab (${hotkeyTextFor('nextTab')})`}
+                aria-label={nextTab}
+                title={nextTab}
             >
                 ›
             </button>
@@ -83,8 +95,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-step"
                 onClick={() => dispatch({ type: 'copySelectedTabs' })}
-                aria-label={`Copy ${countOfTabs(selectedTabIds.length)} ${afterPressingATab('copyTabs')}`}
-                title={`Copy ${countOfTabs(selectedTabIds.length)} ${afterPressingATab('copyTabs')}`}
+                aria-label={copyTabs}
+                title={copyTabs}
                 data-testid="copy-tabs"
             >
                 ⧉
@@ -95,8 +107,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 className="tab-step"
                 disabled={copiedTabs.length === 0}
                 onClick={() => dispatch({ type: 'pasteTabs' })}
-                aria-label={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out ${afterPressingATab('pasteTabs')}`}
-                title={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out ${afterPressingATab('pasteTabs')}`}
+                aria-label={pasteTabs}
+                title={pasteTabs}
                 data-testid="paste-tabs"
             >
                 ⎘
@@ -106,8 +118,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-add"
                 onClick={() => dispatch({ type: 'addTab' })}
-                aria-label="Add a copy of this tab just after it"
-                title="Add a copy of this tab just after it"
+                aria-label={addBeside}
+                title={addBeside}
                 data-testid="add-tab-beside"
             >
                 +

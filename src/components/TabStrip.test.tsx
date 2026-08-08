@@ -38,8 +38,18 @@ function stripOver(andThen: (order: string[]) => Action[] = () => []) {
     return {
         copy: () => screen.getByTestId('copy-tabs'),
         paste: () => screen.getByTestId('paste-tabs'),
+        addBeside: () => screen.getByTestId('add-tab-beside'),
+        addAtEnd: () => screen.getByTestId('add-tab-at-end'),
+        previous: () => screen.getByRole('button', { name: /^Previous chord tab/ }),
+        next: () => screen.getByRole('button', { name: /^Next chord tab/ }),
     };
 }
+
+/** What a control is called aloud, where that is also what it says on hover. */
+const namedTheSameBothWays = (control: HTMLElement): string => {
+    expect(control.getAttribute('title')).toBe(control.getAttribute('aria-label'));
+    return control.getAttribute('aria-label') ?? '';
+};
 
 describe('the copy and paste controls in the strip', () => {
     it('names how many tabs it copies, its shortcut, and how the shortcut is reached', () => {
@@ -68,5 +78,38 @@ describe('the copy and paste controls in the strip', () => {
         const strip = stripOver();
 
         expect(strip.paste().hasAttribute('disabled')).toBe(true);
+    });
+
+    it('names its shortcut on the paste control while nothing is copied', () => {
+        const strip = stripOver();
+
+        expect(namedTheSameBothWays(strip.paste())).toContain(hotkeyTextFor('pasteTabs'));
+    });
+});
+
+describe('the strip controls that name a shortcut', () => {
+    it('names the shortcut that adds a tab beside this one, on hover and aloud alike', () => {
+        const strip = stripOver();
+
+        expect(namedTheSameBothWays(strip.addBeside())).toBe(
+            `Add a copy of this tab just after it (${hotkeyTextFor('newTab')})`,
+        );
+    });
+
+    it('names the bracket keys on the controls at either end of the strip', () => {
+        const strip = stripOver();
+
+        expect(namedTheSameBothWays(strip.previous())).toBe(
+            `Previous chord tab (${hotkeyTextFor('previousTab')})`,
+        );
+        expect(namedTheSameBothWays(strip.next())).toBe(
+            `Next chord tab (${hotkeyTextFor('nextTab')})`,
+        );
+    });
+
+    it('names no shortcut on the control that adds a tab at the end', () => {
+        const strip = stripOver();
+
+        expect(namedTheSameBothWays(strip.addAtEnd())).toBe('Add a copy of this tab at the end');
     });
 });

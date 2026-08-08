@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Autoplay } from '../hooks/useAutoplay';
-import { hotkeyTextFor } from '../lib/hotkeys';
+import { hotkeyTextFor, labelNamingHotkey } from '../lib/hotkeys';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
@@ -82,19 +82,26 @@ describe('the controls that play the tabs in turn', () => {
         ]);
 
         expect(bar.fromTheFirst().getAttribute('aria-label')).toBe(
-            'Play the 2 picked-out tabs from the first',
+            labelNamingHotkey('Play the 2 picked-out tabs from the first', 'playFromTheStart'),
         );
         expect(bar.play().getAttribute('aria-label')).toBe(
             'Play the 2 picked-out tabs in turn from this one',
         );
     });
 
-    it('names the shortcut for playing from the first on the control that does it', () => {
+    it('names the shortcut for playing from the first, on hover and aloud alike', () => {
+        const bar = barOver();
+        const named = bar.fromTheFirst().getAttribute('aria-label');
+
+        expect(named).toContain(hotkeyTextFor('playFromTheStart'));
+        expect(bar.fromTheFirst().getAttribute('title')).toBe(named);
+    });
+
+    it('names no shortcut on the control that starts and stops a run', () => {
         const bar = barOver();
 
-        expect(bar.fromTheFirst().getAttribute('title')).toContain(
-            hotkeyTextFor('playFromTheStart'),
-        );
+        expect(bar.play().getAttribute('aria-label')).not.toContain(hotkeyTextFor('toggleSound'));
+        expect(bar.play().getAttribute('title')).toBe(bar.play().getAttribute('aria-label'));
     });
 });
 

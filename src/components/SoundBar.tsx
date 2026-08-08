@@ -1,5 +1,5 @@
 import type { Autoplay } from '../hooks/useAutoplay';
-import { hotkeyTextFor } from '../lib/hotkeys';
+import { labelNamingHotkey } from '../lib/hotkeys';
 import { wholeNumberIn } from '../lib/wholeNumberIn';
 import { FASTEST_BEATS_PER_MINUTE, SLOWEST_BEATS_PER_MINUTE } from '../store/reducer';
 import { useAppState, useDispatch } from '../store/useStore';
@@ -21,7 +21,7 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
     const label = autoplay.running
         ? 'Stop playing the tabs'
         : `Play the ${what} in turn from this one`;
-    const fromTheFirst = `Play the ${what} from the first`;
+    const fromTheFirst = labelNamingHotkey(`Play the ${what} from the first`, 'playFromTheStart');
 
     return (
         <div className="sound-bar" data-testid="sound-bar">
@@ -30,7 +30,7 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
                     type="button"
                     className="sound-bar__transport"
                     aria-label={fromTheFirst}
-                    title={`${fromTheFirst} (${hotkeyTextFor('playFromTheStart')})`}
+                    title={fromTheFirst}
                     onClick={autoplay.fromTheStart}
                     data-testid="autoplay-from-start"
                 >

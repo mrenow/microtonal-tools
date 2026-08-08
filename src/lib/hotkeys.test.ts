@@ -3,6 +3,7 @@ import {
     HOTKEYS,
     hotkeyActionOf,
     hotkeyTextFor,
+    labelNamingHotkey,
     writeHotkey,
     type HotkeyAction,
 } from './hotkeys';
@@ -121,5 +122,23 @@ describe('hotkeys', () => {
     it('names the shortcut a control shares its job with', () => {
         expect(hotkeyTextFor('nextTab')).toMatch(/\]/);
         expect(hotkeyTextFor('previousTab')).toMatch(/\[/);
+    });
+});
+
+describe('what a control says when a shortcut does the same thing', () => {
+    it('ends in that shortcut as the shortcut list writes it', () => {
+        expect(labelNamingHotkey('Undo', 'undo')).toBe(`Undo (${hotkeyTextFor('undo')})`);
+        expect(labelNamingHotkey('Next chord tab', 'nextTab')).toMatch(/\]\)$/);
+    });
+
+    it('keeps what the control does word for word at the front', () => {
+        expect(labelNamingHotkey('Play the 3 picked-out tabs from the first', 'playFromTheStart'))
+            .toMatch(/^Play the 3 picked-out tabs from the first \(/);
+    });
+
+    it('carries the condition a shortcut acts under inside the same brackets, after the key', () => {
+        expect(labelNamingHotkey('Copy 3 tabs', 'copyTabs', 'after pressing a tab')).toBe(
+            `Copy 3 tabs (${hotkeyTextFor('copyTabs')} after pressing a tab)`,
+        );
     });
 });
