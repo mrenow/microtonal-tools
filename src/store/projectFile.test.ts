@@ -81,6 +81,12 @@ describe('reading a project back', () => {
         expect(readProject(writeProject(state))).toEqual(state);
     });
 
+    it('carries a tab back at the chord volume it was left at', () => {
+        const state = workedOn();
+        const quiet = { ...state, tabs: [{ ...state.tabs[0], chordVolume: 0.2 }] };
+        expect(readProject(writeProject(quiet))?.tabs[0].chordVolume).toBe(0.2);
+    });
+
     it('asks for the caret nowhere, a project opened being no tab opened', () => {
         const asking = { ...workedOn(), openedTabId: 'a tab' };
         expect(readProject(writeProject(asking))?.openedTabId).toBeNull();
@@ -142,6 +148,9 @@ describe('reading a project back', () => {
         ['the wrong number of plot colours', { plot: { pinnedChords: [null, null] } }],
         ['a colour slot below zero', { colorSlot: -1 }],
         ['a chord to sound that is not text', { playback: { chordToSound: 7 } }],
+        ['a chord volume above full', { chordVolume: 1.2 }],
+        ['a chord volume below silence', { chordVolume: -0.1 }],
+        ['no chord volume at all', { chordVolume: undefined }],
     ])('refuses a tab with %s', (_reason, patch) => {
         expect(readProject(withFirstTab(patch as JsonObject))).toBeNull();
     });
@@ -214,9 +223,31 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 12 gave a tab no volume of its own, its note volumes settling how loud it sounded. */
+    const versionTwelve = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        return {
+            ...document,
+            version: 12,
+            project: {
+                ...project,
+                tabs: (project.tabs as JsonObject[]).map((tab) => {
+                    const { chordVolume: _added, ...rest } = tab;
+                    return rest;
+                }),
+            },
+        };
+    };
+
+    it('reads a version 12 project, standing every tab halfway, where it sounds as it did', () => {
+        const carried = readProject(versionTwelve(workedOn()));
+        expect(carried?.tabs.map((tab) => tab.chordVolume)).toEqual([0.5]);
+    });
+
     /** Version 11 left the sound where a chord started, so it kept no setting for following the field. */
     const versionEleven = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionTwelve(state);
         const project = document.project as JsonObject;
         const { soundFollowsTheField: _added, ...playback } = project.playback as JsonObject;
         return { ...document, version: 11, project: { ...project, playback } };

@@ -1,6 +1,64 @@
-/* How loud each note of the chord stands against the others */
+/* How loud the chord is, and how loud each of its notes stands against the others */
+
+/* The chord's own fader stands at the left, parted from the note faders by a rule. */
+.volumes-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.chord-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 14px;
+  border-right: 1px solid var(--gridline);
+}
+
+/* The whole height of the note-volume block, which is what stands this fader taller than those. */
+.chord-volume__track {
+  position: relative;
+  flex: 1;
+  min-height: var(--note-volume-height);
+}
+
+.chord-volume__slider {
+  /* Drawn on its side, silent at the bottom and four times at the top. */
+  writing-mode: vertical-lr;
+  direction: rtl;
+  /* Lifted out of the flow, so the fader takes the row's height rather than setting it. */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+  cursor: pointer;
+}
+
+.chord-volume__slider:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+/* Where the chord begins to pass full scale, and the stretch of fader above it. */
+.chord-volume__past-full-scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-bottom: 2px solid var(--critical);
+  background: color-mix(in srgb, var(--critical) 12%, transparent);
+  pointer-events: none;
+}
 
 .note-volumes {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;

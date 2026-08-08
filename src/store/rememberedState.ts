@@ -1,4 +1,4 @@
-import type { PlayerSettings } from '../lib/chordPlayer';
+import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
 
 export type TabId = string;
 
@@ -22,6 +22,13 @@ export type ChordTab = {
     beats: string;
     /** How loud each note of this tab's chord stands against the others, lowest note first. */
     noteVolumes: number[];
+    /**
+     * How loud everything this tab sounds is, between silent and four times its notes alone.
+     *
+     * Halfway leaves the chord exactly as loud as its notes alone make it, so this balances one
+     * tab's chord against the other tabs' without touching the balance between its own notes.
+     */
+    chordVolume: number;
     chordText: string;
     integerLimit: number;
     toleranceCents: number;
@@ -47,6 +54,12 @@ export type ChordTab = {
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;
 };
+
+/** How loud everything a tab sounds is: the balance between its notes, under its own volume. */
+export const loudnessOf = (tab: ChordTab): ChordLoudness => ({
+    notes: tab.noteVolumes,
+    chord: tab.chordVolume,
+});
 
 /** The fields whose half-typed text the page holds. */
 export type FieldName =
@@ -139,6 +152,7 @@ export type Action =
     | { type: 'setTabName'; name: string | null }
     | { type: 'setBeats'; beats: string }
     | { type: 'setNoteVolume'; note: number; volume: number }
+    | { type: 'setChordVolume'; chordVolume: number }
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setIntegerLimit'; integerLimit: number }
     | { type: 'setToleranceCents'; toleranceCents: number }

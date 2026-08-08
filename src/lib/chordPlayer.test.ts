@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ratioToCents } from './cents';
 import {
     audibleOnly,
+    chordGain,
+    DEFAULT_CHORD_VOLUME,
+    DEFAULT_PLAYER_SETTINGS,
+    fullScaleChordVolume,
     noteFrequencies,
     noteGains,
     notesHeard,
@@ -94,5 +98,50 @@ describe('notesHeard', () => {
             heard.length,
         );
         for (const gain of gains) expect(gain).toBeCloseTo(1 / 3, 9);
+    });
+});
+
+describe('chordGain', () => {
+    it('leaves a chord at the loudness its notes alone make it, halfway up', () => {
+        expect(chordGain(DEFAULT_CHORD_VOLUME)).toBeCloseTo(1, 9);
+    });
+
+    it('is silent at the bottom and four times at the top', () => {
+        expect(chordGain(0)).toBe(0);
+        expect(chordGain(1)).toBeCloseTo(4, 9);
+    });
+
+    it('tracks loudness rather than amplitude, so a quarter of the fader is a quarter of halfway', () => {
+        expect(chordGain(0.25)).toBeCloseTo(chordGain(0.5) / 4, 9);
+        expect(chordGain(0.75)).toBeCloseTo(2.25, 9);
+    });
+});
+
+describe('fullScaleChordVolume', () => {
+    it('stands five sixths up for a chord reaching no further than the output volume at 0.6', () => {
+        expect(fullScaleChordVolume(0.6, peakFactorOf(halfway(3), 3))).toBeCloseTo(5 / 6, 9);
+    });
+
+    it('stands exactly halfway with the output at full, so any boost passes full scale', () => {
+        expect(fullScaleChordVolume(1, peakFactorOf(halfway(3), 3))).toBeCloseTo(0.5, 9);
+    });
+
+    it('comes down the fader as the chord reaches further past the output volume', () => {
+        const twelve = peakFactorOf(halfway(12), 12);
+        expect(fullScaleChordVolume(DEFAULT_PLAYER_SETTINGS.volume, twelve)).toBeCloseTo(
+            1 / (2 * 0.45 * Math.sqrt(2)),
+            9,
+        );
+    });
+
+    it('marks nothing while the whole fader fits under full scale', () => {
+        const three = peakFactorOf(halfway(3), 3);
+        expect(fullScaleChordVolume(DEFAULT_PLAYER_SETTINGS.volume, three)).toBeNull();
+        expect(fullScaleChordVolume(0.5, three)).toBeNull();
+        expect(fullScaleChordVolume(0.25, peakFactorOf(halfway(12), 12))).toBeNull();
+    });
+
+    it('marks nothing while there is no chord to pass full scale', () => {
+        expect(fullScaleChordVolume(1, peakFactorOf([], 0))).toBeNull();
     });
 });
