@@ -28,12 +28,13 @@ export type Hotkey = {
     /** Control on any platform, or Command on a Mac. */
     mod?: boolean;
     /**
-     * True for a shortcut the reader's own field claims first.
+     * True for a shortcut that acts only while a tab in the strip holds the keyboard focus.
      *
-     * Copying and pasting mean the text under the cursor while a field has it, so a shortcut marked
-     * this way stands aside for the field and acts only when the reader is not typing.
+     * Copying and pasting mean the browser's own copying and pasting everywhere else — in a field,
+     * over anything selected on the page, and with nothing focused at all — so a shortcut marked
+     * this way is there while tabs are being worked on and out of the way the rest of the time.
      */
-    standsAsideForFields?: boolean;
+    onlyOnAFocusedTab?: boolean;
     /** What the shortcut does, in the reader's words. */
     description: string;
 };
@@ -69,15 +70,15 @@ export const HOTKEYS: Hotkey[] = [
         action: 'copyTabs',
         keys: ['c'],
         mod: true,
-        standsAsideForFields: true,
-        description: 'Copy the picked-out tabs',
+        onlyOnAFocusedTab: true,
+        description: 'Copy the picked-out tabs, after pressing a tab',
     },
     {
         action: 'pasteTabs',
         keys: ['v'],
         mod: true,
-        standsAsideForFields: true,
-        description: 'Paste the copied tabs',
+        onlyOnAFocusedTab: true,
+        description: 'Paste the copied tabs, after pressing a tab',
     },
     { action: 'undo', keys: ['z'], mod: true, description: 'Take back the last change' },
     { action: 'redo', keys: ['z'], mod: true, shift: true, description: 'Bring the change forward' },
@@ -91,23 +92,22 @@ const matches = (hotkey: Hotkey, event: KeyboardEvent): boolean =>
     Boolean(hotkey.shift) === event.shiftKey &&
     Boolean(hotkey.mod) === pressesMod(event);
 
-/** Whether the keypress landed somewhere the reader is typing, where a field's own keys win. */
-const whileTyping = (event: KeyboardEvent): boolean => {
+/**
+ * Whether the keypress landed on a tab in the strip itself.
+ *
+ * The tab is what takes the focus when it is pressed. A field for renaming it, the colour beside
+ * its name, and the strip's own controls all sit elsewhere, so none of them counts as the tab.
+ */
+const onATabInTheStrip = (event: KeyboardEvent): boolean => {
     const on = event.target as HTMLElement | null;
-    if (!on) return false;
-    return (
-        on.isContentEditable ||
-        on.tagName === 'INPUT' ||
-        on.tagName === 'TEXTAREA' ||
-        on.tagName === 'SELECT'
-    );
+    return on?.getAttribute('role') === 'tab';
 };
 
 /** What a keypress asks for, or null when it asks for nothing. */
 export function hotkeyActionOf(event: KeyboardEvent): HotkeyAction | null {
     const hotkey = HOTKEYS.find((each) => matches(each, event));
     if (!hotkey) return null;
-    if (hotkey.standsAsideForFields && whileTyping(event)) return null;
+    if (hotkey.onlyOnAFocusedTab && !onATabInTheStrip(event)) return null;
     return hotkey.action;
 }
 

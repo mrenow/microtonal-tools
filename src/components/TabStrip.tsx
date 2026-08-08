@@ -6,6 +6,10 @@ import { ChordTabButton } from './ChordTabButton';
 /** How many tabs a control acts on, in the words a label uses for them. */
 const countOfTabs = (count: number): string => `${count} tab${count === 1 ? '' : 's'}`;
 
+/** How a control names the shortcut doing the same thing, and how that shortcut is reached. */
+const afterPressingATab = (action: 'copyTabs' | 'pasteTabs'): string =>
+    `(${hotkeyTextFor(action)} after pressing a tab)`;
+
 type TabStripProps = {
     /** Name each tab shows, keyed by tab id. */
     namesById: Record<string, string>;
@@ -79,8 +83,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 type="button"
                 className="tab-step"
                 onClick={() => dispatch({ type: 'copySelectedTabs' })}
-                aria-label={`Copy ${countOfTabs(selectedTabIds.length)}`}
-                title={`Copy ${countOfTabs(selectedTabIds.length)}`}
+                aria-label={`Copy ${countOfTabs(selectedTabIds.length)} ${afterPressingATab('copyTabs')}`}
+                title={`Copy ${countOfTabs(selectedTabIds.length)} ${afterPressingATab('copyTabs')}`}
                 data-testid="copy-tabs"
             >
                 ⧉
@@ -91,8 +95,8 @@ export function TabStrip({ namesById }: TabStripProps) {
                 className="tab-step"
                 disabled={copiedTabs.length === 0}
                 onClick={() => dispatch({ type: 'pasteTabs' })}
-                aria-label={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out`}
-                title={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out`}
+                aria-label={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out ${afterPressingATab('pasteTabs')}`}
+                title={`Paste ${countOfTabs(copiedTabs.length)} after the last picked out ${afterPressingATab('pasteTabs')}`}
                 data-testid="paste-tabs"
             >
                 ⎘

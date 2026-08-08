@@ -6,8 +6,8 @@ export type HotkeyHandlers = Partial<Record<HotkeyAction, () => void>>;
 /**
  * Answers the app's shortcuts while the page has focus.
  *
- * A shortcut works wherever the reader is typing, since every one of them acts on the chord in
- * front of them rather than on the field's own text.
+ * A press the shortcut list answers to is taken from the browser; every other press is left to it
+ * untouched, which is what keeps the browser's own copying and pasting working over the page.
  */
 export function useHotkeys(handlers: HotkeyHandlers): void {
     const latest = useRef(handlers);

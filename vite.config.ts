@@ -17,7 +17,12 @@ export default defineConfig({
           name: 'page',
           environment: 'jsdom',
           setupFiles: ['src/pageUnderTest.ts'],
-          include: ['src/hooks/**/*.test.tsx', 'src/components/**/*.test.tsx'],
+          include: [
+            'src/hooks/**/*.test.tsx',
+            'src/components/**/*.test.tsx',
+            // A shortcut is answered on a real page, so its own test wants a page around it too.
+            'src/lib/**/*.test.tsx',
+          ],
         },
       },
     ],
