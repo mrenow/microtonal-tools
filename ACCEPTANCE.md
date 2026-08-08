@@ -353,7 +353,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord, the places running in the order the chord's terms are written. **[test]** **[browser]**
 - A note stands halfway between silent and full until the reader moves it. **[test]**
-- Hovering a note's number gives that note's display name. **[test]** **[browser]**
+- Pointing at a note's number names that note at once, in the same readout the frequency comparison uses for a note hovered on it, standing above the number and giving the note's display name alone. **[test]** **[browser]**
+- Focusing a note's volume slider names that note the same way, so the note being moved is named while a keyboard or a drag moves it. **[test]** **[browser]**
+- The name goes as the pointer leaves the number or the slider loses focus, with no wait either way. **[test]** **[browser]**
+- A note's name is drawn on one line however long it is, reaching past the panel's edges rather than wrapping or being cut. **[browser]**
 - The note volumes set the balance between the notes of a chord without changing how loud the chord is: moving one note moves that note against the others, and the chord goes on sounding at the loudness its notes together ask for. **[browser]**
 - How loud a chord sounds does not depend on how many notes it has: chords of one, three, and six notes at their usual volumes are equally loud. **[test]** **[browser]**
 - A chord of three notes at their usual volumes is the point the loudness is anchored at, so it sounds exactly as loud as it did before chords were levelled. **[test]**

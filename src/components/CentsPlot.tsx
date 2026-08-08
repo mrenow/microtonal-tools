@@ -11,6 +11,7 @@ import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import type { AccidentalStyle } from '../lib/pitchNames';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
 import { StripEntry } from './StripEntry';
+import { Tooltip, type TooltipRow } from './Tooltip';
 
 type CentsPlotProps = {
     /**
@@ -80,8 +81,7 @@ function ticksAcross(min: number, max: number): number[] {
     return ticks;
 }
 
-type HoverRow = { color?: string; text: string };
-type Hover = { left: number; top: number; value: string; rows: HoverRow[] };
+type Hover = { left: number; top: number; value: string; rows: TooltipRow[] };
 
 /** Pixel anchor of a mark within the plot container, so a tooltip can sit above it. */
 function anchorWithinPlot(mark: SVGElement): { left: number; top: number } | null {
@@ -176,15 +176,12 @@ export function CentsPlot({
             />
 
             {hover && (
-                <div className="tooltip" style={{ left: hover.left, top: hover.top }} role="status">
-                    <div className="tooltip__value">{hover.value}</div>
-                    {hover.rows.map((row) => (
-                        <div className="tooltip__row" key={row.text}>
-                            {row.color && <span className="tooltip__key" style={{ background: row.color }} />}
-                            {row.text}
-                        </div>
-                    ))}
-                </div>
+                <Tooltip
+                    value={hover.value}
+                    rows={hover.rows}
+                    at={{ left: hover.left, top: hover.top }}
+                    announced
+                />
             )}
         </div>
     );
@@ -257,7 +254,7 @@ function HitTarget({
     cx: number;
     cy: number;
     value: string;
-    rows: HoverRow[];
+    rows: TooltipRow[];
     /** Frequency this note sounds at. */
     hz: number;
     onHover: (hover: Hover | null) => void;
@@ -305,7 +302,7 @@ function noteReadout(
     noteIndex: number,
     yourNote: PlottedNote | null,
     naming: Naming,
-): { value: string; rows: HoverRow[] } {
+): { value: string; rows: TooltipRow[] } {
     const rows = beneathTheName(chord.frequencies[noteIndex], naming);
 
     if (yourNote) {
@@ -322,7 +319,7 @@ function noteReadout(
 }
 
 /** What stands under a note's own name in a readout: the quarter tone nearest it, then its pitch. */
-function beneathTheName(hz: number, naming: Naming): HoverRow[] {
+function beneathTheName(hz: number, naming: Naming): TooltipRow[] {
     const nearest = formatPitchName(hz, naming.quarterToneStyle);
     return [
         ...(nearest === null ? [] : [{ text: `nearest ${nearest}` }]),

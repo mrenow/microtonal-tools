@@ -100,7 +100,9 @@
   outline-offset: 1px;
 }
 
+/* The bubble naming this note stands above the number, so the number is what it is measured from. */
 .note-volume__place {
+  position: relative;
   height: var(--note-place-height);
   font-family: var(--mono);
   font-size: 0.7rem;
