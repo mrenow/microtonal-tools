@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { centsToHz } from '../lib/cents';
-import type { DrawnChord, PinnedChord } from '../lib/drawnChord';
+import type { DrawnChord } from '../lib/drawnChord';
 import type { ParsedNote } from '../lib/parseChordInput';
 import { formatPitchName } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDisplayText } from '../hooks/useDisplayText';
+import { takesALane, type ChordInTheStrip } from '../hooks/useChordsThatFit';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import type { AccidentalStyle } from '../lib/pitchNames';
 import { seriesColor, MAX_PINNED } from '../lib/seriesColors';
-import { sameChord } from '../lib/canonicalChord';
-import { YOUR_CHORD } from '../lib/soundedChord';
-import { PlayButton } from './PlayButton';
-import { PutInFieldButton } from './PutInFieldButton';
+import { StripEntry } from './StripEntry';
 
 type CentsPlotProps = {
     /**
@@ -20,17 +18,13 @@ type CentsPlotProps = {
      * chord that reads.
      */
     yourNotes: ParsedNote[];
-    pinned: PinnedChord[];
+    /** Every chord the strip lists, one entry per chord, in the order they are claimed. */
+    entries: ChordInTheStrip[];
     referenceHz: number;
-    soundingChord: string | null;
-    /** Chord this tab sounds on arrival, which the strip carries whether or not it is drawn. */
-    selectedChord: string | null;
-    /** The chord sounded on arrival, on its own notes, when nothing on the plot carries it. */
-    selectedOffPlot: DrawnChord | null;
-    /** The chord in the field, written the one way a chord is written. */
-    yourChordText: string;
     onPlay: (chord: string, frequencies: number[]) => void;
-    /** Takes a chord off the plot. */
+    /** Puts a chord on the plot on the first free colour. */
+    onPin: (chord: string) => void;
+    /** Takes a chord's pin away. */
     onUnpin: (chord: string) => void;
     /** Puts a chord's own notes into the chord field. */
     onPutInField: (text: string) => void;
@@ -103,13 +97,10 @@ function anchorWithinPlot(mark: SVGElement): { left: number; top: number } | nul
 
 export function CentsPlot({
     yourNotes,
-    pinned,
+    entries,
     referenceHz,
-    soundingChord,
-    selectedChord,
-    selectedOffPlot,
-    yourChordText,
     onPlay,
+    onPin,
     onUnpin,
     onPutInField,
     onSoundNote,
@@ -122,7 +113,6 @@ export function CentsPlot({
     // Everything drawn here is drawn against this tab's own base note, which is what decides
     // whether an anchor says anything.
     const drawn = (written: string) => showChord.written(written, referenceHz);
-    const nameOf = (chord: DrawnChord) => drawn(chord.representation);
 
     const naming: Naming = { quarterToneStyle: accidentalStyle, show, drawn };
 
@@ -137,112 +127,50 @@ export function CentsPlot({
             representation: note.written.representation,
         }))
         .sort((one, other) => one.cents - other.cents);
-    const yourFrequencies = yourNotes.map((note) => centsToHz(note.cents, referenceHz));
 
     // The chord in the field is called by its own notes, in the order its terms are written, so the
     // strip and the plot say what is there rather than that it is yours.
     const yourChordName = yourNotes.map((note) => drawn(note.written.display)).join(' ');
     const yourChordRepresentation = yourNotes.map((note) => note.written.representation).join(' ');
-
-    const sounds = (chord: DrawnChord) =>
-        selectedChord !== null && sameChord(selectedChord, chord.representation);
-
-    // Two chords naming the same pitches sound alike, so the control that started one shows a stop
-    // whichever of the two spellings is playing.
-    const makesTheSound = (representation: string) =>
-        soundingChord !== null && sameChord(soundingChord, representation);
-
-    // Every entry reads as the chord is written, so what will be heard is in front of the reader
-    // and two chords are told apart by the pitch each of them says it stands on.
-    const stripLabel = (chord: DrawnChord) => (
-        <span className="strip__notation" title={chord.representation}>
-            {nameOf(chord)}
-        </span>
+    const yourChordIsSounding = entries.some(
+        (entry) => entry.held.inTheField && entry.held.nowSounding,
     );
 
-    const stripItemClass = (selected: boolean) =>
-        `strip__item${selected ? ' strip__item--selected' : ''}`;
-
-    // The chord sounded on arrival is drawn below the pinned chords, in no colour of its own, so
-    // the plot shows what the tab will play without spending one of the plot's colours on it.
-    const lanes: Lane[] = [
-        ...pinned.map(({ chord, slot }) => ({ chord, color: seriesColor(slot) })),
-        ...(selectedOffPlot ? [{ chord: selectedOffPlot, color: OFF_PLOT_COLOR }] : []),
-    ];
+    // The plot's rows come from the same list the strip is drawn from, so what is listed and what is
+    // drawn cannot drift apart. A pinned chord holds the row of its colour and the chord the tab
+    // sounds holds the one kept beneath them, in no colour of its own.
+    const lanes: Lane[] = entries
+        .filter((entry) => takesALane(entry) && entry.chord !== null)
+        .sort((one, other) => laneOrder(one) - laneOrder(other))
+        .map((entry) => ({
+            chord: entry.chord as DrawnChord,
+            color: entry.pinSlot >= 0 ? seriesColor(entry.pinSlot) : OFF_PLOT_COLOR,
+            sounding: entry.held.nowSounding,
+        }));
 
     return (
         <div className="plot" onPointerLeave={() => setHover(null)} data-testid="cents-plot">
             <ul className="strip">
-                {plotted.length > 0 && (
-                    <li className={stripItemClass(selectedChord === YOUR_CHORD)}>
-                        <PlayButton
-                            chord={yourChordName}
-                            sounding={soundingChord === YOUR_CHORD}
-                            onToggle={() => onPlay(YOUR_CHORD, yourFrequencies)}
-                        />
-                        <span className="strip__key strip__key--yours" />
-                        <span
-                            className="strip__notation"
-                            title={
-                                selectedChord === YOUR_CHORD ? yourChordText : yourChordRepresentation
-                            }
-                        >
-                            {selectedChord === YOUR_CHORD ? drawn(yourChordText) : yourChordName}
-                        </span>
-                    </li>
-                )}
-                {pinned.map(({ chord, slot }) => (
-                    <li className={stripItemClass(sounds(chord))} key={chord.representation}>
-                        <PlayButton
-                            chord={nameOf(chord)}
-                            sounding={makesTheSound(chord.representation)}
-                            onToggle={() => onPlay(chord.representation, chord.frequencies)}
-                        />
-                        <span className="strip__key" style={{ background: seriesColor(slot) }} />
-                        {stripLabel(chord)}
-                        <PutInFieldButton
-                            chord={chord}
-                            name={nameOf(chord)}
-                            onPutInField={onPutInField}
-                        />
-                        <button
-                            type="button"
-                            className="strip__unpin"
-                            aria-label={`Take ${nameOf(chord)} off the plot`}
-                            title={`Take ${nameOf(chord)} off the plot`}
-                            onClick={() => onUnpin(chord.representation)}
-                        >
-                            ×
-                        </button>
-                    </li>
+                {entries.map((entry) => (
+                    <StripEntry
+                        key={entry.representation ?? 'the chord in the field'}
+                        entry={entry}
+                        drawn={drawn}
+                        onPlay={onPlay}
+                        onPin={onPin}
+                        onUnpin={onUnpin}
+                        onPutInField={onPutInField}
+                    />
                 ))}
-                {selectedOffPlot && (
-                    <li className={stripItemClass(sounds(selectedOffPlot))} data-testid="selected-chord">
-                        <PlayButton
-                            chord={nameOf(selectedOffPlot)}
-                            sounding={makesTheSound(selectedOffPlot.representation)}
-                            onToggle={() =>
-                                onPlay(selectedOffPlot.representation, selectedOffPlot.frequencies)
-                            }
-                        />
-                        <span className="strip__key strip__key--off-plot" />
-                        {stripLabel(selectedOffPlot)}
-                        <PutInFieldButton
-                            chord={selectedOffPlot}
-                            name={nameOf(selectedOffPlot)}
-                            onPutInField={onPutInField}
-                        />
-                    </li>
-                )}
             </ul>
 
             <PitchMap
                 plotted={plotted}
                 yourChordName={yourChordName}
                 yourChordRepresentation={yourChordRepresentation}
+                yourChordIsSounding={yourChordIsSounding}
                 naming={naming}
                 lanes={lanes}
-                soundingChord={soundingChord}
                 onHover={setHover}
                 onSoundNote={onSoundNote}
             />
@@ -275,7 +203,14 @@ export function PlotPlaceholder({ message }: { message: string }) {
 }
 
 /** One chord drawn across the plot, in the colour that names it in the strip. */
-type Lane = { chord: DrawnChord; color: string };
+type Lane = { chord: DrawnChord; color: string; sounding: boolean };
+
+/**
+ * Where a chord's row stands: pinned chords in pin order, then the row kept for the chord the tab
+ * sounds, so a row means the same colour whatever else is drawn.
+ */
+const laneOrder = (entry: ChordInTheStrip): number =>
+    entry.pinSlot >= 0 ? entry.pinSlot : MAX_PINNED;
 
 type PanelProps = {
     /** The notes in the field lowest first, each carrying the place its term stands in the chord. */
@@ -284,10 +219,10 @@ type PanelProps = {
     yourChordName: string;
     /** The same chord as the representations of its notes, which its label gives on hovering. */
     yourChordRepresentation: string;
+    /** True while what is sounding is the chord the field holds, whose row is drawn heavier. */
+    yourChordIsSounding: boolean;
     naming: Naming;
     lanes: Lane[];
-    /** Chord making sound, whose row is drawn heavier than the rest. */
-    soundingChord: string | null;
     onHover: (hover: Hover | null) => void;
     onSoundNote: (hz: number) => void;
 };
@@ -417,9 +352,9 @@ function PitchMap({
     plotted,
     yourChordName,
     yourChordRepresentation,
+    yourChordIsSounding,
     naming,
     lanes,
-    soundingChord,
     onHover,
     onSoundNote,
 }: PanelProps) {
@@ -464,7 +399,7 @@ function PitchMap({
             ))}
 
             {plotted.length > 0 && (
-                <g className={soundingChord === YOUR_CHORD ? 'lane lane--sounding' : 'lane'}>
+                <g className={yourChordIsSounding ? 'lane lane--sounding' : 'lane'}>
                     <text x={GUTTER - 12} y={INPUT_ROW_Y + 4} className="lane-label" textAnchor="end">
                         <title>{yourChordRepresentation}</title>
                         {yourChordName}
@@ -495,9 +430,8 @@ function PitchMap({
                 </g>
             ))}
 
-            {lanes.map(({ chord, color }, lane) => {
+            {lanes.map(({ chord, color, sounding }, lane) => {
                 const y = LANE_TOP + lane * LANE_HEIGHT + LANE_HEIGHT / 2;
-                const sounding = soundingChord !== null && sameChord(soundingChord, chord.representation);
                 // A chord carrying one note per note of yours is read against them note by note;
                 // one carrying another count of notes stands on its own.
                 const alongside = chord.centsPerNote.length === plotted.length;

@@ -18,11 +18,10 @@ import { useAutoplay } from './hooks/useAutoplay';
 import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
 import { useSoundKeepsItsChord } from './hooks/useSoundKeepsItsChord';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
-import { useChordsThatFit } from './hooks/useChordsThatFit';
+import { takesALane, useChordsThatFit } from './hooks/useChordsThatFit';
 import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
-import { canonicalChordText } from './lib/chordRepresentation';
 import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
@@ -71,18 +70,18 @@ export default function App() {
         rows,
         scaleChordCount,
         search,
-        pinned,
-        selectedOffPlot,
+        entries,
         pinSlots,
         plotFull,
+        yourChordRepresentation,
         pinningTheFieldsChord,
-    } = useChordsThatFit();
+    } = useChordsThatFit(player.sounding);
 
     const soundTabInFront = useSoundTabInFront(noteCents, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
     // The sound changes hands before it is played again, so a sound that follows the field is
     // called the field's chord throughout rather than passing through a chord of its own.
-    useSoundKeepsItsChord(noteCents, reference.hz, player);
+    useSoundKeepsItsChord(noteCents, reference.hz, yourChordRepresentation, player);
     useSoundFollowsTheField(noteCents, reference.hz, player, autoplay.interrupt);
 
     // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
@@ -163,7 +162,7 @@ export default function App() {
     // The plot draws whatever there is to draw: the chord in the field, the pinned chords, and the
     // chord this tab sounds. Only a page with none of them falls back to its message.
     const somethingToDraw =
-        reference.hz !== null && (parsed.notes !== null || pinned.length > 0 || selectedOffPlot !== null);
+        reference.hz !== null && (parsed.notes !== null || entries.some(takesALane));
 
     // The table window carries its own empty state, so the reason nothing is listed sits where the
     // list would be.
@@ -247,13 +246,10 @@ export default function App() {
                 {somethingToDraw && reference.hz !== null ? (
                     <CentsPlot
                         yourNotes={yourNotes}
-                        pinned={pinned}
+                        entries={entries}
                         referenceHz={reference.hz}
-                        soundingChord={player.sounding}
-                        selectedChord={tab.lastPlayed}
-                        selectedOffPlot={selectedOffPlot}
-                        yourChordText={canonicalChordText(tab.chordText)}
                         onPlay={playChord}
+                        onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onPutInField={(chordText) => dispatch({ type: 'setChordText', chordText })}
                         onSoundNote={player.soundNote}

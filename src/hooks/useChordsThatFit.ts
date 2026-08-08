@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { sameChord } from '../lib/canonicalChord';
 import { baseNoteAnchor, chordRepresentationOf } from '../lib/chordRepresentation';
-import { YOUR_CHORD } from '../lib/soundedChord';
+import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
 import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
+import type { NoteWritten } from '../lib/noteRepresentation';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
 import {
     centsOfNotes,
@@ -31,6 +32,68 @@ export type PinningTheFieldsChord =
     | { state: 'noWrittenForm' }
     | { state: 'plotFull' };
 
+/**
+ * What holds a chord in the strip apart from any pin.
+ *
+ * A chord one of these holds is drawn or listed without spending a colour, so taking its pin away
+ * leaves it where the slot puts it.
+ */
+export type HeldBySlots = {
+    /** The chord field holds it. */
+    inTheField: boolean;
+    /** The tab sounds it on arrival. */
+    soundedOnArrival: boolean;
+    /** It is what is sounding now. */
+    nowSounding: boolean;
+};
+
+/** Why pressing what a chord is written as puts nothing on the plot. */
+export type PinRefused = 'plotFull' | 'noWrittenForm';
+
+/**
+ * How an entry names its chord: one run of text, or the chord field's notes named one by one.
+ *
+ * The chord in the field is named by the term that placed each of its notes, so a note landing on
+ * the base note is called by the base note; every other chord is named by its own written form.
+ */
+export type EntryName =
+    | { kind: 'chord'; written: string }
+    | { kind: 'notes'; notes: NoteWritten[] };
+
+/**
+ * One chord in the strip above the plot: what it is written as, what holds it, and what a press on
+ * it would do.
+ *
+ * One chord takes one entry however many reasons there are to show it, so what the strip lists and
+ * what the plot draws cannot drift apart.
+ */
+export type ChordInTheStrip = {
+    /** The chord written out in full, as this entry writes it, or null while it has no written form. */
+    representation: string | null;
+    /** The chord on its own notes, or null while the chord in the field is drawn from the field. */
+    chord: DrawnChord | null;
+    name: EntryName;
+    /** What the player calls this chord, which is the chord field itself for the field's own entry. */
+    soundsAs: string;
+    /** Where its notes sound. */
+    frequencies: number[];
+    /** Pin order fixing its colour, or -1 while no pin holds it. */
+    pinSlot: number;
+    held: HeldBySlots;
+    /** Why pressing what it is written as puts nothing on the plot, or null while a press pins it. */
+    pinRefused: PinRefused | null;
+};
+
+/**
+ * Whether the plot draws a row of its own for this entry.
+ *
+ * A pinned chord takes a row on its colour and the chord the tab sounds takes the row kept beneath
+ * them; the chord in the field is drawn as its reference lines and ticks, and a chord sounding that
+ * nothing else holds is listed without being drawn.
+ */
+export const takesALane = (entry: ChordInTheStrip): boolean =>
+    entry.pinSlot >= 0 || (entry.held.soundedOnArrival && !entry.held.inTheField);
+
 /** What the chord in the field comes to: how it reads, which chords fit it, and what is drawn. */
 export type ChordsThatFit = {
     reference: FixedNoteExpressionReading;
@@ -50,10 +113,10 @@ export type ChordsThatFit = {
     /** Chords held on the plot, each on its own notes and its own pitch. */
     pinned: PinnedChord[];
     /**
-     * The chord this tab sounds on arrival, on its own notes, when nothing on the plot already
-     * holds it and it is a chord rather than the chord field's stand-in.
+     * Every chord the strip lists, one entry per chord, claimed by the chord in the field first,
+     * then in pin order, then by the chord the tab sounds and the chord now sounding.
      */
-    selectedOffPlot: DrawnChord | null;
+    entries: ChordInTheStrip[];
     /** Pin order of each row, or -1 when it is not on the plot. */
     pinSlots: number[];
     /** Whether the plot holds as many chords as it has colours for. */
@@ -64,14 +127,155 @@ export type ChordsThatFit = {
     pinningTheFieldsChord: PinningTheFieldsChord;
 };
 
+/** Everything the strip is worked out from, gathered so one chord takes one entry. */
+type WhatTheStripLists = {
+    referenceHz: number | null;
+    /** The notes in the field, in the order its terms are written, or null while none read. */
+    fieldNotes: ParsedNote[] | null;
+    yourChordRepresentation: string | null;
+    yourFrequencies: number[];
+    pinned: PinnedChord[];
+    /** What the tab sounds on arrival, which may point at the chord field. */
+    soundedOnArrival: string | null;
+    /** What the player calls the sound now running. */
+    soundingChord: string | null;
+    /** That same sound where it is a chord written out in full. */
+    soundingRepresentation: string | null;
+    plotFull: boolean;
+};
+
+/**
+ * Every chord the strip lists, one entry per chord.
+ *
+ * A chord is claimed by the first thing that shows it — the chord in the field, then pin order, then
+ * the chord the tab sounds, then the chord now sounding — so a chord shown for several reasons is
+ * listed once and says all of them.
+ */
+function stripEntries({
+    referenceHz,
+    fieldNotes,
+    yourChordRepresentation,
+    yourFrequencies,
+    pinned,
+    soundedOnArrival,
+    soundingChord,
+    soundingRepresentation,
+    plotFull,
+}: WhatTheStripLists): ChordInTheStrip[] {
+    if (referenceHz === null) return [];
+
+    const entries: ChordInTheStrip[] = [];
+    const listing = (representation: string): ChordInTheStrip | undefined =>
+        entries.find(
+            (entry) => entry.representation !== null && sameChord(entry.representation, representation),
+        );
+
+    if (fieldNotes) {
+        entries.push({
+            representation: yourChordRepresentation,
+            chord: null,
+            name: { kind: 'notes', notes: fieldNotes.map((note) => note.written) },
+            soundsAs: YOUR_CHORD,
+            frequencies: yourFrequencies,
+            pinSlot: -1,
+            held: { inTheField: true, soundedOnArrival: false, nowSounding: false },
+            pinRefused: null,
+        });
+    }
+
+    for (const { chord, slot } of pinned) {
+        const shown = listing(chord.representation);
+        if (shown) {
+            shown.pinSlot = slot;
+            shown.chord = chord;
+            continue;
+        }
+        entries.push({
+            representation: chord.representation,
+            chord,
+            name: { kind: 'chord', written: chord.representation },
+            soundsAs: chord.representation,
+            frequencies: chord.frequencies,
+            pinSlot: slot,
+            held: { inTheField: false, soundedOnArrival: false, nowSounding: false },
+            pinRefused: null,
+        });
+    }
+
+    // The chord field's own marker points at the field, so the entry the arrival slot holds is the
+    // field's own rather than one of its own.
+    if (soundedOnArrival === YOUR_CHORD) {
+        if (entries[0]?.held.inTheField) entries[0].held.soundedOnArrival = true;
+    } else if (soundedOnArrival !== null) {
+        const shown = listing(soundedOnArrival);
+        if (shown) shown.held.soundedOnArrival = true;
+        else {
+            const chord = drawnChordOfRepresentation(soundedOnArrival, referenceHz);
+            if (chord) {
+                entries.push({
+                    representation: chord.representation,
+                    chord,
+                    name: { kind: 'chord', written: chord.representation },
+                    soundsAs: chord.representation,
+                    frequencies: chord.frequencies,
+                    pinSlot: -1,
+                    held: { inTheField: false, soundedOnArrival: true, nowSounding: false },
+                    pinRefused: null,
+                });
+            }
+        }
+    }
+
+    const sounded = (entry: ChordInTheStrip) =>
+        soundingChord !== null &&
+        (soundingChord === entry.soundsAs ||
+            (entry.representation !== null && sameChord(soundingChord, entry.representation)));
+
+    for (const entry of entries) entry.held.nowSounding = sounded(entry);
+
+    // A chord belonging to no field and no pin is listed while it sounds, that entry being the only
+    // handle on it.
+    if (soundingRepresentation !== null && !entries.some((entry) => entry.held.nowSounding)) {
+        const chord = drawnChordOfRepresentation(soundingRepresentation, referenceHz);
+        if (chord) {
+            entries.push({
+                representation: chord.representation,
+                chord,
+                name: { kind: 'chord', written: chord.representation },
+                soundsAs: soundingRepresentation,
+                frequencies: chord.frequencies,
+                pinSlot: -1,
+                held: { inTheField: false, soundedOnArrival: false, nowSounding: true },
+                pinRefused: null,
+            });
+        }
+    }
+
+    for (const entry of entries) {
+        entry.pinRefused =
+            entry.pinSlot >= 0
+                ? null
+                : entry.representation === null
+                  ? 'noWrittenForm'
+                  : plotFull
+                    ? 'plotFull'
+                    : null;
+    }
+
+    return entries;
+}
+
 /**
  * Reads the chord in front of the reader and works out every chord that fits it.
  *
  * Chords pinned to the plot are drawn from what each is written as rather than looked up among the
  * results, so neither narrowing the search nor editing the chord in the field takes one off the
- * plot. A pinned chord is let go only when its × is pressed.
+ * plot. A pinned chord is let go only when its × or its minus is pressed.
+ *
+ * The chord now sounding is told here so that a chord belonging to no field and no pin is listed
+ * while it sounds.
  */
-export function useChordsThatFit(): ChordsThatFit {
+export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     const tab = useActiveTab();
     const { sortColumn, resultCount } = useAppState();
 
@@ -155,14 +359,6 @@ export function useChordsThatFit(): ChordsThatFit {
         });
     }, [tab.pinnedChords, reference.hz]);
 
-    const selectedOffPlot = useMemo(() => {
-        const hz = reference.hz;
-        const sounded = tab.lastPlayed;
-        if (hz === null || sounded === null || sounded === YOUR_CHORD) return null;
-        if (tab.pinnedChords.some((pin) => pin !== null && sameChord(pin, sounded))) return null;
-        return drawnChordOfRepresentation(sounded, hz);
-    }, [tab.lastPlayed, tab.pinnedChords, reference.hz]);
-
     const yourFrequencies = useMemo(
         () =>
             noteCents && reference.hz !== null ? noteFrequencies(noteCents, reference.hz) : [],
@@ -194,6 +390,41 @@ export function useChordsThatFit(): ChordsThatFit {
         [yourChordRepresentation, tab.pinnedChords, parsed.notes, plotFull],
     );
 
+    // The sound is called a chord written out in full only once it belongs to no field and no pin,
+    // which is the one case that puts a chord in the strip on nothing but the sound.
+    const soundingRepresentation =
+        soundingChord !== null &&
+        soundingChord !== YOUR_CHORD &&
+        soundingChord !== CHORD_WITH_NO_WRITTEN_FORM
+            ? soundingChord
+            : null;
+
+    const entries = useMemo(
+        () =>
+            stripEntries({
+                referenceHz: reference.hz,
+                fieldNotes: parsed.notes,
+                yourChordRepresentation,
+                yourFrequencies,
+                pinned,
+                soundedOnArrival: tab.lastPlayed,
+                soundingChord,
+                soundingRepresentation,
+                plotFull,
+            }),
+        [
+            reference.hz,
+            parsed.notes,
+            yourChordRepresentation,
+            yourFrequencies,
+            pinned,
+            tab.lastPlayed,
+            soundingChord,
+            soundingRepresentation,
+            plotFull,
+        ],
+    );
+
     return {
         reference,
         parsed,
@@ -204,7 +435,7 @@ export function useChordsThatFit(): ChordsThatFit {
         scaleChordCount: scaleFits.length,
         search,
         pinned,
-        selectedOffPlot,
+        entries,
         pinSlots: rows.map((row) =>
             tab.pinnedChords.findIndex(
                 (pin) => pin !== null && sameChord(pin, row.chord.representation),

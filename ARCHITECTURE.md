@@ -38,10 +38,10 @@ Most unit tests live against `lib`; the reducer, the format, and storage carry t
 
 One hook per job:
 
-- `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and what the plot holds.
+- `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and every chord the strip lists. The strip's entries are worked out here in one list, one entry per chord, and the plot's rows are drawn from that same list, so what is listed and what is drawn cannot drift apart.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
 - `useSoundFollowsTheField` — plays the chord now sounding again when what it sounds at moves.
-- `useSoundKeepsItsChord` — calls the sound your chord while the chord field holds what is sounding, and a chord of its own once it does not, starting and stopping nothing.
+- `useSoundKeepsItsChord` — calls the sound your chord while the chord field holds what is sounding, and the written form of the chord it is sounding once that field does not, starting and stopping nothing.
 - `useTabNames` — names each tab after the note its chord is built on.
 - `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.
 - `useDisplayText` — draws a chord and a note to the decimals the reader has set, as `useShowNumber` does for a loose number, taking the pitch steps count from at each call since that pitch belongs to a tab.
@@ -56,6 +56,8 @@ One hook per job:
 **Every other component takes props.** It is given what to draw and hands back what was pressed, holding no state but its own working state — which of its rows is being confirmed, what has been typed but not yet committed. So the same component draws a ratio chord and a chord played on a scale without knowing which is which, and any of them can be dropped into a test or another page unchanged. The dialogs are drawing components too: `ProjectMenu` reads the projects kept in this browser and hands them down.
 
 A component that would need both is two components.
+
+Every chord in the strip above the plot is drawn by `StripEntry`, which reads off the entry it is given what key to draw, whether the chord's written form is a press, and whether the control at its end is a × or a minus. One component holding those rules is what keeps one kind of entry from quietly gaining the wrong control.
 
 ## `src/styles` — one file per area of the page
 

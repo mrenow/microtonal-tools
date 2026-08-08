@@ -308,6 +308,27 @@ describe('pinned chords', () => {
         expect(activeTabOf(pinned).pinnedChords[0]).toBe('(0 400 700)@C4');
     });
 
+    it('pins the chord the tab sounds without touching what it sounds', () => {
+        const pinned = apply(
+            initialState(),
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+        );
+        expect(activeTabOf(pinned).pinnedChords[0]).toBe(MAJOR_TRIAD);
+        expect(activeTabOf(pinned).lastPlayed).toBe(MAJOR_TRIAD);
+    });
+
+    it('leaves the tab sounding that chord when its pin is taken away again', () => {
+        const unpinned = apply(
+            initialState(),
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+        );
+        expect(activeTabOf(unpinned).pinnedChords[0]).toBeNull();
+        expect(activeTabOf(unpinned).lastPlayed).toBe(MAJOR_TRIAD);
+    });
+
     it('holds the same whole numbers at another pitch as a second chord', () => {
         const both = apply(
             initialState(),

@@ -67,6 +67,29 @@
   white-space: nowrap;
 }
 
+/* Pressing what a chord is written as puts it on the plot, so that text alone takes a pointer and
+   underlines, the strip's own reading being unchanged. */
+
+.strip__notation--pinnable {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.strip__notation--pinnable:hover,
+.strip__notation--pinnable:focus-visible {
+  text-decoration: underline;
+}
+
+.strip__notation--pinnable:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
 .strip__unpin {
   width: 18px;
   height: 18px;
@@ -85,6 +108,14 @@
 .strip__unpin:hover {
   color: var(--critical);
   border-color: var(--critical);
+}
+
+/* Taking a pin away from a chord a slot still holds leaves it where it stands, so it is drawn in
+   the page's own ink rather than in the colour that warns. */
+
+.strip__unpin--minus:hover {
+  color: var(--text-primary);
+  border-color: var(--text-primary);
 }
 
 .strip__unpin:focus-visible {
