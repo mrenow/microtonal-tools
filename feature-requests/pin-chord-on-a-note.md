@@ -11,3 +11,4 @@ Area: Chords that fit view
 - Create a setting to toggle this behaviour
   - When a chord with a pinned value is put in the input field, do not use the @noteExpr syntax, rather put that note into the base frequency field.
 - If the base frequency is symbolically equal to the current base note, omit the @noteExpr.
+- by default, pin on the base note, but have an option to select no note.
