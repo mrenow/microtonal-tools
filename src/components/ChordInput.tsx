@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { FIELD_ENTRIES } from '../store/fieldEntry';
+import { EXAMPLE_CHORD } from '../store/reducer';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDrafting } from '../hooks/useDrafting';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
@@ -58,7 +59,7 @@ export function ChordInput({ referenceHz, sounding, stale, onPlay }: ChordInputP
                         value={tab.chordText}
                         onCommit={(chordText) => dispatch({ type: 'setChordText', chordText })}
                         drafting={draftingTheChord}
-                        placeholder="100, 150, 500, 1200 · C4, E4, G4 · 4:5:6"
+                        placeholder={`${EXAMPLE_CHORD} · C4, E4, G4 · 4:5:6`}
                         spellCheck={false}
                         autoComplete="off"
                         data-testid="chord-input"

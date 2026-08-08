@@ -75,13 +75,13 @@ const firstTab = (): ChordTab => ({
 });
 
 /**
- * The chord a first visit opens on, there to show what the field takes.
+ * The chord a first visit opens on, and the one an empty chord field offers as its grey text.
  *
  * A supermajor seventh chord, written in cents the way somebody reading a tuner would write it, so
  * the page opens on the search answering it with 14:18:21:27 rather than on a chord already given
  * as whole numbers, which would answer itself.
  */
-const EXAMPLE_CHORD = '0, 435, 702, 1137';
+export const EXAMPLE_CHORD = '0, 435, 702, 1137';
 
 export function initialState(): AppState {
     const first = withChordEntered(firstTab());
