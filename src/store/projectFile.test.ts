@@ -57,7 +57,7 @@ describe('writing a project', () => {
     it('holds the settings shared by every tab', () => {
         const project = written().project as JsonObject;
         expect(project.playback).toEqual({
-            volume: 0.6,
+            volume: 0.45,
             waveform: 'triangle',
             decaySeconds: 0.35,
             playOnTabChange: false,
@@ -70,6 +70,12 @@ describe('writing a project', () => {
 });
 
 describe('reading a project back', () => {
+    it('opens a saved project at the output volume it holds, not at the one a new project takes', () => {
+        const state = workedOn();
+        const saved = { ...state, player: { ...state.player, volume: 0.6 } };
+        expect(readProject(writeProject(saved))?.player.volume).toBe(0.6);
+    });
+
     it('gives back the project that was written', () => {
         const state = workedOn();
         expect(readProject(writeProject(state))).toEqual(state);

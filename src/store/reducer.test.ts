@@ -506,6 +506,10 @@ describe('the chord a tab last sounded', () => {
 });
 
 describe('output settings', () => {
+    it('opens a new project at an output volume that leaves room for a large chord', () => {
+        expect(initialState().player.volume).toBe(0.45);
+    });
+
     it('holds the player settings and the play-on-arrival setting for every tab', () => {
         const state = apply(
             withTabs(2),
