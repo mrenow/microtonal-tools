@@ -324,10 +324,11 @@ function changed(state: AppState, action: Action): AppState {
         case 'pickEnteredChord':
             return patchActive(state, (tab) => {
                 if (action.index < 0 || action.index >= tab.enteredChords.length) return tab;
-                // Nothing is recorded: the chord picked is already in the record.
                 const held = heldBy(tab.enteredChords[action.index]);
                 if (holdsAlready(tab, held)) return tab;
-                return withPinsFittingTheChord({ ...tab, ...held });
+                // Picking comes to what typing the same chord comes to: the entry picked moves to
+                // the newest end, so nothing is added to the record.
+                return withChordEntered(withPinsFittingTheChord({ ...tab, ...held }));
             });
 
         case 'togglePinned':
@@ -438,10 +439,13 @@ function withPinsFittingTheChord(tab: ChordTab): ChordTab {
 }
 
 /**
- * Adds the chord now in the field to the tab's record, with the pitch it was written against.
+ * Makes the chord now in the field the newest of the tab's record, with the pitch it was written
+ * against.
  *
+ * The record holds each chord-and-pitch once: a chord settled on again moves to the newest end
+ * rather than a second entry being added, so going back to an old chord costs the record nothing.
  * The pitch goes in beside the chord because the same chord means other notes against another
- * pitch. Only a chord that reads is added.
+ * pitch. Only a chord that reads joins the record.
  */
 function withChordEntered(tab: ChordTab): ChordTab {
     if (!notesOf(tab)) return tab;
@@ -451,16 +455,26 @@ function withChordEntered(tab: ChordTab): ChordTab {
         referenceText: tab.referenceText.trim(),
     };
 
-    // Settling again on the chord already at the end of the record adds nothing to it.
+    // Settling again on the chord already at the newest end leaves the record as it stands.
     if (sameEntry(tab.enteredChords.at(-1), entry)) return tab;
 
-    return { ...tab, enteredChords: [...tab.enteredChords, entry].slice(-MOST_ENTERED_CHORDS) };
+    const olderEntries = tab.enteredChords.filter((recorded) => !sameEntry(recorded, entry));
+    return { ...tab, enteredChords: [...olderEntries, entry].slice(-MOST_ENTERED_CHORDS) };
 }
 
-/** Whether a chord was entered against the same pitch as the one before it in the record. */
+/**
+ * Whether two written chords are the same chord.
+ *
+ * A chord is kept in the one written form, so the written form is what says which chord it is.
+ * This is the only place the record asks whether two chords are the same, so the written-chord
+ * equality the chord library is gaining replaces this one call.
+ */
+const sameWrittenChord = (written: string, other: string): boolean => written === other;
+
+/** Whether two entries are the same chord written against the same pitch. */
 const sameEntry = (recorded: EnteredChord | undefined, entry: EnteredChord): boolean =>
     recorded !== undefined &&
-    recorded.chordText === entry.chordText &&
+    sameWrittenChord(recorded.chordText, entry.chordText) &&
     recorded.referenceText === entry.referenceText;
 
 /** What the fields hold when a recorded chord is put back in front of the reader. */

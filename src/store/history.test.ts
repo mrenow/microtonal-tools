@@ -696,6 +696,30 @@ describe('what leaves an entry standing where the reader left it', () => {
     });
 });
 
+describe('taking back a chord picked out of the chord history', () => {
+    const chordsOf = (history: History) =>
+        activeTabOf(history.page).enteredChords.map((entry) => entry.chordText);
+
+    it('puts back both the fields and the order the history stood in', () => {
+        const entered = from(typing('0 700'), typing('4:5:6'), typing('0 500'));
+        const picked = walk(entered, { type: 'pickEnteredChord', index: 1 });
+
+        expect(chordOf(picked)).toBe('0 700');
+        expect(chordsOf(picked)).toEqual([
+            ...chordsOf(entered).filter((chord) => chord !== '0 700'),
+            '0 700',
+        ]);
+
+        const back = walk(picked, { type: 'undo' });
+        expect(chordOf(back)).toBe('0 500');
+        expect(chordsOf(back)).toEqual(chordsOf(entered));
+
+        const forward = walk(back, { type: 'redo' });
+        expect(chordOf(forward)).toBe('0 700');
+        expect(chordsOf(forward)).toEqual(chordsOf(picked));
+    });
+});
+
 describe('picking the chord the fields already show', () => {
     it('records no change, so Ctrl+Z never appears to do nothing', () => {
         // Written the one way every chord is recorded, so the record ends on what the fields hold.

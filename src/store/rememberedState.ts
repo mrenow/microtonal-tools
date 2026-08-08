@@ -37,7 +37,7 @@ export type ChordTab = {
     pinnedChords: (string | null)[];
     /** Chord this tab sounded most recently, played again on returning to the tab. */
     lastPlayed: string | null;
-    /** Chords entered in this tab that read as a chord, oldest first. */
+    /** Chords entered in this tab that read as a chord, oldest first, each chord-and-pitch once. */
     enteredChords: EnteredChord[];
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;

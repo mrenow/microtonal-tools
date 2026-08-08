@@ -180,6 +180,24 @@ describe('reading a project back', () => {
         });
         expect(readProject(document)?.tabs[0].enteredChords).toHaveLength(2);
     });
+
+    it('reads a chord history written with the same chord twice back as it was written', () => {
+        const document = withFirstTab({
+            history: {
+                entries: [
+                    { chord: '4:5:6', referencePitch: 'C4' },
+                    { chord: '0 700', referencePitch: 'C4' },
+                    { chord: '4:5:6', referencePitch: 'C4' },
+                ],
+                at: 2,
+            },
+        });
+        expect(readProject(document)?.tabs[0].enteredChords).toEqual([
+            { chordText: '4:5:6', referenceText: 'C4' },
+            { chordText: '0 700', referenceText: 'C4' },
+            { chordText: '4:5:6', referenceText: 'C4' },
+        ]);
+    });
 });
 
 describe('carrying an older project forward', () => {
