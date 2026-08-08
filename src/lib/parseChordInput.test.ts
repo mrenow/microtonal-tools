@@ -607,3 +607,77 @@ describe('a term naming the pitch it counts from', () => {
         expect(notes[2]).toBeCloseTo(500, 9);
     });
 });
+
+describe('a bracketed expression standing where one pitch stands', () => {
+    const step19 = 1200 / 19;
+    const hzOf = (text: string, referenceHz = C4) =>
+        (notesOf(text, referenceHz) ?? []).map((cents) => referenceHz * 2 ** (cents / 1200));
+
+    it('anchors a group to a pitch that lives on another scale', () => {
+        expect(notesOf('3(5)@(12(4))')?.[0]).toBeCloseTo(2400, 9);
+        expect(hzOf('3(5)@(12(4))')[0]).toBeCloseTo(1046.50226, 5);
+    });
+
+    it('counts an offset hung on such a pitch in the steps around it', () => {
+        expect(notesOf('3(5)@(12(4))+600')?.[0]).toBeCloseTo(3000, 9);
+        expect(hzOf('3(5)@(12(4))+600')[0]).toBeCloseTo(1479.977689, 5);
+    });
+
+    it('hangs an offset on such a pitch standing as a term of its own', () => {
+        expect(notesOf('(12(4)@C4)+40')?.[0]).toBeCloseTo(400 + 40, 6);
+    });
+
+    it('stands a group of several notes on such a pitch', () => {
+        const notes = notesOf('19(0 6 11)@(12(4))') ?? [];
+        expect(notes[0]).toBeCloseTo(400, 9);
+        expect(notes[1]).toBeCloseTo(400 + 6 * step19, 9);
+        expect(notes[2]).toBeCloseTo(400 + 11 * step19, 9);
+    });
+
+    it('sits a whole chord of whole numbers on such a pitch', () => {
+        const notes = notesOf('4:5:6@(12(4))') ?? [];
+        expect(notes[0]).toBeCloseTo(400, 9);
+        expect(notes[1]).toBeCloseTo(400 + ratioToCents(1.25), 9);
+        expect(notes[2]).toBeCloseTo(400 + ratioToCents(1.5), 9);
+    });
+
+    it('reads brackets around a pitch that needed none', () => {
+        expect(notesOf('(0 6 11)@(C4)')).toEqual(notesOf('(0 6 11)@C4'));
+    });
+
+    it('reads a pitch anchored to a pitch of its own to any depth', () => {
+        expect(notesOf('3(5)@(12(4)@(7(2)@C4))')?.[0]).toBeCloseTo(2400 + 2 * (1200 / 7), 6);
+    });
+
+    it('lets a relative anchor stand, naming a pitch that moves with the base note', () => {
+        const g3 = 195.99771799087463;
+        expect(hzOf('3(5)@(12(4))')[0]).toBeCloseTo(1046.50226, 5);
+        expect(hzOf('3(5)@(12(4))', g3)[0]).toBeCloseTo(g3 * 2 ** 2, 5);
+
+        expect(hzOf('3(5)@(12(4)@C4)')[0]).toBeCloseTo(1046.50226, 5);
+        expect(hzOf('3(5)@(12(4)@C4)', g3)[0]).toBeCloseTo(1046.50226, 5);
+    });
+
+    it('counts two terms landing on the same pitch as the one note they are', () => {
+        const notes = notesOf('19(0 6)@(12(4 4))') ?? [];
+        expect(notes[0]).toBeCloseTo(400, 9);
+        expect(notes[1]).toBeCloseTo(400 + 6 * step19, 9);
+    });
+
+    it('turns down a pitch naming more than one note', () => {
+        expect(notesOf('19(0 6)@((0 400)@C4)')).toBeNull();
+        expect(errorOf('19(0 6)@((0 400)@C4)')).toContain('names more than one note');
+        expect(errorOf('4:5:6@((0 400)@C4)')).toContain('names more than one note');
+    });
+
+    it('names an unreadable term inside such a pitch by its own words', () => {
+        expect(errorOf('3(5)@(12(x))')).toBe('"x" is not a step, a note, a frequency, or a ratio');
+    });
+
+    it('turns down two bracket runs with nothing between them', () => {
+        expect(notesOf('(0 400)(3)')).toBeNull();
+        expect(errorOf('(0 400)(3)')).toBe(
+            '"(0 400)(3)" is not a step, a note, a frequency, or a ratio',
+        );
+    });
+});

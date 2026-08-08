@@ -24,7 +24,8 @@ terms      = term                     -- read as it would be read on its own
 group      = [ divisions ] "(" chord ")"
 divisions  = digits [ "." digits ]
 
-pitch      = step | fromPrevious | ratio | hertz | noteName | tweaked
+pitch      = step | fromPrevious | ratio | hertz | noteName | tweaked | bracketed
+bracketed  = group | "(" anchored ")"  -- read as the term it is, and it must name one note
 step       = any plain number, which may be negative and carry decimals
 fromPrevious = "+" [ "+" | "-" ] digits [ "." digits ] [ "hz" ]
 ratio      = digits "/" digits
@@ -40,7 +41,7 @@ octave     = one or two digits
 
 Everything is case-blind. A ratio chord is read as a ratio chord only when it carries a colon or an `@`; a lone whole number is a step. An octave is one or two digits, so `C99` is a note and `C123` is not.
 
-**Two places take a pitch, and they take different things.** After a general `@` the pitch is read as a whole term, so it may be a group or be anchored in its turn: `5/4@(12(4)@C4)` reads. After a **ratio chord's** `@`, and under an offset hung on the end, the pitch is read by the plain pitch reading alone, which knows no brackets: `4:5:6@(12(4)@C4)` and `(12(4)@C4)+40` are both turned down. Widening those two is `note-base-syntax`'s work, and the grammar above shows where it lands.
+**Every place that takes a pitch takes the same things.** A bracketed expression stands wherever one pitch stands — after a general `@`, after a **ratio chord's** `@`, and under an offset hung on the end — so `5/4@(12(4)@C4)`, `4:5:6@(12(4))` and `3(5)@(12(4))+600` all read. What is inside the brackets is read as the term it is, on the divisions and from the pitch around it, and may be anchored and bracketed in its turn to any depth. It must come to one note: terms of it landing on the same pitch count as the one note they are, and what still names several is turned down. Brackets that open once and close at the end are a group; two bracket runs standing side by side, as `(0 400)(3)`, are no term at all.
 
 ## Where each term is measured from
 
@@ -79,7 +80,8 @@ A chord may be pinned, stored, keyed and compared only if it stands on its own. 
 - A term of colons alone, and any term matching none of the shapes: *is not a step, a note, a frequency, or a ratio*.
 - Brackets that never close, and a bracket that closes before one opens.
 - A group of no divisions, and a group holding no terms.
-- A pitch after an `@` that names more than one note.
+- A pitch after an `@`, or a pitch carrying an offset, that names more than one note.
+- Two bracket runs standing side by side with nothing between them, told as none of the things a term may be.
 - A note name or a frequency while the base note does not read, since there is no pitch to count from.
 - A step or an offset in hertz landing at or below no pitch at all.
 - **The spelling that put the pitch before the terms**, `19@G3(0 6 11)`, which is named back with the terms-first spelling it is now written in: *"19@G3(0 6 11)" is now written "19(0 6 11)@G3"*.

@@ -33,6 +33,28 @@ const DEFAULT_CONTEXT: Context = { divisions: CENTS_PER_OCTAVE, baseCents: 0 };
 /** A group of terms carrying a scale of its own, the divisions leading the brackets: `19(0, 4, 9)`. */
 const GROUP = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
 
+/**
+ * The scale and the terms of a group, for a term whose brackets open once and close at its end.
+ *
+ * Null for a term of any other shape, two bracket runs standing side by side among them, so such a
+ * term is named back by the words for a term that is none of the things a term may be.
+ */
+function oneBracketRun(term: string): { divisions: string | undefined; inside: string } | null {
+    const group = GROUP.exec(term);
+    if (group === null) return null;
+
+    let depth = 0;
+    for (const character of group[2]) {
+        if (character === '(') depth++;
+        else if (character === ')') {
+            depth--;
+            if (depth < 0) return null;
+        }
+    }
+
+    return depth === 0 ? { divisions: group[1], inside: group[2] } : null;
+}
+
 /** The spelling that put the pitch before the terms, which is now written the other way round. */
 const PITCH_BEFORE_THE_TERMS = /^(\d+(?:\.\d+)?)?@([^()]+)\((.*)\)$/s;
 
@@ -119,6 +141,11 @@ type Reading = { cents: number[]; previous: number | null };
  * own, and the pitch after it is read as any other pitch is, so a pitch counted from something else
  * anchors a term in its turn. Steps are cents until a group says otherwise, and a plain list of cent
  * values is `1200(…)@<reference>` with nothing changed.
+ *
+ * A bracketed expression stands wherever one pitch stands: the pitch a group is anchored to, the
+ * pitch a whole chord of whole numbers sits on, and the pitch an offset is hung on. It is read there
+ * as it would be read as a term of its own, so `3(5)@(12(4))` counts steps of three to the octave
+ * from the fourth step of twelve, and it must name one note.
  *
  * Two kinds of term are read against the note before them, or against the pitch their term counts
  * from when they come first: an offset behind a plus is measured from it, and a note name carrying no
@@ -265,14 +292,20 @@ function readTerm(
         return readTerm(anchored.terms, referenceHz, { ...context, baseCents: pitch }, null);
     }
 
-    const group = GROUP.exec(term);
-    if (group) return readGroup(group, term, referenceHz, context);
+    const group = oneBracketRun(term);
+    if (group !== null) return readGroup(group, term, referenceHz, context);
 
     const pitch = readPitch(term, referenceHz, context, previous);
     return typeof pitch === 'string' ? pitch : { cents: [pitch], previous: pitch };
 }
 
-/** Cents the pitch after an `@` stands on, or the message naming why it is no single pitch. */
+/**
+ * Cents one pitch written as a whole term stands on, or the message naming why it is no single
+ * pitch.
+ *
+ * Terms of that pitch landing together count as one note, as they do anywhere else, so the pitch is
+ * named only when what is left is more than one note.
+ */
 function readAnchor(
     term: string,
     referenceHz: number | null,
@@ -281,7 +314,7 @@ function readAnchor(
 ): number | string {
     const read = readTerm(term, referenceHz, context, previous);
     if (typeof read === 'string') return read;
-    if (read.cents.length !== 1) return `"${term}" names more than one note`;
+    if (new Set(read.cents).size !== 1) return `"${term}" names more than one note`;
     return read.cents[0];
 }
 
@@ -340,12 +373,12 @@ function readRatioChord(
 
 /** Reads a bracketed group, whose terms are measured on a scale of its own. */
 function readGroup(
-    group: RegExpExecArray,
+    group: { divisions: string | undefined; inside: string },
     term: string,
     referenceHz: number | null,
     context: Context,
 ): Reading | string {
-    const [, divisionsText, inside] = group;
+    const { divisions: divisionsText, inside } = group;
 
     const divisions = divisionsText === undefined ? context.divisions : Number(divisionsText);
     if (!(divisions > 0)) return `"${term}" divides the octave into nothing`;
@@ -357,13 +390,21 @@ function readGroup(
     return read;
 }
 
-/** Cents one pitch term stands for, or the message naming what it is not. */
+/**
+ * Cents one pitch term stands for, or the message naming what it is not.
+ *
+ * A bracketed expression stands wherever one pitch stands, and is read as the term it is — on the
+ * scale around it, counting from the pitch around it, and free to name a pitch of its own to any
+ * depth. It is turned down when what it names is more than one note.
+ */
 function readPitch(
     term: string,
     referenceHz: number | null,
     context: Context,
     previous: number | null,
 ): number | string {
+    if (oneBracketRun(term) !== null) return readAnchor(term, referenceHz, context, previous);
+
     const from = previous ?? context.baseCents;
 
     const signed = FROM_PREVIOUS.exec(term);

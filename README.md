@@ -24,6 +24,8 @@ A bracketed group hands its terms a scale of their own, and a pitch named after 
 
 Any term at all may name the pitch it counts from after an `@`, not only a group: `5/4@440Hz` is a just third above 440 Hz, `+700@C4` is a fifth above C4, and `(0, 400, 700)@C4` is that chord counted from C4. Whatever stands before the `@` is read as it would be read on its own, and the pitch after it is read as any other pitch is, so `5/4@(12(4)@C4)` is a just third above the fourth step of twelve-tone equal temperament counted from C4.
 
+A bracketed expression may stand wherever one pitch may stand, so a chord can stand on a pitch borrowed from another scale: `3(5)@(12(4))` counts steps of three to the octave from the fourth step of twelve, `19(0, 6, 11)@(12(4))` is a nineteen-tone chord on that same pitch, and `4:5:6@(12(4))` is a just triad on it. What is inside the brackets is read as it would be read anywhere else — on the scale around it, counting from the pitch around it — and may hold groups and pitches of its own to any depth. It has to name one note: a bracketed expression naming several is turned down as naming more than one note.
+
 The exact shapes, and what each term is measured from, are in [GRAMMAR.md](GRAMMAR.md).
 
 Two things a group changes, and only for the terms inside it:
@@ -31,7 +33,7 @@ Two things a group changes, and only for the terms inside it:
 - **What a plain number means** — a step of the scale the group names, 1200 to the octave outside any group, which is what makes a plain number a cent value by default.
 - **Where those numbers are counted from** — the pitch after the `@`, the reference pitch where none is named. A term that has nothing before it to be measured from measures from there, and an absolute term such as `G3` stays where it is however the pitch moves.
 
-Any pitch can be tweaked by hanging an offset on its end, in cents or in hertz of that pitch: `G#z3+40` is 40 cents above G♯z3, `Fb-3.0hz` is 3 Hz below F♭, and `4:5:6@C4+40` puts the whole chord 40 cents above C4. A ratio chord's own whole numbers take offsets the same way, each moving its own note only — `4:5-2hz:6` pulls the third of a just triad two hertz down. Offsets can follow one another — `C4+40-15` is 25 cents above C4, and `11+10-3:16` moves its first note seven cents up in all.
+Any pitch can be tweaked by hanging an offset on its end, in cents or in hertz of that pitch: `G#z3+40` is 40 cents above G♯z3, `Fb-3.0hz` is 3 Hz below F♭, and `4:5:6@C4+40` puts the whole chord 40 cents above C4. A ratio chord's own whole numbers take offsets the same way, each moving its own note only — `4:5-2hz:6` pulls the third of a just triad two hertz down. Offsets can follow one another — `C4+40-15` is 25 cents above C4, and `11+10-3:16` moves its first note seven cents up in all. An offset hangs on a bracketed pitch the same way and is counted in the steps around it rather than the steps inside it, so `3(5)@(12(4))+600` sits 600 cents above the pitch its group counts from.
 
 Two kinds of term are read against the note before them, so a chord can be typed as a stack of steps rather than as a list of absolute pitches. Both fall back to the reference pitch when they come first.
 
