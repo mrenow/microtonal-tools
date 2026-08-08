@@ -18,7 +18,8 @@ export type ChordInputParse =
  *
  * A plain number is a step of a scale that divides the octave; the reading starts on the scale of
  * 1200 divisions, which is what makes a plain number a cent value by default. A bracketed group
- * hands its terms a scale and a pitch of their own.
+ * hands its terms a scale of their own, and a pitch named after an `@` hands them a pitch to count
+ * from.
  */
 type Context = {
     /** Steps the octave is divided into, so one step spans 1200 divided by this. */
@@ -29,8 +30,11 @@ type Context = {
 
 const DEFAULT_CONTEXT: Context = { divisions: CENTS_PER_OCTAVE, baseCents: 0 };
 
-/** A group of terms carrying a scale, a pitch to count from, or both: `19@G3(0, 4, 9)`. */
-const GROUP = /^(\d+(?:\.\d+)?)?(?:@([^()]+))?\((.*)\)$/s;
+/** A group of terms carrying a scale of its own, the divisions leading the brackets: `19(0, 4, 9)`. */
+const GROUP = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
+
+/** The spelling that put the pitch before the terms, which is now written the other way round. */
+const PITCH_BEFORE_THE_TERMS = /^(\d+(?:\.\d+)?)?@([^()]+)\((.*)\)$/s;
 
 /** A term carrying a frequency in hertz, as in `440Hz`. */
 const HERTZ = /^(\d+(?:\.\d+)?)hz$/i;
@@ -73,6 +77,17 @@ const RATIO_CHORD = new RegExp(
     'i',
 );
 
+/** A term that a whole chord of whole numbers would swallow whole, as `400` and `12+5` are. */
+const ONE_WHOLE_NUMBER = new RegExp(String.raw`^${WHOLE_NUMBER_WITH_OFFSETS}$`, 'i');
+
+/**
+ * Whether a term standing before an `@` would read as a chord of one whole number sitting on that
+ * pitch, rather than as a step counted from it.
+ *
+ * `400@C4` is C4, so a term of that shape needs brackets to be counted from the pitch instead.
+ */
+export const readsAsOneWholeNumber = (term: string): boolean => ONE_WHOLE_NUMBER.test(term);
+
 /** Every offset on one whole number of a ratio chord, taken one at a time. */
 const EACH_OFFSET = new RegExp(OFFSET_ON_A_WHOLE_NUMBER, 'gi');
 
@@ -97,12 +112,15 @@ type Reading = { cents: number[]; previous: number | null };
  * pitch.
  *
  * A term is a plain number of steps, a note name, a frequency in hertz, an interval as a ratio, a
- * whole chord of whole numbers separated by colons, or a bracketed group of any of those. Steps are
- * cents until a group says otherwise: `19@G3(0, 4, 9)` reads its terms as steps of nineteen to the
- * octave counted from G3, and a plain list of cent values is the same thing written
- * `1200@<reference>(…)`.
+ * whole chord of whole numbers separated by colons, or a bracketed group of any of those. Any term
+ * may name the pitch it counts from after an `@`, the terms leading and the pitch following:
+ * `19(0, 4, 9)@G3` reads its terms as steps of nineteen to the octave counted from G3, and `5/4@440Hz`
+ * is a just third above 440 Hz. Whatever stands before the `@` is read as it would be read on its
+ * own, and the pitch after it is read as any other pitch is, so a pitch counted from something else
+ * anchors a term in its turn. Steps are cents until a group says otherwise, and a plain list of cent
+ * values is `1200(…)@<reference>` with nothing changed.
  *
- * Two kinds of term are read against the note before them, or against the pitch their group counts
+ * Two kinds of term are read against the note before them, or against the pitch their term counts
  * from when they come first: an offset behind a plus is measured from it, and a note name carrying no
  * octave takes the first note of that name above it. Any pitch may carry an offset on its end, a
  * whole chord's own whole numbers among them, where an offset moves its own note alone. Colons that
@@ -173,6 +191,12 @@ function splitTerms(text: string): string[] | string {
     return terms;
 }
 
+/** Whether a chord's text holds one term, a bracketed group counting as one however much it holds. */
+export function isOneTerm(text: string): boolean {
+    const terms = splitTerms(text);
+    return typeof terms !== 'string' && terms.length === 1;
+}
+
 /** A term holding colons and nothing else, which stands for no chord and no pitch. */
 const COLONS_ALONE = /^:+$/;
 
@@ -190,6 +214,27 @@ export const withoutExtraColons = (text: string): string =>
         .replace(/(^|[\s(]):(?=[^\s)@])/g, '$1')
         .replace(/(?<=[^\s(]):(?=[\s)@]|$)/g, '');
 
+/**
+ * Where a term names the pitch it counts from, so the terms before the `@` and the pitch after it
+ * can be read apart. Null for a term naming no pitch of its own.
+ *
+ * The first `@` outside brackets is the one that counts, so a pitch carrying an `@` of its own is
+ * left whole for the reading of that pitch.
+ */
+export function splitAtTheAnchor(term: string): { terms: string; anchor: string } | null {
+    let depth = 0;
+
+    for (const [index, character] of [...term].entries()) {
+        if (character === '(') depth++;
+        else if (character === ')') depth--;
+        else if (character === '@' && depth === 0 && index > 0 && index < term.length - 1) {
+            return { terms: term.slice(0, index), anchor: term.slice(index + 1) };
+        }
+    }
+
+    return null;
+}
+
 /** Cents one term stands for, one value per note it carries, or the message naming what it is not. */
 function readTerm(
     typed: string,
@@ -200,16 +245,44 @@ function readTerm(
     if (COLONS_ALONE.test(typed)) return `"${typed}" ${NOT_A_TERM}`;
     const term = withoutExtraColons(typed);
 
-    const group = GROUP.exec(term);
-    if (group) return readGroup(group, term, referenceHz, context, previous);
+    const turnedAround = PITCH_BEFORE_THE_TERMS.exec(term);
+    if (turnedAround) {
+        const [, divisions, pitch, inside] = turnedAround;
+        return `"${term}" is now written "${divisions ?? ''}(${inside})@${pitch}"`;
+    }
 
     const chord = RATIO_CHORD.exec(term);
     if (chord && (chord[1].includes(':') || chord[2] !== undefined)) {
         return readRatioChord(chord[1], chord[2], term, referenceHz, context, previous);
     }
 
+    // Everything before the `@` is read as it would be read on its own, counting from the pitch
+    // after it and from no note before it, whatever kind of term either side turns out to be.
+    const anchored = splitAtTheAnchor(term);
+    if (anchored) {
+        const pitch = readAnchor(anchored.anchor, referenceHz, context, previous);
+        if (typeof pitch === 'string') return pitch;
+        return readTerm(anchored.terms, referenceHz, { ...context, baseCents: pitch }, null);
+    }
+
+    const group = GROUP.exec(term);
+    if (group) return readGroup(group, term, referenceHz, context);
+
     const pitch = readPitch(term, referenceHz, context, previous);
     return typeof pitch === 'string' ? pitch : { cents: [pitch], previous: pitch };
+}
+
+/** Cents the pitch after an `@` stands on, or the message naming why it is no single pitch. */
+function readAnchor(
+    term: string,
+    referenceHz: number | null,
+    context: Context,
+    previous: number | null,
+): number | string {
+    const read = readTerm(term, referenceHz, context, previous);
+    if (typeof read === 'string') return read;
+    if (read.cents.length !== 1) return `"${term}" names more than one note`;
+    return read.cents[0];
 }
 
 /**
@@ -265,26 +338,20 @@ function readRatioChord(
     return { cents, previous: cents[cents.length - 1] };
 }
 
-/** Reads a bracketed group, whose terms are measured on a scale and pitch of their own. */
+/** Reads a bracketed group, whose terms are measured on a scale of its own. */
 function readGroup(
     group: RegExpExecArray,
     term: string,
     referenceHz: number | null,
     context: Context,
-    previous: number | null,
 ): Reading | string {
-    const [, divisionsText, baseText, inside] = group;
+    const [, divisionsText, inside] = group;
 
     const divisions = divisionsText === undefined ? context.divisions : Number(divisionsText);
     if (!(divisions > 0)) return `"${term}" divides the octave into nothing`;
 
-    // The pitch the group counts from is itself read in the context around the group.
-    const baseCents =
-        baseText === undefined ? context.baseCents : readPitch(baseText, referenceHz, context, previous);
-    if (typeof baseCents === 'string') return baseCents;
-
     // Terms inside start from the group's own pitch, not from the note before the group.
-    const read = readTerms(inside, referenceHz, { divisions, baseCents }, null);
+    const read = readTerms(inside, referenceHz, { divisions, baseCents: context.baseCents }, null);
     if (typeof read === 'string') return read;
     if (read.cents.length === 0) return `"${term}" holds no notes`;
     return read;

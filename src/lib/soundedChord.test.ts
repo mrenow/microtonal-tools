@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { YOUR_CHORD } from './chordRepresentation';
-import { frequenciesOfChord, sameFrequencies } from './soundedChord';
+import { frequenciesOfChord, sameFrequencies, YOUR_CHORD } from './soundedChord';
 
 describe('frequenciesOfChord', () => {
     it('sounds the typed chord at the reference pitch shifted by each note', () => {
@@ -21,13 +20,13 @@ describe('frequenciesOfChord', () => {
     });
 
     it('sounds a chord on a scale at the pitches its steps stand on', () => {
-        const frequencies = frequenciesOfChord('12@440Hz(0 12)', [0, 400], 261.6256);
+        const frequencies = frequenciesOfChord('12(0 12)@440Hz', [0, 400], 261.6256);
         expect(frequencies?.[0]).toBeCloseTo(440, 9);
         expect(frequencies?.[1]).toBeCloseTo(880, 9);
     });
 
     it('sounds a chord on a scale where it was heard, whatever the reference pitch is now', () => {
-        expect(frequenciesOfChord('12@440Hz(-12)', [0], 261.6256)?.[0]).toBeCloseTo(220, 9);
+        expect(frequenciesOfChord('12(-12)@440Hz', [0], 261.6256)?.[0]).toBeCloseTo(220, 9);
     });
 
     it('sounds nothing for text naming no chord', () => {

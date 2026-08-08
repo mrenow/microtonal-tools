@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { describe, expect, it } from 'vitest';
-import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/chordRepresentation';
+import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { drawnChordOfRepresentation, type PinnedChord } from '../lib/drawnChord';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';

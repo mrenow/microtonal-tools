@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { YOUR_CHORD } from '../lib/chordRepresentation';
-import { frequenciesOfChord } from '../lib/soundedChord';
+import { frequenciesOfChord, YOUR_CHORD } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
 import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab } from '../store/useStore';

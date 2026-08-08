@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { YOUR_CHORD } from '../lib/chordRepresentation';
+import { YOUR_CHORD } from '../lib/soundedChord';
 import { parseChordInput } from '../lib/parseChordInput';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom } from '../store/history';

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { sameChord } from '../lib/canonicalChord';
-import { YOUR_CHORD } from '../lib/chordRepresentation';
+import { chordRepresentationOf } from '../lib/chordRepresentation';
+import { YOUR_CHORD } from '../lib/soundedChord';
 import { noteFrequencies } from '../lib/chordPlayer';
 import { ratioChordRow, scaleChordRow, worstDeviation, type ChordRow } from '../lib/chordRow';
 import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
@@ -28,6 +29,20 @@ const rankOf = (row: ChordRow, sortColumn: SortColumn): number => {
 /** Ratio chords listed at most, the rest being too far off to be worth reading. */
 const MAX_RESULTS = 40;
 
+/**
+ * What the chord card's pin control can do with the chord in the field, and why it can do neither.
+ *
+ * It puts the chord on the plot while nothing there names its pitches, takes that pin away while
+ * something does, and is unavailable while the field holds no chord that reads, while the chord has
+ * no written form, or while the plot holds as many chords as it has colours for.
+ */
+export type PinningTheFieldsChord =
+    | { state: 'pin'; chord: string }
+    | { state: 'unpin'; chord: string }
+    | { state: 'noChord' }
+    | { state: 'noWrittenForm' }
+    | { state: 'plotFull' };
+
 /** What the chord in the field comes to: how it reads, which chords fit it, and what is drawn. */
 export type ChordsThatFit = {
     reference: ReferencePitchParse;
@@ -51,6 +66,10 @@ export type ChordsThatFit = {
     pinSlots: number[];
     /** Whether the plot holds as many chords as it has colours for. */
     plotFull: boolean;
+    /** The chord in the field written out in full, or null while it has no written form. */
+    yourChordRepresentation: string | null;
+    /** What the chord card's pin control can do with the chord in the field. */
+    pinningTheFieldsChord: PinningTheFieldsChord;
 };
 
 /**
@@ -96,7 +115,7 @@ export function useChordsThatFit(): ChordsThatFit {
         if (!notes || hz === null) return [];
 
         const listed = [
-            ...scaleFits.map((fit) => scaleChordRow(fit, hz)),
+            ...scaleFits.map((fit) => scaleChordRow(fit, hz, tab.referenceText.trim())),
             ...(search?.candidates ?? []).map((candidate) => ratioChordRow(candidate, notes, hz)),
         ];
 
@@ -106,7 +125,7 @@ export function useChordsThatFit(): ChordsThatFit {
         const ratioChords = listed.slice(scaleFits.length);
         ratioChords.sort((a, b) => rankOf(a, sortColumn) - rankOf(b, sortColumn) || a.rmsCents - b.rmsCents);
         return [...scaleChords, ...ratioChords];
-    }, [search, scaleFits, sortColumn, parsed.notes, reference.hz]);
+    }, [search, scaleFits, sortColumn, parsed.notes, reference.hz, tab.referenceText]);
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
@@ -131,6 +150,31 @@ export function useChordsThatFit(): ChordsThatFit {
         [parsed.notes, reference.hz],
     );
 
+    // The chord in the field is written against the base note as the reader wrote it, so the pin it
+    // makes holds that base note rather than the frequency it reads as.
+    const yourChordRepresentation = useMemo(
+        () => chordRepresentationOf(tab.chordText, tab.referenceText),
+        [tab.chordText, tab.referenceText],
+    );
+
+    const plotFull = tab.pinnedChords.every((chord) => chord !== null);
+
+    const pinningTheFieldsChord = useMemo(
+        (): PinningTheFieldsChord => {
+            if (yourChordRepresentation !== null) {
+                const held = tab.pinnedChords.some(
+                    (pin) => pin !== null && sameChord(pin, yourChordRepresentation),
+                );
+                if (held) return { state: 'unpin', chord: yourChordRepresentation };
+            }
+            if (!parsed.notes) return { state: 'noChord' };
+            if (yourChordRepresentation === null) return { state: 'noWrittenForm' };
+            if (plotFull) return { state: 'plotFull' };
+            return { state: 'pin', chord: yourChordRepresentation };
+        },
+        [yourChordRepresentation, tab.pinnedChords, parsed.notes, plotFull],
+    );
+
     return {
         reference,
         parsed,
@@ -145,6 +189,8 @@ export function useChordsThatFit(): ChordsThatFit {
                 (pin) => pin !== null && sameChord(pin, row.chord.representation),
             ),
         ),
-        plotFull: tab.pinnedChords.every((chord) => chord !== null),
+        plotFull,
+        yourChordRepresentation,
+        pinningTheFieldsChord,
     };
 }

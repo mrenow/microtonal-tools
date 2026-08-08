@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canonicalChordText } from '../lib/canonicalChord';
+import { canonicalChordText } from '../lib/chordRepresentation';
 import { useDismiss } from '../lib/useDismiss';
 import { useActiveTab, useDispatch } from '../store/useStore';
 

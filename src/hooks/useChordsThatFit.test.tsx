@@ -199,3 +199,56 @@ describe('the chords that fit what is in the field', () => {
         expect(reading(justTriad).plotFull).toBe(false);
     });
 });
+
+describe('the chord in the field written out in full', () => {
+    it('offers a written form anchored to the base note as it was written', () => {
+        expect(reading({ type: 'setChordText', chordText: '0, 400, 700' }).yourChordRepresentation)
+            .toBe('(0 400 700)@C4');
+        expect(reading({ type: 'setChordText', chordText: '4:5:6' }).yourChordRepresentation)
+            .toBe('4:5:6@C4');
+    });
+
+    it('withholds a written form while the field holds no chord that reads', () => {
+        expect(reading({ type: 'setChordText', chordText: '' }).yourChordRepresentation).toBeNull();
+        expect(reading({ type: 'setChordText', chordText: 'nonsense' }).yourChordRepresentation)
+            .toBeNull();
+    });
+});
+
+describe('putting the chord in the field on the plot', () => {
+    it('offers to pin it while nothing on the plot names its pitches', () => {
+        const { pinningTheFieldsChord } = reading({ type: 'setChordText', chordText: '0, 400, 700' });
+        expect(pinningTheFieldsChord).toEqual({ state: 'pin', chord: '(0 400 700)@C4' });
+    });
+
+    it('offers to take the pin away while one names its pitches, however it is written', () => {
+        const { pinningTheFieldsChord } = reading(
+            { type: 'setChordText', chordText: '4:5:6' },
+            { type: 'togglePinned', chord: '(1/1 5/4 3/2)@C4' },
+        );
+        expect(pinningTheFieldsChord).toEqual({ state: 'unpin', chord: '4:5:6@C4' });
+    });
+
+    it('offers neither while the field holds no chord that reads', () => {
+        expect(reading({ type: 'setChordText', chordText: '' }).pinningTheFieldsChord).toEqual({
+            state: 'noChord',
+        });
+    });
+
+    it('offers neither while the plot holds as many chords as it has colours for', () => {
+        const filled = [
+            '4:5:6@C4',
+            '4:5:6@300Hz',
+            '4:5:6@310Hz',
+            '4:5:6@320Hz',
+            '4:5:6@330Hz',
+            '4:5:6@340Hz',
+        ].map((chord): Action => ({ type: 'togglePinned', chord }));
+
+        const { pinningTheFieldsChord } = reading(
+            { type: 'setChordText', chordText: '0, 400, 700' },
+            ...filled,
+        );
+        expect(pinningTheFieldsChord).toEqual({ state: 'plotFull' });
+    });
+});

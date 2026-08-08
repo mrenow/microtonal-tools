@@ -1,6 +1,7 @@
-import { centsToHz, ratioToCents } from './cents';
+import { CENTS_PER_OCTAVE, centsToHz, ratioToCents } from './cents';
 import type { NoteToName } from './noteName';
 import {
+    canonicalChordText,
     NO_OFFSETS,
     ratioChordNotes,
     readChordRepresentation,
@@ -8,19 +9,25 @@ import {
     scaleChordRepresentation,
 } from './chordRepresentation';
 import type { Candidate } from './findChordRatios';
-import { scaleChordName, scaleLabel, scaleSteps, stepsToCents, type ScaleFit } from './scaleFit';
+import {
+    scaleChordName,
+    scaleLabel,
+    scaleSteps,
+    stepsToCents,
+    type ScaleFit,
+} from './scaleFit';
 import { hertzAsWritten } from './writeChordText';
 
 /**
  * A chord on its own notes, ready to be drawn, named, and sounded.
  *
- * Both kinds of chord take this shape — a chord of whole numbers and a chord played on a scale — so
- * the plot and the strip need know nothing about where a chord came from. Each carries the pitch it
- * sounds on, so a chord of three notes and a chord of five share the plot without either bending to
- * the other.
+ * Every chord takes this shape — a chord of whole numbers, a chord played on a scale, and any other
+ * chord written out in full — so the plot and the strip need know nothing about where a chord came
+ * from. Each carries the pitch it sounds on, so a chord of three notes and a chord of five share the
+ * plot without either bending to the other.
  */
 export type DrawnChord = {
-    /** The chord written out in full, which is what it is stored, keyed, and compared by. */
+    /** The chord written out in full, exactly as it is stored, keyed, and named from. */
     representation: string;
     /** How the chord reads to a person, in one line. */
     name: string;
@@ -44,35 +51,71 @@ export type PinnedChord = {
     slot: number;
 };
 
-export const drawnRatioChord = (candidate: Candidate, referenceHz: number): DrawnChord =>
-    ratioChordDrawn(
+export function drawnRatioChord(candidate: Candidate, referenceHz: number): DrawnChord {
+    const lowestHz = hertzAsWritten(candidate.fundamentalHz * candidate.integers[0]);
+    return ratioChordDrawn(
+        ratioChordRepresentation(candidate.integers, NO_OFFSETS, lowestHz),
         candidate.integers,
         NO_OFFSETS,
-        candidate.fundamentalHz * candidate.integers[0],
+        lowestHz,
         referenceHz,
     );
-
-export const drawnScaleChord = (fit: ScaleFit, referenceHz: number): DrawnChord =>
-    scaleChordDrawn(fit.divisions, fit.degrees, referenceHz, referenceHz);
+}
 
 /**
- * The chord a representation stands for, on its own notes and its own pitch.
+ * A chord fitted onto the tab's scale, counted from the base note as the reader wrote it.
  *
- * Null for text standing for no chord of notes, the chord field's own stand-in among it. The
- * reference pitch places the chord's notes on the same cents as the notes in the field; it moves
- * none of them.
+ * The base note goes into the written form as text, so a chord fitted against `C4` is anchored to
+ * `C4` and nothing is converted; the frequency beside it is where that base note sounds.
+ */
+export function drawnScaleChord(
+    fit: ScaleFit,
+    referenceHz: number,
+    baseNote: string,
+): DrawnChord {
+    return scaleChordDrawn(
+        scaleChordRepresentation(fit.divisions, fit.degrees, baseNote),
+        fit.divisions,
+        fit.degrees,
+        referenceHz,
+        referenceHz,
+    );
+}
+
+/**
+ * The chord a representation stands for, on its own notes and its own pitch, kept exactly as it was
+ * written.
+ *
+ * Null for text standing for no chord of notes. The reference pitch places the chord's notes on the
+ * same cents as the notes in the field; it moves none of them.
  */
 export function drawnChordOfRepresentation(
     representation: string,
     referenceHz: number,
 ): DrawnChord | null {
-    const chord = readChordRepresentation(representation);
+    const written = canonicalChordText(representation);
+    const chord = readChordRepresentation(written);
 
     if (chord.kind === 'ratio') {
-        return ratioChordDrawn(chord.integers, chord.offsetCents, chord.baseHz, referenceHz);
+        return ratioChordDrawn(
+            written,
+            chord.integers,
+            chord.offsetCents,
+            chord.baseHz,
+            referenceHz,
+        );
     }
     if (chord.kind === 'scale') {
-        return scaleChordDrawn(chord.divisions, chord.degrees, chord.baseHz, referenceHz);
+        return scaleChordDrawn(written, chord.divisions, chord.degrees, chord.baseHz, referenceHz);
+    }
+    if (chord.kind === 'general') {
+        return generalChordDrawn(
+            written,
+            chord.terms,
+            chord.divisions,
+            chord.frequencies,
+            referenceHz,
+        );
     }
 
     return null;
@@ -83,6 +126,7 @@ export function drawnChordOfRepresentation(
  * each note then moved by its own offset in cents.
  */
 function ratioChordDrawn(
+    representation: string,
     integers: number[],
     offsetCents: readonly number[],
     pitch: number,
@@ -95,7 +139,7 @@ function ratioChordDrawn(
     const written = ratioChordNotes(integers, offsetCents);
     return {
         ...onEveryNote(frequencies, referenceHz),
-        representation: ratioChordRepresentation(integers, offsetCents, lowestHz),
+        representation,
         name: written,
         steps: written,
         scale: null,
@@ -106,6 +150,7 @@ function ratioChordDrawn(
 
 /** A chord on a scale on its own notes, its steps counted from the given pitch. */
 function scaleChordDrawn(
+    representation: string,
     divisions: number,
     degrees: number[],
     pitch: number,
@@ -115,7 +160,7 @@ function scaleChordDrawn(
     const frequencies = degrees.map((degree) => centsToHz(stepsToCents(degree, divisions), baseHz));
     return {
         ...onEveryNote(frequencies, referenceHz),
-        representation: scaleChordRepresentation(divisions, degrees, baseHz),
+        representation,
         name: scaleChordName(divisions, degrees),
         steps: scaleSteps(degrees),
         scale: scaleLabel(divisions),
@@ -123,6 +168,33 @@ function scaleChordDrawn(
         namedNotes: degrees.map(
             (degree): NoteToName => ({ at: 'scaleStep', divisions, degree, referenceHz: baseHz }),
         ),
+    };
+}
+
+/**
+ * Any other chord written out in full, drawn on its own notes.
+ *
+ * It is called by the terms it was written with, its scale is named where the divisions are not the
+ * usual 1200, and each note stands at the pitch it lands on. Its pitch is the lowest note it names,
+ * there being no separate pitch for terms that are already absolute.
+ */
+function generalChordDrawn(
+    representation: string,
+    terms: string,
+    divisions: number | null,
+    frequencies: number[],
+    referenceHz: number,
+): DrawnChord {
+    const scale =
+        divisions !== null && divisions !== CENTS_PER_OCTAVE ? scaleLabel(divisions) : null;
+    return {
+        ...onEveryNote(frequencies, referenceHz),
+        representation,
+        name: scale === null ? terms : `${terms} ${scale}`,
+        steps: terms,
+        scale,
+        baseHz: Math.min(...frequencies),
+        namedNotes: frequencies.map((hz): NoteToName => ({ at: 'pitch', hz })),
     };
 }
 

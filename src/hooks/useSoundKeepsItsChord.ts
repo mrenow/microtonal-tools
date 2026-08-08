@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { audibleOnly } from '../lib/chordPlayer';
-import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/chordRepresentation';
-import { frequenciesOfChord, sameFrequencies } from '../lib/soundedChord';
+import {
+    CHORD_WITH_NO_WRITTEN_FORM,
+    frequenciesOfChord,
+    sameFrequencies,
+    YOUR_CHORD,
+} from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
 
 /**

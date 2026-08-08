@@ -9,7 +9,8 @@ const NOTATIONS: [string, string][] = [
     ['4:5:6', 'whole numbers, kept exact'],
     ['440Hz, 550Hz', 'frequencies'],
     ['0, +386, +316', 'each note a step above the one before'],
-    ['19@G3(0, 4, 9)', 'steps of a scale, counted from a pitch of their own'],
+    ['19(0, 4, 9)@G3', 'steps of a scale, counted from a pitch of their own'],
+    ['5/4@440Hz', 'any term counted from a pitch named after it'],
 ];
 
 /** Everything the page would otherwise have to say on itself: how to write a chord, and the keys. */

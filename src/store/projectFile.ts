@@ -1,11 +1,12 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import {
     NO_OFFSETS,
+    noteRepresentation,
     ratioChordRepresentation,
     readChordRepresentation,
     scaleChordRepresentation,
-    YOUR_CHORD,
 } from '../lib/chordRepresentation';
+import { YOUR_CHORD } from '../lib/soundedChord';
 import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
 import { parseReferencePitch } from '../lib/parseReferencePitch';
@@ -38,7 +39,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 13;
+export const FORMAT_VERSION = 14;
 
 type JsonObject = Record<string, unknown>;
 
@@ -139,6 +140,13 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             ...tab,
             chordVolume: DEFAULT_CHORD_VOLUME,
         })),
+    }),
+    // Version 13 put a bracketed group's pitch before its terms, `19@G3(0 6 11)`. The terms lead and
+    // the pitch follows now, so every chord saved in the old spelling is turned around.
+    13: (document) => ({
+        ...document,
+        version: 14,
+        project: withEachTab(document.project, withTermsBeforeThePitch),
     }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
@@ -289,7 +297,9 @@ function onItsOwnPitch(
     if (onAScale) {
         const divisions = Number(onAScale[1]);
         const degrees = onAScale[2].split(',').map(Number);
-        return divisions > 0 ? scaleChordRepresentation(divisions, degrees, referenceHz) : null;
+        return divisions > 0
+            ? scaleChordRepresentation(divisions, degrees, noteRepresentation(referenceHz))
+            : null;
     }
 
     const integers = written.split(':').map(Number);
@@ -304,6 +314,82 @@ function onItsOwnPitch(
         NO_OFFSETS,
         fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
     );
+}
+
+/** A group's pitch as version 13 wrote it, standing before the brackets: `19@G3(`, `@C4(`. */
+const PITCH_BEFORE_THE_TERMS = /(\d+(?:\.\d+)?)?@([^()\s,]+)$/;
+
+/**
+ * One tab's chords with every bracketed group turned around, the terms leading and the pitch
+ * following.
+ *
+ * Every place a group can be saved is carried: the chords pinned, the chord the tab sounds, its
+ * chord field, and every chord history entry. The turning works on the text itself, so a group
+ * inside a group is turned round too.
+ */
+function withTermsBeforeThePitch(tab: JsonObject): JsonObject {
+    const turned = (held: unknown): unknown =>
+        typeof held === 'string' ? withTermsFirst(held) : held;
+
+    const chord = asRecord(tab.chord) ?? {};
+    const plot = asRecord(tab.plot) ?? {};
+    const playback = asRecord(tab.playback) ?? {};
+    const history = asRecord(tab.history) ?? {};
+    const entries = Array.isArray(history.entries) ? history.entries : null;
+
+    return {
+        ...tab,
+        chord: { ...chord, text: turned(chord.text) },
+        plot: {
+            ...plot,
+            pinnedChords: Array.isArray(plot.pinnedChords)
+                ? plot.pinnedChords.map(turned)
+                : plot.pinnedChords,
+        },
+        playback: { ...playback, chordToSound: turned(playback.chordToSound) },
+        history: entries
+            ? {
+                  ...history,
+                  entries: entries.map((entry) => {
+                      const recorded = asRecord(entry);
+                      return recorded ? { ...recorded, chord: turned(recorded.chord) } : entry;
+                  }),
+              }
+            : history,
+    };
+}
+
+/** Chord text with every bracketed group's pitch moved behind its terms, however deep it sits. */
+function withTermsFirst(text: string): string {
+    let written = '';
+    let at = 0;
+
+    while (at < text.length) {
+        const open = text.indexOf('(', at);
+        const close = open < 0 ? -1 : matchingBracket(text, open);
+        if (close < 0) return written + text.slice(at);
+
+        const before = text.slice(at, open);
+        const inside = withTermsFirst(text.slice(open + 1, close));
+        const pitch = PITCH_BEFORE_THE_TERMS.exec(before);
+
+        written += pitch
+            ? `${before.slice(0, pitch.index)}${pitch[1] ?? ''}(${inside})@${pitch[2]}`
+            : `${before}(${inside})`;
+        at = close + 1;
+    }
+
+    return written;
+}
+
+/** Where the bracket opened at the given place closes, or -1 for one that never closes. */
+function matchingBracket(text: string, open: number): number {
+    let depth = 0;
+    for (let at = open; at < text.length; at++) {
+        if (text[at] === '(') depth++;
+        if (text[at] === ')' && --depth === 0) return at;
+    }
+    return -1;
 }
 
 /** Adds to a project's shared playback settings, for a step that gives them a new field. */

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { centsToHz } from '../lib/cents';
+import { frequenciesOfRepresentation } from '../lib/chordRepresentation';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './rememberedState';
 import { oneRatioChord as workedOn } from './statesUnderTest';
@@ -232,9 +234,59 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 13 put a bracketed group's pitch before its terms, `19@G3(0 6 11)`. */
+    const versionThirteen = (state: AppState): JsonObject => ({ ...written(state), version: 13 });
+
+    it('reads a version 13 project, turning every group round to its terms first', () => {
+        const document = versionThirteen(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        const carried = readProject({
+            ...document,
+            project: {
+                ...project,
+                tabs: [
+                    {
+                        ...tab,
+                        chord: { text: '19@G3(0 6 11)', referencePitch: 'C4' },
+                        plot: {
+                            pinnedChords: [
+                                '19@261.625565Hz(0 6 11)',
+                                '0, 12@C4(3), 19@G3(0, 4)',
+                                null,
+                                null,
+                                null,
+                                null,
+                            ],
+                        },
+                        playback: { chordToSound: '12@440Hz(-12 0)' },
+                        history: {
+                            entries: [{ chord: '19@G3(0 6 11)', referencePitch: 'C4' }],
+                            at: 0,
+                        },
+                    },
+                ],
+            },
+        });
+        const [turned] = carried?.tabs ?? [];
+
+        expect(turned.chordText).toBe('19(0 6 11)@G3');
+        expect(turned.pinnedChords[0]).toBe('19(0 6 11)@261.625565Hz');
+        expect(turned.pinnedChords[1]).toBe('0, 12(3)@C4, 19(0, 4)@G3');
+        expect(turned.lastPlayed).toBe('12(-12 0)@440Hz');
+        expect(turned.enteredChords[0].chordText).toBe('19(0 6 11)@G3');
+    });
+
+    it('carries a version 13 chord forward to the same frequencies it sounded at', () => {
+        const sounding = frequenciesOfRepresentation('19(0 6 11)@261.625565Hz')!;
+        [0, 6, 11].forEach((degree, note) => {
+            expect(sounding[note]).toBeCloseTo(centsToHz((degree * 1200) / 19, 261.625565), 6);
+        });
+    });
+
     /** Version 12 gave a tab no volume of its own, its note volumes settling how loud it sounded. */
     const versionTwelve = (state: AppState): JsonObject => {
-        const document = written(state);
+        const document = versionThirteen(state);
         const project = document.project as JsonObject;
         return {
             ...document,
@@ -287,7 +339,7 @@ describe('carrying an older project forward', () => {
 
         // 4:5:6 slid 3.91 cents up to fit the tempered triad, and is kept where it was drawn.
         expect(tab.pinnedChords[0]).toBe('4:5:6@262.21718Hz');
-        expect(tab.pinnedChords[1]).toBe('19@261.625565Hz(0 6 11)');
+        expect(tab.pinnedChords[1]).toBe('19(0 6 11)@261.625565Hz');
         expect(tab.lastPlayed).toBe('4:5:6@262.21718Hz');
     });
 

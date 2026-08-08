@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { sameChord } from '../lib/canonicalChord';
 import type { ChordRow } from '../lib/chordRow';
 
 import { useShowNumber } from '../hooks/useShowNumber';
@@ -112,7 +113,10 @@ export function CandidateTable({
                                 <td className="row-actions">
                                     <PlayButton
                                         chord={chord.name}
-                                        sounding={soundingChord === chord.representation}
+                                        sounding={
+                                            soundingChord !== null &&
+                                            sameChord(soundingChord, chord.representation)
+                                        }
                                         onToggle={() => onPlay(chord.representation, chord.frequencies)}
                                     />
                                 </td>

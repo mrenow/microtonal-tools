@@ -21,8 +21,8 @@ import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
-import { YOUR_CHORD } from './lib/chordRepresentation';
-import { canonicalChordText, sameChord } from './lib/canonicalChord';
+import { canonicalChordText } from './lib/chordRepresentation';
+import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
@@ -48,6 +48,7 @@ export default function App() {
         selectedOffPlot,
         pinSlots,
         plotFull,
+        pinningTheFieldsChord,
     } = useChordsThatFit();
 
     const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
@@ -105,7 +106,7 @@ export default function App() {
     const playChord = (chord: string, frequencies: number[]) => {
         autoplay.interrupt();
         player.toggle(chord, frequencies, loudnessOf(tab));
-        if (tab.lastPlayed === null || !sameChord(chord, tab.lastPlayed)) {
+        if (tab.lastPlayed === null || !sameSoundedChord(chord, tab.lastPlayed)) {
             dispatch({ type: 'setLastPlayed', chord });
         }
     };
@@ -184,6 +185,8 @@ export default function App() {
                             sounding={player.sounding !== null}
                             stale={player.sounding !== null && !soundIsYourChord}
                             nothingToPlay={yourFrequencies.length === 0}
+                            pinning={pinningTheFieldsChord}
+                            onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
                             onPlay={() => {
                                 autoplay.interrupt();
                                 if (player.sounding !== null) {

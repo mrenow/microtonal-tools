@@ -10,8 +10,8 @@ Reading a chord out of what was typed, searching for ratio chords, fitting a cho
 
 Four files carry the vocabulary the rest of the app speaks in:
 
-- `chordRepresentation.ts` — how a chord is written out in full wherever one is pinned, played, or kept, and what a chord written that way is made of. A representation carries the pitch its notes sound at, so nothing else needs to know that `4:5:6@262.21718Hz` and `19@261.625565Hz(0 6 11)` are told apart by their shape.
-- `canonicalChord.ts` — the one way a chord is written, and where sameness is decided: two chords are the same chord, and two notes the same note, when they are written the same. Everything asking whether two chords are the same asks here.
+- `chordRepresentation.ts` — where any chord is written out in full and read back, and where the one way a chord's text is settled lives. Any chord that reads gains a written form anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted; whether a written form names its pitches on its own is settled by reading it against two pitches far apart rather than by its shape.
+- `canonicalChord.ts` — where sameness is decided: two chords are the same chord, and two notes the same note, when they name the same pitches. It reads the representation library, and everything asking whether two chords are drawn or heard alike asks here. A tab's chord history asks its own question, being a record of what was written.
 - `drawnChord.ts` — a chord on its own notes, ready to be drawn, named, and sounded. Both kinds of answer take this one shape, so the plot and the strip never ask where a chord came from. An answer of the search is built from the numbers it already holds, and a pinned chord from the text it is stored as, which hands back nothing for text naming no chord.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it. A column a chord has no answer for is null.
 
