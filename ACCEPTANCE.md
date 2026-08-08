@@ -134,7 +134,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab opened from another carries that tab's colour, so a run of tabs opened one from the next share one colour until the colour swatches say otherwise. **[test]** **[browser]**
 - Editing a twin — its chord, its pins, its name, its colour — leaves the tab it came from untouched, and the other way about. **[test]** **[browser]**
 - A tab added from the control at the end of the strip takes its place after the last tab; that control sits behind the last tab and scrolls with them. **[test]** **[browser]**
-- A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
+- A tab added from the control beside the strip takes the place just after the tab it was added from, and that control names the shortcut that does the same. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
 - The tabs sit against the top of the chord card with nothing between them, while the strip's step, copy, paste and add controls stand short of it, leaving the page's regular clear space under them. **[browser]**
 - A tab further right than the chord card is wide stands on the page rather than on the card, the strip spanning the page while the card is one column of it. **[browser]**
@@ -142,7 +142,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - An empty chord field shows the example chord as its grey text, followed by a note-name and a ratio way of writing a chord, so the field offers what the app itself opened on. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
-- Shortcuts move to the next and previous tab; the buttons at either end of the strip do the same. **[browser]**
+- Shortcuts move to the next and previous tab; the buttons at either end of the strip do the same and each names that shortcut. **[test]** **[browser]**
 - Shortcuts move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
 - A tab dragged onto another position takes it. **[test]** **[browser]**
 - Closing happens from the red control in the corner of the chord card, never from the strip. **[browser]**
@@ -344,7 +344,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
 - Pressing the control again stops what is playing. **[test]** **[browser]**
 - Playing from the first tab starts again whether or not the tabs were already playing. **[test]**
-- A control in the Sound Bar, beside the one that plays from the tab in front, plays the tabs in turn from the first tab of the run, and carries the shortcut that does the same. **[test]** **[browser]**
+- A control in the Sound Bar, beside the one that plays from the tab in front, plays the tabs in turn from the first tab of the run, and names the shortcut that does the same. **[test]** **[browser]**
 - Playing from the first tab starts at the first tab the run covers, so a run narrowed to tabs picked out starts at the first of those rather than at the first tab of the strip. **[test]** **[browser]**
 - A tab left out of a picking of several is passed over. **[test]**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
@@ -505,7 +505,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An entry the field would not have kept is thrown away by moving tab, as it is by leaving the field any other way. **[test]**
 - Typing and then moving tab is one press of Ctrl+Z, and the press brings that tab back to the front. **[test]** **[browser]**
 - A half-typed chord stands through playing a chord and through a run of the tabs, a run moving the tab in front without the reader having left anything. It waits for its own tab to come round rather than showing against another tab's chord, and is kept by nothing done on any other tab. **[test]** **[browser]**
-- Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut, and their centres line up with the controls beside them though they are the smaller pair. **[browser]**
+- Undo and redo controls sit in the header, before the ones that open windows, each naming its shortcut, and their centres line up with the controls beside them though they are the smaller pair. **[test]** **[browser]**
 - Each is unavailable when there is nothing behind or nothing ahead, so a press that reached something out of sight is told apart from one that reached nothing. **[browser]**
 
 ## Everything on the page comes back on the next visit
@@ -579,6 +579,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Ctrl+C and Ctrl+V are left to the browser everywhere else — in a field, over anything selected on the page, and with nothing focused at all — so whatever is selected can be copied out of the page and any field can be pasted into. **[test]** **[browser]**
 - A tab holding the focus wins over anything selected on the page, so the shortcut never fails where it is asked for. **[test]**
 - Copying tabs leaves the system clipboard exactly as it was, so nothing about a tab can turn up in a field pasted into afterwards. **[browser]**
+- A control that does what a shortcut does names that shortcut, in what it says on hover and in what it is called aloud alike, so pointing at a control teaches the key and a reader who hears the page is told it too. **[test]** **[browser]**
+- A control that does something a shortcut does not do exactly names no shortcut: the plus at the end of the strip, which puts a tab after the last rather than beside this one, and the control that plays the tabs in turn, which starts a run rather than sounding the tab in front. **[test]** **[browser]**
+- The shortcut a control names is written from the same one declaration the shortcut list reads, so a control cannot name a key that has moved. **[test]**
+- A control that is unavailable still says what it does and names its shortcut on hover, since that is when a reader is most likely to point at it. **[browser]**
 
 ## Putting a ratio chord in the chord field
 

@@ -3,7 +3,8 @@
  *
  * This list is the only place a shortcut is declared: the handler that listens for keys and the
  * list shown to the reader both read it, so a shortcut cannot work without being documented or be
- * documented without working.
+ * documented without working. How a control on the page names the shortcut that does the same
+ * thing is settled here too, so every control that names one names it in the same shape.
  */
 
 export type HotkeyAction =
@@ -133,4 +134,20 @@ const writeKey = (key: string): string =>
 export function hotkeyTextFor(action: HotkeyAction): string {
     const hotkey = HOTKEYS.find((each) => each.action === action);
     return hotkey ? writeHotkey(hotkey) : '';
+}
+
+/**
+ * What a control says on hover and is called aloud, where a shortcut does the same thing as it.
+ *
+ * The one string serves both, so what a reader points at and what a reader hears cannot drift
+ * apart. A shortcut that acts only under some condition names that condition inside the same
+ * brackets, after the key.
+ */
+export function labelNamingHotkey(
+    whatTheControlDoes: string,
+    action: HotkeyAction,
+    whenTheShortcutActs?: string,
+): string {
+    const key = hotkeyTextFor(action);
+    return `${whatTheControlDoes} (${whenTheShortcutActs ? `${key} ${whenTheShortcutActs}` : key})`;
 }

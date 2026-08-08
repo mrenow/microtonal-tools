@@ -1,4 +1,4 @@
-import { hotkeyTextFor } from '../lib/hotkeys';
+import { labelNamingHotkey } from '../lib/hotkeys';
 
 type UndoButtonsProps = {
     /** Whether there is a change to go back to, and one to come forward to. */
@@ -15,13 +15,16 @@ type UndoButtonsProps = {
  * reached nothing.
  */
 export function UndoButtons({ changesEitherSide, onUndo, onRedo }: UndoButtonsProps) {
+    const undo = labelNamingHotkey('Undo', 'undo');
+    const redo = labelNamingHotkey('Redo', 'redo');
+
     return (
         <div className="undo-buttons">
             <button
                 type="button"
                 className="undo-buttons__button"
-                aria-label="Undo"
-                title={`Undo (${hotkeyTextFor('undo')})`}
+                aria-label={undo}
+                title={undo}
                 disabled={!changesEitherSide.behind}
                 onClick={onUndo}
                 data-testid="undo"
@@ -36,8 +39,8 @@ export function UndoButtons({ changesEitherSide, onUndo, onRedo }: UndoButtonsPr
             <button
                 type="button"
                 className="undo-buttons__button"
-                aria-label="Redo"
-                title={`Redo (${hotkeyTextFor('redo')})`}
+                aria-label={redo}
+                title={redo}
                 disabled={!changesEitherSide.ahead}
                 onClick={onRedo}
                 data-testid="redo"
