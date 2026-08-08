@@ -29,7 +29,7 @@ The chord `0, 386.3, 702` is in the chord field throughout.
 - **`5/4`**, **`+700`**, **`G`** — turned down. Each needs a pitch to count from, and the base note is what such a term would be counted from.
 - **`4:5:6`** — turned down. It names a chord, not one note.
 - **A chord holding an absolute note.** Chord `G3, 400` against `C4` sounds 196.00 and 329.63 Hz. Move the base note to `C4+7` and G3 still sounds 196.00 Hz while the second note moves to 330.96 Hz. Pinned chords do not move at all.
-- **The chord history.** Enter `0 386.3 702` against `C4`, then set the base note to `261.625565Hz` and enter the same chord. One entry, not two, since the two base notes name the same pitch; the entry reads `@261.625565Hz`, the way it was last written.
+- **The chord history.** Enter `0 386.3 702` against `C4`, then set the base note to `261.625565Hz` and enter the same chord. Two entries, `@C4` and `@261.625565Hz`, though both sound the same notes: the chord history is a record of what was written, so it files what was written.
 
 ## Questions and answers
 
@@ -41,7 +41,7 @@ The chord `0, 386.3, 702` is in the chord field throughout.
 
 **4. What happens to an expression naming more than one note?** Answered, and answered wider than the question: draw a hard distinction between a fixed note expression, a note expression, and a chord expression, name it in the code and in the documents, and let the base note field take only the first. A chord expression is turned down because it is not a fixed note expression.
 
-**5. When are two base notes the same, for the chord history?** Answered: by the pitch they land on, so `C4` and `261.625565Hz` file one entry.
+**5. When are two base notes the same, for the chord history?** Answered twice, and the second answer is the one that stands. First answer: by the pitch they land on, so `C4` and `261.625565Hz` would file one entry. Settled since, the other way: the chord history compares what was written, base note included, so those are two entries. The principle behind it reaches past this request — the chord history is a record of what the reader wrote, so its identity is what they wrote, while everything that is drawn or heard is told apart by what it sounds. Nothing in this request compares base notes any more; the reducer and the chord history menu both go on comparing text, as they do today.
 
 **6. Is the split right — this request only widens one field?** Answered yes. The chord parser stays the single definition of what a note expression is, and `note-base-syntax`, `fraction-syntax`, and `fuzzy-ratio-syntax` each widen it without touching the base note field. Naming the three kinds is nonetheless a change to the shared language, which this request lands.
 
@@ -55,23 +55,21 @@ The chord `0, 386.3, 702` is in the chord field throughout.
 
 ## The plan
 
-Base commit: `9a58298`.
+Base commit: `5b9f331`.
 
 ### What the app does once this lands
 
 The base note field takes any fixed note expression: a note name with an octave, a frequency carrying its unit, either of those with offsets in cents or hertz hung on the end, and a bracketed group standing on such a pitch. It turns down a plain number, naming the unit it needs; an expression that must be counted from something, naming what it is missing; and an expression holding more than one note, saying it names a chord rather than one note. Everything else on the page reads the base note as it always did.
 
-Two chords are the same entry in a tab's chord history when they are written the same and their base notes name the same pitch, so moving from `C4` to `261.625565Hz` and entering the same chord moves the entry rather than adding one.
+The chord history is untouched. It files what was written, base note text included, so the same chord written against `C4` and against `261.625565Hz` is two entries, as it is today.
 
 ### Which files change
 
 - **`src/lib/noteExpression.ts` — new.** Names the three kinds and holds two readings. `readNoteExpression(text, referenceHz)` gives the one pitch a note expression names, in cents against the reference, or the reason it names no single note. `readFixedNoteExpression(text)` gives the frequency a fixed note expression names, or the reason it is not one, and keeps the usable-range check. Fixedness is decided by what an expression means, never by its shape: the text is read against two trial base notes far apart and must name the same pitch both times, by the same hertz-writing the app already uses to decide when two notes are one note. This is what makes the reading right under composition — any note expression may be anchored on any other, and the whole is fixed only when the chain of anchors ends in something absolute. `5/4@440Hz` names one pitch wherever the base note stands and is taken; `5/4@(12(4))` is a good expression that moves with the base note and is turned down. No check on the text could tell those two apart, and one that tried would let the second into the field, after which the tab would move whenever its own base note moved. It also means every widening of the chord parser reaches this reading with no work here.
 - **`src/lib/parseReferencePitch.ts` — deleted**, with its four callers (`useChordsThatFit`, `useTabNames`, the reducer, `projectFile`) reading a fixed note expression instead. The result shape is unchanged, so the callers change by one line each.
-- **`src/lib/canonicalChord.ts`.** `sameNote` is written on `readNoteExpression`, so the middle kind has a real user and one place decides what a single note is. A new `sameFixedNote(one, other)` says when two base notes name the same pitch, needing no reference since both stand on their own.
-- **`src/store/reducer.ts`.** The chord history compares two entries' base notes with `sameFixedNote`, falling back to the same trimmed text when neither names a pitch, so a chord entered while the base note reads as nothing is still filed once.
-- **`src/components/EnteredChordsMenu.tsx`.** Marks the entry the fields are showing by the same comparison, so the mark and the filing agree.
+- **`src/lib/canonicalChord.ts`.** `sameNote` is written on `readNoteExpression`, so the middle kind has a real user and one place decides what a single note is. No comparison of base notes is added: the one question that would have wanted it — when two chord history entries are the same — has been settled the other way, on what was written, and the reducer and the chord history menu both compare text already. A comparison with no caller is worse than none.
 - **`src/components/ChordInput.tsx`.** The base note placeholder becomes `C4 or 261.63Hz`.
-- **`src/store/projectFile.ts`.** `FORMAT_VERSION` rises by one — 13 against master today, keyed at whatever it reads when this is built. One migration step gives a stored base note that is a plain decimal number its unit, in a tab's own base note and in every chord history entry's.
+- **`src/store/projectFile.ts`.** `FORMAT_VERSION` rises by one — 14 against master today, keyed at whatever it reads when this is built. One migration step gives a stored base note that is a plain decimal number its unit, in a tab's own base note and in every chord history entry's.
 
 ### Criteria added and rewritten in `ACCEPTANCE.md`
 
@@ -96,9 +94,7 @@ The section **Setting the reference pitch** is rewritten. Removed: `A plain numb
 > - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
 > - A frequency at or below zero, or one landing outside any usable frequency, is turned down. **[test]**
 
-The chord history section gains:
-
-> - Two chords are the same entry when they are written the same and their base notes name the same pitch, so a chord entered against `C4` and again against `261.625565Hz` is one entry, reading as it was last written. **[test]**
+The chord history section is left alone: its entries go on being told apart by what was written, base note included.
 
 The saved-project section gains:
 
@@ -108,9 +104,8 @@ The saved-project section gains:
 
 - `src/lib/noteExpression.test.ts` — the three kinds. Fixed and accepted: names with octaves and accidentals, `261.63Hz` in either case of the unit, offsets in cents and in hertz, offsets following one another, a group on a scale, a group whose pitch itself carries an offset. Turned down: a plain number, and by the message naming the unit; `5/4`, `+700`, `G`, `C-1`, each by the message naming what it must be counted from; `4:5:6`, `C4 E4`, and `19@C4(0 4 9)`, each as a chord rather than a note; text naming nothing; an empty field; a pitch outside the usable span.
 - The same file covers composition, with a pitch anchored on another: taken when the chain ends in something absolute, turned down when it ends in the base note. Written against whatever anchoring the chord parser accepts on the day it is built — `19@C4(4)` against `19@(4)` today, and `5/4@440Hz` against `5/4@(12(4))` once `note-base-syntax` has landed. The case is a case about meaning, so it holds either way and grows rather than changes.
-- `src/lib/canonicalChord.test.ts` — `sameFixedNote` on `C4` against `261.625565Hz`, on `C4` against `C4+7`, and on text naming no single pitch.
-- `src/store/reducer.test.ts` — the same chord entered against `C4` and then against `261.625565Hz` leaves one history entry, holding the newer text.
-- `src/store/projectFile.test.ts` — the new version joins the walk-forward test, and a version-12 project holding `261.63` as a tab's base note and in a history entry reads back as `261.63Hz`, naming the same pitch.
+- `src/lib/canonicalChord.test.ts` — the cases already there, which now run through the note-expression reading and must go on passing unchanged.
+- `src/store/projectFile.test.ts` — the new version joins the walk-forward test, and a project of the version before this step holding `261.63` as a tab's base note and in a history entry reads back as `261.63Hz`, naming the same pitch.
 - `src/lib/parseReferencePitch.test.ts` is retired into the new file, its bare-number cases flipping from accepted to turned down.
 
 ### Confirmed in the running app
@@ -118,7 +113,6 @@ The saved-project section gains:
 - Type `261.63` into the base note field: the message names the unit and the results stop. Type `261.63Hz`: the reading says `261.63 Hz` and the results come back.
 - Type `C4+7`: the reading says `262.69 Hz`, the chord's frequencies move by 7 cents, and the tab keeps its name.
 - Type `4:5:6`: turned down as a chord rather than a note.
-- Enter a chord against `C4`, set the base note to `261.625565Hz`, enter the same chord, open the chord history: one entry, and it is the one marked.
 - Open a project saved before this change and confirm its base note reads the pitch it always did.
 
 ### Other documents
