@@ -139,7 +139,9 @@ export default function App() {
     // The table window carries its own empty state, so the reason nothing is listed sits where the
     // list would be.
     const emptyMessage =
-        !parsed.notes || reference.hz === null ? (
+        parsed.rest ? (
+            <span data-testid="tab-is-a-rest">This tab is a rest — nothing to search.</span>
+        ) : !parsed.notes || reference.hz === null ? (
             <span data-testid="nothing-to-search">Type a chord to search.</span>
         ) : (
             <span data-testid="no-results">
@@ -180,6 +182,7 @@ export default function App() {
                             referenceHz={reference.hz}
                             sounding={player.sounding !== null}
                             stale={player.sounding !== null && !soundIsYourChord}
+                            nothingToPlay={yourFrequencies.length === 0}
                             onPlay={() => {
                                 autoplay.interrupt();
                                 if (player.sounding !== null) {
@@ -227,7 +230,9 @@ export default function App() {
                         message={
                             reference.hz === null
                                 ? 'Nothing to draw until the pitch reads.'
-                                : 'Nothing to draw until a chord reads or one is pinned.'
+                                : parsed.rest
+                                  ? 'This tab is a rest.'
+                                  : 'Nothing to draw until a chord reads or one is pinned.'
                         }
                     />
                 )}

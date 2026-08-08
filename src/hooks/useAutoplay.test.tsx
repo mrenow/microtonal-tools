@@ -216,6 +216,88 @@ describe('playing the picked-out tabs in turn', () => {
         expect(page.sounded).toEqual([order[2], order[0]]);
     });
 
+    it('passes over a tab held for no beats, whatever chord that tab holds', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[1] },
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[0] },
+        ]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.inFront()).toBe(order[2]);
+        expect(page.sounded).toEqual([order[0], order[2]]);
+    });
+
+    it('passes over a tab held for no beats whose chord field is empty', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[1] },
+            { type: 'setChordText', chordText: '' },
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[0] },
+        ]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.sounded).toEqual([order[0], order[2]]);
+    });
+
+    it('starts at the first tab held for more than no beats when asked for the first tab', () => {
+        const page = pageWith((order) => [
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[2] },
+        ]);
+        const order = page.order();
+        page.fromTheStart();
+
+        expect(page.inFront()).toBe(order[1]);
+        expect(page.sounded).toEqual([order[1]]);
+    });
+
+    it('starts at the first tab the run covers while standing on a tab held for no beats', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[1] },
+            { type: 'setBeats', beats: '0' },
+        ]);
+        const order = page.order();
+        page.toggle();
+
+        expect(page.inFront()).toBe(order[0]);
+        expect(page.sounded).toEqual([order[0]]);
+    });
+
+    it('sounds nothing with every tab of the run held for no beats', () => {
+        const page = pageWith((order) => [
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[1] },
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[2] },
+            { type: 'setBeats', beats: '0' },
+        ]);
+        page.toggle();
+
+        expect(page.running()).toBe(false);
+        expect(page.sounded).toEqual([]);
+    });
+
+    it('narrows to the tabs picked out first, then drops those held for no beats', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[1] },
+            { type: 'setBeats', beats: '0' },
+            { type: 'selectTab', id: order[0] },
+            { type: 'selectTab', id: order[1], add: true },
+            { type: 'visitTab', id: order[0] },
+        ]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.sounded).toEqual([order[0]]);
+        expect(page.running()).toBe(false);
+    });
+
     it('goes back to the first tab the run covers, not the first tab of the strip', () => {
         const page = pageWith((order) => [
             { type: 'selectTab', id: order[1] },

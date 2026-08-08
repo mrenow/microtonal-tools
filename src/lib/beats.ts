@@ -1,6 +1,14 @@
-/** Beats a tab may be held for, either side of which a count is turned down. */
+/** Beats a tab is heard for, either side of which a count is turned down. */
 const FEWEST_BEATS = 1 / 64;
 const MOST_BEATS = 64;
+
+/**
+ * A count of no beats, which a tab may be held for as well as any count within that range.
+ *
+ * A tab held for no beats is no part of a run through the tabs rather than a tab heard for a moment,
+ * so it stands beside the counts a tab is heard for rather than below the shortest of them.
+ */
+const NO_BEATS = 0;
 
 /** Beats a tab is held for until the reader says otherwise. */
 export const DEFAULT_BEATS = '1';
@@ -27,17 +35,18 @@ export const beatsOf = (beats: string): number => {
  *
  * A count is a whole number, a decimal, or a fraction; the fraction the reader typed stays a
  * fraction, so a third of a beat is held for exactly a third of a beat. Only the spacing is
- * settled, so `1 / 3` and `1/3` are both kept as `1/3`.
+ * settled, so `1 / 3` and `1/3` are both kept as `1/3`. A count of no beats is kept the way it was
+ * written too, as `0`, `0.0` or `0/4`.
  *
- * Null for text that names no count within the range a tab may be held for, which puts back the
- * count held before.
+ * Null for text that names no count a tab may be held for, which puts back the count held before.
  */
 export const canonicalBeats = (typed: string): string | null => {
     const count = COUNT.exec(typed.trim());
     if (!count) return null;
 
     const beats = beatsOf(typed);
-    if (!Number.isFinite(beats) || beats < FEWEST_BEATS || beats > MOST_BEATS) return null;
+    if (!Number.isFinite(beats)) return null;
+    if (beats !== NO_BEATS && (beats < FEWEST_BEATS || beats > MOST_BEATS)) return null;
 
     const [, top, bottom] = count;
     return bottom === undefined ? top : `${top}/${bottom}`;

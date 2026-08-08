@@ -25,10 +25,15 @@ describe('the count of beats a field keeps', () => {
         expect(canonicalBeats('64')).toBe('64');
     });
 
-    it('turns down a count of nothing, or of less than the shortest', () => {
-        expect(canonicalBeats('0')).toBeNull();
-        expect(canonicalBeats('0/4')).toBeNull();
+    it('keeps a count of no beats, written the way the reader wrote it', () => {
+        expect(canonicalBeats('0')).toBe('0');
+        expect(canonicalBeats('0.0')).toBe('0.0');
+        expect(canonicalBeats('0/4')).toBe('0/4');
+    });
+
+    it('turns down a count shorter than the shortest a tab is heard for', () => {
         expect(canonicalBeats('1/128')).toBeNull();
+        expect(canonicalBeats('0.001')).toBeNull();
     });
 
     it('turns down a count longer than any tab is held for', () => {
@@ -69,5 +74,11 @@ describe('how long a kept count comes to', () => {
 
     it('reads the count a tab is held for until the reader says otherwise', () => {
         expect(beatsOf(DEFAULT_BEATS)).toBe(1);
+    });
+
+    it('reads a count of no beats as none, however it was written', () => {
+        expect(beatsOf('0')).toBe(0);
+        expect(beatsOf('0.0')).toBe(0);
+        expect(beatsOf('0/4')).toBe(0);
     });
 });

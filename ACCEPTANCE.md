@@ -44,7 +44,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A term after a group is measured from the last note of the group. **[test]**
 - A group of no divisions, a group holding nothing, and brackets that do not match are all turned down. **[test]**
 - A term that is none of these stops the search and is named back to you. **[test]**
-- An empty input asks for a chord rather than reporting an error. **[test]**
+- An empty chord field is a rest: it reads as no notes, reports no problem, and puts no message on the page. Whitespace or commas alone are an empty field. **[test]** **[browser]**
 
 ## Setting the reference pitch
 
@@ -73,7 +73,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - A tab is named after the notes its chord spans, lowest to highest, as `C4-G4`, and after that one note alone when the chord holds one. **[test]**
 - A tab the reader names keeps that name whatever its chord becomes; emptying the name hands the tab back to its chord. **[test]**
-- Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`. **[test]**
+- Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`, and zero is a count a tab may be held for. **[test]** **[browser]**
 - A count typed as a fraction is kept as that fraction, so a third of a beat is held for exactly a third of a beat rather than for a rounded decimal. **[test]**
 - Only the spacing of a count is settled: `1 / 3` and `1/3` are both kept as `1/3`. **[test]**
 - A count outside the range a tab may be held for puts the old count back. **[test]**
@@ -91,7 +91,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
-- A tab with no readable chord says so in place of a name. **[browser]**
+- A tab whose chord field is empty is named `rest`; a tab whose chord field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
 - A new tab is a twin of the tab in front: the same chord and base note, the same integer limit, tolerance and divisions, the same beats, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
@@ -197,6 +197,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
 - The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
 - The plot is drawn whenever there is anything to draw — the chord in the field or any pinned chord — and gives its message only when there is nothing. **[browser]**
+- A tab whose chord field is empty says it is a rest where the plot would otherwise say there is nothing to draw, and says the same in the table window in place of the reason nothing is listed. Pinned chords are still drawn. **[browser]**
 - Where two pinned chords would read alike in the strip, the one whose base note is not the tab's own base note carries its pitch after its name. A pinned chord standing on the tab's base note reads plainly. **[browser]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
@@ -208,7 +209,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The autoplay control plays the tabs in turn from the tab in front, each sounding the chord it sounds on arrival, so a run picks the progression up where the reader is standing. **[test]** **[browser]**
 - A tab in front that the run leaves out gives way to the first tab the run does cover. **[test]**
 - Picking out several tabs narrows the run to those; with one tab picked out the run covers every tab, since moving to a tab picks out that tab alone. **[test]** **[browser]**
-- A tab holding no chord falls silent for its beats rather than carrying the chord before it. **[test]** **[browser]**
+- A tab whose chord field is empty holds its beats without sounding the chord before it. It sounds the chord it sounded last where that chord carries its own pitch, and falls silent where what it sounded last was the chord in its own field. **[test]** **[browser]**
+- A run through the tabs passes over a tab held for zero beats: it is neither brought to the front nor sounded, whether or not it holds a chord. **[test]** **[browser]**
+- Playing from the first tab starts at the first tab held for more than zero beats. **[test]**
+- Pressing play with every tab of the run held for zero beats sounds nothing. **[test]**
+- Moving to a tab held for zero beats by hand sounds it as any other tab does, a count of zero belonging to the run rather than to the tab. **[browser]**
 - A tab is held for its own beats at the page's speed in beats each minute. **[test]**
 - The tab in front follows what is heard, and the tabs picked out stay picked out throughout. **[test]** **[browser]**
 - Playing stops after the last picked-out tab, silencing what was sounding. **[test]**
@@ -246,6 +251,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
 - Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
+- The play control beside the chord field is unavailable while the field holds nothing to play and nothing is sounding, and stops the sound while something is. **[test]** **[browser]**
 - That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit. **[browser]**
 - Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding untouched. **[browser]**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**

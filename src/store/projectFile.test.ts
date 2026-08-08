@@ -87,6 +87,15 @@ describe('reading a project back', () => {
         expect(readProject(writeProject(quiet))?.tabs[0].chordVolume).toBe(0.2);
     });
 
+    it('opens a tab held for no beats at that count', () => {
+        expect(readProject(withFirstTab({ beats: '0' }))?.tabs[0].beats).toBe('0');
+    });
+
+    it('refuses a tab held for a count its own beats field would turn down', () => {
+        expect(readProject(withFirstTab({ beats: '1/128' }))).toBeNull();
+        expect(readProject(withFirstTab({ beats: '65' }))).toBeNull();
+    });
+
     it('asks for the caret nowhere, a project opened being no tab opened', () => {
         const asking = { ...workedOn(), openedTabId: 'a tab' };
         expect(readProject(writeProject(asking))?.openedTabId).toBeNull();

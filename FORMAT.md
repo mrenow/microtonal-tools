@@ -58,7 +58,7 @@ The name is read back from an entry in storage, so the page knows which project 
 
 - `id` — tells the tabs apart, and says which one `activeTabId` means. Drawn at random, so ids from two projects never collide.
 - `name` — what the reader called the tab, or `null` for a tab named after the chord in it.
-- `beats` — how long the tab is held while the tabs play in turn, written as the reader typed the count: a whole number, a decimal, or a fraction such as `1/3`. Kept as text so a third of a beat stays exactly a third.
+- `beats` — how long the tab is held while the tabs play in turn, written as the reader typed the count: a whole number, a decimal, or a fraction such as `1/3`. Kept as text so a third of a beat stays exactly a third. A count of `0` leaves the tab out of a run through the tabs, which never comes to it and never sounds it.
 - `volumes` — how loud each note of this tab's chord stands against the others, lowest note first, each between silent and full. Shorter than the chord when the reader has moved only the notes at the bottom; a note with no volume here stands halfway.
 - `chordVolume` — how loud everything this tab sounds is, between silent and full. Halfway is where the chord sounds exactly as loud as its note volumes alone make it, the bottom is silence, and the top is four times that amplitude. A project holding anything outside silent-to-full is turned down.
 - `colorSlot` — fixes the tab's colour for as long as it exists.
