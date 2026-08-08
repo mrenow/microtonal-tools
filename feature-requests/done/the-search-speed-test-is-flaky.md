@@ -159,3 +159,70 @@ Record every figure measured in this file. If the worst measured stretch is abov
 - **`pin-chord-on-a-note`** — the real overlap. It changes where a ratio chord is anchored, which changes which chords the walk keeps and therefore how many whole numbers it tries and which cases reach the work limit. Both of the new tests' figures move under it, and it rewrites criteria in the same *Chords that fit* section. Whichever lands second re-measures the five counts and the work-limit table and updates the two criteria; the shape of the tests survives either order.
 - **`any-chord-expression-is-a-representation`**, **`chord-offset-slider`**, **`glide-between-back-to-back-chords`**, **`more-sounds`** — no contact. None touches `findChordRatios.ts`, the *Chords that fit* criteria, or the test file.
 - No other live request quotes the criterion being replaced, and none adds a timing assertion of its own.
+
+---
+
+# What was built
+
+Built on `8197b2a`, `main`'s head, which is `pin-chord-on-a-note` merged after this plan was written. That is the overlap the plan named, and this build is the one that re-measures.
+
+## The eleventh timing assertion
+
+The plan says there are exactly ten, all in one place. `pin-chord-on-a-note` landed an eleventh — twelve notes 100 c apart held on the lowest note, under 10 ms, inside its own section — after the plan was written. It is the same assertion in the same shape, so it goes the same way, and the anchored cases it was watching are covered by the count tests instead. With it gone, nothing in the suite reads a clock.
+
+## The counts, measured against the landed code
+
+Each search run twice; the count was identical both times in every one of the forty-five cases below, so the figure is byte-identical across runs as the plan expected. Sliding, held on the lowest note, and held on the top note, at forty results except the last row.
+
+| chord | ranking | sliding | held lowest | held top |
+| --- | --- | --- | --- | --- |
+| `0, 435, 702, 1137`, defaults | deviation | 354 | 316 | 324 |
+| 12 × 100 c, widest | deviation | 2,054 | 1,267 | 4,062 |
+| 16 × 50 c, widest | deviation | 2,895 | 1,576 | 4,049 |
+| 20 × 60 c, widest | deviation | 3,399 | 1,874 | 11,182 |
+| 20 × 60 c, widest, 200 results | deviation | 12,677 | 8,330 | 41,731 |
+| `0, 435, 702, 1137`, defaults | complexity | 768 | 409 | 590 |
+| 12 × 100 c, widest | complexity | 182,091 | 64,558 | 89,646 |
+| 16 × 50 c, widest | complexity | 884,021 | 485,425 | 858,613 |
+| 20 × 60 c, widest | complexity | 956,382 | 825,470 | 1,353,424 |
+| 20 × 60 c, widest, 200 results | complexity | work limit | 1,368,883 | work limit |
+| `0, 435, 702, 1137`, defaults | cycle | 1,181 | 534 | 790 |
+| 12 × 100 c, widest | cycle | 448,628 | 185,811 | 313,508 |
+| 16 × 50 c, widest | cycle | work limit | 1,410,269 | work limit |
+| 20 × 60 c, widest | cycle | work limit | 1,524,008 | work limit |
+| 20 × 60 c, widest, 200 results | cycle | work limit | work limit | work limit |
+
+**Every sliding figure is exactly the planner's**, to the last digit, and the sliding work-limit table is unchanged. So `pin-chord-on-a-note` moved nothing for a chord that slides, and the whole of the re-measurement is the two held columns.
+
+**What the held columns say.** Holding on the lowest note narrows the walk — between a third and three quarters of the sliding count — because the pitch is settled at the first step and every note is turned away as it is placed. Holding on the top note widens it, by up to 3.3× against sliding at twenty notes ranked by deviation, which is dearer than the 1.7× the anchoring build measured in time; the walk is rooted at the top and works downwards, so the lowest note, the one under the limit, is reached last. Two rows change which side of the work limit they fall on: ranked by cycle, sixteen and twenty notes finish when held on the lowest note where a sliding search stops.
+
+## The ceilings set, and two departures from the plan's
+
+Round numbers about three times the dearest of the three anchorings, as the plan asks. Ranked by deviation: under 1,500 for the example chord at the defaults, under 15,000 for twelve and for sixteen notes, under 40,000 for twenty, and under 150,000 for twenty at two hundred results. The last three are above the plan's 9,000 / 10,000 / 40,000 because the plan measured only the sliding case and the top-anchored one is the dearest.
+
+**A departure the plan did not foresee.** The plan asks for one ceiling of 1,200,000 over every dear case that finishes. Held on the top note, twenty notes ranked by complexity now tries 1,353,424, and three times that is past the work limit of 2,000,000 — so no ceiling above it could ever fail, the search having stopped at the limit first. A ceiling that cannot fail asserts nothing, so it is not written. The dear cases carry a ceiling only where three times the measurement still sits under the work limit: under 4,000 for the example chord and under 1,500,000 for twelve notes. For the three widest cases, whether the search reached the work limit is the whole of what is asserted, and it is the user-visible half anyway — it is when the app shows the work-limit warning.
+
+## The criteria
+
+The one criterion is replaced by three, as planned. The deviation figures follow the ceilings measured above rather than the plan's. The complexity-and-cycle criterion gained a sentence the plan could not have: holding the chord on its lowest note narrows the walk enough that both finish where a sliding search stops, and holding it on the top note does not.
+
+## What the running app measured
+
+Driven in the app at the widest settings the fields allow — lowest number limit 512, tolerance 100 cents — on the twenty-note chord `0, 60, … , 1140`, with an observer on the page recording the longest stretch it was busy for. Read after each ranking was pressed and after each anchoring was chosen. Under 50 ms nothing is recorded at all, which is what "no long stretch" below means.
+
+| results shown | ranking | sliding | held lowest | held top |
+| --- | --- | --- | --- | --- |
+| 40 | deviation | no long stretch | no long stretch | 63 ms |
+| 40 | complexity | 242 ms | 230 ms | 321 ms |
+| 40 | cycle | 409 ms | 367 ms | 399 ms |
+| 200 | deviation | | 159 ms | |
+| 200 | complexity | | 609 ms | |
+| 200 | cycle | | 680 ms | |
+
+**The criterion is written to this rather than to the plan's wording.** The plan proposed one sentence — under half a second under any ranking, under a tenth of a second by deviation — covering every setting at once. It does not hold at two hundred results: complexity reaches 609 ms, cycle 680 ms, and deviation 159 ms. It holds comfortably at forty, which is what a project opens on. So the criterion says both: under half a second, and a tenth by deviation, at forty results; under a second, and a quarter by deviation, at two hundred. Those are round numbers above what was measured, and they are the truth about this machine rather than a promise the plan hoped for.
+
+**Two rows of the count table were confirmed live as well**, though the criterion holding them is marked `**[test]**`. Ranked by cycle at forty results the app shows the work-limit warning sliding and held on the top note, and does not show it held on the lowest note — exactly the row the counts predicted, a walk of 1,524,008 whole numbers finishing where the sliding walk stops. At two hundred results held on the lowest note the warning comes back, as the counts also say.
+
+## Gates
+
+`pnpm test`, `pnpm build` and `pnpm exec oxlint` all clean. The suite was run three times over and gave 44 files and 1,029 tests passed each time, with no figure moving — which is the whole point of the change.

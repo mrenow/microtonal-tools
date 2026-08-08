@@ -51,6 +51,7 @@ pnpm dev         # http://localhost:5173
 - Web Audio does not exist in the test environment, so playback is confirmed by reading the live audio graph out of the page — oscillator count, their frequencies and waveform, and the gain ramp scheduled on stop. Mocking it would only assert that the mock was called.
 - Height stability is confirmed by measuring the page height across the states listed above rather than by eye.
 - Colour checks come from the palette validator in the `dataviz` skill, run against this app's own light and dark surfaces.
+- How long something takes is confirmed in the running app too. No test here watches a clock: a bound loose enough that a loaded machine cannot trip it is too loose to catch anything, and a bound that fails now and then teaches the reader to re-run a red gate. What the suite guards instead is the count the work limit is set against — how many whole numbers the search tries — which is the same on every machine.
 
 ## What still needs a person
 
