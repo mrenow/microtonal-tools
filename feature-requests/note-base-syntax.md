@@ -10,6 +10,8 @@ One rule: **a bracketed expression may stand wherever one pitch may stand.** Thr
 
 Nothing else about groups changes here. The divisions still come from the number written against the brackets, and the terms inside a group still start counting from the group's own anchor.
 
+**The parser puts no fixedness condition on an anchor.** Any note expression may anchor any other, and the result is itself a note expression, fixed exactly when the chain of anchors ends in something absolute. So `3(5)@(12(4))` — a relative anchor — is a good expression naming a good pitch, and the parser reads it without complaint; it simply names a pitch that moves with the base note, as `+700` and `5/4` always have. Fixedness is decided later and elsewhere, by what an expression means, only where a fixed expression is required: the base note field, and the pitch a representation is written against. A builder must not make the parser refuse a relative anchor.
+
 ### What the chord field took for a note base before this
 
 The pitch after an `@` was allowed to be anything **carrying no brackets**: a cent value, a note name, a frequency, a ratio, a `+` offset, or any of those with offsets hung on the end. `19@G3(0 6 11)` and `4:5:6@C4+40` read; every bracketed pitch was turned down. Confirmed against the parser on master before planning:
@@ -100,6 +102,7 @@ Added, beside the other criteria about groups:
 > - A bracketed expression may stand wherever one pitch may stand: the pitch a group is anchored to, the pitch a ratio chord sits on, and the pitch an offset is hung on. **[test]** **[browser]**
 > - A bracketed expression standing as a pitch is read as it would be read as a term of its own — on the scale around it, counting from the pitch around it — so a group may be anchored to a pitch that lives on another scale, to any depth. **[test]**
 > - An offset hung on such a pitch is counted in the steps around it rather than the steps inside it. **[test]**
+> - A pitch may be anchored to a pitch that is itself counted from something else, and the result names one pitch that moves with what it is counted from. **[test]**
 > - A bracketed expression standing where one pitch is expected is turned down when it names more than one note, and named back as naming more than one note. **[test]**
 > - Two terms of such an expression landing on the same pitch count as one note there as anywhere else, so it still names one pitch. **[test]**
 > - A term made of two bracket runs with nothing between them names no pitch and is named back as none of the things a term may be. **[test]**

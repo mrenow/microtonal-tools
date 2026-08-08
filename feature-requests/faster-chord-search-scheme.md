@@ -8,9 +8,17 @@ Large chords are hitting the compute limit. Furthermore, the rms deviation is a 
 - Don't consider highest integer - rather bound the lowest integer, as there will be less options for the base note.
 - This way, you can test all lowest integers, and walk up the chord, filtering out all possibilities that lie outside the max deviation.
 
+---
+
+## This request now carries `euler-totient-complexity-metric` as well
+
+The two were planned apart and merged on the strength of what the measurements showed. Under the scheme agreed here, Euler's gradus suavitatis and log₂ of the LCM stop being readings worked out for the chords the search already chose, and become two of the three costs the walk itself narrows on. They live inside the walk and nowhere else. Kept apart, one plan would add two columns, a fifth ranking word and a format step, and this one would then delete those call sites, rebuild both readings as running costs, remove a ranking word and step the format again — two steps and two rewrites of the same criteria.
+
+Everything agreed on that request stands and is carried below: Complexity becomes the gradus, `Cycle (oct)` is the column name and takes the reader's decimal setting, a one-note chord reads Complexity 1 and Cycle 0.00, and the chords that tie reorder because major, sus and minor triads share the LCM 60. One format step, not two.
+
 ## The reading that was agreed
 
-The search stops enumerating every ratio chord that fits and starts building a chord up one note at a time, holding only the results that will be shown and narrowing on whichever reading the results are ranked by. A chord is judged by its worst miss, at the pitch that makes the worst miss smallest; RMS leaves the app entirely. The limit beside the results bounds the chord's **lowest** whole number only, so the top of a chord may climb past it. How many results are shown becomes the reader's choice, and changing the ranking runs the search again rather than re-ordering what an earlier ranking picked.
+The search stops enumerating every ratio chord that fits and starts building a chord up one note at a time, holding only the results it will show and narrowing on whichever reading the results are ranked by. A chord is judged by its worst miss, at the pitch that makes the worst miss smallest; RMS leaves the app entirely. Complexity stops being read note by note and becomes Euler's gradus suavitatis of the chord's lowest common multiple, and a new **Cycle (oct)** column gives log₂ of that same multiple. The limit beside the results bounds the chord's **lowest** whole number only, so the top of a chord may climb past it. How many results are shown becomes the reader's choice, and changing the ranking runs the search again rather than re-ordering what an earlier ranking picked.
 
 ## The questions, and the answers they got
 
@@ -24,115 +32,81 @@ The search stops enumerating every ratio chord that fits and starts building a c
 
 **5. The slide.** One measure throughout: a chord sits at the pitch making its worst miss smallest, deviation reads symmetric, and a chord picked from the table sounds up to about a cent from where it does today.
 
+**6. Ranking by Limit.** The measurements below show it cannot be a search dimension. Answered: Limit stays a column and stops being a ranking word. The filter shape that would work — "no prime above 7" — was **not** taken, and is not in this plan.
+
+**7. Should the two requests be one piece of work?** Answered: yes, and this request owns it.
+
+### Answers carried over from `euler-totient-complexity-metric`
+
+**Totient, or gradus?** The gradus. The totient overflows an exact whole number at seven whole numbers sharing nothing — `251:257:263:269:271:277:281` has an LCM of about 9.6 × 10¹⁶ — so it could not be shown truthfully.
+
+**Does the new number replace Complexity or join it?** Replace. Cycle (oct) is an addition beside it.
+
+**What happens when the LCM outgrows an exact whole number?** Neither column ever forms the LCM. Both are read off the chord's own small whole numbers, prime by prime.
+
+**The one-note chord, which reads Complexity 0 today.** It reads 1 under the gradus, the floor of the measure, and Cycle 0.00.
+
 ### Settled here, without asking
 
-- **The reading behind each of the three dimensions grows as a note is added**, which is what makes the narrowing safe: the worst miss can only widen, the prime factors only add up, and the longest cycle only lengthens. Measured and checked below.
-- **Ranking by Limit cannot be one of the search's dimensions.** Measured below: it hits the work limit and takes up to 1.5 seconds. It stays a column, and stops being a ranking word. Should ranking by Limit be wanted back, the shape that works is a **filter** rather than a ranking — "no prime above 7" — which the walk cuts on perfectly, since a fixed ceiling is a hard bound rather than something that has to narrow. The answer speaks of requerying when the filter changes, so there is already a place for it; it is not in this plan because nobody asked for it.
-- **The field is called `Lowest number limit`**, and takes the same span as today, 1 to 512.
+- **All three readings only grow as a note is added**, which is what makes the narrowing safe: the worst miss can only widen, and neither the gradus nor the cycle can fall once a prime has been called for.
+- **The field is called `Lowest number limit`**, taking the same span as today, 1 to 512.
 - **The count of results is called `Results shown`**, sits in the Settings window beside Decimals shown, belongs to the page rather than to a tab as the ranking does, takes 1 to 200, and opens at 40. The upper end is where the measurements stay comfortable.
-- **Ties are broken by the other two readings, then by the chord's written form**, so the order never wobbles between runs. RMS was the tie-break and is gone.
-- **The exact count of chords that fit is stated only when it is free** — when the search finishes without filling the list, everything that fits is on the page, so the caption can say so. Otherwise the caption says what was kept and what it was kept by.
-- **A chord whose whole numbers share a factor never needs its own branch.** Dividing the factor out lowers the lowest number, so the simpler form is always reachable from a lower starting point and is found on its own.
+- **Ties break on the other two readings, then on the chord's written form**, so the order never wobbles between runs. RMS was the tie-break and is gone. On the case that turned on it — the twelve-tone dominant seventh `0, 400, 700, 1000`, where the gradus ties `20:25:30:36` with `4:5:6:7` at 15 — the new tie-break gives the same answer as the old: `20:25:30:36` misses 15.64 cents at its worst against 16.56, so it still leads.
+- **The exact count of chords that fit is stated only when it is free** — where the search finished without filling the list, everything that fits is on the page and the caption says so.
+- **A chord whose whole numbers share a factor is passed over rather than divided down.** Dividing the factor out gives a chord with a lower lowest number, which the walk reaches on its own and reads correctly. This replaces the set of chords already seen that the search keeps today, and it is not merely a tidying — see the second bug below.
+- **`Cycle (oct)` sits between Complexity and Limit**, matching where its planner put it.
 
-## What was measured, before any of this was planned
+## What was measured
 
-The request opens with a condition — *if* it would speed up calculation — so the search was measured first. Every number below comes from running the app's own search code, and three rewrites of it, outside the page (Node 25, same machine, same maths). Browser figures are within the same order.
+Every number here comes from running the app's own search code, and rewrites of it, outside the page (Node 25, one machine). Browser figures are within the same order.
 
 ### What the search costs today
 
 | chord | integer limit | tolerance | time | ratio chords that fit |
 | --- | --- | --- | --- | --- |
 | the example chord `0 435 702 1137` | 64 | 25 | under 1 ms | 70 |
-| `8:9:10:11:12:13:14` (7 notes) | 128 | 25 | 86 ms | 28,182 |
-| `0 200 400 600 800 1000` (6 notes) | 512 | 10 | 450 ms | 201,389, and the work limit was hit |
-| 6 notes 137 cents apart | 512 | 100 | 1,325 ms | 737,004, and the work limit was hit |
+| `8:9:10:11:12:13:14` | 128 | 25 | 86 ms | 28,182 |
+| `0 200 400 600 800 1000` | 512 | 10 | 450 ms | 201,389, work limit hit |
+| 6 notes 137 cents apart | 512 | 100 | 1,325 ms | 737,004, work limit hit |
 
-So the compute limit the request names is real, and the acceptance criterion saying the worst case stays near one second is accurate.
+Broken out by stage, for the six-note chord at limit 512 and tolerance 10: walking and testing 214 ms, dividing out common factors and dropping repeats 71 ms, complexity and limit 85 ms, ranking 63 ms. No stage dominates, because none of them is the problem: **the search finds two hundred thousand chords and shows forty. The cost is the size of the answer.**
 
-### Where the time goes
+### The request's scheme on its own does not speed it up
 
-Broken out by stage, for the six-note chord at limit 512 and tolerance 10: walking and testing the chords 214 ms, dividing out common factors and dropping repeats 71 ms, working out complexity and limit 85 ms, ranking 63 ms.
+Bounding the lowest whole number instead of the highest, judged by worst miss, walked to the end with everything kept: about 25 times cheaper per chord found, but the space is far larger, since the top of the chord climbs past the bound. Eight notes at lowest ≤ 512, tolerance 10: **3,039 ms and 15.9 million chords** — slower than today. **The scheme as written moves the compute limit rather than removing it.**
 
-No single stage dominates, because none of them is the problem. The problem is the count in the last column: the search finds two hundred thousand chords that fit and shows forty. **The cost is the size of the answer, not waste in the walk.** Ten times better pruning would still leave two hundred thousand chords to build, factor and rank.
+### What removes it is holding only what will be shown
 
-### What the request's scheme does on its own
+Hold the best results as you go and narrow to the worst one held. Once forty chords sit within 0.8 cents, no branch already missing by more than 0.8 cents can produce a shown chord, and the walk collapses. This is the piece the request did not name, and it is the whole win: bounding every whole number and bounding the lowest only run at the same speed once it is in.
 
-Bounding the lowest whole number instead of the highest, judging a chord by its worst miss, and cutting a branch as soon as no slide can still serve every note chosen so far — walked to the end, with every chord kept:
+### It is exact, and the check earned its place twice
 
-| chord | lowest ≤ | tolerance | time | chords found | biggest whole number |
-| --- | --- | --- | --- | --- | --- |
-| `8:9:10:11:12:13` | 128 | 25 | 3 ms | 13,611 | 211 |
-| `8:9:10:11:12:13:14` | 512 | 10 | 278 ms | 2,860,318 | 901 |
-| `8:9:...:15` (8 notes) | 512 | 10 | 3,039 ms | 15,928,201 | 965 |
+Each dimension was checked against a full walk of the same space on four chords: the results the narrowing search holds are the same results, in the same order, that come of keeping everything and ranking afterwards. Twelve comparisons, all matching.
 
-Per chord found it is roughly 25 times cheaper than today — the pruning is exact where today's window is loose and doubled. But bounding only the lowest whole number lets the top of the chord climb far past the bound, so the space it searches is much larger, and the run gets *slower*, not faster, at the settings that hurt today. **The scheme as written moves the compute limit rather than removing it.**
+That check caught two errors that nothing else would have:
 
-### What actually removes the compute limit
+1. **Capping the whole number at the running budget.** Written on the reasoning that a whole number costs at least as much as itself. It does not — 1024 costs 20, not 1024 — and the cap was silently dropping every chord built on powers of two.
+2. **Costing a chord by the walk's running total after dividing out a common factor.** Dividing 8:12 down to 2:3 takes the LCM from 24 to 6, so the running total is not that chord's Complexity or Cycle at all. Worse, the chord was then marked as already seen, so the true reading could never replace it. The fix is the rule settled above: pass over any chord whose whole numbers share a factor, since its simplest form is reached from a lower starting number with the right reading. That also removes the set of chords already seen entirely.
 
-Add one thing the request does not mention: only forty chords are ever shown, so stop keeping the rest. Hold the best forty as you go and narrow the window to the worst one held. Once forty chords sit within 0.8 cents, no branch that already misses by more than 0.8 cents can produce a shown chord, and the walk collapses.
+### It is fast, in one dimension outright and two well enough
 
-| chord | limit | tolerance | today | narrowing, bounding every whole number | narrowing, bounding the lowest only |
-| --- | --- | --- | --- | --- | --- |
-| the example chord | 64 | 25 | 0.4 ms | 0.0 ms | 0.1 ms |
-| `8:9:10:11:12:13:14` | 128 | 25 | 86 ms | 0.5 ms | 0.3 ms |
-| `0 200 400 600 800 1000` | 512 | 10 | 450 ms | 0.3 ms | 0.3 ms |
-| 12 notes a semitone apart | 512 | 25 | over a second | 1.2 ms | 1.1 ms |
-| 6 notes 137 cents apart | 512 | 100 | 1,325 ms | 3.0 ms | 1.4 ms |
-| 8 notes 137 cents apart | 512 | 100 | 1,051 ms | 1.5 ms | 0.8 ms |
-
-Nothing is lost by narrowing: the forty it keeps were checked against a full walk of the same space on four chords, and they are the same forty in the same order every time. The work limit and its warning stop being reachable at any setting the fields allow.
-
-Two things follow, and both matter more than the speed:
-
-1. **The narrowing is what wins, not the change of bound.** The last two columns are the same speed. Bounding the lowest whole number instead of the highest is a change to *which chords are found*, not to how fast they are found.
-2. **The count goes.** "201,389 ratio chords, closest 40 shown" can only be said by walking the whole space, which is the 1.3-second run. Keeping the caption exact means keeping the cost.
-
-### Why RMS has disappointed
-
-Ranked by RMS at a high integer limit, the forty shown are all enormous:
-
-- `0 200 400 600 800 1000`, limit 512, tolerance 10 — the top row today is `196:220:247:277:311:349`, complexity 1007.
-- `0 231 497 764 1043`, limit 256, tolerance 15 — the second row today is `99:113:132:154:181`, complexity 349.
-
-Judging by worst miss instead does not fix this; it makes it sharper, because bounding only the lowest whole number lets the numbers grow further. On the whole-tone chord the closest chord becomes `473:531:596:669:751:843`.
-
-The measured alternative: keep the forty **simplest** chords that fit rather than the forty closest, pruning on the running prime-factor sum, which only ever grows as the walk climbs. Also fast — 0.1 ms to 3.4 ms across the same cases — and it answers the whole-tone chord with `45:51:57:64:72:81` and the example chord with `8:10:12:15` and `14:18:21:27`.
-
-Today ranking by Complexity re-orders only the forty chords the search already picked by RMS, so it can never reach a simple chord that RMS did not shortlist. That, rather than RMS itself, looks like what has been disappointing.
-
-### One more thing the change carries
-
-Today a chord slides to the pitch that makes its RMS smallest. Judged by worst miss, the natural slide is the one that makes the worst miss smallest, which is a different pitch — up to a couple of cents apart. So the same ratio chord would **sound at slightly different frequencies**, report a different fundamental, and show a symmetric deviation such as `-0.66 – 0.66`. It also accepts slightly more chords at the same tolerance, the worst-miss slide being the kindest one there is.
-
-## What was measured of the answered design
-
-The scheme in the answer was built three times over — once per dimension — and run against the same chords. Every dimension holds the best results as it goes and narrows on its own reading.
-
-### It is exact
-
-Each dimension was checked against a full walk of the same space on small chords: the results it holds are the same results, in the same order, that come of keeping everything and ranking afterwards. Deviation on four chords, Complexity on four, Cycle on three. All match.
-
-That check earned its place. A first draft of the Complexity dimension capped the whole number at the running budget, on the reasoning that a number costs at least as much as itself. It does not — 1024 costs 20, not 1024 — and the cap was quietly dropping every chord built on powers of two. The full-walk comparison caught it; nothing else would have.
-
-### It is fast, in two of the three dimensions
-
-Milliseconds, 40 results held, at the widest settings the fields allow:
+Milliseconds, at the widest settings the fields allow, with 40 results held:
 
 | chord | limit | tolerance | today | by Deviation | by Complexity | by Cycle |
 | --- | --- | --- | --- | --- | --- | --- |
-| the example chord | 64 | 25 | 0.4 | 0.0 | 0.0 | 0.0 |
-| `8:9:10:11:12:13:14` | 128 | 25 | 86 | 0.3 | 0.7 | 5.1 |
-| `0 200 400 600 800 1000` | 512 | 10 | 450 | 0.3 | 0.0 | 5 |
-| 12 notes a semitone apart | 512 | 100 | over a second | 8 | 0.4 | 20 |
-| 8 notes 137 cents apart | 512 | 100 | 1,051 | 1.9 | 0.4 | 24 |
-| 16 notes a quarter-tone apart | 512 | 100 | far over a second | 8 | 8 | 129 |
-| 20 notes 60 cents apart | 512 | 100 | far over a second | 8 | 11 | 133 |
+| the example chord | 64 | 25 | 0.4 | 0 | 0 | 0 |
+| `0 200 400 600 800 1000` | 512 | 10 | 450 | 1 | 1 | 5 |
+| `8:9:10:11:12` and up, 7 notes | 128 | 25 | 86 | 0 | 0 | 1 |
+| 12 notes a semitone apart | 512 | 100 | over a second | 1 | 8 | 20 |
+| 8 notes 137 cents apart | 512 | 100 | 1,051 | 1 | 2 | 5 |
+| 16 notes a quarter-tone apart | 512 | 100 | far over a second | 2 | 35 | 142 |
+| 20 notes 60 cents apart | 512 | 100 | far over a second | 2 | 38 | 127 |
 
-At 200 results held, the worst measured runs are Deviation 13 ms, Complexity 11 ms, Cycle 211 ms.
+At 200 results held, the worst measured runs are Deviation 10 ms, Complexity 118 ms, Cycle 190 ms. No case reached the work limit.
 
-**Complexity needed one more idea to get there.** Adding up the prime factors as the chord climbs is not on its own a tight enough bound: at twelve notes and a wide tolerance it ran to the work limit. What fixes it is asking, before descending, what the notes still to come must add at least — each remaining whole number is larger than the last, and the least any whole number of a given size or more can come to is worked out once, up front. With that look-ahead the same case falls from the work limit to 1,292 steps and under a millisecond.
+**The two readings taken off the LCM are the dear ones, and no bound was found for either.** A reading off the lowest common multiple barely moves when a new whole number shares its factors with the ones already chosen, so the reading the search narrows on hardly narrows, and thousands of chords sit on the same value. What keeps them finite at all is that a whole number can never cost less than log₂ of itself, which puts a ceiling on how large a whole number the remaining budget can pay for. Three further bounds were tried and all three were worthless. So **the work limit stays**, and only a Complexity or Cycle ranking could reach it.
 
-**Cycle is the dear one, and no bound was found for it.** log₂ of the LCM barely moves when a new whole number shares its factors with the ones already chosen, so the reading the search narrows on hardly narrows, and thousands of chords sit on the same value. It is still 10 to 50 times dearer than the other two — 211 ms at the worst measured setting, and it can still reach a work limit when many results are asked for. Two bounds were tried and both were worthless: the largest whole number still to come, and the reach of the notes above. This is stated plainly rather than planned around: **the work limit stays, and ranking by Cycle (oct) is the only way to reach it.**
+**One idea did not survive the merge, and it is worth saying which.** The Complexity that was measured first — the prime factors of every whole number added up, which is what the app reads today — is a sum over the notes, and it needed a look-ahead to work at all: asking, before descending, what the notes still to come must add at least, since each remaining whole number is larger than the last. That took a twelve-note chord from the work limit to 1,292 steps. **The gradus is read off the lowest common multiple, not summed over the notes, so that look-ahead does not apply to it and is not in this plan.** What carries the LCM readings instead is the running exponent per prime, raised on the way down and put back on the way up, and the ceiling on the whole number above.
 
 ### Ranking by Limit cannot be a search dimension
 
@@ -144,102 +118,139 @@ The largest prime a chord reaches takes a handful of values, so thousands of cho
 | 16 notes a quarter-tone apart | 512 | 100 | 1,311 ms, work limit reached |
 | 20 notes 60 cents apart | 512 | 100 | 1,536 ms, work limit reached |
 
-It is worse than what the app does today. Limit stays a column and stops being a ranking word.
+Worse than what the app does today. Limit stays a column and stops being a ranking word.
+
+## Worked examples
+
+**The readings themselves**, worked from the LCM without ever forming it. Gradus is 1 plus each prime counted as one less than itself, once for every time it divides; Cycle is log₂ of each prime over the same counts.
+
+| chord | LCM | Complexity today | Complexity (gradus) | Cycle (oct) |
+| --- | --- | --- | --- | --- |
+| one note `1` | 1 | 0 | **1** | **0.00** |
+| just fifth `2:3` | 6 | 5 | **4** | **2.58** |
+| major triad `4:5:6` | 60 | 14 | **9** | **5.91** |
+| sus `3:4:5` | 60 | 12 | **9** | **5.91** |
+| minor triad `10:12:15` | 60 | 22 | **9** | **5.91** |
+| dominant seventh `4:5:6:7` | 420 | 21 | **15** | **8.71** |
+| the example chord `14:18:21:27` | 378 | 36 | **14** | **8.56** |
+
+By hand for the major triad: LCM(4,5,6) = 60 = 2²·3·5, so Complexity = 1 + 2×1 + 1×2 + 1×4 = **9** and Cycle = 2×1 + 1.585 + 2.322 = **5.91** octaves. Major, sus and minor now read alike, because they are one chord read from different notes and share a period.
+
+**The example chord `0, 435, 702, 1137`**, lowest number limit 64, tolerance 20, under each ranking:
+
+- by Deviation: `14:18:21:27` (0.06 c), `64:82:96:123` (2.99), `62:80:93:120` (3.16), `60:77:90:116` (3.72), `50:64:75:96` (3.84)
+- by Complexity: `14:18:21:27` (14), `32:42:48:63` (16), `50:64:75:96` (17), `54:70:81:105` (20), `20:26:30:39` (21)
+- by Cycle (oct): `14:18:21:27` (8.56), `20:26:30:39` (9.61), `22:28:33:42` (9.85), `26:34:39:51` (10.37), `30:38:45:57` (10.74)
+
+`50:64:75:96` and `54:70:81:105` are chords the app cannot show today: they reach past 64, which the lowest-number limit now allows. So folding the two requests together changes the Complexity ranking's own examples, the space it ranks over being wider.
+
+**A wide search that used to stall.** Twelve notes a semitone apart, limit 512, tolerance 100: today over a second and the work-limit warning; now 1 ms ranked by Deviation, 8 ms by Complexity, 20 ms by Cycle, and no warning.
+
+**A narrow search.** `4:5:6` at limit 12, tolerance 5: fewer than forty chords fit, the walk finishes without filling the list, and the caption reads `1 on 12-EDO, then 3 ratio chords, all that fit.`
 
 ## The plan
 
-Written against master at `f79dd5e`.
+Written against master at `8845671`.
 
 ### What the app does once this lands
 
-The results are the chords the search kept, and it kept them by the column they are ranked by. Ranking by **Deviation** gives the chords that miss least; by **Complexity**, the simplest chords that fit; by **Cycle (oct)**, the chords that repeat soonest. Changing the ranking searches again. **Results shown**, in the Settings window, says how many are kept, from 1 to 200.
+The results are the chords the search kept, and it kept them by the column they are ranked by. Ranking by **Deviation** gives the chords that miss least; by **Complexity**, the simplest chords that fit; by **Cycle (oct)**, the chords that come round soonest. Changing the ranking searches again. **Results shown**, in the Settings window, says how many are kept, from 1 to 200.
 
 **Lowest number limit**, beside the results, bounds the whole number under the chord's lowest note. The numbers above it are held only by the tolerance, so a chord may reach well past the limit — at a limit of 512 the top of a wide chord runs to about 960.
 
-A ratio chord sits at the pitch that makes its worst miss as small as it can be, so its Deviation reads the same either side, as `-0.66 – 0.66`. **RMS (cents)** is gone from the table and from the ranking. **Limit** stays a column and no longer ranks.
+A ratio chord sits at the pitch that makes its worst miss as small as it can be, so its Deviation reads the same either side, as `-0.66 – 0.66`. **RMS (cents)** is gone from the table and from the ranking. **Complexity** is now read off the chord as one thing, and **Cycle (oct)** joins the table between Complexity and Limit, written to the decimals the reader has set, with the tooltip *"Octaves from the chord's fundamental up to the lowest overtone every note shares"*. **Limit** stays a column and no longer ranks. Chords played on a scale leave Complexity, Cycle and Limit empty and keep their place at the head of the list.
 
-The caption under the heading says what was kept: `12 on 19-EDO, then 7 ratio chords, all that fit.` when the search finished without filling the list, and `12 on 19-EDO, then the 40 simplest ratio chords that fit.` when it did. The work-limit warning stays, reworded, and only a Cycle (oct) ranking can now reach it.
-
-Every measured search finishes in single-digit milliseconds except a Cycle ranking, which stays under a quarter of a second.
+The caption says what was kept: `12 on 19-EDO, then 7 ratio chords, all that fit.` where the search finished without filling the list, and `12 on 19-EDO, then the 40 simplest ratio chords that fit.` where it did. The work-limit warning stays, reworded, and only a Complexity or Cycle ranking could reach it.
 
 ### Which files change
 
-- **`src/lib/findChordRatios.ts`** — rewritten around the walk. `SearchOptions` becomes `{ lowestNumberLimit, toleranceCents, referenceHz, resultCount, rankBy }`, `rankBy` being deviation, complexity or cycle. `Candidate` drops `rmsCents` and gains `worstCents` and `cycleOctaves`; its `offsetCents` becomes the slide that makes the worst miss smallest, the midpoint between the largest and smallest miss. `SearchResult` drops `totalFound` and gains `allThatFit`, true when the walk finished without filling the list; `truncated` is renamed `stoppedAtWorkLimit`. The whole numbers' prime factors, and the least any whole number of a given size can come to, are worked out once into tables the walk reads. `fitRatioChord`, which draws a chord kept from an earlier search, slides the same new way.
-- **`src/lib/chordPrimes.ts`** — gains the tables the walk needs, beside the readings it already gives. Its `chordComplexity` and the `cycleOctaves` that `euler-totient-complexity-metric` adds stay the one place each reading is defined; the walk's running versions are the same arithmetic done a note at a time.
+- **`src/lib/findChordRatios.ts`** — rewritten around the walk. `SearchOptions` becomes `{ lowestNumberLimit, toleranceCents, referenceHz, resultCount, rankBy }`, `rankBy` being deviation, complexity or cycle. `Candidate` drops `rmsCents` and gains `worstCents` and `cycleOctaves`; `complexity` becomes the gradus; `offsetCents` becomes the slide that makes the worst miss smallest, the midpoint between the largest and smallest miss. `SearchResult` drops `totalFound` and gains `allThatFit`, true when the walk finished without filling the list; `truncated` is renamed `stoppedAtWorkLimit`. The walk carries one exponent per prime, raised as a whole number is taken and put back as it is given up, and a chord whose whole numbers share a factor is passed over. The set of chords already seen goes. `fitRatioChord`, which draws a chord kept from an earlier search, slides the same new way and reads the same two numbers.
+- **`src/lib/chordPrimes.ts`** — reads a chord through the primes of its whole numbers' lowest common multiple rather than note by note. A new unexported helper gives those exponents by taking, for each prime, the most times it divides any one of the whole numbers, which is the LCM's factorisation without the LCM. `chordComplexity` keeps its name and shape and becomes the gradus; a new `chordCycleOctaves` adds up log₂ of each prime over the same exponents. `primeFactorSum` goes, having no reader left. `chordPrimeLimit` is untouched. The tables the walk reads — smallest prime factor, and each prime's weight under either reading — live here.
 - **`src/lib/scaleFit.ts`** — `ScaleFit` drops `rmsCents`. What a chord on the scale misses is already in its residuals.
-- **`src/lib/chordRow.ts`** — `ChordRow` drops `rmsCents`.
-- **`src/components/CandidateTable.tsx`** — the RMS column goes, header and cell. The Limit header stops being a button and becomes plain text.
+- **`src/lib/chordRow.ts`** — `ChordRow` drops `rmsCents` and gains `cycleOctaves: number | null`, null for a chord played on a scale.
+- **`src/components/CandidateTable.tsx`** — the RMS column goes, header and cell. A `Cycle (oct)` header button and cell join between Complexity and Limit, with the tooltip above, the cell reading `—` where there is no answer. The Limit header stops being a button and becomes plain text.
 - **`src/hooks/useChordsThatFit.ts`** — the ranking and the count are handed to the search, so the search re-runs when either changes; `rankOf` and the re-sort of the ratio chords go, the search having ranked them. The chords played on the scale still stand first.
 - **`src/components/SearchSettings.tsx`** — the field is relabelled `Lowest number limit`.
 - **`src/components/SettingsMenu.tsx`** — a `Results shown` number field beside Decimals shown.
-- **`src/store/rememberedState.ts`** — `SortColumn` loses `'rms'`; a tab's `integerLimit` becomes `lowestNumberLimit`; the page gains `resultCount`; the actions follow.
+- **`src/store/rememberedState.ts`** — `SortColumn` becomes `'deviation' | 'complexity' | 'cycle'`, losing `'rms'` and `'limit'` and gaining `'cycle'`; a tab's `integerLimit` becomes `lowestNumberLimit`; the page gains `resultCount`; the actions follow.
 - **`src/store/reducer.ts`** — `setIntegerLimit` becomes `setLowestNumberLimit`; `setResultCount` is added; a new tab opens at a lowest-number limit of 64 and the page at 40 results.
 - **`src/store/fieldEntry.ts`** — the entry is renamed, and `resultCount` is added with a span of 1 to 200.
 - **`src/store/projectFile.ts`** — format version 13.
+- **`src/store/statesUnderTest.ts`** — the pages the tests start from carry the renamed field and the new one.
+- **`src/styles/results-table.css`** — no change expected: one number column leaves as another arrives, and the table has no per-column widths. Confirmed against the running app.
 
 `ARCHITECTURE.md` is unchanged: no code lands anywhere new.
 
 ### The saved format
 
-Version 13, keyed at build time — `euler-totient-complexity-metric` also steps the format, and whichever lands second takes the next number.
+**One step, version 13**, keyed at build time.
 
-- `results.sortColumn` no longer accepts `rms`; a project holding it is carried forward to `deviation`.
+- `results.sortColumn` no longer accepts `rms` and now accepts `cycle`. A project holding `rms` is carried forward to `deviation`; a project holding `limit` is carried forward to `deviation` too, that column no longer ranking.
 - `results.count` is added, a project carried forward from version 12 showing the usual forty.
-- `tab.search.integerLimit` becomes `tab.search.lowestNumberLimit`, carrying its value across unchanged — the span is the same and every saved value is still a value the field would keep. Its meaning has changed, which is what makes this a version step rather than a rename.
+- `tab.search.integerLimit` becomes `tab.search.lowestNumberLimit`, carrying its value across unchanged — the span is the same and every saved value is one the field still keeps. Its meaning has changed, which is what makes this a version step rather than a rename.
 
 FORMAT.md gains the version 13 sentence in the walk-forward paragraph, and its shape and field list are rewritten to match.
 
 ### The acceptance criteria
 
-Under **Finding ratio chords**, these are rewritten:
+Under **Finding ratio chords**, rewritten:
 
-- "No integer exceeds the integer limit." becomes **"No chord's lowest whole number exceeds the lowest number limit, and the whole numbers above it are held only by the tolerance, so a chord may reach past that limit. [test]"**
-- "Results are ranked by rising RMS, and can be re-ranked by rising complexity, by rising limit, or by how far a chord misses at its worst." becomes **"Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle length. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. [test] [browser]"**
-- "The closest 40 are shown, with the total found stated alongside." becomes **"As many chords are shown as Results shown asks for, and the caption says what they were kept by. Where the search finished without filling the list, every chord that fits is on the page and the caption says so. [test] [browser]"**
-- "A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging." becomes **"A search that reaches its work limit says so rather than stopping silently or hanging, and says that the chords shown may not be the best that fit. [test]"**
-- "The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second." becomes **"Every search ranked by deviation or by complexity completes in single-digit milliseconds, at every setting the fields allow and up to twenty notes. A search ranked by cycle length stays under a quarter of a second. [test]"**
-- "Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit." becomes **"Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. [test]"**
+- "No integer exceeds the integer limit." → **"No chord's lowest whole number exceeds the lowest number limit, and the whole numbers above it are held only by the tolerance, so a chord may reach past that limit. [test]"**
+- "Results are ranked by rising RMS, and can be re-ranked by rising complexity, by rising limit, or by how far a chord misses at its worst." → **"Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. [test] [browser]"**
+- "A chord's complexity is the prime factors of every whole number it is built from, added up, counting each factor as often as it divides." → **"A chord's complexity is read off the lowest common multiple of its whole numbers: one, plus each prime that divides it counted as one less than itself, once for every time it divides. `4:5:6` comes to 9 and `4:5:7` to 13. [test]"**
+- "A chord's limit is the largest prime any of its whole numbers is built from." → **"A chord's limit is the largest prime any of its whole numbers is built from, shown for each chord. [test]"**
+- "A chord played on a scale has no complexity and no limit to give, being built from no whole numbers." → **"A chord played on a scale has no complexity, no cycle, and no limit to give, being built from no whole numbers. [test]"**
+- "The closest 40 are shown, with the total found stated alongside." → **"As many chords are shown as Results shown asks for, and the caption says what they were kept by. Where the search finished without filling the list, every chord that fits is on the page and the caption says so. [test] [browser]"**
+- "A search that reaches its work limit of two million ratio chords says so rather than truncating silently or hanging." → **"A search that reaches its work limit says so rather than stopping silently or hanging, and says that the chords shown may not be the best that fit. [test]"**
+- "The default search — four notes, integers to 64 — completes in single-digit milliseconds, and the worst case stays near one second." → **"A search ranked by deviation completes in single-digit milliseconds at every setting the fields allow and up to twenty notes. A search ranked by complexity or by cycle stays under a quarter of a second. [test]"**
+- "Notes closer together than any pair of integers under the limit can span produce no results, and the message says to raise the limit." → **"Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. [test]"**
 
 Added:
 
 - **"A ratio chord sits at the pitch that makes its worst miss as small as it can be, so it misses by the same amount either side and its deviation reads symmetric. [test]"**
 - **"The results a narrowing search holds are the same results, in the same order, as keeping every chord that fits and ranking afterwards. [test]"**
+- **"A chord's cycle is how many octaves above its fundamental the lowest overtone every note shares stands, which is the log to base two of the lowest common multiple of its whole numbers. `4:5:6` comes to 5.91 octaves. [test]"**
+- **"The complexity and the cycle are worked out from the primes the chord's whole numbers are built from, so a chord whose common multiple is too large to hold exactly still gives a true reading. [test]"**
+- **"The cycle column reads to the decimals the reader has set, while complexity and limit stay whole. [browser]"**
+- **"Two chords with the same lowest common multiple read the same complexity and the same cycle: the major triad, the sus chord and the minor triad all read 9 and 5.91. [test]"**
 - **"Results shown, in the Settings window, sets how many ratio chords are kept, from one to two hundred, and is the same in every tab. [test] [browser]"**
 - **"A chord whose whole numbers share a factor is offered in its simplest form, which the search reaches on its own from a lower starting number. [test]"**
 
-Removed: nothing about RMS survives. Under **A chord is offered on your scale before any ratio chord**, "Each realization states the steps it stands on, how far it misses in RMS, and the frequency its lowest note sounds at." becomes **"Each realization states the steps it stands on, how far it misses at its worst either side, and the frequency its lowest note sounds at. [browser]"**
+Under **A chord is offered on your scale before any ratio chord**, rewritten: "Each realization states the steps it stands on, how far it misses in RMS, and the frequency its lowest note sounds at." → **"Each realization states the steps it stands on, how far it misses at its worst either side, and the frequency its lowest note sounds at. [browser]"**
 
-The criterion that Limit ranks is removed; **"A chord's limit is the largest prime any of its whole numbers is built from, shown for each chord. [test]"** replaces it.
+Nothing about RMS survives, and the criterion that Limit ranks is removed.
 
 ### The tests
 
-- **`src/lib/findChordRatios.test.ts`** — the exactness check first: a plain reference walk written in the test file, keeping every chord that fits and ranking afterwards, compared against the search's own results on several chords in each of the three dimensions. Then the slide is symmetric; the lowest whole number never passes the limit while the others may; a chord and its doubled form come back once; ranking by each dimension puts the right chord first; `allThatFit` is true only when the list was not filled; the timing criterion, run over the widest settings and up to twenty notes.
-- **`src/lib/scaleFit.test.ts`** and **`src/lib/chordRow.test.ts`** — the RMS assertions become assertions about what the chord misses at its worst.
-- **`src/hooks/useChordsThatFit.test.tsx`** — changing the ranking gives a different set of chords, not merely a different order; changing Results shown changes how many come back.
-- **`src/store/projectFile.test.ts`** — version 13 joins the walk-forward test; a version 12 project ranked by RMS reads back ranked by Deviation, showing forty results, with its limit carried across.
-- **`src/store/reducer.test.ts`** — the renamed action and the new one.
+- **`src/lib/findChordRatios.test.ts`** — **the exactness check goes first**, and carries a line saying why: a plain reference walk written in the test file, keeping every chord that fits and ranking afterwards, compared against the search's own results in each of the three rankings on several chords. It is the only thing that can catch a wrong bound, and it has already caught two. Then: the slide is symmetric; the lowest whole number never passes the limit while the others may; a chord and its doubled form come back once, in the simpler form; each ranking puts the right chord first; `allThatFit` is true only when the list was not filled; and the timing criterion, run over the widest settings and up to twenty notes.
+- **`src/lib/chordPrimes.test.ts`** — the `primeFactorSum` block goes with the function. Complexity: `4:5:6`, `3:4:5` and `10:12:15` all give 9; `4:5:7` gives 13; `4:5:6:7` gives 15; `14:18:21:27` gives 14; `1:2:4` gives 3; `1` gives 1. Cycle: `4:5:6` gives 5.9069 to four decimals, `1` gives 0, `1:2` gives 1 exactly, and `251:257:263:269:271:277:281` gives 56.417867 — the reading that would be wrong if the common multiple were formed first, which is what holds the "nothing large is ever formed" promise.
+- **`src/lib/chordRow.test.ts`** — the RMS assertions become assertions about what a chord misses at its worst; the row for `4:5:6` expects complexity 9 and cycle 5.91; the scale-chord row expects a null cycle beside its null complexity and limit. **The round-trip guard that came in with the one-note-chord fix — every answer the search gives is written out and read back as the same chord, from one note up to six — stays and must keep passing.** It calls the search by its options, so it takes the renamed field; its assertion does not change.
+- **`src/lib/scaleFit.test.ts`** — the RMS assertions become assertions about the worst miss.
+- **`src/hooks/useChordsThatFit.test.tsx`** — changing the ranking gives a different set of chords, not merely a different order; a case ranking by cycle beside the complexity one; changing Results shown changes how many come back; the scale chords stay at the head under every ranking.
+- **`src/store/projectFile.test.ts`** — version 13 joins the walk-forward test; a version 12 project ranked by RMS reads back ranked by Deviation, showing forty results, with its limit carried across; a project naming `cycle` is read back ranked by it.
+- **`src/store/reducer.test.ts`**, **`src/store/persistence.test.ts`** — the renamed action, the new one, and any complexity number written into them corrected.
 
 ### What needs the running app
 
-- The RMS column is gone from the table and the header no longer offers it. **[browser]**
-- Clicking Complexity re-runs the search: type `0 231 497 764 1043` at a limit of 256 and tolerance 15, and the first row moves from a chord of numbers in the hundreds to `21:24:28:33:39`. **[browser]**
-- Results shown in the Settings window changes the number of rows, and is still what it was set to on the next visit and in another tab. **[browser]**
+- The RMS column is gone from the table and the header no longer offers it; `Cycle (oct)` sits between Complexity and Limit with its tooltip; the Limit header no longer sorts. **[browser]**
+- Clicking Complexity re-runs the search: type `0 231 497 764 1043` at a limit of 256 and tolerance 15, and the first row moves from a chord of numbers in the hundreds to a chord in the twenties. **[browser]**
+- Ranking by Cycle (oct) on the example chord puts `14:18:21:27` first and the rows in rising order, with the chords played on the scale still at the head. **[browser]**
+- Decimals set to 0 and to 4 in the Settings window: the Cycle column follows, Complexity and Limit stay whole. **[browser]**
+- Results shown changes the number of rows, and is still what it was set to on the next visit and in another tab. **[browser]**
 - The caption reads `all that fit` for a narrow search and names what the chords were kept by for a wide one. **[browser]**
 - The page does not stall while typing a twelve-note chord at a limit of 512 and a tolerance of 100 — the search runs on the page's own thread, and this is the case that freezes it today. **[browser]**
-- The results card keeps its height as the ranking and the count change. **[browser]**
+- The results card keeps its height across the pages the tests start from, as the ranking and the count change, and the table scrolls sideways rather than the page. **[browser]**
 
 ### The other documents
 
-`README.md`, in the list of controls: **Integer limit** becomes **Lowest number limit** — "the largest whole number the chord's lowest note may take, set beside the results. The whole numbers above it are held only by the tolerance, so a wide chord may reach well past it. Closely spaced notes need a high limit: a 50-cent gap has no whole-number pair below about 34." **Results shown** is added beside Decimals shown — "how many ratio chords the search keeps, from 1 to 200. The search keeps them by whichever column the results are ranked by, so changing the ranking searches again." The **Deviation** entry drops its closing comparison with RMS and gains "A ratio chord sits at the pitch that makes its worst miss smallest, so it reads the same either side." The **Limit** entry drops "It separates chords that complexity ties," which described it as a ranking.
+`README.md`: **Integer limit** becomes **Lowest number limit** — "the largest whole number the chord's lowest note may take, set beside the results. The whole numbers above it are held only by the tolerance, so a wide chord may reach well past it. Closely spaced notes need a high limit: a 50-cent gap has no whole-number pair below about 34." The **Complexity** bullet is rewritten for the gradus, keeping its `4:5:6` and `4:5:7` numbers as 9 and 13. A **Cycle (oct)** bullet is added after it. The **Limit** bullet drops "It separates chords that complexity ties", which described it as a ranking. The **Deviation** bullet drops its closing comparison with RMS and gains "A ratio chord sits at the pitch that makes its worst miss smallest, so it reads the same either side." **Results shown** is added beside Decimals shown — "how many ratio chords the search keeps, from 1 to 200. The search keeps them by whichever column the results are ranked by, so changing the ranking searches again."
 
-`ARCHITECTURE.md` is unchanged. `FORMAT.md` is rewritten as set out above. `CONTRIBUTING.md` is unchanged.
+`FORMAT.md` as set out above. `ARCHITECTURE.md` and `CONTRIBUTING.md` unchanged.
 
 ### Where this meets the other live requests
 
-**`euler-totient-complexity-metric` and this request should be one piece of work.** Under this answer its two readings stop being columns worked out for the chords the search already chose, and become two of the three costs the search prunes on: the running sum of prime factors with its look-ahead, and the running exponent-per-prime that gives log₂ of the LCM. Both live inside the walk and nowhere else. Split apart, that plan adds a Complexity and a Cycle (oct) column, a fifth ranking word and a format step; this plan then deletes the call sites, rebuilds both readings as running costs, removes a ranking word, and steps the format again. Two steps, two rewrites of the same criteria, and the RMS tie-break its plan rests on is gone either way.
-
-If they must stay apart, `euler-totient-complexity-metric` lands first and this one takes its columns as given, deletes its RMS tie-break, and takes format version 14.
-
-`chord-display-decimal-places` loses the RMS column and gains nothing: two columns of decimals to cut, not three, once Cycle (oct) is counted.
-
-`fuzzy-ratio-syntax` reads what is typed and does not reach the search.
+- **`euler-totient-complexity-metric`** is folded in here and retires with this one.
+- **`chord-display-decimal-places`** — RMS goes and Cycle (oct) arrives, both carrying decimals, so the count of decimal columns is unchanged at two: Deviation and Cycle (oct). Complexity and Limit stay whole.
+- **`chord-offset-slider`** and **`chord-master-volume-slider`** carry format steps keyed at build time; the steps are independent and any order of landing works.
+- **`fuzzy-ratio-syntax`** reads what is typed and does not reach the search.
+- Nothing else on the board reads the search's options or the ranking word.
