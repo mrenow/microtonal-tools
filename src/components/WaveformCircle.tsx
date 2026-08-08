@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { WaveformWindow } from '../lib/chordPlayer';
 import {
-    angleSincePlay,
+    angleAtTurns,
     peakSquared,
     radiusFraction,
     sampleTime,
     trailAlpha,
+    turnsThrough,
 } from '../lib/waveformCircle';
 
 type WaveformCircleProps = {
@@ -84,7 +85,7 @@ export function WaveformCircle({ readWaveform, baseHz, windowSeconds }: Waveform
             const waveform = readWaveform(windowSeconds);
             if (!waveform) return;
 
-            const { samples, sampleRate, endTime, startedAt } = waveform;
+            const { samples, sampleRate, endTime, lowestNote } = waveform;
             const peak = peakSquared(samples);
             if (peak <= 0) return;
 
@@ -106,7 +107,9 @@ export function WaveformCircle({ readWaveform, baseHz, windowSeconds }: Waveform
 
             for (let index = 0; index < samples.length; index++) {
                 const played = sampleTime(index, samples.length, sampleRate, endTime);
-                const angle = angleSincePlay(played - startedAt, baseHz) - Math.PI / 2;
+                // The angle counts the turns the lowest note has made, following it as it slides,
+                // so a chord sliding into another turns gradually rather than jumping.
+                const angle = angleAtTurns(turnsThrough(lowestNote, played)) - Math.PI / 2;
                 const radius = inner + (outer - inner) * radiusFraction(samples[index], peak);
                 const x = centreX + Math.cos(angle) * radius;
                 const y = centreY + Math.sin(angle) * radius;

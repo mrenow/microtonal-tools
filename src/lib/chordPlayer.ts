@@ -1,4 +1,6 @@
 import { centsToHz } from './cents';
+import { pairByNearestPitch } from './glideVoices';
+import { turnsThrough, type PitchStretch } from './waveformCircle';
 
 export type Waveform = 'sine' | 'triangle' | 'sawtooth' | 'square';
 
@@ -11,7 +13,20 @@ export type PlayerSettings = {
     waveform: Waveform;
     /** Seconds a chord takes to fade to silence once stopped. */
     decaySeconds: number;
+    /**
+     * Milliseconds a chord takes to slide into the one starting after it.
+     *
+     * None at all means a chord starting while another sounds strikes fresh, the chord before it
+     * fading under the new attack.
+     */
+    glideMilliseconds: number;
 };
+
+/** The longest slide the reader may ask for, half a second. */
+export const LONGEST_GLIDE_MS = 500;
+
+/** A chord struck fresh rather than slid into. */
+export const NO_GLIDE_MS = 0;
 
 /**
  * The output settings a project opens with when nothing was saved.
@@ -23,6 +38,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     volume: 0.45,
     waveform: 'triangle',
     decaySeconds: 0.35,
+    glideMilliseconds: NO_GLIDE_MS,
 };
 
 /** How loud a note is until the reader says otherwise, halfway between silent and full. */
@@ -70,15 +86,39 @@ export const audibleOnly = (frequencies: number[]): number[] =>
 const ATTACK_SECONDS = 0.015;
 
 /** Seconds a chord takes to reach a pitch it is moved onto, short enough to follow a slider. */
-const RETUNE_SECONDS = 0.02;
+export const RETUNE_SECONDS = 0.02;
 
 /** Seconds a note sounded on its own rings for. */
 const SINGLE_NOTE_SECONDS = 0.9;
 
+/**
+ * The shortest a move onto other pitches may take.
+ *
+ * A move of no length at all would step both pitch and gain, and a step in either is a click.
+ */
+const SHORTEST_MOVE_SECONDS = 0.005;
+
+/** Seconds of the lowest note's travel kept, covering every sample the drawing can ask about. */
+const PITCH_MEMORY_SECONDS = 2;
+
+/** One note of the chord sounding: its oscillator, and its own gain among the chord's notes. */
+type Voice = { oscillator: OscillatorNode; gain: GainNode };
+
+/**
+ * Moves a gain onto a value by a ramp reaching it at this moment.
+ *
+ * It sets out from where the gain stands rather than from where a ramp still running set out, since
+ * cancelling a ramp part-way through would otherwise drop the gain back and click.
+ */
+const rampTo = (gain: AudioParam, value: number, now: number, arrivesAt: number): void => {
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(value, arrivesAt);
+};
+
 type Voices = {
-    oscillators: OscillatorNode[];
-    /** One gain per note, in the order the notes sound, so a note's volume can be changed alone. */
-    perNote: GainNode[];
+    /** One voice per note, in the order the notes sound, so a note's volume can be changed alone. */
+    notes: Voice[];
     gain: GainNode;
 };
 
@@ -154,8 +194,13 @@ export type WaveformWindow = {
     sampleRate: number;
     /** Output time of the newest sample, so a moment of sound can be placed in time. */
     endTime: number;
-    /** Output time the sounding chord began, which the drawing measures its angles from. */
-    startedAt: number;
+    /**
+     * Where the lowest note has stood and where it has slid, oldest stretch first.
+     *
+     * The drawing counts the turns that note has made to any moment in the stretch, so the figure
+     * turns at the note's own changing rate rather than jumping when a chord moves.
+     */
+    lowestNote: PitchStretch[];
 };
 
 /**
@@ -170,7 +215,8 @@ const ANALYSER_SIZE = 32768;
  * Sounds one chord at a time through the Web Audio output.
  *
  * Starting a chord replaces whatever was sounding, fading the old one out over the decay time so
- * the two overlap; gain changes always ramp, since a step in gain is an audible click.
+ * the two overlap; moving a chord onto other pitches instead keeps the notes that are sounding and
+ * slides them. Gain changes always ramp, since a step in gain is an audible click.
  */
 export class ChordPlayer {
     private context: AudioContext | null = null;
@@ -179,8 +225,8 @@ export class ChordPlayer {
     private readback = new Float32Array(ANALYSER_SIZE);
     private voices: Voices | null = null;
     private settings: PlayerSettings;
-    /** Output time the chord now sounding began, so every play is drawn from the same place. */
-    private startedAt = 0;
+    /** Where the lowest note has stood and slid, so the drawing can count the turns it has made. */
+    private lowestNote: PitchStretch[] = [];
     private soundingPeak = 0;
 
     constructor(settings: PlayerSettings) {
@@ -199,14 +245,11 @@ export class ChordPlayer {
 
         const context = this.wake();
         this.releaseVoices();
-        this.startedAt = context.currentTime;
+        const now = context.currentTime;
 
         const gain = context.createGain();
-        gain.gain.setValueAtTime(0, context.currentTime);
-        gain.gain.linearRampToValueAtTime(
-            chordGain(loudness.chord),
-            context.currentTime + ATTACK_SECONDS,
-        );
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(chordGain(loudness.chord), now + ATTACK_SECONDS);
         gain.connect(this.master!);
 
         const gains = noteGains(
@@ -214,22 +257,14 @@ export class ChordPlayer {
             heard.length,
         );
         this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
-        const perNote: GainNode[] = [];
-        const oscillators = heard.map(({ hz }, note) => {
-            const own = context.createGain();
-            own.gain.setValueAtTime(gains[note], context.currentTime);
-            own.connect(gain);
-            perNote.push(own);
+        const notes = heard.map(({ hz }, note) => this.startVoice(hz, gains[note], gain, now, now));
 
-            const oscillator = context.createOscillator();
-            oscillator.type = this.settings.waveform;
-            oscillator.frequency.setValueAtTime(hz, context.currentTime);
-            oscillator.connect(own);
-            oscillator.start();
-            return oscillator;
-        });
+        // Every note starts here, so the lowest of them begins its own cycle and the chord is drawn
+        // from the top of the circle.
+        const lowestHz = Math.min(...heard.map((note) => note.hz));
+        this.lowestNote = [{ from: now, to: now, fromHz: lowestHz, toHz: lowestHz, turnsAtStart: 0 }];
 
-        this.voices = { oscillators, perNote, gain };
+        this.voices = { notes, gain };
         return heard.map((note) => note.hz);
     }
 
@@ -238,10 +273,10 @@ export class ChordPlayer {
         const { voices, context } = this;
         if (!voices || !context) return;
 
-        const gains = noteGains(loudness.notes, voices.perNote.length);
+        const gains = noteGains(loudness.notes, voices.notes.length);
         this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
-        voices.perNote.forEach((own, note) => {
-            own.gain.setTargetAtTime(gains[note], context.currentTime, 0.01);
+        voices.notes.forEach((voice, note) => {
+            voice.gain.gain.setTargetAtTime(gains[note], context.currentTime, 0.01);
         });
         // The attack may still be running, and a bare cancel would drop the gain back to where the
         // ramp started, which is a click.
@@ -251,28 +286,65 @@ export class ChordPlayer {
     }
 
     /**
-     * Moves the chord now sounding onto these frequencies, and reports where it now sounds.
+     * Moves the chord now sounding onto these frequencies over this long, reporting where it sounds.
      *
-     * Null where the chord cannot be moved onto them — nothing sounding, or a different count of
-     * notes within hearing — which leaves what is heard exactly as it was. Nothing is started,
-     * stopped, or struck again, and the moment the chord began stays where it was, so the drawing
-     * carries on from where it is. The move is a ramp rather than a step, a step in frequency being
-     * as audible as one in gain.
+     * Null where there is nothing to move — nothing sounding, or no arriving note within hearing —
+     * which leaves what is heard exactly as it was. Nothing is struck: the notes sounding are paired
+     * with the notes arriving by nearest pitch and slide to them, a note with nowhere to go holds
+     * its pitch and fades out, and a note with nothing behind it fades in where it stands. The slide
+     * is even in cents, so every note covers the same musical distance at each moment and all of
+     * them arrive together, and the note gains ramp over the same stretch.
      */
-    soundAtFrequencies(frequencies: number[]): number[] | null {
+    soundAtFrequencies(
+        frequencies: number[],
+        loudness: ChordLoudness = NOTES_ALONE,
+        seconds: number = RETUNE_SECONDS,
+    ): number[] | null {
         const { voices, context } = this;
         if (!voices || !context) return null;
 
-        const heard = audibleOnly(frequencies);
-        if (heard.length !== voices.oscillators.length) return null;
+        const heard = notesHeard(frequencies, loudness.notes);
+        if (heard.length === 0) return null;
 
         const now = context.currentTime;
-        voices.oscillators.forEach((oscillator, note) => {
-            oscillator.frequency.cancelScheduledValues(now);
-            oscillator.frequency.setValueAtTime(oscillator.frequency.value, now);
-            oscillator.frequency.linearRampToValueAtTime(heard[note], now + RETUNE_SECONDS);
+        const arrivesAt = now + Math.max(seconds, SHORTEST_MOVE_SECONDS);
+        // Where the notes stand at this moment, so a slide broken into by another chord sets out
+        // from wherever the notes have got to rather than from where the last slide began.
+        const standing = voices.notes.map((voice) => voice.oscillator.frequency.value);
+        const arriving = heard.map((note) => note.hz);
+        const pairing = pairByNearestPitch(standing, arriving);
+
+        const gains = noteGains(
+            heard.map((note) => note.volume),
+            heard.length,
+        );
+        this.soundingPeak = gains.reduce((sum, own) => sum + own, 0);
+        rampTo(voices.gain.gain, chordGain(loudness.chord), now, arrivesAt);
+
+        const notes = arriving.map((hz, note) => {
+            const from = pairing.reachedBy[note];
+            if (from === null) return this.startVoice(hz, gains[note], voices.gain, now, arrivesAt);
+
+            const voice = voices.notes[from];
+            const pitch = voice.oscillator.frequency;
+            pitch.cancelScheduledValues(now);
+            pitch.setValueAtTime(pitch.value, now);
+            // An even growth in frequency is an even slide in cents.
+            pitch.exponentialRampToValueAtTime(hz, arrivesAt);
+            rampTo(voice.gain.gain, gains[note], now, arrivesAt);
+            return voice;
         });
-        return heard;
+
+        for (const [note, voice] of voices.notes.entries()) {
+            if (pairing.slidesTo[note] !== null) continue;
+            rampTo(voice.gain.gain, 0, now, arrivesAt);
+            voice.oscillator.stop(arrivesAt);
+            voice.oscillator.addEventListener('ended', () => voice.gain.disconnect());
+        }
+
+        this.followTheLowestNote(arriving, standing, pairing.reachedBy, now, arrivesAt);
+        this.voices = { notes, gain: voices.gain };
+        return arriving;
     }
 
     /**
@@ -331,7 +403,7 @@ export class ChordPlayer {
             samples: this.readback.subarray(this.readback.length - count),
             sampleRate: context.sampleRate,
             endTime: context.currentTime,
-            startedAt: this.startedAt,
+            lowestNote: this.lowestNote,
         };
     }
 
@@ -340,8 +412,8 @@ export class ChordPlayer {
         if (this.master && this.context) {
             this.master.gain.setTargetAtTime(this.masterGain(), this.context.currentTime, 0.01);
         }
-        for (const oscillator of this.voices?.oscillators ?? []) {
-            oscillator.type = settings.waveform;
+        for (const voice of this.voices?.notes ?? []) {
+            voice.oscillator.type = settings.waveform;
         }
     }
 
@@ -351,6 +423,81 @@ export class ChordPlayer {
         this.context = null;
         this.master = null;
         this.analyser = null;
+    }
+
+    /**
+     * Starts one note, either standing at its gain from the first moment or fading in by this one.
+     *
+     * A note the chord arrives on with nothing behind it comes in over the slide, so a chord gaining
+     * a note never steps a gain.
+     */
+    private startVoice(
+        hz: number,
+        gain: number,
+        chord: GainNode,
+        now: number,
+        arrivesAt: number,
+    ): Voice {
+        const context = this.wake();
+
+        const own = context.createGain();
+        if (arrivesAt > now) {
+            own.gain.setValueAtTime(0, now);
+            own.gain.linearRampToValueAtTime(gain, arrivesAt);
+        } else {
+            own.gain.setValueAtTime(gain, now);
+        }
+        own.connect(chord);
+
+        const oscillator = context.createOscillator();
+        oscillator.type = this.settings.waveform;
+        oscillator.frequency.setValueAtTime(hz, now);
+        oscillator.connect(own);
+        oscillator.start();
+        return { oscillator, gain: own };
+    }
+
+    /**
+     * Records where the note the chord arrives lowest on travels over the slide.
+     *
+     * A note sliding into place carries on the turns it has already made, so the drawing turns
+     * gradually at the note's own changing rate. A chord arriving lowest on a note with nothing
+     * behind it takes up that note's own cycle from the moment it begins.
+     */
+    private followTheLowestNote(
+        arriving: number[],
+        standing: number[],
+        reachedBy: (number | null)[],
+        now: number,
+        arrivesAt: number,
+    ): void {
+        let lowest = 0;
+        arriving.forEach((hz, note) => {
+            if (hz < arriving[lowest]) lowest = note;
+        });
+
+        const from = reachedBy[lowest];
+        const toHz = arriving[lowest];
+        if (from === null) {
+            this.lowestNote = [{ from: now, to: now, fromHz: toHz, toHz, turnsAtStart: 0 }];
+            return;
+        }
+
+        const stretch: PitchStretch = {
+            from: now,
+            to: arrivesAt,
+            fromHz: standing[from],
+            toHz,
+            turnsAtStart: turnsThrough(this.lowestNote, now),
+        };
+        // Only the stretches the drawing can still ask about are kept, and the one the oldest
+        // sample falls in is among them.
+        const oldest = now - PITCH_MEMORY_SECONDS;
+        let firstKept = 0;
+        this.lowestNote.forEach((held, at) => {
+            if (held.from <= oldest) firstKept = at;
+        });
+        this.lowestNote = [...this.lowestNote.slice(firstKept), stretch];
     }
 
     /** Squaring the slider position makes it track loudness instead of amplitude. */
@@ -381,13 +528,11 @@ export class ChordPlayer {
         this.soundingPeak = 0;
 
         const silentAt = context.currentTime + Math.max(this.settings.decaySeconds, 0.01);
-        voices.gain.gain.cancelScheduledValues(context.currentTime);
-        voices.gain.gain.setValueAtTime(voices.gain.gain.value, context.currentTime);
-        voices.gain.gain.linearRampToValueAtTime(0, silentAt);
+        rampTo(voices.gain.gain, 0, context.currentTime, silentAt);
 
-        for (const oscillator of voices.oscillators) oscillator.stop(silentAt);
-        voices.oscillators[0]?.addEventListener('ended', () => {
-            for (const own of voices.perNote) own.disconnect();
+        for (const voice of voices.notes) voice.oscillator.stop(silentAt);
+        voices.notes[0]?.oscillator.addEventListener('ended', () => {
+            for (const voice of voices.notes) voice.gain.disconnect();
             voices.gain.disconnect();
         });
     }

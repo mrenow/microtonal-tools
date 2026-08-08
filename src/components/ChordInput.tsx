@@ -148,6 +148,20 @@ export function ChordInput({
                 />
             </label>
 
+            <label className="field field--glide-in">
+                <span className="field__label">Glide in</span>
+                <span className="glide-in">
+                    <input
+                        type="checkbox"
+                        checked={tab.glidesIn}
+                        onChange={(event) =>
+                            dispatch({ type: 'setGlidesIn', glidesIn: event.target.checked })
+                        }
+                        data-testid="glides-in"
+                    />
+                </span>
+            </label>
+
             <ChordBend onBend={onBend} />
         </div>
     );

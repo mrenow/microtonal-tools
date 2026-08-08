@@ -54,6 +54,7 @@ function cardOver(
             screen.getByRole('button', { name: /your chord|the sound/ }) as HTMLButtonElement,
         pinControl: () => screen.getByTestId('pin-your-chord') as HTMLButtonElement,
         bendSlider: () => screen.getByTestId('bend') as HTMLInputElement,
+        glidesIn: () => screen.getByTestId('glides-in') as HTMLInputElement,
         bendField: () => screen.getByTestId('bend-cents') as HTMLInputElement,
         bentTo: () => bent,
         pinnedByPressing: () => pinned,
@@ -218,5 +219,30 @@ describe('the bend on the chord card', () => {
         card.act(bentTo(7));
 
         expect(card.field().value).toBe(chord);
+    });
+});
+
+describe('whether this tab glides in from whatever was sounding before it', () => {
+    it('stands beside the beats, on until the reader turns it off', () => {
+        const card = cardOver(initialState());
+        expect(card.glidesIn().checked).toBe(true);
+    });
+
+    it('is turned off and on again from the card', () => {
+        const card = cardOver(initialState());
+        fireEvent.click(card.glidesIn());
+        expect(card.glidesIn().checked).toBe(false);
+
+        fireEvent.click(card.glidesIn());
+        expect(card.glidesIn().checked).toBe(true);
+    });
+
+    it('shows what the tab in front says, tab by tab', () => {
+        const two = apply(initialState(), { type: 'addTab' }, { type: 'takeOpenedFocus' });
+        const card = cardOver(apply(two, { type: 'setGlidesIn', glidesIn: false }));
+        expect(card.glidesIn().checked).toBe(false);
+
+        card.act({ type: 'selectTab', id: two.tabs[0].id });
+        expect(card.glidesIn().checked).toBe(true);
     });
 });

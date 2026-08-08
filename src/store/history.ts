@@ -113,6 +113,8 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     putChordInFields: 'recorded',
     setReferenceText: 'recorded',
     setBeats: 'recorded',
+    // Whether a tab glides in is part of that tab's work, as its beats are.
+    setGlidesIn: 'recorded',
     setNoteVolume: 'recorded',
     setChordVolume: 'recorded',
     setBendCents: 'recorded',

@@ -11,7 +11,13 @@ import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
-import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlayer';
+import {
+    DEFAULT_CHORD_VOLUME,
+    LONGEST_GLIDE_MS,
+    NO_GLIDE_MS,
+    WAVEFORMS,
+    type Waveform,
+} from '../lib/chordPlayer';
 import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
@@ -44,7 +50,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 19;
+export const FORMAT_VERSION = 20;
 
 type JsonObject = Record<string, unknown>;
 
@@ -206,6 +212,23 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             chord: { ...(asRecord(tab.chord) ?? {}), bendCents: NO_BEND },
         })),
     }),
+    // Version 19 slid between no chords, every chord starting with an attack of its own. A project
+    // carried forward opens with no slide at all, where it sounds exactly as it did, and with every
+    // tab ready to slide in once the reader asks for a slide.
+    19: (document) => ({
+        ...document,
+        version: 20,
+        project: {
+            ...withEachTab(document.project, (tab) => ({
+                ...tab,
+                playback: { ...(asRecord(tab.playback) ?? {}), glidesIn: true },
+            })),
+            playback: {
+                ...(asRecord(asRecord(document.project)?.playback) ?? {}),
+                glideMilliseconds: NO_GLIDE_MS,
+            },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -231,6 +254,7 @@ export function writeProject(state: AppState): JsonObject {
                 volume: state.player.volume,
                 waveform: state.player.waveform,
                 decaySeconds: state.player.decaySeconds,
+                glideMilliseconds: state.player.glideMilliseconds,
                 playOnTabChange: state.playOnTabChange,
                 soundFollowsTheField: state.soundFollowsTheField,
                 beatsPerMinute: state.beatsPerMinute,
@@ -292,7 +316,7 @@ function writeTab(tab: ChordTab) {
             divisions: tab.divisions,
         },
         plot: { pinnedChords: tab.pinnedChords },
-        playback: { chordToSound: tab.lastPlayed },
+        playback: { chordToSound: tab.lastPlayed, glidesIn: tab.glidesIn },
         history: {
             entries: tab.enteredChords.map((recorded) => ({
                 chord: recorded.chordText,
@@ -648,6 +672,13 @@ function readState(value: unknown): AppState | null {
     if (!playback) return null;
     if (!isFiniteNumber(playback.volume) || playback.volume < 0 || playback.volume > 1) return null;
     if (!isFiniteNumber(playback.decaySeconds) || playback.decaySeconds < 0) return null;
+    if (
+        !isFiniteNumber(playback.glideMilliseconds) ||
+        playback.glideMilliseconds < NO_GLIDE_MS ||
+        playback.glideMilliseconds > LONGEST_GLIDE_MS
+    ) {
+        return null;
+    }
     if (!WAVEFORMS.includes(playback.waveform as Waveform)) return null;
     if (typeof playback.playOnTabChange !== 'boolean') return null;
     if (typeof playback.soundFollowsTheField !== 'boolean') return null;
@@ -718,6 +749,7 @@ function readState(value: unknown): AppState | null {
             volume: playback.volume,
             waveform: playback.waveform as Waveform,
             decaySeconds: playback.decaySeconds,
+            glideMilliseconds: playback.glideMilliseconds,
         },
         waveformWindowSeconds: soundView.windowSeconds,
     };
@@ -767,7 +799,8 @@ function readTab(value: unknown): ChordTab | null {
     const playback = asRecord(tab.playback);
     if (
         !playback ||
-        (playback.chordToSound !== null && typeof playback.chordToSound !== 'string')
+        (playback.chordToSound !== null && typeof playback.chordToSound !== 'string') ||
+        typeof playback.glidesIn !== 'boolean'
     ) {
         return null;
     }
@@ -790,6 +823,7 @@ function readTab(value: unknown): ChordTab | null {
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
+        glidesIn: playback.glidesIn,
         enteredChords: entered.entries.map(readEnteredChord),
         colorSlot: tab.colorSlot,
     };

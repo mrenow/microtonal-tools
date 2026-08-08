@@ -21,7 +21,6 @@ function playerUnderTest(): Player & { sounded: Sounded[] } {
         sounded: [] as Sounded[],
         sounding: null as string | null,
         soundingFrequencies: [] as number[],
-        toggle: () => {},
         play: (chord: string, frequencies: number[]) => {
             player.sounded.push({ chord, frequencies });
             player.sounding = chord;

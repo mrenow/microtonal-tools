@@ -15,7 +15,6 @@ function playerUnderTest(): Player & { stops: number } {
         stops: 0,
         sounding: null,
         soundingFrequencies: [],
-        toggle: () => {},
         callSoundingBy: () => {},
         play: () => {},
         stop: () => {

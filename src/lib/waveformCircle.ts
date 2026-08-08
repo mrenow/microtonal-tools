@@ -7,20 +7,83 @@
 
 const TURN = Math.PI * 2;
 
-/** Turns the circle makes over a stretch of sound. */
+/** Turns the circle makes over a stretch of sound at one frequency. */
 export const turnsOver = (seconds: number, baseHz: number): number => seconds * baseHz;
 
 /**
- * Angle a moment of sound is drawn at, in radians from the top going clockwise.
+ * Turns the circle makes over a stretch of sound whose frequency slides evenly in cents.
  *
- * Measured from when the chord began playing, so the sound starts at the top every time and a
- * repeating sound holds still. The stretch on screen slides forward continuously, so measuring
- * from that stretch's own start would instead turn the whole figure a little every frame.
+ * It comes to the steady count when the two frequencies are equal, and lies between the counts the
+ * two frequencies would each give on their own otherwise.
  */
-export function angleSincePlay(secondsSinceStart: number, baseHz: number): number {
-    const cycles = secondsSinceStart * baseHz;
-    const turns = cycles - Math.floor(cycles);
-    return turns * TURN;
+export function turnsWhileSliding(
+    seconds: number,
+    fromHz: number,
+    toHz: number,
+    slideSeconds: number,
+): number {
+    if (slideSeconds <= 0 || fromHz <= 0 || toHz <= 0) return turnsOver(seconds, toHz);
+
+    const ratio = toHz / fromHz;
+    const growth = Math.log(ratio);
+    // An even slide in cents is an even growth in frequency, whose turns add up in closed form. A
+    // slide covering no distance would divide by nothing, and is the steady count.
+    if (Math.abs(growth) < 1e-12) return turnsOver(seconds, fromHz);
+    return ((fromHz * slideSeconds) / growth) * (Math.pow(ratio, seconds / slideSeconds) - 1);
+}
+
+/**
+ * A stretch the lowest note holds or slides across, with the turns it had made before the stretch.
+ *
+ * A stretch arriving where it began is a note standing still; one arriving later is a note sliding
+ * evenly in cents between the two pitches, and it holds the pitch it arrives at from then on.
+ */
+export type PitchStretch = {
+    /** Output time the stretch begins. */
+    from: number;
+    /** Output time the note arrives, which is `from` for a note standing still. */
+    to: number;
+    fromHz: number;
+    toHz: number;
+    /** Turns the note had already made when the stretch began. */
+    turnsAtStart: number;
+};
+
+/**
+ * Turns the lowest note has made by a moment of sound, counted across every stretch it has run.
+ *
+ * A moment older than the first stretch is counted backwards at the pitch that stretch opened on,
+ * so the trail behind a sound just started is drawn as though it had been sounding all along.
+ */
+export function turnsThrough(stretches: PitchStretch[], at: number): number {
+    const first = stretches[0];
+    if (!first) return 0;
+    if (at < first.from) return first.turnsAtStart + turnsOver(at - first.from, first.fromHz);
+
+    let reached = first;
+    for (const stretch of stretches) {
+        if (stretch.from <= at) reached = stretch;
+    }
+
+    const slideSeconds = reached.to - reached.from;
+    const sliding = Math.min(at - reached.from, slideSeconds);
+    const holding = Math.max(0, at - reached.to);
+    return (
+        reached.turnsAtStart +
+        turnsWhileSliding(sliding, reached.fromHz, reached.toHz, slideSeconds) +
+        turnsOver(holding, reached.toHz)
+    );
+}
+
+/**
+ * Angle a count of turns stands at, in radians from the top going clockwise.
+ *
+ * A whole turn comes back to the top, so a sound repeating at the lowest note's own rate holds
+ * still while anything else drifts round.
+ */
+export function angleAtTurns(turns: number): number {
+    const round = turns - Math.floor(turns);
+    return round * TURN;
 }
 
 /** When a sample in a stretch played, given when the newest one did. */

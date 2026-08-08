@@ -27,6 +27,13 @@ export type ChordTab = {
     /** Beats this tab is held for while the tabs play in turn, as the reader wrote the count. */
     beats: string;
     /**
+     * Whether this tab's chord slides in from whatever was sounding before it.
+     *
+     * A tab that does not glide in is struck fresh however long a slide is set to take, which is how
+     * a phrase in a run through the tabs is heard to begin again.
+     */
+    glidesIn: boolean;
+    /**
      * How loud each note of this tab's chord stands against the others, in the order the chord's
      * terms are written.
      */
@@ -196,6 +203,8 @@ export type Action =
     /** Names the tab in front, or hands it back to the chord in it. */
     | { type: 'setTabName'; name: string | null }
     | { type: 'setBeats'; beats: string }
+    /** Says whether this tab's chord slides in from whatever was sounding before it. */
+    | { type: 'setGlidesIn'; glidesIn: boolean }
     | { type: 'setNoteVolume'; note: number; volume: number }
     | { type: 'setChordVolume'; chordVolume: number }
     /** Moves every note of this tab's chord by this many cents, once each note's pitch is worked out. */

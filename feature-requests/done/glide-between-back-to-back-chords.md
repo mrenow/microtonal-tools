@@ -170,3 +170,12 @@ Web Audio does not exist in the test environment, so everything about how the so
 - **`more-sounds`** — confirmed: a note is one oscillator today and stays one oscillator carrying a shaped periodic wave under that request, so retuning a note is setting one frequency, and a slide is one ramp per note either way.
 - **`chord-master-volume-slider`, `chord-offset-slider`, `per-note-instrument-override`** all add to the chord card, where the `Glide in` checkbox also lands; the row of fields there is getting crowded and whoever lands last should check the card's height against master.
 - The format step is keyed at build time, as several other requests' steps are.
+
+## What was built, and where it left the plan
+
+- The saved format step is keyed at **19 → 20**, the version the app read when this was built.
+- The player's one call is `soundAtFrequencies`, the call `Bend (c)` had already built, widened to take the loudness the chord arrives under and the seconds the move takes. Bend passes the short retune time it always used, and the pairing is the identity for it, exactly as the plan said it would be if Bend landed first.
+- The Sound Bar's slider reads **`Glide 120 ms`**, following Decay's shape (`Decay 0.35 s`) rather than carrying `(ms)` in a fixed label, since the plan asked for it to read its milliseconds beside its label as Decay reads its seconds.
+- The player kept one way of starting a chord: `usePlayer`'s own `toggle` went, every caller now going through the hook that decides between sliding and striking.
+- A chord arriving with no note within hearing stops the sound, decided in that hook rather than in the player, so it holds for a struck chord as well as a slid one.
+- The chord card's row of fields was one field too wide once the glide-in choice joined it, and the bend dropped to a second line, making the card 59 px taller than master. The chord field now starts 40 px narrower, which puts every field back on one line at the usual window width and at a narrowed one, and the card and the Sound Bar both measure exactly what they measure on master.

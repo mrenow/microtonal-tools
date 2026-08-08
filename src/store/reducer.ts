@@ -57,7 +57,7 @@ const twinOf = (tab: ChordTab): ChordTab => ({
     enteredChords: [],
 });
 
-/** How a tab searches, against which pitch, and how long it is held. */
+/** How a tab searches, against which pitch, how long it is held, and how it takes over the sound. */
 type TabSettings = Pick<
     ChordTab,
     | 'lowestNumberLimit'
@@ -66,6 +66,7 @@ type TabSettings = Pick<
     | 'divisions'
     | 'referenceText'
     | 'beats'
+    | 'glidesIn'
 >;
 
 /** Which note of a chord a tab holds its answers on until the reader says otherwise. */
@@ -81,6 +82,7 @@ const DEFAULT_SETTINGS: TabSettings = {
     divisions: DEFAULT_DIVISIONS,
     referenceText: 'C4',
     beats: DEFAULT_BEATS,
+    glidesIn: true,
 };
 
 /** The one tab a first visit opens on, taking the first colour and every setting's default. */
@@ -334,6 +336,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setBeats':
             return patchTab(state, { beats: action.beats });
+
+        case 'setGlidesIn':
+            return patchTab(state, { glidesIn: action.glidesIn });
 
         case 'setNoteVolume':
             return patchActive(state, (tab) => {

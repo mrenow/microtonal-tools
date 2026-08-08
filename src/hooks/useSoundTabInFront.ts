@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import { frequenciesOfChord, YOUR_CHORD } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
-import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab } from '../store/useStore';
+import type { StartChord } from './useStartChord';
 
 /**
  * Sounds the chord the tab in front holds.
@@ -10,7 +10,8 @@ import { useActiveTab } from '../store/useStore';
  * A chord written out in full sounds as it was heard, whatever the fields now hold, so a tab whose
  * chord field is empty still sounds one. A tab that sounded its own typed chord sounds whatever the
  * field now holds, and falls silent while the field holds no chord that reads, so a run through the
- * tabs holds the silence that tab stands for rather than carrying the chord before it.
+ * tabs holds the silence that tab stands for rather than carrying the chord before it. How the chord
+ * takes over from whatever was sounding is the tab's own to say.
  *
  * The returned call stays the same from render to render, so an effect may hold it without watching
  * everything it reads.
@@ -19,11 +20,12 @@ export function useSoundTabInFront(
     notes: number[] | null,
     referenceHz: number | null,
     player: Player,
+    startChord: StartChord,
 ): () => void {
     const tab = useActiveTab();
 
-    const held = useRef({ notes, referenceHz, player, tab });
-    held.current = { notes, referenceHz, player, tab };
+    const held = useRef({ notes, referenceHz, player, tab, startChord });
+    held.current = { notes, referenceHz, player, tab, startChord };
 
     return useCallback(() => {
         const now = held.current;
@@ -34,6 +36,6 @@ export function useSoundTabInFront(
             now.player.stop();
             return;
         }
-        now.player.play(wanted, frequencies, loudnessOf(now.tab));
+        now.startChord.start(wanted, frequencies);
     }, []);
 }

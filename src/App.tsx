@@ -18,12 +18,13 @@ import { useAutoplay } from './hooks/useAutoplay';
 import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
 import { useSoundKeepsItsChord } from './hooks/useSoundKeepsItsChord';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
+import { useStartChord } from './hooks/useStartChord';
 import { takesALane, useChordsThatFit } from './hooks/useChordsThatFit';
 import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
 import { chordInTheFields } from './lib/chordRepresentation';
-import { noteFrequencies } from './lib/chordPlayer';
+import { noteFrequencies, RETUNE_SECONDS } from './lib/chordPlayer';
 import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
 import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
@@ -93,12 +94,13 @@ export default function App() {
         pinningTheFieldsChord,
     } = useChordsThatFit(player.sounding);
 
-    const soundTabInFront = useSoundTabInFront(noteCents, reference.hz, player);
+    const startChord = useStartChord(player);
+    const soundTabInFront = useSoundTabInFront(noteCents, reference.hz, player, startChord);
     const autoplay = useAutoplay(soundTabInFront, player);
     // The sound changes hands before it is played again, so a sound that follows the field is
     // called the field's chord throughout rather than passing through a chord of its own.
     useSoundKeepsItsChord(noteCents, reference.hz, yourChordRepresentation, player);
-    useSoundFollowsTheField(noteCents, reference.hz, player, autoplay.interrupt);
+    useSoundFollowsTheField(noteCents, reference.hz, player, startChord, autoplay.interrupt);
 
     // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
     // move straight off it on the next beat.
@@ -166,7 +168,7 @@ export default function App() {
         if (!soundIsYourChord || noteCents === null || reference.hz === null) return;
         const moved = noteCents.map((cents) => cents - tab.bendCents + bendCents);
         const frequencies = noteFrequencies(moved, reference.hz);
-        if (!player.soundAtFrequencies(frequencies)) {
+        if (!player.soundAtFrequencies(YOUR_CHORD, frequencies, loudnessOf(tab), RETUNE_SECONDS)) {
             player.play(YOUR_CHORD, frequencies, loudnessOf(tab));
         }
     };
@@ -175,7 +177,7 @@ export default function App() {
     // tabs gives way rather than talking over them.
     const playChord = (chord: string, frequencies: number[]) => {
         autoplay.interrupt();
-        player.toggle(chord, frequencies, loudnessOf(tab));
+        startChord.toggle(chord, frequencies);
         if (tab.lastPlayed === null || !sameSoundedChord(chord, tab.lastPlayed)) {
             dispatch({ type: 'setLastPlayed', chord });
         }

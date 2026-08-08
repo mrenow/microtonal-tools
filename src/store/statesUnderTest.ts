@@ -37,7 +37,7 @@ export const workedOn = (): AppState =>
         { type: 'setReferenceText', referenceText: 'A4' },
         { type: 'setPlayOnTabChange', playOnTabChange: true },
         { type: 'setSoundFollowsTheField', soundFollowsTheField: true },
-        { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5 } },
+        { type: 'setPlayerSettings', player: { volume: 0.2, waveform: 'square', decaySeconds: 1.5, glideMilliseconds: 120 } },
         { type: 'setWaveformWindowSeconds', seconds: 0.2 },
     );
 
