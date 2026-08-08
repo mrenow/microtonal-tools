@@ -40,7 +40,7 @@ The fader is honest about this rather than leaving it to be discovered: it carri
 2. **Balancing a progression.** Tab 1 holds `4:5:6:7`, four notes at 0.25 each; tab 2 holds one note at 1.0. Played in turn, tab 2 is much the louder and no note slider can fix it. Pushing tab 1's chord volume to three quarters gives it 2.25 times its amplitude, and at the usual Sound Bar volume its peak is 0.81 of full scale — under the mark, which stands at five sixths. The run evens out by ear.
 3. **A chord with one note already emphasised.** Three notes at 1.0, 0.5, 0.5 → shares 0.5, 0.25, 0.25. Chord volume at a quarter → 0.125, 0.0625, 0.0625. The balance between notes is untouched; only the whole chord moves.
 4. **The top of the fader at full Sound Bar volume.** Four times amplitude against a Sound Bar already at full: the chord distorts, and the mark has been sitting just above halfway saying so.
-5. **The fader at silence.** The tab sounds nothing. The play control still reads as sounding and a run through the tabs still holds the tab for its beats — the tab stands for a silence, which is what an empty chord field already does.
+5. **The fader at silence.** The tab makes no sound, and nothing else about it changes: it still holds its chord, still searches, is still drawn and still named after its notes, and a run through the tabs still holds it for its beats with the output silent. This is not the same as a rest, which holds no chord at all — nothing searched, nothing of its own drawn, named `rest`, and passed over by a run; nor the same as a tab set to zero beats, which a run skips outright. A chord turned down to silence is a chord that is there and inaudible.
 6. **Dragging while a chord sounds.** Heard as it moves, the way a note volume already is.
 
 ## Questions asked, and the answers
@@ -59,7 +59,7 @@ The fader is honest about this rather than leaving it to be discovered: it carri
 
 ## The plan
 
-Base commit: `ea72630`.
+Base commit: `fdb0c3f`.
 
 ### What the app does once this lands
 
@@ -94,7 +94,7 @@ Added under **Hearing a chord**:
 > - The chord volume tracks loudness rather than amplitude, so it is squared the way the output volume is. **[test]**
 > - A tab's chord volume applies to everything that tab sounds: the typed chord, a ratio chord from the results, a pinned chord, and the chord the tab sounds on arrival. **[test]** **[browser]**
 > - A chord volume moved while a chord is sounding is heard as it moves. **[browser]**
-> - A chord volume at silence leaves the tab sounding nothing, and the tab is still held for its beats while the tabs play in turn. **[test]**
+> - A chord volume at silence leaves the tab sounding nothing while it goes on holding its chord, searching, being drawn, and being named after its notes; a run through the tabs holds it for its beats with the output silent. **[test]**
 > - Above halfway a chord can pass full scale and distort. The fader carries a mark at the position where that begins at the volume the Sound Bar is set to, and carries none while the Sound Bar sits at half or below. **[test]** **[browser]**
 
 Rewritten, since the note shares no longer settle on their own how loud a chord is — the existing line reads "The volumes are shares of the chord, so the chord is at full scale whatever they are and moving one note never makes the chord clip. **[browser]**":
@@ -147,4 +147,6 @@ Raise `FORMAT_VERSION` by one from **whatever it reads at the moment of building
 - **`chord-volume-normalization`** — kept apart, by the user's decision. That fix makes every chord louder by about √n and will leave chord volumes set before it needing a re-balance; whoever builds it should expect that and say so. It changes how the shares are worked out; this changes the node above them, so the two multiply cleanly.
 - **`per-note-instrument-override`** — wants a control under each per-note fader, which would grow the note-volume row. This fader's track is the full height of that row, so it grows with the row if that request wants it to, or leaves the new line empty; that is that request's choice and it should say which.
 - **`update-playback-on-commit`** — shares the player path and the format step, nothing else. A commit that re-makes the sound re-makes it at the tab's chord volume like any other play.
+- **`empty-input-is-a-rest`** — a separate feature, by the user's decision, and nothing here reads on it. A chord turned down to silence is a chord that is there and inaudible: it searches, it draws, it is named after its notes, and a run holds it for its beats. A rest holds no chord at all and a run passes over it. A tab set to zero beats is skipped by a run, which is a third thing again. Neither request needs to know the other's rule.
 - **`new-project-button`** (merged) — a new project opens its tab at the halfway chord volume, like any new tab.
+- **Chord representation and chord display text** — neither term reaches this plan. The fader shows no number, keys nothing, and compares nothing; it holds one value on the tab, and the decimal-place truncation that the display text carries never touches it.

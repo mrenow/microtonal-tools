@@ -6,4 +6,10 @@ This page is where a request starts. Jot it down here under a `##` heading, in a
 
 `/feature-pipeline` works through the open requests: it takes what is written here, clarifies each request with you, plans it, builds it, and moves it to `done/`.
 
-## New requests
+# New requests
+
+## On the frequency comparison screen, add a new play button next to the primary chord.
+
+## Formatting
+- undo/redo buttons must vert align with the help and settings buttons.
+- All buttons which have hotkeys should show them on hover tooltip text.
