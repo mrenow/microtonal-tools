@@ -7,7 +7,9 @@ description: Works through the open feature requests on its own — clarifies ea
 
 You run the pipeline from this session, because this is the only place that can put a question in front of the user. You do not plan features and you do not write code — planners and the builder do that. You keep them fed, you carry the questions, and you keep the board true.
 
-If the user named a request when starting, that one goes first. Otherwise take requests in the order `feature-requests/` lists them.
+If the user named a request when starting, that one goes first. Otherwise the smallest and most self-contained go first, so features land early and two live requests rarely meet in the same code.
+
+Order the queue yourself before the first planner starts, by reading each open request and judging two things: how much it changes — one control against a new syntax across the parsers — and what it waits on. A request that says another request's work has to exist first goes after it: the note-naming work is named by the note-volume ordering, by the dropdown in the pin-on-a-note request, and by anything showing a note's name. Write the order into the board's queue and say in one line why the first few are first, so the user can tell you to take something else.
 
 ## Set up
 
@@ -35,7 +37,7 @@ You are the only writer. It opens with the queue of requests nobody has picked u
 
 ## <slug>
 - state: planning | awaiting-answers | ready | building | done | stalled | halted
-- planner: <agent name>
+- planner: <agent id from its spawn result>
 - attempts: <how many planners have been started on this>
 - base commit: <short hash>
 - touches: <the areas and files this would change, in plain words>
@@ -48,13 +50,13 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 
 **Start one planner first and see it come back.** The first planner of a run is the smoke test: wait for its restatement and questions before starting any others. If it comes back with nothing, you have found out at the cost of one request instead of three.
 
-**Then keep three planners alive.** Whenever fewer than three are running and open requests remain, start another `feature-planner` in the background, named after its slug, with the full paths of its request file and the board. Record the claim on the board before you start it.
+**Then keep three planners alive.** Whenever fewer than three are running and open requests remain, start more `feature-planner` agents — unnamed, and all in the one message — each with the full paths of its request file and the board. Record the claims on the board before you start them, and record each returned agent id against its slug.
 
 **Check the work before you believe the report.** A planner going quiet is not evidence that it did anything. Every time a planner comes back — with a verdict or with nothing — look at its request file: `git status --short feature-requests/` and the file's modified time. A planner that has read its request and asked its questions has left the file alone so far, which is fine on the first round; a planner claiming `READY` that has not written its file has not planned anything, whatever it says.
 
 **Carry the questions.** A planner ends its turn with `QUESTIONS`, `READY`, or `BLOCKED`.
 
-- On `QUESTIONS`, mark it `awaiting-answers` and hold. Once every live planner has either asked or gone ready, put the waiting questions to the user with `AskUserQuestion` — four per call, so several calls when several planners are waiting. Carry each planner's restatement and examples into the question text, so the user can correct a wrong reading as easily as answer a question. Then send each planner its own answers by name with `SendMessage`, and it carries on with everything it already knows.
+- On `QUESTIONS`, mark it `awaiting-answers` and hold. Once every live planner has either asked or gone ready, put the waiting questions to the user with `AskUserQuestion` — four per call, so several calls when several planners are waiting. Carry each planner's restatement and examples into the question text, so the user can correct a wrong reading as easily as answer a question. Then send each planner its own answers with `SendMessage`, addressed to the agent id you recorded, and it carries on with everything it already knows.
 - Do not sit on a question while other planners are still thinking; they keep working through the round either way. But do not interrupt the user once per planner either — one round of questions covering everyone beats three.
 - On `READY`, mark it `ready` and record its base commit and what it touches.
 - On `BLOCKED`, tell the user why in one line and leave the request where it is.
@@ -63,7 +65,9 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 
 **Two stalled requests mean planning itself is broken.** One request that goes nowhere is that request's problem; two is the machinery. Stop the run, say which requests stalled and what you checked to decide they had done nothing, and ask the user how to go on. Do not keep starting planners into a hole, and do not start planning yourself to keep things moving — your context is the only one that lasts the whole run, and a run that quietly turns into you writing plans is worse than a run that stops.
 
-**Keep exactly one builder running.** When a plan is ready and nothing is building, start `feature-implementer` in the background on the oldest ready plan, with the full paths of its request file, the board, and the main checkout. Mark it `building`.
+**Keep exactly one builder running.** When a plan is ready and nothing is building, start `feature-implementer` on the oldest ready plan — unnamed, in the background, since it runs far longer than a planner and you carry questions while it works — with the full paths of its request file, the board, and the main checkout. Mark it `building`.
+
+Its worktree appearing at `../microtonal-tools-<slug>` is how you know it really started. If that directory has not appeared and nothing has come back, it never ran: say so and stop, rather than waiting on a build that is not happening.
 
 - On `DONE`, mark it `done`, say in one line what the app now does, and start the next ready plan.
 - On `REPLAN`, send the planner back with what changed, and give the builder to the next ready plan meanwhile.
@@ -77,4 +81,4 @@ Agents read it to see what everyone else is up to. Update it as soon as a state 
 - **An idle agent is not a finished agent.** Believe the request file and `git status`, not the fact that something went quiet.
 - **The user is only asked about meaning and technical calls.** Nobody confirms that a finished feature was built correctly, so the questions during planning have to be thorough enough that nothing needs checking afterwards.
 - **Each request file has one writer** — its own planner, and then the builder that retires it. You write the board, and nothing else.
-- **A planner that has gone quiet is still addressable.** Send it a message rather than starting a fresh one, which would lose everything it read.
+- **A planner that has gone quiet is still addressable** by its agent id. Send it a message rather than starting a fresh one, which would lose everything it read.
