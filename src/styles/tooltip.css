@@ -1,0 +1,47 @@
+/* The bubble the app pops beside a thing being pointed at */
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+/* Standing on a point given in pixels, which is where a mark on the plot is. */
+.tooltip--at-point {
+  transform: translate(-50%, -100%);
+}
+
+/* Standing centred over the top edge of what it belongs to, a small gap clear of it. */
+.tooltip--above {
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+}
+
+.tooltip__value {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tooltip__row {
+  color: var(--text-secondary);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tooltip__key {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
