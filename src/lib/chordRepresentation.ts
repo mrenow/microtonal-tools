@@ -19,15 +19,19 @@ export const YOUR_CHORD = 'your chord';
 export type ChordRepresentationMeaning =
     /** The chord in the field, whatever it now holds. */
     | { kind: 'yours' }
-    /** A chord of whole numbers, standing on the pitch its lowest note sounds at. */
+    /** A chord of whole numbers, one per note, standing on the pitch its lowest note sounds at. */
     | { kind: 'ratio'; integers: number[]; baseHz: number }
     /** A chord on a scale that divides the octave evenly, standing on the pitch its steps count from. */
     | { kind: 'scale'; divisions: number; degrees: number[]; baseHz: number }
     /** Text naming no chord this app writes. */
     | { kind: 'other' };
 
-/** A chord of whole numbers on the pitch of its lowest note: `4:5:6@262.217374Hz`. */
-const RATIO_CHORD = /^(\d+(?::\d+)+)@(\d+(?:\.\d+)?)hz$/i;
+/**
+ * A chord of whole numbers on the pitch of its lowest note: `4:5:6@262.217374Hz`.
+ *
+ * A chord of one note carries one whole number and no colon, as `1@209.300452Hz`.
+ */
+const RATIO_CHORD = /^(\d+(?::\d+)*)@(\d+(?:\.\d+)?)hz$/i;
 
 /** A chord on a scale on the pitch its steps count from: `19@261.625565Hz(0 6 11)`. */
 const SCALE_CHORD = /^(\d+(?:\.\d+)?)@(\d+(?:\.\d+)?)hz\((-?\d+(?: -?\d+)*)\)$/i;

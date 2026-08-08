@@ -11,6 +11,9 @@ export function writeHertz(hz: number): string {
     return trimmed === '-0' ? '0' : trimmed;
 }
 
+/** A pitch as a chord written out in full carries it, so a chord and its written form agree. */
+export const hertzAsWritten = (hz: number): number => Number(writeHertz(hz));
+
 /** Cents to one decimal, always carrying their sign. */
 export const writeSignedCents = (cents: number): string =>
     `${cents >= 0 ? '+' : '−'}${Math.abs(cents).toFixed(1)}`;

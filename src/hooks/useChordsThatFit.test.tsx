@@ -46,6 +46,15 @@ describe('the chords that fit what is in the field', () => {
         expect(rows.slice(1).every((row) => row.chord.scale === null)).toBe(true);
     });
 
+    it('lists the realization on the scale and the ratio chord 1 for a field holding one note', () => {
+        const { rows, scaleChordCount } = reading({ type: 'setChordText', chordText: '4/5' });
+
+        expect(scaleChordCount).toBe(1);
+        expect(chordOf(rows[0])).toBe('-4 12-EDO');
+        expect(rows.slice(1).map(chordOf)).toEqual(['1']);
+        expect(rows.every((row) => row.chord.frequencies.length === 1)).toBe(true);
+    });
+
     it('orders the ratio chords by how far they miss', () => {
         const { rows, scaleChordCount } = reading(justTriad);
         const ratioChords = rows.slice(scaleChordCount);

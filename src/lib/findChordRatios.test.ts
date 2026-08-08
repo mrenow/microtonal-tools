@@ -32,6 +32,16 @@ describe('findChordRatios', () => {
         expect(best.fundamentalHz).toBeCloseTo(REFERENCE_HZ / 4, 6);
     });
 
+    it('answers one note with the single whole number 1, on that note', () => {
+        const noteCents = ratioToCents(4 / 5);
+        const { candidates, totalFound } = search([noteCents]);
+
+        expect(totalFound).toBe(1);
+        expect(chordOf(candidates[0].integers)).toBe('1');
+        expect(candidates[0].rmsCents).toBeCloseTo(0, 9);
+        expect(candidates[0].fundamentalHz).toBeCloseTo(REFERENCE_HZ * 0.8, 6);
+    });
+
     it('finds ratio chords for the four-note example', () => {
         const { candidates, totalFound, truncated } = search([100, 150, 500, 1200]);
 

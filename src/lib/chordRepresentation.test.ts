@@ -75,6 +75,15 @@ describe('reading a chord written out in full', () => {
         });
     });
 
+    it('reads a chord of one whole number with the pitch it stands on', () => {
+        expect(readChordRepresentation('1@209.300452Hz')).toEqual({
+            kind: 'ratio',
+            integers: [1],
+            baseHz: 209.300452,
+        });
+        expect(frequenciesOfRepresentation('1@209.300452Hz')).toEqual([209.300452]);
+    });
+
     it('reads the scale, the steps, and the pitch of a chord on a scale', () => {
         expect(readChordRepresentation('19@261.6256Hz(0 6 11)')).toEqual({
             kind: 'scale',
