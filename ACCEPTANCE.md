@@ -216,7 +216,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Opening a new tab puts the cursor in its chord field. **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
 - Your typed chord plays from the square control beside the chord field, which is the only place the typed chord is played from. **[browser]**
-- That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. **[browser]**
+- That control shows a stop while anything is sounding. It is grey rather than the sounding colour once the sound is no longer the chord the field holds — a chord edited since it started, or a ratio chord — and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit. **[browser]**
 - Pressing a note on the plot rings that note alone for a moment, leaving the chord already sounding untouched. **[browser]**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
@@ -227,6 +227,17 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Volume tracks loudness rather than amplitude. **[browser]**
 - Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
+
+- The Sound Bar carries a setting for the sound to follow the chord field while playing, off until it is turned on. **[test]** **[browser]**
+- While it is on, a chord already sounding is played again at once whenever what it sounds at changes: a chord kept, a base note kept, a change taken back or put forward, or a chord picked out of the chord history. **[test]** **[browser]**
+- The chord that is sounding stays the chord that is sounding: one carrying its own pitch goes on sounding it, and the sound never swaps to the chord in the field while the sounding chord can still be worked out. **[test]** **[browser]**
+- A sounding chord that cannot be worked out against what the field now holds gives way to the chord in the field, which the tab then remembers as what it sounds. **[test]**
+- A chord the app cannot read leaves the sound exactly as it was, with the usual notice. **[test]**
+- The setting neither starts a sound nor stops one: with nothing sounding, every one of those changes is silent. **[test]** **[browser]**
+- A change the sound follows stops a run through the tabs and leaves the chord just played sounding, as reaching for a play control does. **[test]** **[browser]**
+- Moving to another tab is not the field changing, so it plays no chord again and stops no run. **[test]** **[browser]**
+- With the setting off, a chord goes on sounding the pitches it started on however the field is edited. **[test]** **[browser]**
+- A chord chosen by hand while the setting is on is played once, the choosing having played it. **[test]** **[browser]**
 
 ## A field keeps what is typed only once the reader has finished with it
 
@@ -273,6 +284,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A burst runs on through anything that records nothing of its own, so ranking the chords another way part-way through a drag does not break it in two. **[test]**
 - Closing a tab and taking it back brings it whole: its chord, its pins, its colour, its name, and its chord history. **[test]** **[browser]**
 - Settings are left alone by taking a change back: the decimals, the column the chords are ranked by, the output settings, the beats a minute, the play-on-arrival setting, and how much sound the circle plot draws all stay where the reader put them. **[test]** **[browser]**
+- Whether the sound follows the chord field is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 - Moving between tabs is not itself a change, and neither is filling the clipboard or a run through the tabs moving on a beat. None of them puts what lies ahead out of reach. **[test]**
 - Playing a chord is a change of its own that Ctrl+Z reaches. Taking it back changes what the tab sounds on arrival and leaves the sound exactly as it is, neither starting nor stopping it. **[test]** **[browser]**
 - A page asked for what it already shows records no change, so Ctrl+Z never appears to do nothing. **[test]**

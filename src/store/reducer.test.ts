@@ -451,6 +451,14 @@ describe('output settings', () => {
         expect(state.player.waveform).toBe('square');
     });
 
+    it('leaves the sound following the chord field only once that is turned on', () => {
+        expect(initialState().soundFollowsTheField).toBe(false);
+        expect(
+            apply(initialState(), { type: 'setSoundFollowsTheField', soundFollowsTheField: true })
+                .soundFollowsTheField,
+        ).toBe(true);
+    });
+
     it('holds how much sound the circle plot draws', () => {
         expect(initialState().waveformWindowSeconds).toBe(0.1);
         expect(

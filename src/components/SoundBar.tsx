@@ -13,7 +13,7 @@ const TEMPO = wholeNumberIn(SLOWEST_BEATS_PER_MINUTE, FASTEST_BEATS_PER_MINUTE);
  * how fast, how loud, with what sound, and what happens on arriving at a tab.
  */
 export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
-    const { beatsPerMinute, selectedTabIds, playOnTabChange } = useAppState();
+    const { beatsPerMinute, selectedTabIds, playOnTabChange, soundFollowsTheField } = useAppState();
     const dispatch = useDispatch();
 
     // With one tab picked out a run covers them all, since moving to a tab picks out that tab alone.
@@ -87,6 +87,21 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
                     data-testid="play-on-tab-change"
                 />
                 Play the chord on moving tab
+            </label>
+
+            <label className="sound-bar__setting">
+                <input
+                    type="checkbox"
+                    checked={soundFollowsTheField}
+                    onChange={(event) =>
+                        dispatch({
+                            type: 'setSoundFollowsTheField',
+                            soundFollowsTheField: event.target.checked,
+                        })
+                    }
+                    data-testid="sound-follows-the-field"
+                />
+                Follow the chord field while playing
             </label>
         </div>
     );

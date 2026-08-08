@@ -91,6 +91,7 @@ export function initialState(): AppState {
         sortColumn: 'rms',
         decimals: DEFAULT_DECIMALS,
         playOnTabChange: false,
+        soundFollowsTheField: false,
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
         player: DEFAULT_PLAYER_SETTINGS,
         waveformWindowSeconds: DEFAULT_WAVEFORM_WINDOW_SECONDS,
@@ -349,6 +350,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setPlayOnTabChange':
             return { ...state, playOnTabChange: action.playOnTabChange };
+
+        case 'setSoundFollowsTheField':
+            return { ...state, soundFollowsTheField: action.soundFollowsTheField };
 
         case 'setDecimals':
             return {

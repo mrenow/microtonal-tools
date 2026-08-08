@@ -14,6 +14,7 @@ import { TabStrip } from './components/TabStrip';
 import { UndoButtons } from './components/UndoButtons';
 import { useArrivalSound } from './hooks/useArrivalSound';
 import { useAutoplay } from './hooks/useAutoplay';
+import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useChordsThatFit } from './hooks/useChordsThatFit';
 import { useProjectMessage } from './hooks/useProjectMessage';
@@ -50,6 +51,7 @@ export default function App() {
 
     const soundTabInFront = useSoundTabInFront(parsed.notes, reference.hz, player);
     const autoplay = useAutoplay(soundTabInFront, player);
+    useSoundFollowsTheField(parsed.notes, reference.hz, player, autoplay.interrupt);
 
     // Taking a change back brings its tab to the front, so a run through the tabs would otherwise
     // move straight off it on the next beat.

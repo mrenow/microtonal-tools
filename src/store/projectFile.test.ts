@@ -61,6 +61,7 @@ describe('writing a project', () => {
             waveform: 'triangle',
             decaySeconds: 0.35,
             playOnTabChange: false,
+            soundFollowsTheField: false,
             beatsPerMinute: 100,
         });
         expect(project.soundView).toEqual({ windowSeconds: 0.1 });
@@ -139,6 +140,7 @@ describe('reading a project back', () => {
         ['an unknown waveform', { waveform: 'trumpet' }],
         ['a decay that is not a number', { decaySeconds: null }],
         ['no setting for playing on arrival', { playOnTabChange: undefined }],
+        ['a setting for following the chord field that is not yes or no', { soundFollowsTheField: 'yes' }],
     ])('refuses shared settings with %s', (_reason, patch) => {
         const document = withProject((project) => ({
             ...project,
@@ -201,8 +203,21 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 11 left the sound where a chord started, so it kept no setting for following the field. */
+    const versionEleven = (state: AppState): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { soundFollowsTheField: _added, ...playback } = project.playback as JsonObject;
+        return { ...document, version: 11, project: { ...project, playback } };
+    };
+
+    it('reads a version 11 project, leaving its sound where a chord starts', () => {
+        const following = { ...workedOn(), soundFollowsTheField: true };
+        expect(readProject(versionEleven(following))?.soundFollowsTheField).toBe(false);
+    });
+
     /** Version 10 held a pinned chord as whole numbers or scale steps, with no pitch of its own. */
-    const versionTen = (state: AppState): JsonObject => ({ ...written(state), version: 10 });
+    const versionTen = (state: AppState): JsonObject => ({ ...versionEleven(state), version: 10 });
 
     it('reads a version 10 project, holding every chord written out in full as it stands', () => {
         const state = workedOn();
