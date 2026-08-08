@@ -58,3 +58,24 @@ describe('the caret in the chord field', () => {
         expect(card.field()).not.toBe(document.activeElement);
     });
 });
+
+/** A page whose chord field has been emptied, so its grey text is what shows. */
+const emptyChordField = (): AppState =>
+    apply(initialState(), { type: 'setChordText', chordText: '' });
+
+describe('the grey text of an empty chord field', () => {
+    it('opens with the chord a first visit opens on', () => {
+        const exampleChord = initialState().tabs[0].chordText;
+        const card = cardOver(emptyChordField());
+
+        expect(card.field().value).toBe('');
+        expect(card.field().placeholder.startsWith(exampleChord)).toBe(true);
+    });
+
+    it('offers a note-name and a ratio way of writing a chord after it', () => {
+        const card = cardOver(emptyChordField());
+
+        expect(card.field().placeholder).toContain('C4, E4, G4');
+        expect(card.field().placeholder).toContain('4:5:6');
+    });
+});

@@ -96,6 +96,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
+- An empty chord field shows the example chord as its grey text, followed by a note-name and a ratio way of writing a chord, so the field offers what the app itself opened on. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
 - Shortcuts move to the next and previous tab; the buttons at either end of the strip do the same. **[browser]**
 - Shortcuts move the tab itself later and earlier, wrapping at both ends. **[test]** **[browser]**
