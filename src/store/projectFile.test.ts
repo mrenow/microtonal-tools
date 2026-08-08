@@ -47,7 +47,7 @@ describe('writing a project', () => {
         expect(tab.playback).toEqual({ chordToSound: '4:5:6' });
         expect(tab.history).toEqual({
             entries: [
-                { chord: '100 150 500 1200', referencePitch: 'C4' },
+                { chord: '0 435 702 1137', referencePitch: 'C4' },
                 { chord: '4:5:6@440Hz', referencePitch: 'C4' },
             ],
             at: 1,

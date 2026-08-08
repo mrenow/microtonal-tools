@@ -286,7 +286,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Every tab and everything in it comes back on the next visit: the chords as they were typed, how each tab searches, its pinned ratio chords, the chord each sounded last, its recorded chords, which tab was in front, the output settings, the play-on-arrival setting, and how much sound the circle plot draws. **[test]** **[browser]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
-- A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
+- A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
+- The example chord reads as a chord and is found by the search under the default integer limit and tolerance, so a first visit opens on results rather than on an empty table. **[test]**
 - A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
 - A number a project holds is turned down unless its own field would keep it, so a hand-written integer limit of a thousand or a scale of half a division cannot get in where typing one could not. **[test]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
@@ -302,6 +303,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - While a project is open its work is kept under that name as it changes, so nothing has to be pressed to keep it. **[test]** **[browser]**
 - Each project is kept on its own, so saving one leaves the others as they were. **[test]**
 - Opening a project puts everything it holds on the page: its tabs, their chords, what each searches with, what is pinned, and the settings shared between them. **[test]** **[browser]**
+- **New project** in the Project Menu puts a fresh project on the page: one tab holding the example chord, the default settings, nothing pinned, and no name. **[test]** **[browser]**
+- Starting a new project while the work is kept under a name asks nothing, and what that name holds stays where it is. **[test]** **[browser]**
+- Starting a new project while the work has no name asks first, saying the work is kept under no name; cancelling leaves the page exactly as it was. **[test]** **[browser]**
+- A new project cannot be taken back by Ctrl+Z, as opening a project cannot, since the work it replaced is no longer on the page. **[test]**
 - The list of projects gives every one kept in this browser with when it was last saved, the newest first, and marks the one on the page. **[test]** **[browser]**
 - A project is thrown away only after the asking is answered, and throwing one away leaves the others alone. **[test]** **[browser]**
 - A project the browser holds nothing readable under, or that it refuses to keep, is said to be unreadable or unkept rather than passed over in silence. **[test]** **[browser]**

@@ -42,8 +42,9 @@ A field keeps what you type when you press Enter or leave it, not as you type, s
 
 Everything on the page is one project: the tabs, their chords, what each one searches with, what is pinned, what each tab last sounded, and the output settings. It is saved in the browser as you work, named or not, and comes back on the next visit.
 
-The **Project** menu beside the title holds the rest:
+The **Project Menu** beside the title holds the rest:
 
+- **New project** puts a fresh page up — one tab, the example chord, the default settings. Work kept under a name stays where it is; work under no name is asked about first, since starting over is the one thing here that does not keep a copy.
 - **Save project** keeps the work under its name, asking for one the first time.
 - **Save project as…** carries the work on under a new name. What the old name holds stays where it is.
 - **Open project…** lists every project kept in this browser, newest first, with when it was last saved. A project can be opened from there or thrown away.
@@ -69,7 +70,7 @@ Several tabs can be picked out at once — hold ⌘ or Ctrl to add one or drop i
 
 Names cover quarter tones, so a root halfway between semitones still reads as a note.
 
-Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord.
+Everything is kept in the browser between visits: the tabs, their chords and settings, what is pinned, and the output settings. A first visit opens one tab holding an example chord — a supermajor seventh chord, `0, 435, 702, 1137`, which the search answers with `14:18:21:27`.
 
 ## Every chord you enter is kept, and you can go back to it
 
