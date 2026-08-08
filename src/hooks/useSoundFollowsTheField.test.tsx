@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { parseChordInput } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
 import { initialState } from '../store/reducer';
@@ -45,7 +45,7 @@ function pageWith(...actions: Action[]) {
 
     function Following() {
         const tab = useActiveTab();
-        const referenceHz = parseReferencePitch(tab.referenceText).hz;
+        const referenceHz = readFixedNoteExpression(tab.referenceText).hz;
         const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
         useSoundFollowsTheField(notes, referenceHz, player, () => {
             runStopped.times += 1;

@@ -9,7 +9,7 @@ import { noteRepresentation } from '../lib/noteRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { DEFAULT_CHORD_VOLUME, WAVEFORMS, type Waveform } from '../lib/chordPlayer';
 import {
@@ -39,7 +39,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 15;
+export const FORMAT_VERSION = 16;
 
 type JsonObject = Record<string, unknown>;
 
@@ -152,6 +152,14 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
     // terms are written now, and are carried through as they stand rather than re-ordered, so a
     // chord typed out of pitch order has its volumes land on other notes.
     14: (document) => ({ ...document, version: 15 }),
+    // Version 15 read a base note written as a plain number as a frequency in hertz. A base note
+    // carries its unit now, so every such number gains one — the tab's own base note, and the base
+    // note each chord history entry was written against — and reads as the pitch it always did.
+    15: (document) => ({
+        ...document,
+        version: 16,
+        project: withEachTab(document.project, withEveryBaseNoteCarryingItsUnit),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -256,7 +264,7 @@ function withChordsWrittenOutInFull(tab: JsonObject): JsonObject {
     const chord = asRecord(tab.chord) ?? {};
     const referenceHz =
         typeof chord.referencePitch === 'string'
-            ? parseReferencePitch(chord.referencePitch).hz
+            ? readFixedNoteExpression(withItsUnit(chord.referencePitch)).hz
             : null;
     const notes =
         typeof chord.text === 'string' && referenceHz !== null
@@ -318,6 +326,48 @@ function onItsOwnPitch(
         NO_OFFSETS,
         fitted ? fitted.fundamentalHz * integers[0] : referenceHz,
     );
+}
+
+/** A base note written as a plain number, which releases up to version 15 read as hertz. */
+const BASE_NOTE_OF_NO_UNIT = /^\s*(\d+(?:\.\d+)?)\s*$/;
+
+/**
+ * A base note as a release reading a plain number as hertz would have read it.
+ *
+ * Anything else is carried through exactly as it stands, text that named no pitch then naming none
+ * now.
+ */
+function withItsUnit(baseNote: string): string {
+    const plainNumber = BASE_NOTE_OF_NO_UNIT.exec(baseNote);
+    return plainNumber ? `${plainNumber[1]}Hz` : baseNote;
+}
+
+/**
+ * One tab with every base note it holds carrying its unit: the tab's own, and the one each chord
+ * history entry was written against.
+ */
+function withEveryBaseNoteCarryingItsUnit(tab: JsonObject): JsonObject {
+    const united = (held: unknown): unknown => (typeof held === 'string' ? withItsUnit(held) : held);
+
+    const chord = asRecord(tab.chord) ?? {};
+    const history = asRecord(tab.history) ?? {};
+    const entries = Array.isArray(history.entries) ? history.entries : null;
+
+    return {
+        ...tab,
+        chord: { ...chord, referencePitch: united(chord.referencePitch) },
+        history: entries
+            ? {
+                  ...history,
+                  entries: entries.map((entry) => {
+                      const recorded = asRecord(entry);
+                      return recorded
+                          ? { ...recorded, referencePitch: united(recorded.referencePitch) }
+                          : entry;
+                  }),
+              }
+            : history,
+    };
 }
 
 /** A group's pitch as version 13 wrote it, standing before the brackets: `19@G3(`, `@C4(`. */

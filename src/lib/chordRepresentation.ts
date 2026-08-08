@@ -148,16 +148,12 @@ export function chordRepresentationOf(chordText: string, baseNoteText: string): 
  * The base note as a chord is anchored to it and as a note landing on it is named, or null for a
  * base note naming no pitch of its own.
  *
- * A base note naming its pitch on its own goes in as it was written. A bare number, which the base
- * note field reads as hertz, gains that unit, since a bare number counted from anything else would
- * be a number of cents.
+ * The base note goes in exactly as it was written, a base note being a fixed note expression and so
+ * already naming its pitch on its own.
  */
 export function baseNoteAnchor(baseNoteText: string): string | null {
     const baseNote = baseNoteText.trim();
-    if (fixedPitchOf(baseNote) !== null) return baseNote;
-
-    const hz = Number(baseNote);
-    return baseNote.length > 0 && Number.isFinite(hz) && hz > 0 ? `${baseNote}Hz` : null;
+    return fixedPitchOf(baseNote) === null ? null : baseNote;
 }
 
 /** What a chord representation is made of, or other for text naming no chord this app writes. */
@@ -351,10 +347,4 @@ function withTheAnchorAsAPitch(representation: string): string {
     }
 
     return representation;
-}
-
-/** The pitches a typed chord names against the base note it was written on, or null while it will not read. */
-export function keyOfTypedChord(chordText: string, referenceHz: number): string | null {
-    const { notes } = parseChordInput(chordText, referenceHz);
-    return notes ? pitchKey(notes.map((note) => centsToHz(note.cents, referenceHz))) : null;
 }

@@ -3,7 +3,7 @@ import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { parseChordInput } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
 import { initialState } from '../store/reducer';
@@ -50,7 +50,7 @@ function pageWith(...actions: Action[]) {
     function Keeping() {
         const tab = useActiveTab();
         lastPlayed = tab.lastPlayed;
-        const referenceHz = parseReferencePitch(tab.referenceText).hz;
+        const referenceHz = readFixedNoteExpression(tab.referenceText).hz;
         const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
         useSoundKeepsItsChord(notes, referenceHz, player);
         return null;

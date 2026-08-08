@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseReferencePitch } from './parseReferencePitch';
+import { readFixedNoteExpression } from './noteExpression';
 import { formatPitchName, HALF_FLAT, HALF_SHARP, midiToHz, SHARP } from './pitchNames';
 
-const hzOf = (text: string) => parseReferencePitch(text).hz;
+const hzOf = (text: string) => readFixedNoteExpression(text).hz;
 
 describe('quarter tones in a note name', () => {
     it('reads z as a half sharp and d as a half flat', () => {

@@ -8,7 +8,7 @@ import {
 } from '../lib/chordPlayer';
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
-import { parseReferencePitch } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, FieldName, EnteredChord, TabId } from './rememberedState';
 
@@ -433,7 +433,7 @@ const holdsTheDraft = (state: AppState, field: FieldName): boolean =>
 
 /** The notes a tab's chord comes to against the pitch it is written on, or null while it will not read. */
 const notesOf = (tab: ChordTab): ParsedNote[] | null =>
-    parseChordInput(tab.chordText, parseReferencePitch(tab.referenceText).hz).notes;
+    parseChordInput(tab.chordText, readFixedNoteExpression(tab.referenceText).hz).notes;
 
 /**
  * Keeps a chord, or the pitch it is written against, and brings the rest of the tab into line.

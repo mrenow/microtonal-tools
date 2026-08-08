@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { centsToHz } from '../lib/cents';
 import { frequenciesOfRepresentation } from '../lib/chordRepresentation';
+import { readFixedNoteExpression } from '../lib/noteExpression';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './rememberedState';
 import { oneRatioChord as workedOn } from './statesUnderTest';
@@ -234,8 +235,46 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 15 read a base note written as a plain number as a frequency in hertz. */
+    const versionFifteen = (state: AppState): JsonObject => ({ ...written(state), version: 15 });
+
+    it('reads a version 15 project, giving a base note written as a plain number its unit', () => {
+        const document = versionFifteen(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        const carried = readProject({
+            ...document,
+            project: {
+                ...project,
+                tabs: [
+                    {
+                        ...tab,
+                        chord: { ...(tab.chord as JsonObject), referencePitch: '261.63' },
+                        history: {
+                            entries: [
+                                { chord: '0 400 700', referencePitch: '261.63' },
+                                { chord: '4:5:6', referencePitch: 'C4' },
+                            ],
+                            at: 1,
+                        },
+                    },
+                ],
+            },
+        });
+
+        expect(carried?.tabs[0].referenceText).toBe('261.63Hz');
+        expect(readFixedNoteExpression('261.63Hz').hz).toBe(261.63);
+        expect(carried?.tabs[0].enteredChords).toEqual([
+            { chordText: '0 400 700', referenceText: '261.63Hz' },
+            { chordText: '4:5:6', referenceText: 'C4' },
+        ]);
+    });
+
     /** Version 14 gave a tab's note volumes lowest note first rather than in the written order. */
-    const versionFourteen = (state: AppState): JsonObject => ({ ...written(state), version: 14 });
+    const versionFourteen = (state: AppState): JsonObject => ({
+        ...versionFifteen(state),
+        version: 14,
+    });
 
     it('reads a version 14 project, leaving its note volumes exactly where they stand', () => {
         const document = versionFourteen(workedOn());

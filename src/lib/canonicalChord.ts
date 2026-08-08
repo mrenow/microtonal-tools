@@ -1,4 +1,7 @@
-import { keyOfChordRepresentation, keyOfTypedChord } from './chordRepresentation';
+import { centsToHz } from './cents';
+import { keyOfChordRepresentation } from './chordRepresentation';
+import { readNoteExpression } from './noteExpression';
+import { writeHertz } from './writeChordText';
 
 /**
  * Where sameness is decided: two chords are the same chord, and two notes the same note, when they
@@ -20,8 +23,7 @@ export function sameChord(one: string, other: string): boolean {
 }
 
 /**
- * Whether two note representations name the same note, against the pitch bare steps are counted
- * from.
+ * Whether two note expressions name the same note, against the pitch bare steps are counted from.
  *
  * The one-note case of the same rule, so `C4` and `261.625565Hz` are one note. Text naming anything
  * other than a single note is the same note as nothing, itself included.
@@ -32,6 +34,6 @@ export function sameNote(one: string, other: string, referenceHz: number): boole
 }
 
 const oneNoteKey = (note: string, referenceHz: number): string | null => {
-    const key = keyOfTypedChord(note, referenceHz);
-    return key !== null && !key.includes(' ') ? key : null;
+    const { cents } = readNoteExpression(note, referenceHz);
+    return cents === null ? null : writeHertz(centsToHz(cents, referenceHz));
 };

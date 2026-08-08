@@ -83,6 +83,16 @@ So it composes: an expression stands on its own exactly when its chain of anchor
 
 A chord may be pinned, stored, keyed and compared only if it stands on its own. Text that names a chord only against a base note stands for no chord at all, so nothing stored can drift when the base note moves.
 
+## Three kinds of written pitch
+
+Every text read by these rules is one of three kinds, told apart by what it means rather than by its shape:
+
+- A **fixed note expression** names one pitch and stands on its own: `C4`, `261.63Hz`, `C4+7`, `A4-3.5hz`, `19(4)@C4`, `5/4@440Hz`.
+- A **note expression** names one pitch and may be counted from another. It is every fixed note expression, and also `5/4`, `+700`, `G`, and `5/4@(12(4))`.
+- A **chord expression** names more than one pitch: `4:5:6`, `C4 E4`, `19(0 4 9)@C4`.
+
+**The base note field takes a fixed note expression and nothing else.** A number with no unit is turned down, naming the unit it needs, since a bare number counted from anything is a number of cents. An expression that must be counted from something is turned down, the base note being what such a term would be counted from. One naming more than one note is turned down as the chord it is.
+
 ## What is turned down, and what it is told
 
 - A term of colons alone, and any term matching none of the shapes: *is not a step, a note, a frequency, or a ratio*.

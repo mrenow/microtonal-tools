@@ -13,7 +13,7 @@ import {
     type ChordInputParse,
     type ParsedNote,
 } from '../lib/parseChordInput';
-import { parseReferencePitch, type ReferencePitchParse } from '../lib/parseReferencePitch';
+import { readFixedNoteExpression, type FixedNoteExpressionReading } from '../lib/noteExpression';
 import { fitChordInScale } from '../lib/scaleFit';
 import type { SortColumn } from '../store/rememberedState';
 import { useActiveTab, useAppState } from '../store/useStore';
@@ -51,7 +51,7 @@ export type PinningTheFieldsChord =
 
 /** What the chord in the field comes to: how it reads, which chords fit it, and what is drawn. */
 export type ChordsThatFit = {
-    reference: ReferencePitchParse;
+    reference: FixedNoteExpressionReading;
     parsed: ChordInputParse;
     /** The notes in the field, in the order its terms are written. */
     yourNotes: ParsedNote[];
@@ -93,7 +93,10 @@ export function useChordsThatFit(): ChordsThatFit {
     const tab = useActiveTab();
     const { sortColumn } = useAppState();
 
-    const reference = useMemo(() => parseReferencePitch(tab.referenceText), [tab.referenceText]);
+    const reference = useMemo(
+        () => readFixedNoteExpression(tab.referenceText),
+        [tab.referenceText],
+    );
     // A note landing on the base note is named by the base note as the reader wrote it, so the
     // reader is told where the base note stands as well as what it sounds at.
     const parsed = useMemo(
