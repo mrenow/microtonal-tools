@@ -88,6 +88,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The picked-out tabs are copied, and pasted as fresh tabs just after the last picked-out tab. **[test]** **[browser]**
 - A pasted tab holds everything the tab it was copied from held, under an id of its own. **[test]**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
+- The copy and paste controls in the strip name their shortcut and how it is reached, and work from any press. **[test]** **[browser]**
 - Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
 - Each tab keeps its own chord, integer limit, tolerance, reference pitch, pinned ratio chords, sort order, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
 - A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
@@ -404,7 +405,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A key pressed without its modifiers, or with extra ones, does nothing. **[test]**
 - Shortcuts are written with the symbols the reader's own keyboard carries. **[test]** **[browser]**
 - Shortcuts work while a field has focus, since each one acts on the chord in front of the reader rather than on the field's text. **[browser]**
-- Copying and pasting tabs stand aside for a field the reader is typing in, where those keys mean their own text. Every other shortcut works there. **[test]** **[browser]**
+- Copying and pasting tabs act only while a tab in the strip holds the keyboard focus, which a tab takes when it is pressed. Every other shortcut works wherever the reader is. **[test]** **[browser]**
+- Ctrl+C and Ctrl+V are left to the browser everywhere else — in a field, over anything selected on the page, and with nothing focused at all — so whatever is selected can be copied out of the page and any field can be pasted into. **[test]** **[browser]**
+- A tab holding the focus wins over anything selected on the page, so the shortcut never fails where it is asked for. **[test]**
+- Copying tabs leaves the system clipboard exactly as it was, so nothing about a tab can turn up in a field pasted into afterwards. **[browser]**
 
 ## Putting a ratio chord in the chord field
 

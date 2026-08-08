@@ -12,3 +12,6 @@ HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogEle
 HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
     this.open = false;
 };
+
+// The page under test has no scrolling of its own, so bringing a thing within sight does nothing.
+Element.prototype.scrollIntoView ??= function scrollIntoView() {};

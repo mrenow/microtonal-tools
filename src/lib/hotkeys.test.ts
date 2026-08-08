@@ -13,9 +13,12 @@ type Press = {
     shiftKey?: boolean;
     ctrlKey?: boolean;
     metaKey?: boolean;
-    /** What the press landed on, which decides whether the reader is typing. */
-    target?: { tagName: string; isContentEditable: boolean };
+    /** What the press landed on, which decides whether it landed on a tab in the strip. */
+    target?: { getAttribute: (name: string) => string | null };
 };
+
+/** Something a press can land on, answering the one question the shortcut list asks of it. */
+const landingOn = (role: string | null) => ({ getAttribute: () => role });
 
 const press = (event: Press): HotkeyAction | null =>
     hotkeyActionOf({
@@ -81,21 +84,38 @@ describe('hotkeys', () => {
         expect(writeHotkey({ action: 'newTab', keys: ['Enter'], description: '' })).toBe('Enter');
     });
 
-    const inAField = { tagName: 'INPUT', isContentEditable: false };
-    const onThePage = { tagName: 'DIV', isContentEditable: false };
+    const onATab = landingOn('tab');
+    const inAField = landingOn(null);
+    const onThePage = landingOn(null);
+    const onAControlInTheStrip = landingOn('button');
 
-    it('stands aside for a field the reader is typing in, where copying means their text', () => {
-        expect(press({ key: 'c', metaKey: true, target: inAField })).toBeNull();
-        expect(press({ key: 'v', metaKey: true, target: inAField })).toBeNull();
+    it('copies and pastes the tabs for a press landing on a tab in the strip', () => {
+        expect(press({ key: 'c', metaKey: true, target: onATab })).toBe('copyTabs');
+        expect(press({ key: 'v', metaKey: true, target: onATab })).toBe('pasteTabs');
     });
 
-    it('copies and pastes the tabs when the reader is not typing', () => {
-        expect(press({ key: 'c', metaKey: true, target: onThePage })).toBe('copyTabs');
-        expect(press({ key: 'v', metaKey: true, target: onThePage })).toBe('pasteTabs');
+    it('leaves copying and pasting to the browser anywhere but a tab', () => {
+        for (const target of [inAField, onThePage, onAControlInTheStrip]) {
+            expect(press({ key: 'c', metaKey: true, target })).toBeNull();
+            expect(press({ key: 'v', metaKey: true, target })).toBeNull();
+        }
+    });
+
+    it('leaves copying and pasting to the browser with nothing focused at all', () => {
+        expect(press({ key: 'c', metaKey: true })).toBeNull();
+        expect(press({ key: 'v', metaKey: true })).toBeNull();
     });
 
     it('keeps undo reaching the page while the reader is typing in a field', () => {
         expect(press({ key: 'z', metaKey: true, target: inAField })).toBe('undo');
+    });
+
+    it('keeps every other shortcut working wherever the reader is', () => {
+        for (const target of [inAField, onThePage, onATab]) {
+            expect(press({ key: '[', metaKey: true, target })).toBe('previousTab');
+            expect(press({ key: 'k', metaKey: true, target })).toBe('toggleSound');
+            expect(press({ key: 'Enter', metaKey: true, target })).toBe('newTab');
+        }
     });
 
     it('names the shortcut a control shares its job with', () => {
