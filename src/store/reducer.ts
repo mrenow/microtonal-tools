@@ -46,7 +46,6 @@ const newTab = (chordText: string, settings: TabSettings, existing: ChordTab[]):
     noteVolumes: [],
     lastPlayed: null,
     enteredChords: [],
-    enteredChordsIndex: -1,
     colorSlot: freshColorSlot(existing),
 });
 
@@ -270,22 +269,11 @@ function changed(state: AppState, action: Action): AppState {
         case 'setLastPlayed':
             return patchTab(state, { lastPlayed: action.chord });
 
-        case 'stepEnteredChords':
-            return patchActive(state, (tab) => {
-                const to = tab.enteredChordsIndex + action.by;
-                if (to < 0 || to >= tab.enteredChords.length) return tab;
-                return { ...tab, enteredChordsIndex: to, ...heldBy(tab.enteredChords[to]) };
-            });
-
         case 'pickEnteredChord':
             return patchActive(state, (tab) => {
                 if (action.index < 0 || action.index >= tab.enteredChords.length) return tab;
                 // Nothing is recorded: the chord picked is already in the record.
-                return withPinsFittingTheChord({
-                    ...tab,
-                    enteredChordsIndex: action.index,
-                    ...heldBy(tab.enteredChords[action.index]),
-                });
+                return withPinsFittingTheChord({ ...tab, ...heldBy(tab.enteredChords[action.index]) });
             });
 
         case 'togglePinned':
@@ -392,14 +380,10 @@ function withChordRecorded(tab: ChordTab): ChordTab {
         referenceText: tab.referenceText.trim(),
     };
 
-    // Arriving at a chord by stepping back is not a new edit, so it records nothing and the chords
-    // ahead stay available to step forward to.
-    if (sameEntry(tab.enteredChords[tab.enteredChordsIndex], entry)) return tab;
+    // Settling again on the chord already at the end of the record adds nothing to it.
+    if (sameEntry(tab.enteredChords.at(-1), entry)) return tab;
 
-    // A fresh edit made after stepping back drops the chords that were ahead.
-    const kept = tab.enteredChords.slice(0, tab.enteredChordsIndex + 1);
-    const enteredChords = [...kept, entry].slice(-MOST_ENTERED_CHORDS);
-    return { ...tab, enteredChords, enteredChordsIndex: enteredChords.length - 1 };
+    return { ...tab, enteredChords: [...tab.enteredChords, entry].slice(-MOST_ENTERED_CHORDS) };
 }
 
 /** Whether a chord was entered against the same pitch as the one recorded before it. */

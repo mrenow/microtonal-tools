@@ -156,7 +156,7 @@ describe('reading a project back', () => {
         expect(readProject(document)?.activeTabId).toBe(tabs[0].id);
     });
 
-    it('pulls a saved step position back within the chords it holds', () => {
+    it('reads a record whose saved position lies past the chords it holds', () => {
         const document = withFirstTab({
             history: {
                 entries: [
@@ -166,7 +166,7 @@ describe('reading a project back', () => {
                 at: 9,
             },
         });
-        expect(readProject(document)?.tabs[0].enteredChordsIndex).toBe(1);
+        expect(readProject(document)?.tabs[0].enteredChords).toHaveLength(2);
     });
 });
 
@@ -346,7 +346,7 @@ describe('carrying an older project forward', () => {
             tabs: state.tabs.map((tab) => ({
                 ...tab,
                 history: tab.enteredChords.map((entry) => entry.chordText),
-                historyIndex: tab.enteredChordsIndex,
+                historyIndex: tab.enteredChords.length - 1,
             })),
             activeTabId: state.activeTabId,
             playOnTabChange: state.playOnTabChange,

@@ -239,7 +239,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The same chord against the same pitch is not recorded twice running, though a chord returned to after another is recorded again. **[test]** **[browser]**
 - The oldest entries drop off past forty. **[test]**
 - This record belongs to its tab and is not carried into a new one. **[test]**
-- A control beside the chord field opens the tab's recorded chords, newest first, marking the one the field is showing. **[browser]**
+- A control beside the chord field opens the tab's recorded chords, newest first, marking the one the fields are showing. Where the same chord against the same pitch was entered more than once, the most recent is marked. **[browser]**
 - Picking one puts it in the field, and adds nothing to the record, the chord picked already being in it. **[test]** **[browser]**
 - That control is unavailable while the tab has recorded nothing. **[browser]**
 
@@ -269,7 +269,6 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A first visit opens one tab holding the example chord and the default settings. **[test]** **[browser]**
 - A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**
-- A saved position in the recorded chords is pulled back within the chords actually held. **[test]**
 - A browser that refuses storage still runs, and forgets everything between visits. **[test]**
 
 ## Keeping projects by name

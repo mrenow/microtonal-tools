@@ -184,7 +184,9 @@ function writeTab(tab: ChordTab) {
                 chord: recorded.chordText,
                 referencePitch: recorded.referenceText,
             })),
-            at: tab.enteredChordsIndex,
+            // Written for an older release, which refuses a project with no position in the
+            // record. Nothing reads it back: the fields say which entry they are showing.
+            at: Math.max(0, tab.enteredChords.length - 1),
         },
     };
 }
@@ -409,8 +411,6 @@ function readTab(value: unknown): ChordTab | null {
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
         enteredChords: history.entries.map(readRecordedChord),
-        // Stepping through chords needs a position the list actually holds.
-        enteredChordsIndex: Math.max(-1, Math.min(history.at, history.entries.length - 1)),
         colorSlot: tab.colorSlot,
     };
 }

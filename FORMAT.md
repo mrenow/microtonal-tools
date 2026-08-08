@@ -65,7 +65,8 @@ The name is read back from an entry in storage, so the page knows which project 
 - `search` — how wide a net the ratio search casts, and how many divisions of the octave the scale the chord is played on has.
 - `plot.pinnedChords` — one entry per plot colour, or `null` for a colour nothing holds. An entry is a ratio chord written `4:5:6`, or a chord played on a scale written `19edo:0,6,11` — the divisions, then the steps it stands on. The length is the number of colours the plot has.
 - `playback.chordToSound` — the chord this tab sounded last, played again on arriving at the tab: `your chord` for the typed chord, or a chord written the way a pinned one is. `null` before the tab has sounded anything.
-- `history.entries` and `history.at` — the chords recorded in this tab, oldest first, and which one the fields are showing. Each entry holds the chord as it was typed and the pitch it was written against, since the same chord means other notes against another pitch.
+- `history.entries` — the chords recorded in this tab, oldest first. Each entry holds the chord as it was typed and the pitch it was written against, since the same chord means other notes against another pitch.
+- `history.at` — written as the last entry, and read only far enough to turn down a project that is missing it. It once said which entry the fields were showing; the fields now say that themselves, by matching. It stays in the shape because a release that still reads it refuses a whole project without it, and a refused project is read as a first visit — so dropping it would lose the work of anyone on an older tab or a rolled-back build.
 
 **Shared by every tab**
 

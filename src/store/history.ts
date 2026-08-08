@@ -77,7 +77,6 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     pasteTabs: 'ownChange',
     togglePinned: 'ownChange',
     pickEnteredChord: 'ownChange',
-    stepEnteredChords: 'ownChange',
     setTabName: 'ownChange',
     setChordText: 'ownChange',
     setReferenceText: 'ownChange',

@@ -39,8 +39,6 @@ export type ChordTab = {
     lastPlayed: string | null;
     /** Chords entered in this tab that read as a chord, oldest first. */
     enteredChords: RecordedChord[];
-    /** Which entry the chord field is showing, moved by undo and redo. */
-    enteredChordsIndex: number;
     /** Fixes the tab's colour for as long as it exists. */
     colorSlot: number;
 };
@@ -105,7 +103,7 @@ export type Action =
     | { type: 'setSortColumn'; sortColumn: SortColumn }
     /** Remembers the chord this tab sounded, to be sounded again on returning to it. */
     | { type: 'setLastPlayed'; chord: string }
-    | { type: 'stepEnteredChords'; by: number }
+    /** Puts a chord out of the tab's record back in the fields, with the pitch it was written against. */
     | { type: 'pickEnteredChord'; index: number }
     | { type: 'togglePinned'; chord: string }
     | { type: 'setProjectName'; projectName: string | null }

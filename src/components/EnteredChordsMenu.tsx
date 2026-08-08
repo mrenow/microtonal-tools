@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { canonicalChordText } from '../lib/canonicalChord';
 import { useDismiss } from '../lib/useDismiss';
 import { useActiveTab, useDispatch } from '../store/useStore';
 
 /**
  * Opens this tab's recorded chords for picking, newest first.
  *
- * Picking one puts it and the pitch it was written against back in the fields, and moves undo and
- * redo to that point, so stepping carries on from where the pick landed.
+ * Picking one puts it and the pitch it was written against back in the fields. The entry the fields
+ * are showing is marked; where the same chord was entered more than once, the most recent is.
  */
 export function EnteredChordsMenu() {
     const tab = useActiveTab();
@@ -15,6 +16,12 @@ export function EnteredChordsMenu() {
     const menu = useDismiss<HTMLDivElement>(open, () => setOpen(false));
 
     const entries = tab.enteredChords.map((recorded, index) => ({ recorded, index })).reverse();
+
+    const inTheFields = entries.find(
+        ({ recorded }) =>
+            recorded.chordText === canonicalChordText(tab.chordText) &&
+            recorded.referenceText === tab.referenceText.trim(),
+    );
 
     return (
         <div className="entered-chords" ref={menu}>
@@ -47,7 +54,7 @@ export function EnteredChordsMenu() {
                             <button
                                 type="button"
                                 className="entered-chords__entry"
-                                aria-current={index === tab.enteredChordsIndex}
+                                aria-current={index === inTheFields?.index}
                                 onClick={() => {
                                     dispatch({ type: 'pickEnteredChord', index });
                                     setOpen(false);
