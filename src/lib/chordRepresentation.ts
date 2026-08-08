@@ -1,7 +1,10 @@
 import { CENTS_PER_OCTAVE, centsToHz } from './cents';
-import { isOneTerm, parseChordInput, splitAtTheAnchor, withoutExtraColons } from './parseChordInput';
+import type { AnchoredNode, ChordNode, GroupNode, RatioChordNode, TermNode } from './chordGrammar';
+import { parseChordInput, readChord, soundNotes } from './parseChordInput';
+import { withoutExtraColons } from './readChordExpression';
 import { stepsToCents } from './scaleFit';
-import { noteRepresentation, readsAsOneWholeNumber } from './noteRepresentation';
+import { noteRepresentation, pitchInHertz } from './noteRepresentation';
+import { writeChordExpression } from './writeChordExpression';
 import { hertzAsWritten, writeHertz, writeOffsetCents } from './writeChordText';
 
 /**
@@ -32,39 +35,20 @@ export type ChordRepresentationMeaning =
     /**
      * Any other chord naming its pitches on its own, held as it was written.
      *
-     * The terms are what stands before the pitch it is anchored to, with the brackets around them
-     * taken off; the divisions are the number leading those brackets, and null where none leads them.
+     * The terms are the whole chord as it is written, except where the whole chord is one term
+     * counted from a pitch, whose terms are what stands before that pitch with any brackets around
+     * them taken off; the divisions are the number leading those brackets, and null where none lead
+     * them.
      */
     | { kind: 'general'; terms: string; divisions: number | null; frequencies: number[] }
     /** Text naming no chord this app writes. */
     | { kind: 'other' };
 
-/** One note of a chord of whole numbers, with the offset in cents that note carries: `24+30`. */
-const WHOLE_NUMBER_WITH_OFFSET = String.raw`\d+(?:[+-]\d+(?:\.\d+)?)*`;
-
-/**
- * A chord of whole numbers on the pitch its first whole number stands on: `4:5:6@262.217374Hz`,
- * `4:5:6@C4`, `11+10:16:24+30@311.126984Hz`.
- *
- * A chord of one note carries one whole number and no colon, as `1@209.300452Hz`. Offsets are in
- * cents here, an offset typed in hertz having been folded into cents before a chord is written out.
- */
-const RATIO_CHORD = new RegExp(
-    String.raw`^(${WHOLE_NUMBER_WITH_OFFSET}(?::${WHOLE_NUMBER_WITH_OFFSET})*)@(.+)$`,
-    'i',
-);
-
-/** Every offset in cents on one note of a chord of whole numbers, taken one at a time. */
-const EACH_OFFSET = /[+-]\d+(?:\.\d+)?/g;
-
-/** A chord on a scale on the pitch its steps count from: `19(0 6 11)@261.625565Hz`, `19(0 6 11)@C4`. */
-const SCALE_CHORD = /^(\d+(?:\.\d+)?)\((-?\d+(?: -?\d+)*)\)@(.+)$/i;
-
 /** A pitch given as a frequency, which reads as that frequency whatever else is around it. */
 const HERTZ = /^(\d+(?:\.\d+)?)hz$/i;
 
-/** Terms wrapped in brackets, with the divisions of their scale leading them: `19(0 6 11)`. */
-const BRACKETED_TERMS = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
+/** A step of a scale, as a chord on a scale writes its degrees. */
+const WHOLE_STEP = /^-?\d+$/;
 
 /** No note of a chord of whole numbers moved from where its own whole number puts it. */
 export const NO_OFFSETS: readonly number[] = [];
@@ -83,12 +67,19 @@ const A_HAIR = 1e-9;
 /**
  * A chord written the one way it is kept and shown, whatever way it was typed.
  *
- * Terms are parted by single spaces and a ratio chord carries only the colons that part its whole
- * numbers: the commas and the edge colons a reader types are theirs to type, and are not carried into
- * what is recorded or read back to them. What the field holds while they work is left as they wrote
- * it.
+ * A chord that reads is read and written back out, so it comes back parted by single spaces and
+ * carrying only the colons that part two whole numbers: the commas and the edge colons a reader
+ * types are theirs to type, and are not carried into what is recorded or read back to them. Text
+ * still on its way to a chord is tidied of those same marks and otherwise left as it was written,
+ * so what the field holds while a reader works is theirs.
  */
-export const canonicalChordText = (typed: string): string =>
+export const canonicalChordText = (typed: string): string => {
+    const chord = readChord(typed);
+    return typeof chord === 'string' ? tidiedText(typed) : writeChordExpression(chord);
+};
+
+/** Text on its way to a chord, with the spacing and the edge colons tidied and nothing else moved. */
+const tidiedText = (typed: string): string =>
     withoutExtraColons(
         typed.replace(/[,\s]+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim(),
     );
@@ -129,15 +120,16 @@ export const scaleChordRepresentation = (
  * or null while it has no written form.
  *
  * A chord already naming its pitches on its own is its own written form and is left alone. Every
- * other chord takes the base note as its anchor: on its own where it is one term that would still be
- * read as itself before an `@`, and in brackets otherwise. Nothing is converted, so the terms and the
- * anchor read back as they were typed. Null for a field holding no chord that reads, and for a base
- * note that does not name a pitch on its own, there being no pitch to anchor the chord to.
+ * other chord takes the base note as its anchor, the brackets being the printer's to decide.
+ * Nothing is converted, so the terms and the anchor read back as they were typed. Null for a field
+ * holding no chord that reads, and for a base note that does not name a pitch on its own, there
+ * being no pitch to anchor the chord to.
  */
 export function chordRepresentationOf(chordText: string, baseNoteText: string): string | null {
-    const terms = canonicalChordText(chordText);
-    if (terms.length === 0) return null;
+    const chord = readChord(chordText);
+    if (typeof chord === 'string' || chord.terms.length === 0) return null;
 
+    const terms = writeChordExpression(chord);
     if (fixedFrequenciesOf(terms)) return terms;
 
     const anchor = baseNoteAnchor(baseNoteText);
@@ -146,7 +138,10 @@ export function chordRepresentationOf(chordText: string, baseNoteText: string): 
     const baseHz = fixedPitchOf(anchor);
     if (baseHz === null || !parseChordInput(terms, baseHz).notes) return null;
 
-    return `${anchorable(terms) ? terms : `(${terms})`}@${anchor}`;
+    const pitch = onlyTerm(readChord(anchor));
+    if (pitch === null) return null;
+
+    return writeChordExpression({ kind: 'anchored', terms: chord, pitch });
 }
 
 /**
@@ -165,50 +160,52 @@ export function baseNoteAnchor(baseNoteText: string): string | null {
     return baseNote.length > 0 && Number.isFinite(hz) && hz > 0 ? `${baseNote}Hz` : null;
 }
 
-/**
- * Whether terms may stand before an `@` as they are, rather than needing brackets around them.
- *
- * One term carrying no anchor of its own is read the same way before an `@`, unless a chord of whole
- * numbers would swallow it: `400@C4` is C4 rather than 400 cents above it.
- */
-const anchorable = (terms: string): boolean =>
-    isOneTerm(terms) && splitAtTheAnchor(terms) === null && !readsAsOneWholeNumber(terms);
-
 /** What a chord representation is made of, or other for text naming no chord this app writes. */
 export function readChordRepresentation(representation: string): ChordRepresentationMeaning {
     const written = canonicalChordText(representation);
+    const chord = readChord(written);
+    if (typeof chord === 'string') return { kind: 'other' };
 
-    const onAScale = SCALE_CHORD.exec(written);
-    if (onAScale) {
-        const divisions = Number(onAScale[1]);
-        const degrees = onAScale[2].split(' ').map(Number);
-        const baseHz = fixedPitchOf(onAScale[3]);
+    const only = onlyTerm(chord);
+    const anchored = only !== null && only.kind === 'anchored' ? only : null;
+    const group = anchored === null ? null : theGroupItAnchors(anchored);
+
+    if (anchored !== null && group !== null && group.divisions !== null) {
+        const divisions = Number(group.divisions);
+        const degrees = wholeSteps(group.chord);
+        const baseHz = fixedPitchOf(writeChordExpression(anchored.pitch));
         // A scale of 1200 is what plain cent values already count on, so such a chord stands on no
         // scale worth naming and is read as any other chord is.
-        if (divisions > 0 && divisions !== CENTS_PER_OCTAVE && baseHz !== null) {
+        if (degrees !== null && divisions !== CENTS_PER_OCTAVE && baseHz !== null) {
             return { kind: 'scale', divisions, degrees, baseHz };
         }
     }
 
-    const wholeNumbers = RATIO_CHORD.exec(written);
-    if (wholeNumbers) {
-        const notes = wholeNumbers[1].split(':');
-        const integers = notes.map((note) => Number.parseInt(note, 10));
-        const offsetCents = notes.map(offsetCentsOf);
-        const baseHz = fixedPitchOf(wholeNumbers[2]);
-        if (baseHz !== null && integers.every((integer) => integer > 0)) {
-            return { kind: 'ratio', integers, offsetCents, baseHz };
+    if (only !== null && only.kind === 'ratioChord' && only.pitch !== null) {
+        const baseHz = fixedPitchOf(writeChordExpression(only.pitch));
+        // An offset in hertz is not what a chord written out in full carries, its offsets having
+        // been folded into cents, so such a chord is read as any other chord is.
+        if (baseHz !== null && everyOffsetIsInCents(only)) {
+            return {
+                kind: 'ratio',
+                integers: only.numbers.map((number) => number.integer),
+                offsetCents: only.numbers.map(offsetCentsOf),
+                baseHz,
+            };
         }
     }
 
     const frequencies = fixedFrequenciesOf(written);
     if (frequencies) {
-        const anchored = splitAtTheAnchor(written);
-        const bracketed = BRACKETED_TERMS.exec(anchored ? anchored.terms : written);
         return {
             kind: 'general',
-            terms: bracketed ? bracketed[2] : (anchored?.terms ?? written),
-            divisions: bracketed?.[1] === undefined ? null : Number(bracketed[1]),
+            terms:
+                group !== null
+                    ? writeChordExpression(group.chord)
+                    : anchored !== null
+                      ? writeChordExpression(anchored.terms)
+                      : written,
+            divisions: group?.divisions == null ? null : Number(group.divisions),
             frequencies,
         };
     }
@@ -216,9 +213,33 @@ export function readChordRepresentation(representation: string): ChordRepresenta
     return { kind: 'other' };
 }
 
+/** The one term a chord holds, or null for a chord of any other number of terms. */
+const onlyTerm = (chord: ChordNode | string): TermNode | null =>
+    typeof chord === 'string' || chord.terms.length !== 1 ? null : chord.terms[0];
+
+/** The bracketed run of terms a chord is anchored to a pitch by, or null where it anchors anything else. */
+function theGroupItAnchors(anchored: AnchoredNode): GroupNode | null {
+    const inner = onlyTerm(anchored.terms);
+    return inner !== null && inner.kind === 'group' ? inner : null;
+}
+
+/** The degrees of a chord on a scale, or null where any term of it is not a plain whole step. */
+function wholeSteps(chord: ChordNode): number[] | null {
+    const degrees: number[] = [];
+    for (const term of chord.terms) {
+        if (term.kind !== 'step' || !WHOLE_STEP.test(term.text)) return null;
+        degrees.push(term.steps);
+    }
+    return degrees.length > 0 ? degrees : null;
+}
+
+/** Whether every note of a chord of whole numbers is moved in cents rather than in hertz. */
+const everyOffsetIsInCents = (chord: RatioChordNode): boolean =>
+    chord.numbers.every((number) => number.offsets.every((offset) => !offset.inHertz));
+
 /** How far one note of a chord of whole numbers stands from where its own whole number puts it. */
-const offsetCentsOf = (note: string): number =>
-    (note.match(EACH_OFFSET) ?? []).reduce((total, offset) => total + Number.parseFloat(offset), 0);
+const offsetCentsOf = (number: RatioChordNode['numbers'][number]): number =>
+    number.offsets.reduce((total, offset) => total + offset.value, 0);
 
 /**
  * Where a chord representation's own notes sound, or null for one that stands for no notes of its
@@ -250,10 +271,18 @@ export function frequenciesOfRepresentation(representation: string): number[] | 
  *
  * Read against two pitches far apart: the same frequencies both times means the text names those
  * frequencies wherever it is read, and different frequencies mean it counts from the base note.
+ *
+ * This stays a question about what the text means and never becomes a walk over the shape it was
+ * written in. The sentence that an expression stands on its own exactly when its chain of anchors
+ * ends in something absolute is a consequence of the rule rather than the rule itself, and settling
+ * it by shape is how a pinned chord starts drifting when the base note moves.
  */
 export function fixedFrequenciesOf(text: string): number[] | null {
-    const here = soundedAt(text, TRIAL_PITCHES[0]);
-    const there = soundedAt(text, TRIAL_PITCHES[1]);
+    const chord = readChord(text);
+    if (typeof chord === 'string' || chord.terms.length === 0) return null;
+
+    const here = soundedAt(chord, TRIAL_PITCHES[0]);
+    const there = soundedAt(chord, TRIAL_PITCHES[1]);
     if (here === null || there === null || here.length === 0) return null;
     if (here.length !== there.length) return null;
     return here.every((hz, note) => Math.abs(hz - there[note]) <= hz * A_HAIR)
@@ -274,9 +303,9 @@ export function fixedPitchOf(text: string): number | null {
 }
 
 /** Where a chord's notes sound against one reference pitch. */
-function soundedAt(text: string, referenceHz: number): number[] | null {
-    const { notes } = parseChordInput(text, referenceHz);
-    return notes ? notes.map((note) => centsToHz(note.cents, referenceHz)) : null;
+function soundedAt(chord: ChordNode, referenceHz: number): number[] | null {
+    const notes = soundNotes(chord, referenceHz, noteRepresentation(referenceHz));
+    return typeof notes === 'string' ? null : notes.map((note) => centsToHz(note.cents, referenceHz));
 }
 
 /**
@@ -304,13 +333,24 @@ export function keyOfChordRepresentation(representation: string): string | null 
 
 /** A written form with the pitch it is anchored to written as that pitch, in hertz. */
 function withTheAnchorAsAPitch(representation: string): string {
-    const anchored = splitAtTheAnchor(representation);
-    if (anchored === null) return representation;
+    const only = onlyTerm(readChord(representation));
+    if (only === null) return representation;
 
-    const pitch = fixedPitchOf(anchored.anchor);
-    return pitch === null
-        ? representation
-        : `${anchored.terms}@${noteRepresentation(pitch)}`;
+    if (only.kind === 'anchored') {
+        const pitch = fixedPitchOf(writeChordExpression(only.pitch));
+        return pitch === null
+            ? representation
+            : writeChordExpression({ ...only, pitch: pitchInHertz(pitch) });
+    }
+
+    if (only.kind === 'ratioChord' && only.pitch !== null) {
+        const pitch = fixedPitchOf(writeChordExpression(only.pitch));
+        return pitch === null
+            ? representation
+            : writeChordExpression({ ...only, pitch: pitchInHertz(pitch) });
+    }
+
+    return representation;
 }
 
 /** The pitches a typed chord names against the base note it was written on, or null while it will not read. */

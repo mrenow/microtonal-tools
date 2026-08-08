@@ -67,6 +67,14 @@ The order decides two things and nothing else:
 - **`400@C4` is C4**, not 400 cents above it, because the chord of whole numbers is tried first. That is why anything writing a chord out in full wraps a lone whole number: `(400)@C4`.
 - **`4:5:6@C4` keeps its whole numbers**, rather than being read as the terms `4:5:6` counted from C4. The two come to the same frequencies, so this is about what the chord is called, not where it sounds.
 
+## The reading hands back the shape it read, and one writer prints it
+
+Reading a chord comes to a tree of the shapes above — a chord of terms, each term a chord of whole numbers, terms counted from a pitch, a group, or a pitch — rather than to frequencies alone. Where the notes land is a fold over that tree, and one writer prints a node back as the one text a chord is kept and shown as. Everything that would otherwise work the shape out again from the text asks the tree instead: what a chord is written out as, whether it stands on its own, what it is named on the plot, and what each of its notes is called.
+
+That is what keeps the reading order the one statement of itself. The writer does not restate it: to put terms before an `@` it prints them bare, reads that text back in the anchored position, and brackets them exactly when what comes back is not what went in. `400` is bracketed because `400@C4` reads back as a chord of one whole number; `0 400 700` is bracketed because it reads back as three terms rather than one. Two reasons, one mechanism.
+
+Only the messages naming a shape that is no chord come from the reading. The messages about where a note lands — needing a reference pitch, landing below any pitch, a pitch naming more than one note — come from the fold, each of them needing a pitch before it can be asked. So text carrying both a shape that is no chord and a note that lands nowhere is named back by the shape.
+
 ## Standing on its own
 
 An expression **stands on its own** when it names the same frequencies whatever the base note is. This is a question about what an expression means, never about its shape: `5/4@(12(4)@C4)` stands on its own and `5/4@(12(4))` does not, and no pattern over the text can tell the two apart. The app settles it by reading the text against two pitches far apart and asking whether the frequencies come out the same.

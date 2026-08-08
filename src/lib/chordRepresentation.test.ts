@@ -366,3 +366,47 @@ describe('whether a written form names its pitches on its own', () => {
         expect(sounding[2]).toBeCloseTo(391.995436, 5);
     });
 });
+
+describe('a chord named by every part of the form it is written in', () => {
+    const namedTerms = (written: string) => {
+        const chord = readChordRepresentation(written);
+        return chord.kind === 'general' ? { terms: chord.terms, divisions: chord.divisions } : chord;
+    };
+
+    it('keeps a term that names its own pitch, where the chord is built from several terms', () => {
+        expect(namedTerms('C4 (0 400)@G3')).toEqual({
+            terms: 'C4 (0 400)@G3',
+            divisions: null,
+        });
+        expect(namedTerms('(0 400)@G3 C4')).toEqual({
+            terms: '(0 400)@G3 C4',
+            divisions: null,
+        });
+        expect(namedTerms('C4 5/4@440Hz')).toEqual({ terms: 'C4 5/4@440Hz', divisions: null });
+    });
+
+    it('names no scale where a group stands beside a term outside it', () => {
+        expect(namedTerms('19(0 6 11)@G3 C4')).toEqual({
+            terms: '19(0 6 11)@G3 C4',
+            divisions: null,
+        });
+    });
+
+    it('drops the anchor of a chord that is one term counted from a pitch, that pitch being its own', () => {
+        expect(namedTerms('(0 400 700)@C4')).toEqual({ terms: '0 400 700', divisions: null });
+        expect(namedTerms('5/4@440Hz')).toEqual({ terms: '5/4', divisions: null });
+    });
+
+    it('goes on reading a chord on a scale as the scale it stands on', () => {
+        expect(readChordRepresentation('19(0 6 11)@C4')).toMatchObject({
+            kind: 'scale',
+            divisions: 19,
+            degrees: [0, 6, 11],
+        });
+    });
+
+    it('sounds every note of a chord whose terms name pitches of their own', () => {
+        expect(frequenciesOfRepresentation('19(0 6 11)@G3 C4')).toHaveLength(4);
+        expect(frequenciesOfRepresentation('C4 (0 400)@G3')).toHaveLength(3);
+    });
+});

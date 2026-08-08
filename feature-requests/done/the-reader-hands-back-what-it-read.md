@@ -173,3 +173,19 @@ Following `CONTRIBUTING.md`: chord maths and parsing live in `src/lib`, each fil
 ### Base commit
 
 Planned against `a4b9ce5`, the head of `main`. It builds on top of whatever `fix-note-naming` merges as, and rebases onto that.
+
+---
+
+# What was built, and what the builder absorbed
+
+Built on `57259cc`, the head of `main` after `fix-note-naming` merged, rather than on the planned `a4b9ce5`. Nothing in the plan stopped holding; the drift was absorbed as follows.
+
+- **`noteRepresentation.ts` was folded into the printer as planned.** Its writing side now builds nodes — a term anchored to a pitch, a term wrapped in the divisions of its group, a whole number written as its fraction — and hands them to the one printer. `beforeAnAnchor`, which bracketed a lone whole number before an `@`, is gone: the printer's round trip does it. `noteDisplayName` was never in that file, so nothing was taken from `chord-display-decimal-places`.
+- **A lone whole number before an `@` still gets its brackets**, `(435)@C4` rather than `435@C4`, and by the round trip rather than by a rule. It is asserted in the printer's own tests.
+- **The reading lives in `readChordExpression.ts` rather than inside `parseChordInput.ts`.** The printer settles its bracketing by reading text back, and the fold needs the printer to name each note, so reading and printing cannot both sit in the file that folds without the two importing each other. `parseChordInput.ts` holds the fold, composes the two, and keeps its signature; `readChord` is reached through it as the plan says.
+- **`withoutExtraColons` stayed with the reader.** A chord half typed has to read, so the reader tidies colons as it reads; the printer never emits a stray colon, since it prints from whole numbers. `canonicalChordText` gets the tidying by read-then-print and falls back to the text tidy only for text that will not read, as agreed.
+- **The round trip compares shapes, not text.** `4:5:6@C4` reads back as a chord of whole numbers carrying its pitch rather than as terms anchored to it — the second thing the reading order decides — so the two spellings of an anchor count as the one shape, and brackets that hold one term and name no scale count as that term. Without that, `4:5:6` would have gained brackets it does not have today.
+- **A term with both faults is named back by its shape.** Messages about shape now all come from the reading and messages about where a note lands from the fold, so text carrying one of each is told about the shape. No test moved on this; it is stated in `GRAMMAR.md`.
+- **The parser has 120 tests, not the 117 counted at planning time**; `fix-note-naming` added three. The message count the plan corrected still held: four messages had no test anywhere. All twelve are now pinned whole, in the first commit, which touches no source file.
+- **The criterion names the plot and the strip, not the results table.** The results table lists the chords that fit — the realizations on the tab's scale and the answers of the ratio search — so a chord like `19(0 6 11)@G3 C4` never has a row there to be named wrongly in. The plan and the worked examples above say three places; two of them are where the fault was visible, and the criterion says those two.
+- **`drawnChord.ts` needed no change.** The terms and the divisions it draws a general chord under now come out of the tree, so the rule the plan wanted written into it is stated once, where a written form is read.

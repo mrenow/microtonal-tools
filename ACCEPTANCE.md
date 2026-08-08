@@ -198,7 +198,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A ratio chord found by the search is anchored to the fundamental the search worked out, in hertz, that pitch having no other written form. **[test]**
 - A chord written against a base note that does not stand on its own has no written form and cannot be pinned. **[test]**
 - Text naming a chord only against a base note is no chord written out in full and stands for no chord, so nothing stored moves when the base note moves. **[test]**
-- A chord stands on its own exactly when its chain of anchors ends in something absolute, however deep that chain runs: `(0 400 700)@(12(4)@C4)` is a chord written out in full and `(0 400 700)@(12(4))` is not. **[test]**
+- A chord stands on its own exactly when it names the same frequencies whatever the base note is, which is settled by reading it against two pitches far apart rather than by its shape: `(0 400 700)@(12(4)@C4)` is a chord written out in full and `(0 400 700)@(12(4))` is not, and the two differ only in what the anchor turns out to mean. **[test]**
+- A chord is named by every part of the form it is written in, so a chord built from several terms where one of them names its own pitch is drawn under all of it: `19(0 6 11)@G3 C4` reads as it is written, on the plot and in the strip. **[test]** **[browser]**
+- A chord written as one term counted from a pitch is named by its terms, that pitch being the chord's own and shown beside them, so `(0 400 700)@C4` reads `0 400 700`. **[test]**
+- A chord names a scale only where it stands on one, so a chord holding a group of nineteen divisions beside a term standing outside it names no scale. **[test]**
 - A written form sounds at the frequencies it was written from, whatever the tab's fields hold afterwards. **[test]**
 - A control in the chord card puts the chord in the field on the plot, on the first free colour. **[test]** **[browser]**
 - That control shows a minus while a pinned chord already names the field chord's pitches, and pressing it takes that pin away and leaves the chord drawn, the field still holding it. **[test]** **[browser]**
