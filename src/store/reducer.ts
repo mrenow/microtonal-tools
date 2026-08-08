@@ -174,13 +174,14 @@ function changed(state: AppState, action: Action): AppState {
             };
         }
 
-        case 'setTabColor':
-            return {
-                ...state,
-                tabs: state.tabs.map((tab) =>
-                    state.selectedTabIds.includes(tab.id) ? { ...tab, colorSlot: action.colorSlot } : tab,
-                ),
-            };
+        case 'setTabColor': {
+            const tabs = state.tabs.map((tab) =>
+                state.selectedTabIds.includes(tab.id) && tab.colorSlot !== action.colorSlot
+                    ? { ...tab, colorSlot: action.colorSlot }
+                    : tab,
+            );
+            return tabs.some((tab, index) => tab !== state.tabs[index]) ? { ...state, tabs } : state;
+        }
 
         case 'copySelectedTabs':
             return { ...state, copiedTabs: state.tabs.filter((tab) => state.selectedTabIds.includes(tab.id)) };
@@ -237,6 +238,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setNoteVolume':
             return patchActive(state, (tab) => {
+                // A note the tab says nothing about already stands at the volume every note starts at.
+                if ((tab.noteVolumes[action.note] ?? DEFAULT_NOTE_VOLUME) === action.volume) return tab;
+
                 const noteVolumes = [...tab.noteVolumes];
                 while (noteVolumes.length <= action.note) noteVolumes.push(DEFAULT_NOTE_VOLUME);
                 noteVolumes[action.note] = action.volume;
@@ -363,9 +367,17 @@ const heldBy = (entry: RecordedChord) => ({
     referenceText: entry.referenceText,
 });
 
-/** Changes some fields of the tab in front, leaving every other tab alone. */
+/**
+ * Changes some fields of the tab in front, leaving every other tab alone.
+ *
+ * A patch every field of which the tab already holds hands the tab straight back, so that a page
+ * asked for what it already shows is the same page rather than an equal one.
+ */
 const patchTab = (state: AppState, patch: Partial<ChordTab>): AppState =>
-    patchActive(state, (tab) => ({ ...tab, ...patch }));
+    patchActive(state, (tab) => (holdsAlready(tab, patch) ? tab : { ...tab, ...patch }));
+
+const holdsAlready = (tab: ChordTab, patch: Partial<ChordTab>): boolean =>
+    Object.entries(patch).every(([field, value]) => tab[field as keyof ChordTab] === value);
 
 function patchActive(state: AppState, change: (tab: ChordTab) => ChordTab): AppState {
     let changed = false;

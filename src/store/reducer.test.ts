@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_NOTE_VOLUME } from '../lib/chordPlayer';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { activeTabOf, initialState } from './reducer';
 import { apply } from './statesUnderTest';
@@ -589,5 +590,39 @@ describe('decimals every number is shown to', () => {
             { type: 'addTab' },
         );
         expect(state.decimals).toBe(4);
+    });
+});
+
+describe('a page asked for what it already shows', () => {
+    const asking: Action[] = [
+        { type: 'setChordText', chordText: '100, 150, 500, 1200' },
+        { type: 'setReferenceText', referenceText: 'C4' },
+        { type: 'setBeats', beats: '1' },
+        { type: 'setTabName', name: null },
+        { type: 'setIntegerLimit', integerLimit: 64 },
+        { type: 'setToleranceCents', toleranceCents: 25 },
+        { type: 'setDivisions', divisions: 12 },
+        { type: 'setLastPlayed', chord: 'your chord' },
+        { type: 'setTabColor', colorSlot: 0 },
+        { type: 'setNoteVolume', note: 2, volume: DEFAULT_NOTE_VOLUME },
+    ];
+
+    it.each(asking)('hands the same page back for $type', (action) => {
+        const state = apply(initialState(), { type: 'setLastPlayed', chord: 'your chord' });
+        expect(apply(state, action)).toBe(state);
+    });
+
+    it('still changes the page when a field is asked for something else', () => {
+        const state = initialState();
+        expect(apply(state, { type: 'setDivisions', divisions: 19 })).not.toBe(state);
+        expect(apply(state, { type: 'setTabColor', colorSlot: 3 })).not.toBe(state);
+        expect(apply(state, { type: 'setNoteVolume', note: 2, volume: 0.9 })).not.toBe(state);
+    });
+
+    it('leaves a tab that is not picked out at the colour it wears', () => {
+        const two = withTabs(2);
+        const coloured = apply(two, { type: 'setTabColor', colorSlot: 7 });
+        expect(coloured.tabs[0]).toBe(two.tabs[0]);
+        expect(coloured.tabs[1].colorSlot).toBe(7);
     });
 });
