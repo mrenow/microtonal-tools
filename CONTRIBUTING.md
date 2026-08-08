@@ -2,6 +2,12 @@
 
 A change is finished when the app does the new thing, the documents say so, and the gates pass. [ARCHITECTURE.md](ARCHITECTURE.md) says where new code goes.
 
+## Every feature request has its own file
+
+Requests live one per file under [feature-requests](feature-requests), each naming the app area it belongs to. A request picked up for work gains the reading that was agreed with the author, the questions and their answers, and then the plan — all in that same file. A finished one moves to `feature-requests/done` with all of that still attached, so why a landed feature looks the way it does stays readable.
+
+`/feature-pipeline` works through the open requests: it clarifies several at once, then builds them one at a time, each in its own worktree.
+
 ## Every change carries its own tests
 
 Chord maths, parsing, and the sound go in `src/lib`, and each file carries a `.test.ts` beside it. The reducer, the saved-project format, and storage carry theirs beside them in `src/store`. Hooks and components are tested beside them in `src/hooks` and `src/components`, written as `.test.tsx`, which vitest runs against a browser-like page rather than plain node. `src/store/statesUnderTest.ts` holds the pages every test starts from, and `src/store/memoryStorage.ts` stands in for the browser's storage.
