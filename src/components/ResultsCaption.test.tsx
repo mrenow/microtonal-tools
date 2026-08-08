@@ -1,0 +1,128 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { Candidate, SearchResult } from '../lib/findChordRatios';
+import type { SortColumn } from '../store/rememberedState';
+import { ResultsCaption } from './ResultsCaption';
+
+/** A ratio chord the caption only ever counts, so what it holds does not matter here. */
+const aChordThatFits = () => ({}) as Candidate;
+
+type Found = {
+    ratioChords?: number;
+    allThatFit?: boolean;
+    stoppedAtWorkLimit?: boolean;
+};
+
+const searchFinding = ({
+    ratioChords = 0,
+    allThatFit = false,
+    stoppedAtWorkLimit = false,
+}: Found = {}): SearchResult =>
+    ({
+        candidates: Array.from({ length: ratioChords }, aChordThatFits),
+        allThatFit,
+        stoppedAtWorkLimit,
+    }) as SearchResult;
+
+type CaptionState = {
+    scaleChordCount?: number;
+    search?: SearchResult | null;
+    sortColumn?: SortColumn;
+    plotFull?: boolean;
+};
+
+/** What the line under Chords that fit reads, for one state of the search. */
+function captionOver({
+    scaleChordCount = 0,
+    search = null,
+    sortColumn = 'deviation',
+    plotFull = false,
+}: CaptionState = {}): HTMLElement {
+    render(
+        <ResultsCaption
+            scaleChordCount={scaleChordCount}
+            divisions={12}
+            search={search}
+            sortColumn={sortColumn}
+            plotFull={plotFull}
+        />,
+    );
+    return screen.getByTestId('results-caption');
+}
+
+describe('what the line under Chords that fit counts', () => {
+    it('names the chords on the scale before any ratio chord', () => {
+        const caption = captionOver({
+            scaleChordCount: 12,
+            search: searchFinding({ ratioChords: 40 }),
+        });
+
+        expect(caption.textContent).toBe('12 on 12-EDO, then the 40 closest ratio chords that fit.');
+    });
+
+    it('starts at the ratio chords where the scale offers none', () => {
+        const caption = captionOver({ search: searchFinding({ ratioChords: 40 }) });
+
+        expect(caption.textContent).toBe('the 40 closest ratio chords that fit.');
+    });
+
+    it('says a search that left nothing out has all that fit', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 3, allThatFit: true }),
+        });
+
+        expect(caption.textContent).toBe('3 ratio chords, all that fit.');
+    });
+
+    it('reads one ratio chord in the singular', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 1, allThatFit: true }),
+        });
+
+        expect(caption.textContent).toBe('1 ratio chord, all that fit.');
+    });
+
+    it('names the ranking the chords shown were kept by', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 40 }),
+            sortColumn: 'complexity',
+        });
+
+        expect(caption.textContent).toBe('the 40 simplest ratio chords that fit.');
+    });
+
+    it('says no ratio chord fits where the search found none', () => {
+        expect(captionOver({ search: searchFinding() }).textContent).toBe('no ratio chord fits.');
+    });
+
+    it('says the plot is full where no more will go on it', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 2, allThatFit: true }),
+            plotFull: true,
+        });
+
+        expect(caption.textContent).toContain('The plot holds 6; unpin one to add another.');
+    });
+});
+
+describe('what the search did not finish, in the same line', () => {
+    it('says the search stopped at its work limit, after the counts', () => {
+        const caption = captionOver({
+            scaleChordCount: 12,
+            search: searchFinding({ ratioChords: 40, stoppedAtWorkLimit: true }),
+        });
+
+        expect(caption.textContent).toBe(
+            '12 on 12-EDO, then the 40 closest ratio chords that fit. The search stopped at its work' +
+                ' limit, so the chords shown may not be the best that fit. Rank by deviation, or lower' +
+                ' the lowest number limit or the tolerance.',
+        );
+    });
+
+    it('says nothing of the work limit where the search covered everything', () => {
+        const caption = captionOver({ search: searchFinding({ ratioChords: 40 }) });
+
+        expect(screen.queryByTestId('truncation-warning')).toBe(null);
+        expect(caption.textContent).not.toContain('work limit');
+    });
+});

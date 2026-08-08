@@ -2,6 +2,9 @@
 
 .modal {
   width: min(520px, calc(100vw - 32px));
+  /* No taller than the window it opens in, leaving the same 16px above and below that the width
+     already leaves either side. */
+  max-height: calc(100vh - 32px);
   padding: 0;
   color: var(--text-primary);
   background: var(--surface-1);
@@ -10,11 +13,18 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
 }
 
+/* Title above, content below: only the content scrolls when the window is short. */
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
 .modal::backdrop {
   background: rgba(0, 0, 0, 0.38);
 }
 
 .modal__head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -47,13 +57,18 @@
   border-color: var(--hairline);
 }
 
+/* Everything a window is given stands clear of the border here, and scrolls here when it is long. */
 .modal__body {
+  padding: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* One block after another down the window, for content that sets no margins of its own. */
+.modal__stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-  max-height: min(60vh, 460px);
-  overflow-y: auto;
 }
 
 .modal__note {

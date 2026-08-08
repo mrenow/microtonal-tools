@@ -30,7 +30,7 @@ export function CopyProjectDialog({ text, onClose }: CopyProjectDialogProps) {
 
     return (
         <Modal title="The project as text" onClose={onClose}>
-            <div className="modal__body">
+            <div className="modal__stack">
                 <p className="modal__note">
                     Keep this somewhere of your own. Opening it again is "Open from text" in the same
                     menu.
@@ -77,7 +77,7 @@ export function PasteProjectDialog({ onOpen, onClose }: PasteProjectDialogProps)
 
     return (
         <Modal title="Open a project from text" onClose={onClose}>
-            <div className="modal__body">
+            <div className="modal__stack">
                 <p className="modal__note">
                     Paste in a project saved as text or the contents of a project file.
                 </p>

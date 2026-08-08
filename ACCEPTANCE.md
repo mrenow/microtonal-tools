@@ -57,6 +57,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A group of no divisions, a group holding nothing, and brackets that do not match are all turned down. **[test]**
 - A term that is none of these stops the search and is named back to you. **[test]**
 - An empty chord field is a rest: it reads as no notes, reports no problem, and puts no message on the page. Whitespace or commas alone are an empty field. **[test]** **[browser]**
+- The chord field is named by a line under the fields row, saying what it takes, which stays there whatever message is showing above the field. **[test]** **[browser]**
+- What the chord field will not read and what the base note field will not read share the one line above the chord field, the chord field's own being said first where both have something to say. **[test]** **[browser]**
 
 ## Setting the reference pitch
 
@@ -134,6 +136,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab added from the control at the end of the strip takes its place after the last tab; that control sits behind the last tab and scrolls with them. **[test]** **[browser]**
 - A tab added from the control beside the strip takes the place just after the tab it was added from. **[test]** **[browser]**
 - Either way the strip scrolls the new tab into sight. **[browser]**
+- The tabs sit against the top of the chord card with nothing between them, while the strip's step, copy, paste and add controls stand short of it, leaving the page's regular clear space under them. **[browser]**
+- A tab further right than the chord card is wide stands on the page rather than on the card, the strip spanning the page while the card is one column of it. **[browser]**
+- Every pair of neighbours down the page stands the same distance apart, the chord card and Frequency comparison included. **[browser]**
 - The first tab of a first visit opens on an example chord, so the field shows what it takes. **[test]** **[browser]**
 - An empty chord field shows the example chord as its grey text, followed by a note-name and a ratio way of writing a chord, so the field offers what the app itself opened on. **[test]** **[browser]**
 - Moving to the next or previous tab loops at both ends. **[test]** **[browser]**
@@ -176,6 +181,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An exactly just chord is found with zero error, and the pitch it stands on is where the arithmetic says, whether it was placed by the note it is held on or by its fit. **[test]**
 - Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. **[test]**
 - The lowest number limit and the tolerance are set beside the results they widen or narrow. **[browser]**
+- A search that stopped at its work limit says so in the commentary under Chords that fit, beside the lowest number limit and the tolerance it asks the reader to lower. **[test]** **[browser]**
 - With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, the note every chord was held on and missed too far from, or that a chord and reference pitch are still needed.
 - Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. **[test]** **[browser]**
 - A chord's complexity is read off the lowest common multiple of its whole numbers: one, plus each prime that divides it counted as one less than itself, once for every time it divides. `4:5:6` comes to 9 and `4:5:7` to 13. **[test]**
@@ -393,7 +399,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - While it is on, a chord already sounding is played again at once whenever what it sounds at changes: a chord kept, a base note kept, a change taken back or put forward, or a chord picked out of the chord history. **[test]** **[browser]**
 - The chord that is sounding stays the chord that is sounding: one carrying its own pitch goes on sounding it, and the sound never swaps to the chord in the field while the sounding chord can still be worked out. **[test]** **[browser]**
 - A sounding chord that cannot be worked out against what the field now holds gives way to the chord in the field, which the tab then remembers as what it sounds. **[test]**
-- A chord the app cannot read leaves the sound exactly as it was, with the usual notice. **[test]**
+- A chord the app cannot read leaves the sound exactly as it was, and says what it could not read above the chord field. **[test]**
 - The setting neither starts a sound nor stops one: with nothing sounding, every one of those changes is silent. **[test]** **[browser]**
 - A change the sound follows stops a run through the tabs and leaves the chord just played sounding, as reaching for a play control does. **[test]** **[browser]**
 - Moving to another tab is not the field changing, so it plays no chord again and stops no run. **[test]** **[browser]**
@@ -491,7 +497,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An entry the field would not have kept is thrown away by moving tab, as it is by leaving the field any other way. **[test]**
 - Typing and then moving tab is one press of Ctrl+Z, and the press brings that tab back to the front. **[test]** **[browser]**
 - A half-typed chord stands through playing a chord and through a run of the tabs, a run moving the tab in front without the reader having left anything. It waits for its own tab to come round rather than showing against another tab's chord, and is kept by nothing done on any other tab. **[test]** **[browser]**
-- Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut. **[browser]**
+- Undo and redo controls sit in the header, before the ones that open windows, each carrying its shortcut, and their centres line up with the controls beside them though they are the smaller pair. **[browser]**
 - Each is unavailable when there is nothing behind or nothing ahead, so a press that reached something out of sight is told apart from one that reached nothing. **[browser]**
 
 ## Everything on the page comes back on the next visit
@@ -545,12 +551,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A field the earlier version had no answer for takes a value that loses nothing rather than a guess. **[test]**
 - Entries written before the format carried its name are read as its first version, so work saved by earlier releases still opens. **[test]**
 - The same project is written to the browser and to a file, so a file opened in another browser brings the whole page with it. **[test]**
-- Word of a project being saved, opened, or refused shares the message slot with the messages about the chord, and word of something that went well clears itself so it cannot sit over them. **[browser]**
+- Word of a project being saved, opened, or refused stands in the header under the Project Menu that was asked for it. Word of something that went well clears itself after a few seconds; word of a problem waits until something else takes its place. **[test]** **[browser]**
 - A window over the page — the list of projects, or the asking for a name — moves nothing underneath. **[browser]**
 
 ## Reaching the shortcuts
 
 - The shortcuts and how a chord is written are reached from one Help control, in a window over the page. **[browser]**
+- Every window over the page holds its content clear of its border on all four sides. **[browser]**
+- No window is taller than the window it opens in: on a short window its content scrolls under a title that stays put, and on a tall one it shows its whole length. **[browser]**
 - The page itself carries no explanation beyond the labels on its controls. **[browser]**
 - Every shortcut is declared once, in one list. The handler that listens for keys and the list shown on the page both read it, so a shortcut cannot work undocumented or be documented without working. **[test]** **[browser]**
 - No two shortcuts claim the same action. **[test]**
@@ -600,8 +608,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
 - The page is the same height for one result, forty results, and no results. **[browser]**
-- The page is the same height when the chord or the reference pitch cannot be read; the cards keep their frames and hold the message inside. **[browser]**
-- Parse messages and the work-limit message share one slot, so none of them shifts the page by appearing, and the reason nothing is listed sits inside the fixed table window. **[browser]**
+- The page is the same height whether or not the chord reads: the note faders keep the room a fader and the numeral under it take, whether or not there are notes to draw. **[browser]**
+- Each place that carries a message holds one line's height whether or not it has anything to say, so a message appearing or going away moves nothing on the page. **[test]** **[browser]**
+- A message longer than one line takes a second, and the card holding it grows by that one line for as long as it is showing. Nothing else about the page's height depends on what any message says. **[browser]**
+- Every message stands in the place it is about: what the chord field or the base note field will not read, above the chord field; what the search did not finish, in the commentary under Chords that fit; the reason nothing is listed, inside the fixed table window; the reason nothing is drawn, inside the plot; and word of the project, in the header under the Project Menu. No place on the page speaks about anything but itself. **[test]** **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**

@@ -9,7 +9,7 @@ type NewProjectDialogProps = {
 export function NewProjectDialog({ onConfirm, onClose }: NewProjectDialogProps) {
     return (
         <Modal title="Start a new project?" onClose={onClose}>
-            <div className="modal__body">
+            <div className="modal__stack">
                 <p className="modal__note" data-testid="new-project-note">
                     The work on the page is not kept under any name, so it will be gone.
                 </p>

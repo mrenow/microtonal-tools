@@ -12,7 +12,7 @@ A pinned chord is held as the chord it is, written out in full and anchored to a
 
 ## A chord is any mixture of cents, note names, frequencies, and whole numbers
 
-Terms are separated by commas or spaces, and a term carries no spaces of its own. Any mixture of these works in one chord:
+Terms are separated by commas or spaces, and a term carries no spaces of its own. What the field takes is named under the row of fields it leads; anything it or the base note field will not read is said on the line directly above the chord field. Any mixture of these works in one chord:
 
 - **Cents** — `100`, `-50.5`, `0`, against the reference pitch.
 - **Note names** — `C4`, `G#z3`, `Gdb3`, `Bb5`. The octave is the number written against the name; a number parted from it by a sign is an offset, so `Dz-10` is D half-sharp ten cents down. Quarter tones are `z` for a half sharp and `d` for a half flat, and accidentals add up, so `G#z3` is three quarter tones above G3 and `Gdb3` three below.
@@ -65,6 +65,8 @@ The **Project Menu** beside the title holds the rest:
 A project that arrives from outside — a file, a drop, or pasted text — brings no name with it. You are asked what to keep it under, and told if that name is already taken and would be replaced.
 
 A named project follows the page: while it is open, the work is kept under that name as it changes, so there is nothing to remember to press. A file that is not a project of this app, or one written by a later version, is refused rather than half-read.
+
+Word of what became of any of this stands on a line of its own beside the project title, under the menu you asked for it. Word of something that went well clears itself after a few seconds; word of a problem waits there until something else takes its place.
 
 [FORMAT.md](FORMAT.md) states the saved shape field by field, where projects are kept, how one written under an older version is carried forward, and the steps to follow when the shape changes.
 
@@ -130,7 +132,7 @@ Ranking is the same in every tab, and so is how many results are shown.
 - **Put the anchor note in the base note field** — set in the Settings window, off until you turn it on. It changes what the control at the end of a row hands to the fields: with it on, the pitch the chord stands on goes into the base note field and the chord field takes the terms alone, both in one change so one press of Ctrl+Z puts both back. With it off, that pitch stays in the chord text and the base note field is left exactly as it is.
 - **0 cents =** — the pitch that 0 cents means, written as any pitch that stands on its own: a note name, a frequency carrying its unit as `261.63Hz`, either of those with offsets hung on the end as `C4+7` or `A4-3.5hz`, or a step of a scale counted from such a pitch as `19(4)@C4`. A number with no unit is turned down, as is anything that would have to be counted from the base note itself — `5/4`, `+700`, `G` — and anything naming more than one note. Note names are scientific pitch notation: `C4`, `A6`, `F#3`, `Bb5`. Quarter tones are typed as `z` for a half sharp and `d` for a half flat, and accidentals add up — `A#z4` is three quarter tones above A4, `Adb4` three below. They are read in twelve-tone equal temperament against A4 at 440 Hz. This pitch sets where the chord sounds and what each chord's fundamental frequency comes out as.
 
-Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords share the plot at once. Every card keeps a fixed height, so pinning a chord or running a new search never moves the page.
+Click any row to draw it — a realization on your scale or a ratio chord, either way; up to six chords share the plot at once. Every card keeps a fixed height, so pinning a chord or running a new search never moves the page. Every place that carries a message keeps its line whether or not there is anything to say, so a message coming or going moves nothing either; a message too long for one line takes a second, and the card holding it grows by that line for as long as it shows.
 
 ## Running it
 

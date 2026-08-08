@@ -16,12 +16,18 @@ type CardState = {
     sounding?: boolean;
     nothingToPlay?: boolean;
     pinning?: PinningTheFieldsChord;
+    problem?: string | null;
 };
 
 /** The chord card over a page of work, with the tabs it can be sent between afterwards. */
 function cardOver(
     work: AppState,
-    { sounding = false, nothingToPlay = false, pinning = { state: 'noChord' } }: CardState = {},
+    {
+        sounding = false,
+        nothingToPlay = false,
+        pinning = { state: 'noChord' },
+        problem = null,
+    }: CardState = {},
 ) {
     let dispatchTo: (action: StoreAction) => void = () => {};
     const pinned: string[] = [];
@@ -38,6 +44,7 @@ function cardOver(
                     stale={false}
                     nothingToPlay={nothingToPlay}
                     pinning={pinning}
+                    problem={problem}
                     onTogglePinned={(chord) => pinned.push(chord)}
                     onPlay={() => {}}
                     onBend={(bendCents) => bent.push(bendCents)}
@@ -56,6 +63,7 @@ function cardOver(
         bendSlider: () => screen.getByTestId('bend') as HTMLInputElement,
         glidesIn: () => screen.getByTestId('glides-in') as HTMLInputElement,
         bendField: () => screen.getByTestId('bend-cents') as HTMLInputElement,
+        problemLine: () => screen.getByTestId('chord-field-problem'),
         bentTo: () => bent,
         pinnedByPressing: () => pinned,
         act: (action: Action) => act(() => dispatchTo(action)),
@@ -107,6 +115,66 @@ describe('the grey text of an empty chord field', () => {
 
         expect(card.field().placeholder).toContain('C4, E4, G4');
         expect(card.field().placeholder).toContain('4:5:6');
+    });
+});
+
+describe('what the chord field will not read, above the field', () => {
+    it('says what could not be read on the line above the field', () => {
+        const card = cardOver(initialState(), {
+            problem: '"bananas" is not a step, a note, a frequency, or a ratio',
+        });
+
+        expect(card.problemLine().textContent).toBe(
+            '"bananas" is not a step, a note, a frequency, or a ratio',
+        );
+    });
+
+    it('draws it as a problem rather than as ordinary text', () => {
+        const card = cardOver(initialState(), { problem: 'Give a frequency in Hz or a note like C4' });
+
+        expect(card.problemLine().className).toContain('notice--error');
+    });
+
+    it('keeps its line with nothing to say, above the row the field leads', () => {
+        const card = cardOver(initialState());
+
+        expect(card.problemLine().textContent).toBe('');
+        expect(card.problemLine().compareDocumentPosition(card.field())).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+    });
+
+    it('is tied to the chord field while it is showing', () => {
+        const card = cardOver(initialState(), { problem: '"x" is not a frequency' });
+
+        expect(card.field().getAttribute('aria-describedby')).toBe(
+            card.problemLine().getAttribute('id'),
+        );
+    });
+
+    it('is tied to nothing while there is nothing to say', () => {
+        const card = cardOver(initialState());
+
+        expect(card.field().getAttribute('aria-describedby')).toBe(null);
+    });
+});
+
+describe('what the chord field takes, under the row of fields', () => {
+    it('names the chord field, whatever message stands above it', () => {
+        const card = cardOver(initialState(), { problem: '"x" is not a frequency' });
+
+        expect(card.field().labels?.[0]?.textContent?.trim()).toBe(
+            'Chord in cents, notes, or whole numbers',
+        );
+    });
+
+    it('stands after the row of fields rather than above the field', () => {
+        const card = cardOver(initialState());
+        const label = card.field().labels?.[0] as HTMLElement;
+
+        expect(label.compareDocumentPosition(card.bendSlider())).toBe(
+            Node.DOCUMENT_POSITION_PRECEDING,
+        );
     });
 });
 

@@ -7,6 +7,8 @@ import { NoteVolumes } from './components/NoteVolumes';
 import { CloseTabButton } from './components/CloseTabButton';
 import { HelpMenu } from './components/HelpMenu';
 import { ProjectMenu } from './components/ProjectMenu';
+import { ProjectWord } from './components/ProjectWord';
+import { ResultsCaption } from './components/ResultsCaption';
 import { SettingsMenu } from './components/SettingsMenu';
 import { SearchSettings } from './components/SearchSettings';
 import { SoundView } from './components/SoundView';
@@ -26,34 +28,10 @@ import { useTabNames } from './hooks/useTabNames';
 import { chordInTheFields } from './lib/chordRepresentation';
 import { noteFrequencies, RETUNE_SECONDS } from './lib/chordPlayer';
 import { sameSoundedChord, YOUR_CHORD } from './lib/soundedChord';
-import { MAX_PINNED } from './lib/seriesColors';
 import { useHotkeys } from './lib/useHotkeys';
 import { usePlayer } from './lib/usePlayer';
-import type { SearchResult } from './lib/findChordRatios';
-import { loudnessOf, type SortColumn } from './store/rememberedState';
+import { loudnessOf } from './store/rememberedState';
 import { useActiveTab, useAppState, useChangesEitherSide, useDispatch } from './store/useStore';
-
-/** What the ratio chords listed were kept by, in the words of the column they are ranked by. */
-const KEPT_BY: Record<SortColumn, string> = {
-    deviation: 'closest',
-    complexity: 'simplest',
-    cycle: 'soonest-repeating',
-};
-
-/**
- * What the caption says of the ratio chords listed: how many, and what they were kept by.
- *
- * A search that finished without filling the list has every chord that fits on the page, and says
- * so rather than naming a ranking that left nothing out.
- */
-function ratioChordsKept(search: SearchResult | null, sortColumn: SortColumn): string {
-    if (!search || search.candidates.length === 0) return 'no ratio chord fits.';
-    const kept = search.candidates.length;
-    const chords = `ratio chord${kept === 1 ? '' : 's'}`;
-    return search.allThatFit
-        ? `${kept} ${chords}, all that fit.`
-        : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} that fit.`;
-}
 
 /**
  * Why the table lists nothing: the settings that found no chord, and the note every chord was held
@@ -183,27 +161,9 @@ export default function App() {
         }
     };
 
-    const notice = message ? (
-        <span
-            className={`notice${message.problem ? ' notice--error' : ''}`}
-            data-testid="project-message"
-        >
-            {message.text}
-        </span>
-    ) : parsed.error ? (
-        <span className="notice notice--error" data-testid="input-error">
-            {parsed.error}
-        </span>
-    ) : reference.error ? (
-        <span className="notice notice--error" data-testid="reference-error">
-            {reference.error}
-        </span>
-    ) : search?.stoppedAtWorkLimit ? (
-        <span className="notice" data-testid="truncation-warning">
-            The search stopped at its work limit, so the chords shown may not be the best that fit.
-            Rank by deviation, or lower the lowest number limit or the tolerance.
-        </span>
-    ) : null;
+    // One line above the chord field carries anything about what the chord sounds, the chord field's
+    // own reading coming first where the base note field has something to say as well.
+    const chordProblem = parsed.error ?? reference.error;
 
     // The plot draws whatever there is to draw: the chord in the field, the pinned chords, and the
     // chord this tab sounds. Only a page with none of them falls back to its message.
@@ -232,66 +192,67 @@ export default function App() {
     return (
         <div className="app">
             <header className="app__header">
-                <h1>Chord ratio finder</h1>
-                <div className="app__menus">
-                    <UndoButtons
-                        changesEitherSide={changesEitherSide}
-                        onUndo={takeBack}
-                        onRedo={bringForward}
-                    />
-                    <HelpMenu />
-                    <SettingsMenu />
-                    <ProjectMenu onMessage={setMessage} />
+                <div className="app__header-row">
+                    <h1>Chord ratio finder</h1>
+                    <div className="app__menus">
+                        <UndoButtons
+                            changesEitherSide={changesEitherSide}
+                            onUndo={takeBack}
+                            onRedo={bringForward}
+                        />
+                        <HelpMenu />
+                        <SettingsMenu />
+                        <ProjectMenu onMessage={setMessage} />
+                    </div>
                 </div>
+                <ProjectWord message={message} />
             </header>
 
             <SoundBar autoplay={autoplay} />
 
             <TabStrip namesById={namesById} />
 
-            <section>
-                <div className="input-row">
-                    <div className="card controls-card">
-                        <CloseTabButton
-                            tabName={namesById[tab.id] ?? 'current'}
-                            canClose={state.tabs.length > 1}
-                            onClose={() => dispatch({ type: 'closeActiveTab' })}
+            <div className="input-row">
+                <div className="card controls-card">
+                    <CloseTabButton
+                        tabName={namesById[tab.id] ?? 'current'}
+                        canClose={state.tabs.length > 1}
+                        onClose={() => dispatch({ type: 'closeActiveTab' })}
+                    />
+                    <ChordInput
+                        referenceHz={reference.hz}
+                        sounding={player.sounding !== null}
+                        stale={player.sounding !== null && !soundIsYourChord}
+                        nothingToPlay={yourFrequencies.length === 0}
+                        pinning={pinningTheFieldsChord}
+                        problem={chordProblem}
+                        onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
+                        onPlay={() => {
+                            autoplay.interrupt();
+                            if (player.sounding !== null) {
+                                player.stop();
+                                return;
+                            }
+                            if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
+                        }}
+                        onBend={soundAtBend}
+                    />
+                    <div className="volumes-row">
+                        <ChordVolume
+                            frequencies={yourFrequencies}
+                            onLoudnessChanged={player.soundAtVolumes}
                         />
-                        <ChordInput
-                            referenceHz={reference.hz}
-                            sounding={player.sounding !== null}
-                            stale={player.sounding !== null && !soundIsYourChord}
-                            nothingToPlay={yourFrequencies.length === 0}
-                            pinning={pinningTheFieldsChord}
-                            onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
-                            onPlay={() => {
-                                autoplay.interrupt();
-                                if (player.sounding !== null) {
-                                    player.stop();
-                                    return;
-                                }
-                                if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
-                            }}
-                            onBend={soundAtBend}
+                        <NoteVolumes
+                            noteNames={yourNotes.map((note) =>
+                                showChord.written(note.written.display, reference.hz),
+                            )}
+                            onVolumesChanged={player.soundAtVolumes}
                         />
-                        <div className="volumes-row">
-                            <ChordVolume
-                                frequencies={yourFrequencies}
-                                onLoudnessChanged={player.soundAtVolumes}
-                            />
-                            <NoteVolumes
-                                noteNames={yourNotes.map((note) =>
-                                    showChord.written(note.written.display, reference.hz),
-                                )}
-                                onVolumesChanged={player.soundAtVolumes}
-                            />
-                        </div>
                     </div>
-
-                    <SoundView player={player} />
                 </div>
-                <div className="notice-slot">{notice}</div>
-            </section>
+
+                <SoundView player={player} />
+            </div>
 
             <section className="card">
                 <h2>Frequency comparison</h2>
@@ -328,12 +289,13 @@ export default function App() {
                         )}
                     />
                 </div>
-                <p className="results__caption">
-                    {scaleChordCount > 0 &&
-                        `${scaleChordCount} on ${tab.divisions}-EDO, then `}
-                    {ratioChordsKept(search, state.sortColumn)}
-                    {plotFull && ` The plot holds ${MAX_PINNED}; unpin one to add another.`}
-                </p>
+                <ResultsCaption
+                    scaleChordCount={scaleChordCount}
+                    divisions={tab.divisions}
+                    search={search}
+                    sortColumn={state.sortColumn}
+                    plotFull={plotFull}
+                />
                 <CandidateTable
                     rows={rows}
                     pinSlots={pinSlots}

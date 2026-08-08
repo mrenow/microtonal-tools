@@ -36,7 +36,7 @@ export function OpenProjectDialog({
 
     return (
         <Modal title="Open a project" onClose={onClose}>
-            <div className="modal__body">
+            <div className="modal__stack">
                 {projects.length === 0 ? (
                     <p className="modal__note" data-testid="no-projects">
                         No project is kept in this browser yet. Save the work on the page under a name and
