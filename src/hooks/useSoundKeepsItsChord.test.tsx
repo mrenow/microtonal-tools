@@ -3,6 +3,7 @@ import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { parseChordInput } from '../lib/parseChordInput';
+import { chordRepresentationOf, frequenciesOfRepresentation } from '../lib/chordRepresentation';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
@@ -42,8 +43,19 @@ function playerUnderTest(): Player & { sounded: Sounded[] } {
 
 /** A page whose fields can be committed into, with what the sound is called followed as it moves. */
 function pageWith(...actions: Action[]) {
+    return pageWriting(chordRepresentationOf, ...actions);
+}
+
+/** The same page, with the written form of the chord in the field given by the test. */
+function pageWriting(
+    writtenForm: (chordText: string, referenceText: string) => string | null,
+    ...actions: Action[]
+) {
     const player = playerUnderTest();
     let dispatchTo: (action: StoreAction) => void = () => {};
+    // The page draws again whenever the player is asked for something, as it does where what is
+    // sounding is held by the page itself.
+    let drawAgain: () => void = () => {};
 
     let lastPlayed: string | null = null;
 
@@ -52,7 +64,12 @@ function pageWith(...actions: Action[]) {
         lastPlayed = tab.lastPlayed;
         const referenceHz = readFixedNoteExpression(tab.referenceText).hz;
         const notes = parseChordInput(tab.chordText, referenceHz).notes?.map((note) => note.cents) ?? null;
-        useSoundKeepsItsChord(notes, referenceHz, player);
+        useSoundKeepsItsChord(
+            notes,
+            referenceHz,
+            writtenForm(tab.chordText, tab.referenceText),
+            player,
+        );
         return null;
     }
 
@@ -60,6 +77,8 @@ function pageWith(...actions: Action[]) {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
+        const [, drawnAgain] = useReducer((times: number) => times + 1, 0);
+        drawAgain = drawnAgain;
         const dispatch = stamping(stamp);
         dispatchTo = dispatch;
         return (
@@ -82,7 +101,10 @@ function pageWith(...actions: Action[]) {
         act: (action: StoreAction) => act(() => dispatchTo(action)),
         /** Starts a chord under the name it is played by, as pressing a play control does. */
         start: (chord: string, frequencies: number[]) =>
-            act(() => player.play(chord, frequencies)),
+            act(() => {
+                player.play(chord, frequencies);
+                drawAgain();
+            }),
     };
 }
 
@@ -94,8 +116,27 @@ const YOUR_TRIAD_HZ = [261.6255653005986, 329.6275569128699, 391.99543598174927]
 const RETUNED_HZ = [261.6255653005986, 326.97270111135157, 392.4485485448408];
 
 describe('what the sound is called as the chord field moves', () => {
-    it('calls a chord of its own what is sounding once the field is kept off it', () => {
+    it('calls what is sounding by its written form once the field is kept off it', () => {
         const page = pageWith(yourTriad);
+        page.start(YOUR_CHORD, YOUR_TRIAD_HZ);
+        page.act({ type: 'setChordText', chordText: '0, 386, 702' });
+
+        expect(page.player.sounding).toBe('(0 400 700)@C4');
+    });
+
+    it('writes it down at the pitches it is sounding, so it reads back to them', () => {
+        const page = pageWith(yourTriad);
+        page.start(YOUR_CHORD, YOUR_TRIAD_HZ);
+        page.act({ type: 'setChordText', chordText: '0, 386, 702' });
+
+        const written = frequenciesOfRepresentation(page.player.sounding ?? '') ?? [];
+        expect(written.map((hz) => Math.round(hz * 1e5))).toEqual(
+            YOUR_TRIAD_HZ.map((hz) => Math.round(hz * 1e5)),
+        );
+    });
+
+    it('keeps the marker, and writes nothing down, where the field chord has no written form', () => {
+        const page = pageWriting(() => null, yourTriad);
         page.start(YOUR_CHORD, YOUR_TRIAD_HZ);
         page.act({ type: 'setChordText', chordText: '0, 386, 702' });
 
@@ -121,12 +162,12 @@ describe('what the sound is called as the chord field moves', () => {
         expect(page.player.sounded.length).toBe(1);
     });
 
-    it('calls a chord of its own what is sounding once the base note is kept', () => {
+    it('calls what is sounding by its written form once the base note is kept', () => {
         const page = pageWith(yourTriad);
         page.start(YOUR_CHORD, YOUR_TRIAD_HZ);
         page.act({ type: 'setReferenceText', referenceText: 'A4' });
 
-        expect(page.player.sounding).toBe(CHORD_WITH_NO_WRITTEN_FORM);
+        expect(page.player.sounding).toBe('(0 400 700)@C4');
     });
 
     it('leaves the sound called what it was called while the field holds no chord that reads', () => {
@@ -145,7 +186,7 @@ describe('what the sound is called as the chord field moves', () => {
         expect(page.player.sounded).toEqual([]);
     });
 
-    it('calls a chord of its own what is sounding on coming to a tab holding another chord', () => {
+    it('calls what is sounding by its written form on coming to a tab holding another chord', () => {
         const page = pageWith(yourTriad, { type: 'addTab' }, {
             type: 'setChordText',
             chordText: '0, 386, 702',
@@ -153,7 +194,7 @@ describe('what the sound is called as the chord field moves', () => {
         page.start(YOUR_CHORD, RETUNED_HZ);
         page.act({ type: 'stepTab', by: -1 });
 
-        expect(page.player.sounding).toBe(CHORD_WITH_NO_WRITTEN_FORM);
+        expect(page.player.sounding).toBe('(0 386 702)@C4');
     });
 
     it('never remembers a chord of its own as what the tab sounds on arrival', () => {
@@ -161,7 +202,7 @@ describe('what the sound is called as the chord field moves', () => {
         page.start(YOUR_CHORD, YOUR_TRIAD_HZ);
         page.act({ type: 'setChordText', chordText: '0, 386, 702' });
 
-        expect(page.player.sounding).toBe(CHORD_WITH_NO_WRITTEN_FORM);
+        expect(page.player.sounding).toBe('(0 400 700)@C4');
         expect(page.lastPlayed()).toBe(YOUR_CHORD);
     });
 

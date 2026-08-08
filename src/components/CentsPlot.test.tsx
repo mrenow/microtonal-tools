@@ -1,66 +1,72 @@
 import { render, screen } from '@testing-library/react';
-import { useReducer } from 'react';
+import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
-import { drawnChordOfRepresentation, type PinnedChord } from '../lib/drawnChord';
+import { YOUR_CHORD } from '../lib/soundedChord';
+import { useChordsThatFit } from '../hooks/useChordsThatFit';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
-import { MAJOR_TRIAD, storeHolding } from '../store/statesUnderTest';
+import type { Action } from '../store/rememberedState';
+import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
-import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
 import { CentsPlot } from './CentsPlot';
-
-const C4 = 261.6255653005986;
 
 /** C4, E4 and G4 typed as the names they are, so each note is named by the term that placed it. */
 const YOUR_TRIAD = 'C4, E4, G4';
 
-const notesOf = (chordText: string): ParsedNote[] =>
-    parseChordInput(chordText, C4, 'C4').notes ?? [];
-
-const majorTriadPinned = (): PinnedChord => {
-    const chord = drawnChordOfRepresentation(MAJOR_TRIAD, C4);
-    if (!chord) throw new Error('the major triad reads as a chord');
-    return { chord, slot: 0 };
-};
+const typing = (chordText: string): Action => ({ type: 'setChordText', chordText });
+const pinning = (chord: string): Action => ({ type: 'togglePinned', chord });
 
 type PlotState = {
+    /** What the chord field holds, which is the strip's first entry. */
     yourChordText?: string;
-    pinned?: PinnedChord[];
+    /** Everything else done to the page before it is drawn. */
+    actions?: Action[];
     soundingChord?: string | null;
 };
 
 /** The frequency comparison plot over a page of work, with what it was asked to play recorded. */
-function plotShowing({ yourChordText = YOUR_TRIAD, pinned = [], soundingChord = null }: PlotState = {}) {
+function plotShowing({ yourChordText = YOUR_TRIAD, actions = [], soundingChord = null }: PlotState = {}) {
     const played: { chord: string; frequencies: number[] }[] = [];
+    const pinnedByPressing: string[] = [];
 
-    function Page() {
+    function Plot() {
+        const { yourNotes, entries, reference } = useChordsThatFit(soundingChord);
+        return (
+            <CentsPlot
+                yourNotes={yourNotes}
+                entries={entries}
+                referenceHz={reference.hz ?? 0}
+                onPlay={(chord, frequencies) => played.push({ chord, frequencies })}
+                onPin={(chord) => pinnedByPressing.push(chord)}
+                onUnpin={() => {}}
+                onPutInField={() => {}}
+                onSoundNote={() => {}}
+            />
+        );
+    }
+
+    function Page({ children }: { children: ReactNode }) {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
-            startingFrom(initialState()),
+            startingFrom(apply(initialState(), typing(yourChordText), ...actions)),
         );
         return (
             <StoreContext.Provider value={storeHolding(history, stamping(stamp))}>
-                <CentsPlot
-                    yourNotes={notesOf(yourChordText)}
-                    pinned={pinned}
-                    referenceHz={C4}
-                    soundingChord={soundingChord}
-                    selectedChord={null}
-                    selectedOffPlot={null}
-                    yourChordText={yourChordText}
-                    onPlay={(chord, frequencies) => played.push({ chord, frequencies })}
-                    onUnpin={() => {}}
-                    onPutInField={() => {}}
-                    onSoundNote={() => {}}
-                />
+                {children}
             </StoreContext.Provider>
         );
     }
 
-    render(<Page />);
+    render(
+        <Page>
+            <Plot />
+        </Page>,
+    );
 
     return {
         played,
+        pinnedByPressing,
+        entries: () => [...document.querySelectorAll('.strip__item')],
+        named: () => [...document.querySelectorAll('.strip__notation')].map((at) => at.textContent),
         yourPlayControl: () => screen.queryByRole('button', { name: 'Play C4 E4 G4' }),
         yourStopControl: () => screen.queryByRole('button', { name: 'Stop C4 E4 G4' }),
     };
@@ -99,38 +105,71 @@ describe('the play control on the chord in the field', () => {
     });
 
     it('shows a play while a pinned chord is sounding', () => {
-        const plot = plotShowing({ pinned: [majorTriadPinned()], soundingChord: MAJOR_TRIAD });
-
-        expect(plot.yourPlayControl()).not.toBe(null);
-    });
-
-    it('shows a play while a chord of its own is sounding', () => {
-        const plot = plotShowing({ soundingChord: CHORD_WITH_NO_WRITTEN_FORM });
+        const plot = plotShowing({ actions: [pinning(MAJOR_TRIAD)], soundingChord: MAJOR_TRIAD });
 
         expect(plot.yourPlayControl()).not.toBe(null);
     });
 
     it('goes with the entry while the field holds no chord that reads', () => {
-        const plot = plotShowing({ yourChordText: '', pinned: [majorTriadPinned()] });
+        const plot = plotShowing({ yourChordText: '', actions: [pinning(MAJOR_TRIAD)] });
 
         expect(plot.yourPlayControl()).toBe(null);
         expect(screen.getByRole('button', { name: 'Play 4:5:6' })).not.toBe(null);
     });
 });
 
-/** A chord standing on its own, pinned on the first colour. */
-const pinnedChord = (representation: string): PinnedChord => {
-    const chord = drawnChordOfRepresentation(representation, C4);
-    if (!chord) throw new Error(`"${representation}" reads as a chord`);
-    return { chord, slot: 0 };
-};
+describe('the strip is drawn from the chords it lists', () => {
+    it('leads with the chord in the field, then the pinned chords in pin order', () => {
+        const plot = plotShowing({
+            actions: [pinning('4:5:6@440Hz'), pinning(MAJOR_TRIAD)],
+        });
+
+        expect(plot.named()).toEqual(['C4 E4 G4', '4:5:6@440Hz', '4:5:6']);
+    });
+
+    it('gives the chord in the field one entry, still first, once it is pinned', () => {
+        const plot = plotShowing({
+            yourChordText: '0, 400, 700',
+            actions: [pinning('(0 400 700)@C4')],
+        });
+
+        expect(plot.entries()).toHaveLength(1);
+        expect(plot.entries()[0].querySelector('.strip__key')).not.toBe(null);
+        expect(screen.queryByRole('button', { name: /^Take/ })).not.toBe(null);
+    });
+
+    it('lists the chord the tab sounds behind a dashed key, drawn beneath the pins', () => {
+        const plot = plotShowing({
+            actions: [pinning('4:5:6@440Hz'), { type: 'setLastPlayed', chord: MAJOR_TRIAD }],
+        });
+        const labels = [...document.querySelectorAll('.lane-label')].map(
+            (label) => label.lastChild?.textContent,
+        );
+
+        expect(plot.named()).toEqual(['C4 E4 G4', '4:5:6@440Hz', '4:5:6']);
+        expect(plot.entries()[2].querySelector('.strip__key--off-plot')).not.toBe(null);
+        expect(labels).toEqual(['C4 E4 G4', '4:5:6@440Hz', '4:5:6']);
+    });
+
+    it('lists a chord of its own while it sounds, and draws no row for it', () => {
+        const plot = plotShowing({ yourChordText: '0, 386, 702', soundingChord: '(0 400 700)@C4' });
+        const labels = [...document.querySelectorAll('.lane-label')].map(
+            (label) => label.lastChild?.textContent,
+        );
+
+        expect(plot.named()).toEqual(['C4 386 702', '0 400 700']);
+        expect(plot.entries()[1].querySelector('.strip__key--off-plot')).not.toBe(null);
+        expect(screen.queryByRole('button', { name: 'Stop 0 400 700' })).not.toBe(null);
+        expect(labels).toEqual(['C4 386 702']);
+    });
+});
 
 /** A chord whose notes carry more decimals than the page shows. */
 const A_LONG_CHORD = '(0 435.126 702.9999)@C4';
 
 describe('a chord and a note are drawn to the decimals shown', () => {
     it('draws a pinned chord shortened, and gives it in full on hovering it', () => {
-        plotShowing({ pinned: [pinnedChord(A_LONG_CHORD)] });
+        plotShowing({ actions: [pinning(A_LONG_CHORD)] });
         const named = [...document.querySelectorAll('.strip__notation')].at(-1);
 
         expect(named?.textContent).toBe('0 435.13 703');
@@ -138,7 +177,7 @@ describe('a chord and a note are drawn to the decimals shown', () => {
     });
 
     it('labels the row of a pinned chord with the same shortened notes', () => {
-        plotShowing({ pinned: [pinnedChord(A_LONG_CHORD)] });
+        plotShowing({ actions: [pinning(A_LONG_CHORD)] });
         const label = [...document.querySelectorAll('.lane-label')].at(-1);
 
         expect(label?.lastChild?.textContent).toBe('0 435.13 703');
@@ -163,7 +202,7 @@ describe('a chord played on a scale reads as one run of text', () => {
     const ON_NINETEEN = '19(0 6 11)@C4';
 
     it('leads its steps with the divisions they are counted on, in the strip and on its row', () => {
-        plotShowing({ pinned: [pinnedChord(ON_NINETEEN)] });
+        plotShowing({ actions: [pinning(ON_NINETEEN)] });
         const named = [...document.querySelectorAll('.strip__notation')].at(-1);
         const label = [...document.querySelectorAll('.lane-label')].at(-1);
 
@@ -172,7 +211,7 @@ describe('a chord played on a scale reads as one run of text', () => {
     });
 
     it('is quoted by that same text where an entry says what pressing it does', () => {
-        plotShowing({ pinned: [pinnedChord(ON_NINETEEN)] });
+        plotShowing({ actions: [pinning(ON_NINETEEN)] });
 
         expect(screen.queryByRole('button', { name: 'Take 19(0 6 11) off the plot' })).not.toBe(null);
         expect(screen.queryByRole('button', { name: 'Play 19(0 6 11)' })).not.toBe(null);
@@ -184,17 +223,11 @@ describe('a chord played on a scale reads as one run of text', () => {
 
 describe('two pinned chords standing on different pitches', () => {
     it('are told apart by the anchor each of them carries, none being added by the strip', () => {
-        plotShowing({
-            pinned: [
-                { chord: pinnedChord('19(0 6 11)@C4').chord, slot: 0 },
-                { chord: pinnedChord('19(0 6 11)@A4').chord, slot: 1 },
-            ],
+        const plot = plotShowing({
+            actions: [pinning('19(0 6 11)@C4'), pinning('19(0 6 11)@A4')],
         });
-        const named = [...document.querySelectorAll('.strip__notation')].map(
-            (entry) => entry.textContent,
-        );
 
-        expect(named).toContain('19(0 6 11)');
-        expect(named).toContain('19(0 6 11)@A4');
+        expect(plot.named()).toContain('19(0 6 11)');
+        expect(plot.named()).toContain('19(0 6 11)@A4');
     });
 });

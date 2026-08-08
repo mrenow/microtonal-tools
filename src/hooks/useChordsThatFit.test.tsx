@@ -7,14 +7,20 @@ import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
-import { useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
+import { CHORD_WITH_NO_WRITTEN_FORM } from '../lib/soundedChord';
+import { takesALane, useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
 
 /** Reads the hook against a page set up by these actions, once the effects have settled. */
 function reading(...actions: Action[]): ChordsThatFit {
+    return readingWhileSounding(null, ...actions);
+}
+
+/** The same, with a chord sounding, which the strip lists when nothing else holds it. */
+function readingWhileSounding(soundingChord: string | null, ...actions: Action[]): ChordsThatFit {
     let read: ChordsThatFit | null = null;
 
     function Reader() {
-        read = useChordsThatFit();
+        read = useChordsThatFit(soundingChord);
         return null;
     }
 
@@ -232,34 +238,6 @@ describe('the chords that fit what is in the field', () => {
         expect(rows).toEqual([]);
     });
 
-    it('hands over the chord this tab sounds on arrival while the plot draws none of it', () => {
-        const { selectedOffPlot } = reading(justTriad, {
-            type: 'setLastPlayed',
-            chord: MAJOR_TRIAD,
-        });
-
-        expect(selectedOffPlot?.representation).toBe(MAJOR_TRIAD);
-    });
-
-    it('leaves the chord sounded on arrival to the plot once it is drawn there', () => {
-        const { selectedOffPlot } = reading(
-            justTriad,
-            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
-            { type: 'togglePinned', chord: MAJOR_TRIAD },
-        );
-
-        expect(selectedOffPlot).toBeNull();
-    });
-
-    it('hands over no chord while the typed one is what sounds on arrival', () => {
-        const { selectedOffPlot } = reading(justTriad, {
-            type: 'setLastPlayed',
-            chord: 'your chord',
-        });
-
-        expect(selectedOffPlot).toBeNull();
-    });
-
     it('says when the plot holds as many chords as it has colours for', () => {
         const empty: AppState = initialState();
         expect(empty.tabs[0].pinnedChords.every((chord) => chord === null)).toBe(true);
@@ -279,6 +257,125 @@ describe('the chord in the field written out in full', () => {
         expect(reading({ type: 'setChordText', chordText: '' }).yourChordRepresentation).toBeNull();
         expect(reading({ type: 'setChordText', chordText: 'nonsense' }).yourChordRepresentation)
             .toBeNull();
+    });
+});
+
+describe('the chords the strip lists', () => {
+    const YOUR_TRIAD = '(0 386.31 701.96)@C4';
+    const written = (fit: ChordsThatFit) => fit.entries.map((entry) => entry.representation);
+
+    it('gives the chord in the field the first entry, behind no pin', () => {
+        const fit = reading(justTriad);
+
+        expect(written(fit)).toEqual([YOUR_TRIAD]);
+        expect(fit.entries[0].held).toEqual({
+            inTheField: true,
+            soundedOnArrival: false,
+            nowSounding: false,
+        });
+        expect(fit.entries[0].pinSlot).toBe(-1);
+        expect(takesALane(fit.entries[0])).toBe(false);
+    });
+
+    it('keeps that one entry first, on its colour, once the field chord is pinned', () => {
+        const fit = reading(justTriad, { type: 'togglePinned', chord: MAJOR_TRIAD }, {
+            type: 'togglePinned',
+            chord: YOUR_TRIAD,
+        });
+
+        expect(written(fit)).toEqual([YOUR_TRIAD, MAJOR_TRIAD]);
+        expect(fit.entries[0].pinSlot).toBe(1);
+        expect(fit.entries[0].held.inTheField).toBe(true);
+        expect(takesALane(fit.entries[0])).toBe(true);
+    });
+
+    it('lists the chord the tab sounds after the pins, and draws it', () => {
+        const fit = reading(
+            justTriad,
+            { type: 'togglePinned', chord: '4:5:6@440Hz' },
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+        );
+
+        expect(written(fit)).toEqual([YOUR_TRIAD, '4:5:6@440Hz', MAJOR_TRIAD]);
+        expect(fit.entries[2].held.soundedOnArrival).toBe(true);
+        expect(fit.entries[2].pinSlot).toBe(-1);
+        expect(takesALane(fit.entries[2])).toBe(true);
+    });
+
+    it('gives a pinned chord the tab sounds one entry, in pin order', () => {
+        const fit = reading(
+            justTriad,
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+        );
+
+        expect(written(fit)).toEqual([YOUR_TRIAD, MAJOR_TRIAD]);
+        expect(fit.entries[1].pinSlot).toBe(0);
+        expect(fit.entries[1].held.soundedOnArrival).toBe(true);
+    });
+
+    it('gives the field chord and the chord the tab sounds one entry where they are one chord', () => {
+        const fit = reading(justTriad, { type: 'setLastPlayed', chord: '(0 386.31 701.96)@C4' });
+
+        expect(written(fit)).toEqual([YOUR_TRIAD]);
+        expect(fit.entries[0].held).toEqual({
+            inTheField: true,
+            soundedOnArrival: true,
+            nowSounding: false,
+        });
+    });
+
+    it('takes the chord field itself as the arrival slot pointing at the first entry', () => {
+        const fit = reading(justTriad, { type: 'setLastPlayed', chord: 'your chord' });
+
+        expect(written(fit)).toEqual([YOUR_TRIAD]);
+        expect(fit.entries[0].held.soundedOnArrival).toBe(true);
+    });
+
+    it('lists a chord of its own while it sounds, and draws no row for it', () => {
+        const fit = readingWhileSounding(MAJOR_TRIAD, justTriad);
+
+        expect(written(fit)).toEqual([YOUR_TRIAD, MAJOR_TRIAD]);
+        expect(fit.entries[1].held).toEqual({
+            inTheField: false,
+            soundedOnArrival: false,
+            nowSounding: true,
+        });
+        expect(takesALane(fit.entries[1])).toBe(false);
+    });
+
+    it('says a pinned chord is sounding on its own entry rather than adding another', () => {
+        const fit = readingWhileSounding(MAJOR_TRIAD, justTriad, {
+            type: 'togglePinned',
+            chord: '(1/1 5/4 3/2)@C4',
+        });
+
+        expect(fit.entries).toHaveLength(2);
+        expect(fit.entries[1].held.nowSounding).toBe(true);
+        expect(fit.entries[1].pinSlot).toBe(0);
+    });
+
+    it('lists nothing for a sound whose written form cannot be worked out', () => {
+        const fit = readingWhileSounding(CHORD_WITH_NO_WRITTEN_FORM, justTriad);
+
+        expect(written(fit)).toEqual([YOUR_TRIAD]);
+        expect(fit.entries[0].held.nowSounding).toBe(false);
+    });
+
+    it('lists nothing for a sound the chord field itself holds', () => {
+        const fit = readingWhileSounding('your chord', justTriad);
+
+        expect(written(fit)).toEqual([YOUR_TRIAD]);
+        expect(fit.entries[0].held.nowSounding).toBe(true);
+    });
+
+    it('refuses a press on an unpinned chord while the plot holds every colour', () => {
+        const filled = ['4:5:6@300Hz', '4:5:6@310Hz', '4:5:6@320Hz', '4:5:6@330Hz', '4:5:6@340Hz', '4:5:6@350Hz']
+            .map((chord): Action => ({ type: 'togglePinned', chord }));
+        const fit = reading(justTriad, ...filled);
+
+        expect(fit.entries[0].pinRefused).toBe('plotFull');
+        expect(fit.entries.slice(1).every((entry) => entry.pinRefused === null)).toBe(true);
     });
 });
 

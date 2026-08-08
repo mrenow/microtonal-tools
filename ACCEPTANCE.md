@@ -2,7 +2,7 @@
 
 What the chord ratio finder is expected to do, stated so each line can be checked. Each criterion is marked **[test]** when an automated test covers it or **[browser]** when it is confirmed by driving the running app.
 
-Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note as it is drawn on screen, to the decimals set, with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; a **fixed note expression** names one pitch on its own, as `C4`, `261.63Hz`, `C4+7`, or `19(4)@C4` do, and is the only thing a base note may be; a **note expression** names one pitch and may be counted from another, so it is every fixed note expression and also `5/4`, `+700`, and `G`, and is what a note may be named as; a **chord expression** names more than one pitch, as `4:5:6` does, and is neither of those; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists your chord and each pinned chord.
+Terms used throughout: a **note** is one cent value you typed; a **ratio chord** is one candidate answer, written `4:5:6`; a **chord representation** is a chord written out in full, anchored to a pitch that stands on its own, as `4:5:6@262.21718Hz`, `19(0 6 11)@C4`, or `(0 400 700)@C4`, kept exactly as it was written and never converted, which is how a chord is stored and what its notes and its pitch are named from, while two chords are matched by the pitches they name rather than by how they are written; a **chord display text** is that same chord as it is drawn on screen, to the decimals set; a **note representation** is one note of a chord written out the same way, carrying every pitch it counts from, and a **note display name** is that same note as it is drawn on screen, to the decimals set, with an anchor the text around it already counts from left off; the **offset** is how far a ratio chord slides to fit; the **deviation** of a note is how far its fitted pitch sits from yours; a **fixed note expression** names one pitch on its own, as `C4`, `261.63Hz`, `C4+7`, or `19(4)@C4` do, and is the only thing a base note may be; a **note expression** names one pitch and may be counted from another, so it is every fixed note expression and also `5/4`, `+700`, and `G`, and is what a note may be named as; a **chord expression** names more than one pitch, as `4:5:6` does, and is neither of those; the **reference pitch** is the frequency that 0 cents means, also called a tab's base note; a **tab** holds one chord and everything you set up around it; the **strip** above the plot lists every chord on the plot and the chord now sounding, one entry per chord.
 
 ## A chord is read as any mixture of cents, names, frequencies, and whole numbers
 
@@ -145,7 +145,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A realization plays, and its control puts it back in the chord field as its own steps, which then matches itself with no error. **[test]** **[browser]**
 - A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the same colours. **[test]** **[browser]**
 - A drawn realization is labelled by the steps it stands on, led by the divisions they are counted on, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
-- A drawn realization holds its steps and its pitch whatever the divisions beside the results are changed to; it is let go only when its × is pressed. **[test]** **[browser]**
+- A drawn realization holds its steps and its pitch whatever the divisions beside the results are changed to; it is let go only when its × or its minus is pressed. **[test]** **[browser]**
 - A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
 - A scale of nineteen places a just third closer than a scale of twelve, which is the point of looking. **[test]**
 
@@ -228,10 +228,21 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord written as one term counted from a pitch is named by its terms, that pitch being the chord's own and shown beside them, so `(0 400 700)@C4` reads `0 400 700`. **[test]**
 - A chord names a scale only where it stands on one, so a chord holding a group of nineteen divisions beside a term standing outside it names no scale. **[test]**
 - A written form sounds at the frequencies it was written from, whatever the tab's fields hold afterwards. **[test]**
-- A control in the chord card puts the chord in the field on the plot, on the first free colour. **[test]** **[browser]**
-- That control shows a minus while a pinned chord already names the field chord's pitches, and pressing it takes that pin away and leaves the chord drawn, the field still holding it. **[test]** **[browser]**
+- The chord in the field is pinned by pressing what it is written as in the strip's first entry, and from a control in the chord card, either way on the first free colour. **[test]** **[browser]**
+- Pinning the field's chord adds no second entry: the strip's first entry stays first, takes the pin's colour, and carries a minus. **[test]** **[browser]**
+- The chord card's control shows a minus while a pinned chord already names the field chord's pitches, and pressing it takes that pin away and leaves the chord drawn, the field still holding it. **[test]** **[browser]**
 - It is unavailable, saying why, while the field holds no chord that reads and while six chords are already pinned. **[test]** **[browser]**
 - It is unavailable, saying why, while the base note names no pitch of its own, so the chord has no written form. **[test]**
+
+## Any chord in the strip is pinned by pressing what it is written as
+
+- Pressing what a chord is written as in the strip puts it on the plot on the first free colour. This is the only way to pin the chord the field holds, the chord the tab sounds, and the chord now sounding. **[test]** **[browser]**
+- The press pins and never unpins, the × and the minus being what let a chord go. **[test]**
+- Pinning from the strip starts, stops and retunes no sound, and leaves a run through the tabs walking. **[test]** **[browser]**
+- Pinning from the strip is one change Ctrl+Z reaches, and taking it back leaves the chord where its slot puts it. **[browser]**
+- A written-out chord that can be pinned takes a pointer, underlines under the cursor and on focus, sits in tab order, and is named after putting that chord on the plot. **[browser]**
+- A written-out chord that cannot be pinned is plain text, keeping its ink so the chord still reads, and says in its hover why it cannot: six chords are already pinned, or the chord has no written form. **[test]** **[browser]**
+- A chord whose pitches a pinned chord already names is shown by that pin's own entry, so there is nothing to press and a minus is offered instead. **[test]** **[browser]**
 
 ## Two chords are the same chord when they name the same pitches
 
@@ -249,7 +260,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in the strip and its key in the table of chords that fit. **[browser]**
 - A chord reads the same wherever it appears — the plot, the strip, and the table — as one run of text: its display text, which reads back into the chord field as the chord it names. A chord played on a scale leads its steps with the divisions they are counted on, as `19(0 6 11)`. **[test]** **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
-- The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that no pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
+- The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that neither the chord field nor a pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
+- Each chord has one entry in the strip however many reasons there are to show it, claimed by the chord in the field first, then in pin order, then by the chord the tab sounds and the chord now sounding. An entry's key is the pin's colour when a pin holds the chord, an upright bar when it is the chord in the field, and a dashed outline otherwise. **[test]** **[browser]**
+- The chord now sounding, when neither the chord field nor any pinned chord holds it, is written out and listed in the strip behind a dashed key, its play control showing a stop. It is not drawn on the plot until it is pinned, and it is listed only while it sounds. **[test]** **[browser]**
+- A chord now sounding whose written form cannot be worked out is listed nowhere. **[test]**
 - That row points at the chord field when the field's own chord is what sounded, so arriving at the tab plays whatever the field now holds. **[test]** **[browser]**
 - That chord is drawn in the page's own ink rather than in one of the plot's colours, on a row kept for it beneath the pinned chords. **[browser]**
 - The row of the chord making sound is drawn heavier than the rest. No row is heavier while nothing drawn is what is sounding, which is where a chord of its own stands until something on the plot names its pitches. **[browser]**
@@ -262,13 +276,15 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A colour belongs to a chord until that chord is unpinned; unpinning one chord does not repaint the others. **[browser]**
 - A pinned chord is held as the chord it is, written out in full and anchored to a pitch that stands on its own, so narrowing the lowest number limit or the tolerance past it leaves it on the plot. **[test]** **[browser]**
 - A chord written out in full may carry an offset in cents on any of its whole numbers, and sounds at its anchor pitch times each whole number over the first, each note moved by its own offset. **[test]**
-- A pinned chord is let go only when its × is pressed. Retuning the chord in the field, adding a note to it, taking one away, emptying it, or changing the base note leaves every pinned chord on the plot, on its colour, sounding the same frequencies. **[test]** **[browser]**
+- A pinned chord is let go only when its × or its minus is pressed. Retuning the chord in the field, adding a note to it, taking one away, emptying it, or changing the base note leaves every pinned chord on the plot, on its colour, sounding the same frequencies. **[test]** **[browser]**
 - Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
 - The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
 - The plot is drawn whenever there is anything to draw — the chord in the field or any pinned chord — and gives its message only when there is nothing. **[browser]**
 - A tab whose chord field is empty says it is a rest where the plot would otherwise say there is nothing to draw, and says the same in the table window in place of the reason nothing is listed. Pinned chords are still drawn. **[browser]**
 - Two pinned chords are told apart by their own display texts, each carrying whatever anchor it stands on, so no chord is given a pitch it did not already say. **[test]** **[browser]**
-- Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
+- A pinned chord that no slot holds carries a × in the strip that takes it off the plot. **[test]** **[browser]**
+- A pinned chord that a slot holds — the chord the field holds, the chord the tab sounds, or the chord now sounding — carries a minus instead, which takes its pin away and leaves it where its slot puts it, its colour going back to the free ones and the other pins keeping theirs. **[test]** **[browser]**
+- Such an entry never carries a ×, no press being able to take a chord off the plot while its slot holds it. **[test]** **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 
 ## Playing the tabs in turn
@@ -348,8 +364,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - With the setting off, a chord goes on sounding the pitches it started on however the field is edited. **[test]** **[browser]**
 - A chord chosen by hand while the setting is on is played once, the choosing having played it. **[test]** **[browser]**
 
-- The sound is called your chord exactly while the chord field in front of the reader holds what is sounding. Once that field holds a different chord — edited, its base note moved, a change taken back, or another tab come to — what is sounding is a chord of its own, belonging to no field and no pin. **[test]** **[browser]**
-- A chord of its own is called by a name kept apart from every chord written out, no typed chord having a written form to be called by. **[test]**
+- The sound is called your chord exactly while the chord field in front of the reader holds what is sounding. Once that field holds a different chord — edited, its base note moved, a change taken back, or another tab come to — what is sounding is a chord of its own, belonging to no field and no pin, and is called by the written form of the chord it is sounding, so it can be put on the plot and a pinned chord naming its pitches shows a stop. **[test]** **[browser]**
+- That written form is the chord the field held while the sound was still the field's, so it names the pitches that are sounding. Where that chord has no written form the sound is called by a name kept apart from every chord written out, and is listed nowhere. **[test]**
 - A sound becoming a chord of its own, or becoming your chord again, is silent: the same pitches go on sounding from the moment they started, so the drawing of the sound does not jump. **[test]** **[browser]**
 - A field coming back to the pitches that are sounding calls the sound your chord again, so taking an edit back puts the sound back in the field's hands. **[test]** **[browser]**
 - A field holding no chord that reads leaves the sound called what it was called, there being no other chord for the field to hold. **[test]**
@@ -495,7 +511,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Putting a ratio chord in the chord field
 
 - Every results row carries a control at its end that replaces the chord field with that ratio chord's own whole numbers, on the pitch it sounds at — `4:5:6@440Hz`, never cent values rounded off. **[test]** **[browser]**
-- Every pinned chord in the strip above the plot carries the same control, as does the chord the tab sounds. The strip's first entry is the chord field itself, so it carries none. **[browser]**
+- Every chord in the strip above the plot carries the same control, pinned or not. An entry the chord field itself holds carries none, that field already holding the chord. **[browser]**
 - The pitch is where the chord's lowest note sounds, written to at most six decimals. **[test]**
 - Searching it again finds the same ratio chord with no error, since whole numbers keep the chord exact. **[test]**
 - Using that control does not also pin the row. **[browser]**
