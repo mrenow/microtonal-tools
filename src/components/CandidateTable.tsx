@@ -6,7 +6,6 @@ import { useShowNumber } from '../hooks/useShowNumber';
 import { useDisplayText } from '../hooks/useDisplayText';
 import { seriesColor } from '../lib/seriesColors';
 import type { SortColumn } from '../store/rememberedState';
-import { ChordName } from './ChordName';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
 
@@ -102,11 +101,11 @@ export function CandidateTable({
                         const { chord } = row;
                         const slot = pinSlots[index];
                         const pinned = slot >= 0;
-                        const playedOnAScale = chord.scale !== null;
+                        const name = showChord.written(chord.representation, referenceHz);
                         return (
                             <tr
                                 key={chord.representation}
-                                className={`${playedOnAScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
+                                className={`${row.playedOnTheScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
                                 // The button cells are not part of the pin target, including the
                                 // padding around the buttons.
                                 onClick={(event) => {
@@ -117,7 +116,7 @@ export function CandidateTable({
                             >
                                 <td className="row-actions">
                                     <PlayButton
-                                        chord={showChord.name(chord, referenceHz)}
+                                        chord={name}
                                         sounding={
                                             soundingChord !== null &&
                                             sameChord(soundingChord, chord.representation)
@@ -131,11 +130,9 @@ export function CandidateTable({
                                             className="chord-cell__key"
                                             style={pinned ? { background: seriesColor(slot) } : undefined}
                                         />
-                                        <ChordName
-                                            steps={showChord.written(chord.steps, referenceHz)}
-                                            scale={chord.scale}
-                                            title={chord.representation}
-                                        />
+                                        <span className="chord-cell__name" title={chord.representation}>
+                                            {name}
+                                        </span>
                                     </span>
                                 </td>
                                 <td>{show.plain(row.rmsCents)}</td>
@@ -148,7 +145,7 @@ export function CandidateTable({
                                 <td className="row-actions">
                                     <PutInFieldButton
                                         chord={chord}
-                                        name={showChord.name(chord, referenceHz)}
+                                        name={name}
                                         onPutInField={onPutInField}
                                     />
                                 </td>

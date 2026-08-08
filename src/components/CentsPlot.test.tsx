@@ -114,9 +114,7 @@ describe('the play control on the chord in the field', () => {
         const plot = plotShowing({ yourChordText: '', pinned: [majorTriadPinned()] });
 
         expect(plot.yourPlayControl()).toBe(null);
-        expect(screen.getByRole('button', { name: `Play ${majorTriadPinned().chord.name}` })).not.toBe(
-            null,
-        );
+        expect(screen.getByRole('button', { name: 'Play 4:5:6' })).not.toBe(null);
     });
 });
 
@@ -133,7 +131,7 @@ const A_LONG_CHORD = '(0 435.126 702.9999)@C4';
 describe('a chord and a note are drawn to the decimals shown', () => {
     it('draws a pinned chord shortened, and gives it in full on hovering it', () => {
         plotShowing({ pinned: [pinnedChord(A_LONG_CHORD)] });
-        const named = document.querySelector('.strip .chord-name');
+        const named = [...document.querySelectorAll('.strip__notation')].at(-1);
 
         expect(named?.textContent).toBe('0 435.13 703');
         expect(named?.getAttribute('title')).toBe(A_LONG_CHORD);
@@ -157,5 +155,46 @@ describe('a chord and a note are drawn to the decimals shown', () => {
         plotShowing({ yourChordText: 'C4+4.5031, E4' });
 
         expect(screen.queryByRole('button', { name: 'Sound 1: C4+4.5031' })).not.toBe(null);
+    });
+});
+
+describe('a chord played on a scale reads as one run of text', () => {
+    /** The just major triad as nineteen even divisions of the octave play it, on the base note. */
+    const ON_NINETEEN = '19(0 6 11)@C4';
+
+    it('leads its steps with the divisions they are counted on, in the strip and on its row', () => {
+        plotShowing({ pinned: [pinnedChord(ON_NINETEEN)] });
+        const named = [...document.querySelectorAll('.strip__notation')].at(-1);
+        const label = [...document.querySelectorAll('.lane-label')].at(-1);
+
+        expect(named?.textContent).toBe('19(0 6 11)');
+        expect(label?.lastChild?.textContent).toBe('19(0 6 11)');
+    });
+
+    it('is quoted by that same text where an entry says what pressing it does', () => {
+        plotShowing({ pinned: [pinnedChord(ON_NINETEEN)] });
+
+        expect(screen.queryByRole('button', { name: 'Take 19(0 6 11) off the plot' })).not.toBe(null);
+        expect(screen.queryByRole('button', { name: 'Play 19(0 6 11)' })).not.toBe(null);
+        expect(
+            screen.queryByRole('button', { name: 'Put 19(0 6 11) in the chord field' }),
+        ).not.toBe(null);
+    });
+});
+
+describe('two pinned chords standing on different pitches', () => {
+    it('are told apart by the anchor each of them carries, none being added by the strip', () => {
+        plotShowing({
+            pinned: [
+                { chord: pinnedChord('19(0 6 11)@C4').chord, slot: 0 },
+                { chord: pinnedChord('19(0 6 11)@A4').chord, slot: 1 },
+            ],
+        });
+        const named = [...document.querySelectorAll('.strip__notation')].map(
+            (entry) => entry.textContent,
+        );
+
+        expect(named).toContain('19(0 6 11)');
+        expect(named).toContain('19(0 6 11)@A4');
     });
 });

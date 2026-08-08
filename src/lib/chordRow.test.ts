@@ -18,7 +18,7 @@ const bestRatioChord = () =>
 describe('a row of the results table', () => {
     it('says what a ratio chord is built from and how far it reaches', () => {
         const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4);
-        expect(row.chord.name).toBe('4:5:6');
+        expect(row.playedOnTheScale).toBe(false);
         expect(row.complexity).toBe(14);
         expect(row.limit).toBe(5);
         expect(row.chord.representation).toMatch(/^4:5:6@\d/);
@@ -27,7 +27,7 @@ describe('a row of the results table', () => {
     it('has nothing to say about the whole numbers of a chord played on a scale', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
         const row = scaleChordRow(fit, C4, 'C4');
-        expect(row.chord.name).toBe('0 6 11 19-EDO');
+        expect(row.playedOnTheScale).toBe(true);
         expect(row.complexity).toBeNull();
         expect(row.limit).toBeNull();
         expect(row.chord.representation).toBe('19(0 6 11)@C4');

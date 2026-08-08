@@ -53,7 +53,7 @@ describe('every number of a chord is drawn to at most the decimals shown', () =>
     });
 
     it('cuts a chord it cannot read, there being numbers in it either way', () => {
-        expect(drawn('0 6.125 11 19-EDO')).toBe('0 6.13 11 19-EDO');
+        expect(drawn('0 6.125 11 what this is not')).toBe('0 6.13 11 what this is not');
     });
 });
 
@@ -102,15 +102,20 @@ describe('an anchor already standing on the reference pitch is left off what is 
     });
 });
 
-describe('a chord is named on one line with its scale beside its own notes', () => {
-    const show = showingChordsTo(2);
-
-    it('sets the scale apart from the notes it is counted on', () => {
-        expect(show.name({ steps: '0 6.125 11', scale: '19-EDO' }, C4)).toBe('0 6.13 11 19-EDO');
+describe('a chord on a scale leads its steps with the divisions they are counted on', () => {
+    it('reads back into the chord field as the chord it names', () => {
+        expect(drawn('19(0 6 11)@C4')).toBe('19(0 6 11)');
+        expect(parseChordInput('19(0 6 11)', C4).notes?.map((note) => note.cents)).toEqual(
+            parseChordInput('19(0 6 11)@C4', C4).notes?.map((note) => note.cents),
+        );
     });
 
-    it('names a chord standing on no scale by its notes alone', () => {
-        expect(show.name({ steps: '4:5:6', scale: null }, C4)).toBe('4:5:6');
+    it('keeps the divisions where they are the ordinary twelve, a step reading as cents without them', () => {
+        expect(drawn('12(0 4 7)@C4')).toBe('12(0 4 7)');
+    });
+
+    it('counts a step below the base note as the negative degree it was fitted on', () => {
+        expect(drawn('12(-4)@C4')).toBe('12(-4)');
     });
 });
 

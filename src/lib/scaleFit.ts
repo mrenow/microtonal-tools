@@ -79,13 +79,3 @@ function nearestSteps(position: number): number[] {
 /** Cents a step of a scale stands on, counted from the reference pitch. */
 export const stepsToCents = (degree: number, divisions: number): number =>
     degree * centsPerStep(divisions);
-
-/** The steps a chord stands on, written as the chord field takes them: `0 6 11`. */
-export const scaleSteps = (degrees: number[]): string => degrees.join(' ');
-
-/** What a scale is called beside the steps of a chord played on it: `19-EDO`. */
-export const scaleLabel = (divisions: number): string => `${divisions}-EDO`;
-
-/** How a chord played on a scale reads in one line: `0 6 11 19-EDO`. */
-export const scaleChordName = (divisions: number, degrees: number[]): string =>
-    `${scaleSteps(degrees)} ${scaleLabel(divisions)}`;

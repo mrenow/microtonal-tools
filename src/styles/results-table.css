@@ -95,6 +95,10 @@ tbody tr.scale-row:last-of-type td {
   border-bottom: 1px solid var(--baseline);
 }
 
+.chord-cell__name {
+  white-space: nowrap;
+}
+
 .chord-cell__key {
   width: 14px;
   height: 3px;

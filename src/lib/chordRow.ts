@@ -17,6 +17,8 @@ export type DeviationRange = { lowest: number; highest: number };
  */
 export type ChordRow = {
     chord: DrawnChord;
+    /** Whether the chord is one played on the tab's scale rather than one of whole numbers. */
+    playedOnTheScale: boolean;
     /** How far the chord misses the notes in the field overall. */
     rmsCents: number;
     /** The prime factors of the chord's whole numbers added up, or null for a chord built from none. */
@@ -35,6 +37,7 @@ export const ratioChordRow = (
     const chord = drawnRatioChord(candidate, referenceHz);
     return {
         chord,
+        playedOnTheScale: false,
         rmsCents: candidate.rmsCents,
         complexity: candidate.complexity,
         limit: candidate.primeLimit,
@@ -46,6 +49,7 @@ export const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: stri
     const chord = drawnScaleChord(fit, referenceHz, baseNote);
     return {
         chord,
+        playedOnTheScale: true,
         rmsCents: fit.rmsCents,
         complexity: null,
         limit: null,

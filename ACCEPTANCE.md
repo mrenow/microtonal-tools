@@ -144,7 +144,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each realization states the steps it stands on, how far it misses in RMS, and the frequency its lowest note sounds at. **[browser]**
 - A realization plays, and its control puts it back in the chord field as its own steps, which then matches itself with no error. **[test]** **[browser]**
 - A realization is drawn on the plot by clicking its row, beside the ratio chords and sharing the same colours. **[test]** **[browser]**
-- A drawn realization is labelled by its scale and steps, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
+- A drawn realization is labelled by the steps it stands on, led by the divisions they are counted on, and the readout on one of its notes names the step it stands on rather than an integer. **[browser]**
 - A drawn realization holds its steps and its pitch whatever the divisions beside the results are changed to; it is let go only when its × is pressed. **[test]** **[browser]**
 - A realization that a tab last sounded is sounded again on returning to the tab. **[test]**
 - A scale of nineteen places a just third closer than a scale of twelve, which is the point of looking. **[test]**
@@ -239,8 +239,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 - Your notes appear on an absolute cents axis, marked by full-height reference lines. **[browser]**
 - Each pinned chord holds its own row, labelled with the chord and coloured to match its entry in the strip and its key in the table of chords that fit. **[browser]**
-- A chord reads the same wherever it appears — the plot, the strip, and the table — each of them drawing its display text, and a chord played on a scale names its scale after the steps it stands on, as `0 6 11 19-EDO`. **[test]** **[browser]**
-- The scale is set apart from the notes wherever a chord is named: boxed beside them on the page, and in its own lighter hand on the plot, where a box cannot be drawn around text. **[browser]**
+- A chord reads the same wherever it appears — the plot, the strip, and the table — as one run of text: its display text, which reads back into the chord field as the chord it names. A chord played on a scale leads its steps with the divisions they are counted on, as `19(0 6 11)`. **[test]** **[browser]**
 - The strip names each chord and no more, how far a chord misses being the table's to say. **[browser]**
 - The chord a tab sounds holds a row of its own beneath the pinned chords, filled while a chord is sounding that no pinned chord already holds, and holding what was sounded after the sound stops. It reads in the strip as the notes it is made of rather than by name. **[test]** **[browser]**
 - That row points at the chord field when the field's own chord is what sounded, so arriving at the tab plays whatever the field now holds. **[test]** **[browser]**
@@ -260,7 +259,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
 - The plot is drawn whenever there is anything to draw — the chord in the field or any pinned chord — and gives its message only when there is nothing. **[browser]**
 - A tab whose chord field is empty says it is a rest where the plot would otherwise say there is nothing to draw, and says the same in the table window in place of the reason nothing is listed. Pinned chords are still drawn. **[browser]**
-- Where two pinned chords would read alike in the strip, the one whose base note is not the tab's own base note carries its pitch after its name. A pinned chord standing on the tab's base note reads plainly. **[browser]**
+- Two pinned chords are told apart by their own display texts, each carrying whatever anchor it stands on, so no chord is given a pitch it did not already say. **[test]** **[browser]**
 - Each pinned chord's entry in the strip carries a control that takes it off the plot. **[browser]**
 - A ratio chord and a chord played on a scale are drawn, named, sounded, and let go the same way, the plot knowing only that a chord lands on a pitch per note. **[test]**
 

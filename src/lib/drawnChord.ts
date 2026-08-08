@@ -1,22 +1,15 @@
-import { CENTS_PER_OCTAVE, centsToHz, ratioToCents } from './cents';
+import { centsToHz, ratioToCents } from './cents';
 import { asWhereItLanded, finished, type NoteWritten } from './noteRepresentation';
 import { parseChordInput } from './parseChordInput';
 import {
     canonicalChordText,
     NO_OFFSETS,
-    ratioChordNotes,
     readChordRepresentation,
     ratioChordRepresentation,
     scaleChordRepresentation,
 } from './chordRepresentation';
 import type { Candidate } from './findChordRatios';
-import {
-    scaleChordName,
-    scaleLabel,
-    scaleSteps,
-    stepsToCents,
-    type ScaleFit,
-} from './scaleFit';
+import { stepsToCents, type ScaleFit } from './scaleFit';
 import { hertzAsWritten } from './writeChordText';
 
 /**
@@ -26,16 +19,13 @@ import { hertzAsWritten } from './writeChordText';
  * chord written out in full — so the plot and the strip need know nothing about where a chord came
  * from. Each carries the pitch it sounds on, so a chord of three notes and a chord of five share the
  * plot without either bending to the other.
+ *
+ * A chord is named wherever it is drawn from its written form alone, so there is one way to name a
+ * chord and it is the same one everywhere.
  */
 export type DrawnChord = {
     /** The chord written out in full, exactly as it is stored, keyed, and named from. */
     representation: string;
-    /** How the chord reads to a person, in one line. */
-    name: string;
-    /** The notes the chord is made of, apart from the scale they are counted on. */
-    steps: string;
-    /** The scale those notes are counted on, or null for a chord that stands on none. */
-    scale: string | null;
     /** Where the note this chord's own notes are counted from sounds. */
     baseHz: number;
     /** Cents each of its own notes lands on, against the reference pitch. */
@@ -112,13 +102,7 @@ export function drawnChordOfRepresentation(
         return scaleChordDrawn(written, chord.divisions, chord.degrees, chord.baseHz, referenceHz);
     }
     if (chord.kind === 'general') {
-        return generalChordDrawn(
-            written,
-            chord.terms,
-            chord.divisions,
-            chord.frequencies,
-            referenceHz,
-        );
+        return generalChordDrawn(written, chord.frequencies, referenceHz);
     }
 
     return null;
@@ -139,13 +123,9 @@ function ratioChordDrawn(
     const frequencies = integers.map((integer, index) =>
         centsToHz(offsetCents[index] ?? 0, (lowestHz * integer) / integers[0]),
     );
-    const written = ratioChordNotes(integers, offsetCents);
     return {
         ...onEveryNote(representation, frequencies, referenceHz),
         representation,
-        name: written,
-        steps: written,
-        scale: null,
         baseHz: lowestHz,
     };
 }
@@ -163,9 +143,6 @@ function scaleChordDrawn(
     return {
         ...onEveryNote(representation, frequencies, referenceHz),
         representation,
-        name: scaleChordName(divisions, degrees),
-        steps: scaleSteps(degrees),
-        scale: scaleLabel(divisions),
         baseHz,
     };
 }
@@ -173,25 +150,17 @@ function scaleChordDrawn(
 /**
  * Any other chord written out in full, drawn on its own notes.
  *
- * It is called by the terms it was written with, its scale is named where the divisions are not the
- * usual 1200, and each note stands at the pitch it lands on. Its pitch is the lowest note it names,
- * there being no separate pitch for terms that are already absolute.
+ * Each note stands at the pitch it lands on. The chord's pitch is the lowest note it names, there
+ * being no separate pitch for terms that are already absolute.
  */
 function generalChordDrawn(
     representation: string,
-    terms: string,
-    divisions: number | null,
     frequencies: number[],
     referenceHz: number,
 ): DrawnChord {
-    const scale =
-        divisions !== null && divisions !== CENTS_PER_OCTAVE ? scaleLabel(divisions) : null;
     return {
         ...onEveryNote(representation, frequencies, referenceHz),
         representation,
-        name: scale === null ? terms : `${terms} ${scale}`,
-        steps: terms,
-        scale,
         baseHz: Math.min(...frequencies),
     };
 }

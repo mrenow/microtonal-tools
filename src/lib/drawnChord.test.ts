@@ -48,7 +48,7 @@ describe('the chord a representation stands for', () => {
     it('lands on its own notes and its own pitch, with no notes of yours given', () => {
         const chord = drawnChordOfRepresentation('4:5:6@261.625565Hz', C4)!;
 
-        expect(chord.name).toBe('4:5:6');
+        expect(chord.representation).toBe('4:5:6@261.625565Hz');
         expect(chord.noteRepresentations).toEqual([
             '261.625565Hz',
             '5/4@261.625565Hz',
@@ -69,12 +69,10 @@ describe('the chord a representation stands for', () => {
         expect(five.centsPerNote.slice(0, 3)).toEqual(three.centsPerNote);
     });
 
-    it('keeps a chord on a scale on its own steps, named and scaled as it was written', () => {
+    it('keeps a chord on a scale on the steps and the divisions it was written with', () => {
         const chord = drawnChordOfRepresentation('19(0 6 11)@261.625565Hz', C4)!;
 
-        expect(chord.name).toBe('0 6 11 19-EDO');
-        expect(chord.steps).toBe('0 6 11');
-        expect(chord.scale).toBe('19-EDO');
+        expect(chord.representation).toBe('19(0 6 11)@261.625565Hz');
         expect(chord.noteRepresentations).toEqual([
             '19(0)@261.625565Hz',
             '19(6)@261.625565Hz',
@@ -118,7 +116,7 @@ describe('the chord a representation stands for', () => {
         }).candidates;
 
         const chord = drawnRatioChord(candidate, C4);
-        expect(chord.name).toBe('1');
+        expect(chord.representation).toMatch(/^1@\d/);
         expect(chord.frequencies).toHaveLength(1);
         expect(chord.frequencies[0]).toBeCloseTo(C4 * 0.8, 6);
         expect(chord.noteRepresentations).toEqual([`${chord.baseHz}Hz`]);
@@ -128,9 +126,6 @@ describe('the chord a representation stands for', () => {
     it('draws a chord of whole numbers carrying offsets on its own notes', () => {
         const chord = drawnChordOfRepresentation('11+10:16:24+30@311.126984Hz', C4)!;
 
-        expect(chord.name).toBe('11+10:16:24+30');
-        expect(chord.steps).toBe('11+10:16:24+30');
-        expect(chord.scale).toBeNull();
         expect(chord.baseHz).toBeCloseTo(311.126984, 6);
         expect(chord.frequencies[0]).toBeCloseTo(312.929324, 5);
         expect(chord.frequencies[1]).toBeCloseTo(452.54834, 5);
@@ -146,20 +141,10 @@ describe('the chord a representation stands for', () => {
     it('draws any other chord on its own notes, called by the terms it was written with', () => {
         const chord = drawnChordOfRepresentation('(0 400 700)@C4', C4)!;
 
-        expect(chord.name).toBe('0 400 700');
-        expect(chord.steps).toBe('0 400 700');
-        expect(chord.scale).toBeNull();
         expect(chord.representation).toBe('(0 400 700)@C4');
         expect(chord.centsPerNote[1]).toBeCloseTo(400, 6);
         expect(chord.noteRepresentations).toEqual(['C4', '(400)@C4', '(700)@C4']);
         expect(chord.noteDisplayNames).toEqual(['C4', '400', '700']);
-    });
-
-    it('names the scale of a chord whose divisions are not the usual 1200, and none where they are', () => {
-        expect(drawnChordOfRepresentation('31(0 10 18)@C4', C4)?.scale).toBe('31-EDO');
-        expect(drawnChordOfRepresentation('31(0 10 18)@C4', C4)?.name).toBe('0 10 18 31-EDO');
-        expect(drawnChordOfRepresentation('1200(0 400 700)@C4', C4)?.scale).toBeNull();
-        expect(drawnChordOfRepresentation('(0 400 700)@C4', C4)?.scale).toBeNull();
     });
 
     it('keeps a chord exactly as it was written, whatever pitch it is anchored to', () => {
@@ -175,23 +160,37 @@ describe('the chord a representation stands for', () => {
         expect(drawnChordOfRepresentation(written, C4)?.representation).toBe(written);
         expect(drawnScaleChord(fit, C4, 'C4').representation).toBe('19(0 6 11)@C4');
     });
+
+    it('sounds a chord fitted to the scale on the steps its written form names', () => {
+        const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
+        const chord = drawnScaleChord(fit, C4, 'C4');
+
+        expect(chord.representation).toBe('19(0 6 11)@C4');
+        expect(chord.frequencies[0]).toBeCloseTo(261.625565, 5);
+        expect(chord.frequencies[1]).toBeCloseTo(325.6434, 3);
+        expect(chord.frequencies[2]).toBeCloseTo(390.8056, 3);
+    });
+
+    it('counts a note below the base note as a step under it', () => {
+        const [fit] = fitChordInScale([-400], 12, C4);
+
+        expect(drawnScaleChord(fit, C4, 'C4').representation).toBe('12(-4)@C4');
+    });
 });
 
 describe('what a chord built from several terms is drawn as', () => {
-    it('is named by every part of the form it is written in', () => {
-        expect(drawnChordOfRepresentation('C4 (0 400)@G3', C4)?.name).toBe('C4 (0 400)@G3');
-        expect(drawnChordOfRepresentation('(0 400)@G3 C4', C4)?.name).toBe('(0 400)@G3 C4');
-        expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.name).toBe('19(0 6 11)@G3 C4');
-        expect(drawnChordOfRepresentation('C4 5/4@440Hz', C4)?.name).toBe('C4 5/4@440Hz');
+    it('is kept in every part of the form it is written in', () => {
+        for (const written of [
+            'C4 (0 400)@G3',
+            '(0 400)@G3 C4',
+            '19(0 6 11)@G3 C4',
+            'C4 5/4@440Hz',
+        ]) {
+            expect(drawnChordOfRepresentation(written, C4)?.representation).toBe(written);
+        }
     });
 
-    it('names no scale where one of its terms stands outside the group', () => {
-        expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.scale).toBeNull();
+    it('stands on a note for every term it names, inside a group and outside one alike', () => {
         expect(drawnChordOfRepresentation('19(0 6 11)@G3 C4', C4)?.frequencies).toHaveLength(4);
-    });
-
-    it('goes on naming a chord that is one term counted from a pitch by its terms', () => {
-        expect(drawnChordOfRepresentation('(0 400 700)@C4', C4)?.name).toBe('0 400 700');
-        expect(drawnChordOfRepresentation('5/4@440Hz', C4)?.name).toBe('5/4');
     });
 });

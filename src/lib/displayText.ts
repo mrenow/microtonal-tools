@@ -13,7 +13,6 @@
 
 import { sameNote } from './canonicalChord';
 import type { ChordNode, TermNode } from './chordGrammar';
-import type { DrawnChord } from './drawnChord';
 import { noteRepresentation } from './noteRepresentation';
 import { readChord } from './readChordExpression';
 import { writeChordExpression } from './writeChordExpression';
@@ -25,21 +24,12 @@ export type ShowChord = {
      * That pitch is null where the page has none, and then every anchor is drawn.
      */
     written: (written: string, referenceHz: number | null) => string;
-    /** A chord as it reads on one line, its own notes shortened and its scale beside them. */
-    name: (chord: Pick<DrawnChord, 'steps' | 'scale'>, referenceHz: number | null) => string;
 };
 
-export const showingChordsTo = (decimals: number): ShowChord => {
-    const written = (text: string, referenceHz: number | null) =>
-        toAtMostDecimals(withoutAnAnchorOnTheReference(text, referenceHz), decimals);
-    return {
-        written,
-        name: (chord, referenceHz) =>
-            chord.scale === null
-                ? written(chord.steps, referenceHz)
-                : `${written(chord.steps, referenceHz)} ${chord.scale}`,
-    };
-};
+export const showingChordsTo = (decimals: number): ShowChord => ({
+    written: (text, referenceHz) =>
+        toAtMostDecimals(withoutAnAnchorOnTheReference(text, referenceHz), decimals),
+});
 
 /** A number written out with a decimal point, which is the only part of a chord's text to shorten. */
 const A_NUMBER_CARRYING_DECIMALS = /\d+\.\d+/g;

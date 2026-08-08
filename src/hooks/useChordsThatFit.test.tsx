@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { worstDeviation } from '../lib/chordRow';
+import { worstDeviation, type ChordRow } from '../lib/chordRow';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
@@ -35,7 +35,10 @@ function reading(...actions: Action[]): ChordsThatFit {
 }
 
 const justTriad: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
-const chordOf = (row: { chord: { name: string } }) => row.chord.name;
+const chordOf = (row: ChordRow) => row.chord.representation;
+
+/** A ratio chord's own whole numbers, apart from the pitch the search stood it on. */
+const wholeNumbersOf = (row: ChordRow) => chordOf(row).replace(/@.*$/, '');
 
 describe('a chord typed out of pitch order', () => {
     const inOrder: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
@@ -75,16 +78,16 @@ describe('the chords that fit what is in the field', () => {
         const { rows, scaleChordCount } = reading(justTriad, { type: 'setDivisions', divisions: 19 });
 
         expect(scaleChordCount).toBe(1);
-        expect(chordOf(rows[0])).toBe('0 6 11 19-EDO');
-        expect(rows.slice(1).every((row) => row.chord.scale === null)).toBe(true);
+        expect(chordOf(rows[0])).toBe('19(0 6 11)@C4');
+        expect(rows.slice(1).every((row) => !row.playedOnTheScale)).toBe(true);
     });
 
     it('lists the realization on the scale and the ratio chord 1 for a field holding one note', () => {
         const { rows, scaleChordCount } = reading({ type: 'setChordText', chordText: '4/5' });
 
         expect(scaleChordCount).toBe(1);
-        expect(chordOf(rows[0])).toBe('-4 12-EDO');
-        expect(rows.slice(1).map(chordOf)).toEqual(['1']);
+        expect(chordOf(rows[0])).toBe('12(-4)@C4');
+        expect(rows.slice(1).map(wholeNumbersOf)).toEqual(['1']);
         expect(rows.every((row) => row.chord.frequencies.length === 1)).toBe(true);
     });
 
@@ -92,7 +95,7 @@ describe('the chords that fit what is in the field', () => {
         const { rows, scaleChordCount } = reading(justTriad);
         const ratioChords = rows.slice(scaleChordCount);
 
-        expect(chordOf(ratioChords[0])).toBe('4:5:6');
+        expect(wholeNumbersOf(ratioChords[0])).toBe('4:5:6');
         const missed = ratioChords.map((row) => row.rmsCents);
         expect(missed).toEqual([...missed].sort((one, other) => one - other));
     });
@@ -134,20 +137,20 @@ describe('the chords that fit what is in the field', () => {
                 { type: 'setDivisions', divisions: 19 },
                 { type: 'setSortColumn', sortColumn },
             );
-            expect(rows.slice(0, scaleChordCount).every((row) => row.chord.scale !== null)).toBe(true);
-            expect(rows.slice(scaleChordCount).every((row) => row.chord.scale === null)).toBe(true);
+            expect(rows.slice(0, scaleChordCount).every((row) => row.playedOnTheScale)).toBe(true);
+            expect(rows.slice(scaleChordCount).every((row) => !row.playedOnTheScale)).toBe(true);
         }
     });
 
     it('says where on the plot each listed chord is held, by what the row is written as', () => {
         const listed = reading(justTriad);
-        const majorTriad = listed.rows.find((row) => chordOf(row) === '4:5:6')!;
+        const majorTriad = listed.rows.find((row) => wholeNumbersOf(row) === '4:5:6')!;
 
         const { rows, pinSlots } = reading(justTriad, {
             type: 'togglePinned',
             chord: majorTriad.chord.representation,
         });
-        const held = rows.findIndex((row) => chordOf(row) === '4:5:6');
+        const held = rows.findIndex((row) => wholeNumbersOf(row) === '4:5:6');
 
         expect(pinSlots[held]).toBe(0);
         expect(pinSlots.filter((slot) => slot >= 0)).toHaveLength(1);
@@ -159,7 +162,7 @@ describe('the chords that fit what is in the field', () => {
             { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setChordText', chordText: '0, 400, 700' },
         );
-        const majorTriad = rows.findIndex((row) => chordOf(row) === '4:5:6');
+        const majorTriad = rows.findIndex((row) => wholeNumbersOf(row) === '4:5:6');
 
         expect(majorTriad).toBeGreaterThanOrEqual(0);
         expect(pinSlots[majorTriad]).toBe(-1);
@@ -173,8 +176,8 @@ describe('the chords that fit what is in the field', () => {
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
 
-        expect(rows.every((row) => chordOf(row) !== '4:5:6')).toBe(true);
-        expect(pinned.map((held) => held.chord.name)).toEqual(['4:5:6']);
+        expect(rows.every((row) => wholeNumbersOf(row) !== '4:5:6')).toBe(true);
+        expect(pinned.map((held) => held.chord.representation)).toEqual([MAJOR_TRIAD]);
     });
 
     it('draws a pinned chord on its own notes whatever the field takes', () => {
@@ -203,7 +206,6 @@ describe('the chords that fit what is in the field', () => {
             chord: MAJOR_TRIAD,
         });
 
-        expect(selectedOffPlot?.name).toBe('4:5:6');
         expect(selectedOffPlot?.representation).toBe(MAJOR_TRIAD);
     });
 

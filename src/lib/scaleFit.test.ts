@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChordInput } from './parseChordInput';
 import { scaleChordRepresentation } from './chordRepresentation';
-import { fitChordInScale, scaleChordName } from './scaleFit';
+import { fitChordInScale } from './scaleFit';
 
 const C4 = 261.6255653005986;
 
@@ -84,11 +84,6 @@ describe('writing a realization out', () => {
         notes.forEach((note, index) => {
             expect(note.cents).toBeCloseTo((fit.degrees[index] * 1200) / 19, 4);
         });
-    });
-
-    it('names the scale after the steps it stands on', () => {
-        const [fit] = fitChordInScale([0, 386.31, 701.96], 19, C4);
-        expect(scaleChordName(fit.divisions, fit.degrees)).toBe('0 6 11 19-EDO');
     });
 
 });
