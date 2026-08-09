@@ -159,7 +159,7 @@ describe('what the chord field will not read, above the field', () => {
     });
 });
 
-describe('what the chord field takes, under the row of fields', () => {
+describe('what the chord field takes, under the chord field', () => {
     it('names the chord field, whatever message stands above it', () => {
         const card = cardOver(initialState(), { problem: '"x" is not a frequency' });
 
@@ -168,12 +168,13 @@ describe('what the chord field takes, under the row of fields', () => {
         );
     });
 
-    it('stands after the row of fields rather than above the field', () => {
+    it('stands after the chord field and before the fields that go with it', () => {
         const card = cardOver(initialState());
         const label = card.field().labels?.[0] as HTMLElement;
 
+        expect(label.compareDocumentPosition(card.field())).toBe(Node.DOCUMENT_POSITION_PRECEDING);
         expect(label.compareDocumentPosition(card.bendSlider())).toBe(
-            Node.DOCUMENT_POSITION_PRECEDING,
+            Node.DOCUMENT_POSITION_FOLLOWING,
         );
     });
 });

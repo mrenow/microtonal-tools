@@ -57,7 +57,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A group of no divisions, a group holding nothing, and brackets that do not match are all turned down. **[test]**
 - A term that is none of these stops the search and is named back to you. **[test]**
 - An empty chord field is a rest: it reads as no notes, reports no problem, and puts no message on the page. Whitespace or commas alone are an empty field. **[test]** **[browser]**
-- The chord field is named by a line under the fields row, saying what it takes, which stays there whatever message is showing above the field. **[test]** **[browser]**
+- The chord field is named by a line directly under it, saying what it takes, which stays there whatever message is showing above the field. **[test]** **[browser]**
+- The chord field holds a line of the chord card to itself, across the card's whole width, so nothing stands beside it and no control added to the card can narrow what is typed into it. **[browser]**
+- The base note, the beats, the glide-in choice and the bend stand together on the line under the line naming the chord field, in that order, and wrap among themselves rather than beside the chord field when the window is narrowed. **[browser]**
 - What the chord field will not read and what the base note field will not read share the one line above the chord field, the chord field's own being said first where both have something to say. **[test]** **[browser]**
 
 ## Setting the reference pitch
@@ -662,7 +664,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
-- The chord card is no taller for carrying the bend and the glide-in choice: its fields hold one line at the usual window width and at a narrowed one. **[browser]**
+- The chord card's fields stand on two lines — the chord field, then everything that goes with it — at the usual window width, so the bend and the glide-in choice never take a line of their own. A narrowed window wraps the second line and leaves the chord field's alone. **[browser]**
 - The Sound Bar is no taller for carrying how long a slide takes. **[browser]**
 - The Sound Bar is one control tall: every label in it sits on one line above its control, so no control in the bar stands taller than the rest. A label too long for its field would wrap and lift the whole page. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**

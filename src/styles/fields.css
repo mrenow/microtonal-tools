@@ -24,9 +24,9 @@
 }
 
 .field--chord {
-  /* Narrow enough that the fields beside it — the base note, the beats, the glide-in choice and
-     the bend — all stay on the same row. */
-  flex: 1 1 200px;
+  /* Holds the first line of the row to itself, so nothing added to the card can narrow what is
+     typed: the base note, the beats, the glide-in choice and the bend fall to the line beneath. */
+  flex: 1 1 100%;
 }
 
 .field__label {

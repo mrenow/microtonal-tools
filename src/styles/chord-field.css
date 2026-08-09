@@ -58,9 +58,10 @@
   min-height: var(--message-line-height);
 }
 
-/* What the chord field takes, under the row of fields it names the first of. */
+/* What the chord field takes, on a line of the row to itself directly under the field it names. */
 .chord-field__subtitle {
   display: block;
+  flex: 1 1 100%;
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
