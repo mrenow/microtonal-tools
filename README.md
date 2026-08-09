@@ -12,7 +12,7 @@ A pinned chord is held as the chord it is, written out in full and anchored to a
 
 ## A chord is any mixture of cents, note names, frequencies, and whole numbers
 
-Terms are separated by commas or spaces, and a term carries no spaces of its own. What the field takes is named under the row of fields it leads; anything it or the base note field will not read is said on the line directly above the chord field. Any mixture of these works in one chord:
+Terms are separated by commas or spaces, and a term carries no spaces of its own. What the field takes is named on the line directly under it; anything it or the base note field will not read is said on the line directly above the chord field. Any mixture of these works in one chord:
 
 - **Cents** — `100`, `-50.5`, `0`, against the reference pitch.
 - **Note names** — `C4`, `G#z3`, `Gdb3`, `Bb5`. The octave is the number written against the name; a number parted from it by a sign is an offset, so `Dz-10` is D half-sharp ten cents down. Quarter tones are `z` for a half sharp and `d` for a half flat, and accidentals add up, so `G#z3` is three quarter tones above G3 and `Gdb3` three below.

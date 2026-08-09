@@ -126,6 +126,10 @@ export function ChordInput({
                     </span>
                 </div>
 
+                <label className="chord-field__subtitle" htmlFor="chord-in-cents">
+                    Chord in cents, notes, or whole numbers
+                </label>
+
                 <label className="field field--reference">
                     <span className="field__label">
                         0 cents ={' '}
@@ -176,10 +180,6 @@ export function ChordInput({
 
                 <ChordBend onBend={onBend} />
             </div>
-
-            <label className="chord-field__subtitle" htmlFor="chord-in-cents">
-                Chord in cents, notes, or whole numbers
-            </label>
         </>
     );
 }
