@@ -70,13 +70,16 @@ Browser contention is not a failed attempt. It never counts against your five.
 
 ## Commit and merge
 
-One commit for the feature. Title it as a declarative sentence about what the app now does, in the style already in the log — "Hand every work field's half-typed text to the page, not just the long two". Then, from the main checkout:
+One commit for the feature. Title it as a declarative sentence about what the app now does, in the style already in the log — "Hand every work field's half-typed text to the page, not just the long two". Then, from the main checkout, with the dev server already stopped:
 
 ```sh
 git merge --no-ff feature/<slug>
 git worktree remove ../microtonal-tools-<slug>
 git branch -d feature/<slug>
+ls -d ../microtonal-tools-<slug>   # expected to fail: nothing should be left
 ```
+
+The order matters. Removing a worktree takes away what git put there and nothing else, so a dev server still running writes its cache straight back into the directory and leaves a husk behind that git no longer knows about. Stop the server first, and check afterwards that the directory has really gone; if anything remains, it is a build cache and you clear it yourself.
 
 ## When something fails
 

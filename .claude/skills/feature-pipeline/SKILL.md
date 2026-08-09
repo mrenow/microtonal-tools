@@ -23,6 +23,7 @@ Order the queue yourself before the first planner starts, by reading each open r
   ```
 
   For each one, find the directory it is serving (`lsof -a -p <pid> -d cwd`). A server whose directory is no longer a worktree in `git worktree list`, or whose directory has gone altogether, belongs to nobody: stop it. A server serving a live worktree is somebody's, and is left alone — say what you left and why. These hold their ports for days and quietly serve the next build somebody else's abandoned code.
+- **Then sweep the worktrees.** `git worktree prune -v` clears records whose directory has gone. Compare `git worktree list` against the `../microtonal-tools-*` directories beside the checkout: one that git no longer lists is a husk left behind by a build, holding nothing but a build cache — check that is all it holds, then remove it. `git branch --list 'feature/*'` shows any branch whose build never merged; leave those, and say which they are, because a branch is the only place unmerged work survives.
 - List the open requests: everything in `feature-requests/` outside `done/`.
 
 ## How to start a planner here
