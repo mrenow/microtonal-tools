@@ -42,9 +42,17 @@ All three pass with nothing beyond their own summaries.
 
 ## Confirm the browser criteria in the running app
 
-Start the dev server in your worktree on a free port (`pnpm dev --port <free port>`) and drive the app with the Playwright tools for every criterion you intend to mark **[browser]**. Read the live audio graph out of the page for anything about playback, as `CONTRIBUTING.md` describes.
+Start the dev server in your worktree on a free port and keep hold of what you started, so it can be stopped whatever happens next:
 
-A criterion you have not actually driven stays unmarked. Never mark **[test]** for a test you did not write, or **[browser]** for something you only reasoned about. Stop the dev server when you are done.
+```sh
+pnpm dev --port <free port> --strictPort & echo $! > .devserver.pid
+```
+
+`--strictPort` matters: without it a taken port silently becomes the next one up, and you end up driving a page served by somebody else's build. Drive the app with the Playwright tools for every criterion you intend to mark **[browser]**, and read the live audio graph out of the page for anything about playback, as `CONTRIBUTING.md` describes.
+
+A criterion you have not actually driven stays unmarked. Never mark **[test]** for a test you did not write, or **[browser]** for something you only reasoned about.
+
+**Stop the server on the way out, down every path.** Not only when the criteria hold — also when a gate fails, when the browser is held, when you run out of attempts, and when you are about to hand back `REPLAN` or `HALTED`. A server left listening outlives your worktree, holds its port for days, and the next build silently serves its pages from your abandoned code. `kill $(cat .devserver.pid)` before you hand anything back, and check it is gone.
 
 **When the browser is already in use.** One browser profile is shared by everything on this machine, so a browser held by another session refuses yours with a message about `--isolated`. That flag belongs to how the browser server was started, which you cannot change from inside a call, and the only other way through is killing a process you cannot attribute to anyone — which you do not do.
 

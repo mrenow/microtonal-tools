@@ -16,6 +16,13 @@ Order the queue yourself before the first planner starts, by reading each open r
 - Note the full path of the main checkout, the request files, and the board at `.feature-work/board.md`. Every agent gets full paths, because the builder runs in a different checkout where a relative path points at the wrong copy.
 - Create the board if it is missing, and make sure both `.feature-work/` and `FEATURE_REQUESTS.md` are in `.gitignore`.
 - **Empty the inbox first.** `FEATURE_REQUESTS.md` sits at the root of the main checkout and is not tracked, so it may not be there at all — if it is missing, make it, holding its opening lines and an empty `## New requests` heading, and there is nothing to file. Everything jotted under a `##` heading becomes its own file in `feature-requests/`, named after what it asks for, carrying the heading, the app area if the writer named one, and the text exactly as written. Then leave `FEATURE_REQUESTS.md` holding its opening lines and an empty `## New requests` heading, and never commit it. Change no wording on the way through: a heading and nothing else is a fine request, and its planner is what turns it into something buildable. If a jotted request is plainly the same as one already in `feature-requests/`, add the new wording to the existing file rather than making a second one, and say so.
+- **Sweep the dev servers left over from before.** A builder that is stopped part way cannot tidy up after itself, so every run starts by clearing what earlier ones left behind:
+
+  ```sh
+  lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(51[7-9][0-9]|5[2-9][0-9][0-9])'
+  ```
+
+  For each one, find the directory it is serving (`lsof -a -p <pid> -d cwd`). A server whose directory is no longer a worktree in `git worktree list`, or whose directory has gone altogether, belongs to nobody: stop it. A server serving a live worktree is somebody's, and is left alone — say what you left and why. These hold their ports for days and quietly serve the next build somebody else's abandoned code.
 - List the open requests: everything in `feature-requests/` outside `done/`.
 
 ## How to start a planner here
@@ -78,6 +85,7 @@ If it is held, say so and let the build go ahead anyway — the code, the tests,
 Its worktree appearing at `../microtonal-tools-<slug>` is how you know it really started. If that directory has not appeared and nothing has come back, it never ran: say so and stop, rather than waiting on a build that is not happening.
 
 - On `DONE`, mark it `done`, say in one line what the app now does, and start the next ready plan.
+- **Whatever a builder hands back, check it left no server listening.** Its worktree is about to go, and a server outliving it holds a port until somebody hunts it down. One sweep after each build costs a second; a fortnight of builds costs a port range.
 - On `UNCONFIRMED`, the work is done but the app was never driven. Leave the branch unmerged, mark it `unconfirmed`, tell the user what needs looking at, and carry on with the next ready plan. A run may end with several of these waiting on a free browser.
 - On `REPLAN`, send the planner back with what changed, and give the builder to the next ready plan meanwhile.
 - On `HALTED`, stop the whole run. Tell the user what failed, how many attempts were made, and where the worktree and branch were left. Start nothing else.
