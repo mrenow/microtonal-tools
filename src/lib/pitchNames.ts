@@ -11,8 +11,6 @@
  * and no frequency of its own is held here.
  */
 
-import { writeOffsetCents } from './writeChordText';
-
 export const SHARP = '♯';
 const FLAT = '♭';
 export const HALF_SHARP = '\u{1D132}';
@@ -172,6 +170,9 @@ export function noteNameMidi(text: string): number | null {
  */
 export type NameGrid = 12 | 24;
 
+/** The grid a readout naming the semitone nearest a pitch asks for. */
+export const SEMITONES = 12 satisfies NameGrid;
+
 /** The grid a readout naming the quarter tone nearest a pitch asks for. */
 export const QUARTER_TONES = 24 satisfies NameGrid;
 
@@ -207,48 +208,4 @@ export function nearestPitchName(
     if (!Number.isFinite(hz) || hz <= 0) return null;
 
     return nameAtQuarterSteps(nearestQuarterSteps(hz, grid, concertPitchHz), style);
-}
-
-/**
- * Spells a chord's notes as the names of the given grid nearest them, in the order handed in.
- *
- * Null where any note lands on no name at all, so a chord is spelled whole or not at all.
- */
-export function nearestChordNames(
-    frequencies: number[],
-    grid: NameGrid,
-    concertPitchHz: number,
-    style: AccidentalStyle = 'symbol',
-): string | null {
-    if (frequencies.length === 0) return null;
-
-    const names = frequencies.map((hz) => nearestPitchName(hz, grid, concertPitchHz, style));
-    return names.every((name) => name !== null) ? names.join(' ') : null;
-}
-
-/**
- * Spells a chord as the names of the given grid nearest it, each name carrying in cents how far the
- * note stands from the pitch that name stands at.
- *
- * The text names the frequencies handed in, so a chord field reading it comes back to the chord it
- * was made from.
- */
-export function nearestChordNamesWithOffsets(
-    frequencies: number[],
-    grid: NameGrid,
-    concertPitchHz: number,
-    style: AccidentalStyle = 'symbol',
-): string | null {
-    if (frequencies.length === 0) return null;
-
-    const written = frequencies.map((hz) => {
-        if (!Number.isFinite(hz) || hz <= 0) return null;
-
-        const quarterSteps = nearestQuarterSteps(hz, grid, concertPitchHz);
-        const offCents = (hzToMidi(hz, concertPitchHz) - quarterSteps / 2) * 100;
-        // A note standing where its name puts it as far as the offset is written carries none.
-        const offset = writeOffsetCents(offCents);
-        return `${nameAtQuarterSteps(quarterSteps, style)}${Number(offset) === 0 ? '' : offset}`;
-    });
-    return written.every((name) => name !== null) ? written.join(' ') : null;
 }

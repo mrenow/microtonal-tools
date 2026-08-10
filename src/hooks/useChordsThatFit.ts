@@ -1,9 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { sameChord } from '../lib/canonicalChord';
 import { baseNoteAnchor, chordRepresentationOf } from '../lib/chordRepresentation';
 import { CHORD_WITH_NO_WRITTEN_FORM, YOUR_CHORD } from '../lib/soundedChord';
 import { noteFrequencies } from '../lib/chordPlayer';
-import { ratioChordRow, scaleChordRow, type ChordRow } from '../lib/chordRow';
+import {
+    nearestGridChordRow,
+    ratioChordRow,
+    scaleChordRow,
+    type ChordRow,
+    type HeadOfTheTable,
+    type NearestGridKind,
+} from '../lib/chordRow';
+import { nearestGridChord } from '../lib/nearestGridChord';
+import { QUARTER_TONES, SEMITONES, type NameGrid } from '../lib/pitchNames';
 import { drawnChordOfRepresentation, type DrawnChord, type PinnedChord } from '../lib/drawnChord';
 import type { NoteWritten } from '../lib/noteRepresentation';
 import { findChordRatios, type SearchResult } from '../lib/findChordRatios';
@@ -113,10 +123,10 @@ export type ChordsThatFit = {
     noteCents: number[] | null;
     /** Frequencies the chord in the field sounds at, in that same order. */
     yourFrequencies: number[];
-    /** Every chord that fits, chords played on the scale first. */
+    /** Every chord that fits, the chords the search did not find first. */
     rows: ChordRow[];
-    /** How many rows are chords played on the scale, those being the ones that stand first. */
-    scaleChordCount: number;
+    /** What stands at the head of the table, above every ratio chord. */
+    headOfTheTable: HeadOfTheTable;
     /** Ratio chords found, or null while there is nothing to search. */
     search: SearchResult | null;
     /** The note of your chord every ratio chord found stands on. */
@@ -137,6 +147,24 @@ export type ChordsThatFit = {
     /** What the chord card's pin control can do with the chord in the field. */
     pinningTheFieldsChord: PinningTheFieldsChord;
 };
+
+/**
+ * The rows given, with any naming pitches a row before it already names left out.
+ *
+ * Two of the chords at the head of the table are commonly one chord — a chord already standing on the
+ * semitones is its own nearest quarter-tone chord — and one chord takes one row, so it is listed once
+ * and lights once when it is pinned.
+ */
+function onlyOneRowPerChord(rows: ChordRow[], concertPitchHz: number): ChordRow[] {
+    const kept: ChordRow[] = [];
+    for (const row of rows) {
+        const already = kept.some((listed) =>
+            sameChord(listed.chord.representation, row.chord.representation, concertPitchHz),
+        );
+        if (!already) kept.push(row);
+    }
+    return kept;
+}
 
 /** Everything the strip is worked out from, gathered so one chord takes one entry. */
 type WhatTheStripLists = {
@@ -297,7 +325,13 @@ function stripEntries({
  */
 export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     const tab = useActiveTab();
-    const { sortColumn, resultCount, concertPitchHz } = useAppState();
+    const {
+        sortColumn,
+        resultCount,
+        concertPitchHz,
+        listsTheNearestSemitoneChord,
+        listsTheNearestQuarterToneChord,
+    } = useAppState();
 
     const reference = useMemo(
         () => readFixedNoteExpression(tab.referenceText, concertPitchHz),
@@ -375,24 +409,78 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         [centsInPitchOrder, tab.divisions, reference.hz],
     );
 
+    // The names are drawn as the browser can draw them, and the chords are built from those names,
+    // so the style is read once here rather than wherever a row is listed.
+    const [accidentalStyle] = useState(supportedAccidentalStyle);
+
+    // Where the notes of your chord sound, lowest first, which is the order every answer is laid
+    // against them in.
+    const frequenciesInPitchOrder = useMemo(
+        () =>
+            centsInPitchOrder && reference.hz !== null
+                ? noteFrequencies(centsInPitchOrder, reference.hz)
+                : null,
+        [centsInPitchOrder, reference.hz],
+    );
+
+    // The chords of the nearest named pitches, each asked for by its own checkbox. The grid stands
+    // on the concert pitch, so neither of them is the realization the divisions box gives.
+    const nearestGridRows: ChordRow[] = useMemo(() => {
+        const hz = reference.hz;
+        if (!frequenciesInPitchOrder || hz === null) return [];
+
+        const asked: { kind: NearestGridKind; grid: NameGrid }[] = [];
+        if (listsTheNearestSemitoneChord) asked.push({ kind: 'nearestSemitone', grid: SEMITONES });
+        if (listsTheNearestQuarterToneChord) {
+            asked.push({ kind: 'nearestQuarterTone', grid: QUARTER_TONES });
+        }
+
+        return asked.flatMap(({ kind, grid }) => {
+            const nearest = nearestGridChord(
+                frequenciesInPitchOrder,
+                grid,
+                concertPitchHz,
+                accidentalStyle,
+            );
+            const row = nearest && nearestGridChordRow(nearest, kind, hz, concertPitchHz);
+            return row ? [row] : [];
+        });
+    }, [
+        frequenciesInPitchOrder,
+        listsTheNearestSemitoneChord,
+        listsTheNearestQuarterToneChord,
+        reference.hz,
+        concertPitchHz,
+        accidentalStyle,
+    ]);
+
     const rows: ChordRow[] = useMemo(() => {
         const notes = centsInPitchOrder;
         const hz = reference.hz;
         if (!notes || hz === null) return [];
 
-        // The chords played on the scale keep their place at the head of the list, the ranking
+        // The chords the search did not find keep their place at the head of the list, the ranking
         // being a way of reading the ratio chords against each other. The ratio chords stand in the
         // order the search kept them in, that ranking being what it kept them by.
+        const head = onlyOneRowPerChord(
+            [
+                ...nearestGridRows,
+                ...scaleFits.map((fit) =>
+                    scaleChordRow(fit, hz, concertPitchHz, tab.referenceText.trim()),
+                ),
+            ],
+            concertPitchHz,
+        );
+
         return [
-            ...scaleFits.map((fit) =>
-                scaleChordRow(fit, hz, concertPitchHz, tab.referenceText.trim()),
-            ),
+            ...head,
             ...(search?.candidates ?? []).map((candidate) =>
                 ratioChordRow(candidate, notes, hz, concertPitchHz, heldOn.note),
             ),
         ];
     }, [
         search,
+        nearestGridRows,
         scaleFits,
         centsInPitchOrder,
         reference.hz,
@@ -400,6 +488,15 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         heldOn.note,
         concertPitchHz,
     ]);
+
+    const headOfTheTable = useMemo(
+        (): HeadOfTheTable => ({
+            nearestSemitoneChord: rows.some((row) => row.kind === 'nearestSemitone'),
+            nearestQuarterToneChord: rows.some((row) => row.kind === 'nearestQuarterTone'),
+            scaleChords: rows.filter((row) => row.kind === 'onTheTabsScale').length,
+        }),
+        [rows],
+    );
 
     const pinned: PinnedChord[] = useMemo(() => {
         const hz = reference.hz;
@@ -487,7 +584,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         noteCents,
         yourFrequencies,
         rows,
-        scaleChordCount: scaleFits.length,
+        headOfTheTable,
         search,
         heldOn,
         pinned,

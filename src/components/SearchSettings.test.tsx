@@ -54,6 +54,12 @@ const highestLimitBoxFor = (...actions: Action[]) => {
     return screen.getByTestId('limit-at-most') as HTMLInputElement;
 };
 
+/** The box saying how finely the octave is divided, for a page under the given changes. */
+const divisionsBoxFor = (...actions: Action[]) => {
+    renderSettings(...actions);
+    return screen.getByTestId('divisions') as HTMLInputElement;
+};
+
 /** Typing into a field and leaving it, which is how a field keeps what was typed. */
 const typeAndLeave = (field: HTMLInputElement, text: string) => {
     fireEvent.change(field, { target: { value: text } });
@@ -160,5 +166,35 @@ describe('the box saying the highest limit', () => {
         const box = highestLimitBoxFor();
         typeAndLeave(box, typed);
         expect(box.value).toBe(typed);
+    });
+});
+
+describe('the box saying the divisions of the octave', () => {
+    it('draws empty while the tab offers no chord on a scale, saying so', () => {
+        const box = divisionsBoxFor();
+        expect(box.value).toBe('');
+        expect(box.placeholder).toBe('none');
+    });
+
+    it('draws the divisions the tab holds', () => {
+        expect(divisionsBoxFor({ type: 'setDivisions', divisions: 19 }).value).toBe('19');
+    });
+
+    it.each(['12', '19', '24'])('keeps %s typed into it, saying nothing about it', (typed) => {
+        const box = divisionsBoxFor();
+        typeAndLeave(box, typed);
+        expect(box.value).toBe(typed);
+    });
+
+    it('offers no chord on a scale once it is emptied again', () => {
+        const box = divisionsBoxFor({ type: 'setDivisions', divisions: 19 });
+        typeAndLeave(box, '');
+        expect(box.value).toBe('');
+    });
+
+    it.each(['0', '1201', '19.5'])('puts back the divisions it held, given %s', (typed) => {
+        const box = divisionsBoxFor({ type: 'setDivisions', divisions: 19 });
+        typeAndLeave(box, typed);
+        expect(box.value).toBe('19');
     });
 });

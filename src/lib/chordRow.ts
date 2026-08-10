@@ -1,5 +1,11 @@
-import { drawnRatioChord, drawnScaleChord, type DrawnChord } from './drawnChord';
+import {
+    drawnChordOfRepresentation,
+    drawnRatioChord,
+    drawnScaleChord,
+    type DrawnChord,
+} from './drawnChord';
 import type { Candidate } from './findChordRatios';
+import type { NearestGridChord } from './nearestGridChord';
 import type { ScaleFit } from './scaleFit';
 
 /**
@@ -11,14 +17,40 @@ import type { ScaleFit } from './scaleFit';
 export type DeviationRange = { lowest: number; highest: number };
 
 /**
+ * Where a listed chord came from, the three the search did not find standing above the ones it did.
+ *
+ * A chord of whole numbers is the one kind the search finds; the other three are built for the chord
+ * in the field, so they have no whole numbers to be read by and are not ranked against anything.
+ */
+export type RowKind = 'nearestSemitone' | 'nearestQuarterTone' | 'onTheTabsScale' | 'ratio';
+
+/** Which grid a chord of named pitches was taken from. */
+export type NearestGridKind = 'nearestSemitone' | 'nearestQuarterTone';
+
+/**
+ * What stands at the head of the results table, above every ratio chord.
+ *
+ * The counts are of the rows listed rather than of what was asked for, a chord already named by a row
+ * above it being left out.
+ */
+export type HeadOfTheTable = {
+    nearestSemitoneChord: boolean;
+    nearestQuarterToneChord: boolean;
+    scaleChords: number;
+};
+
+/** How many rows stand at the head of the results table. */
+export const rowsAtTheHead = (head: HeadOfTheTable): number =>
+    (head.nearestSemitoneChord ? 1 : 0) + (head.nearestQuarterToneChord ? 1 : 0) + head.scaleChords;
+
+/**
  * One answer as the results table lists it: the chord itself, and what the columns say about it.
  *
- * A column a chord has no answer for is null, so both kinds of answer are listed the same way.
+ * A column a chord has no answer for is null, so every kind of answer is listed the same way.
  */
 export type ChordRow = {
     chord: DrawnChord;
-    /** Whether the chord is one played on the tab's scale rather than one of whole numbers. */
-    playedOnTheScale: boolean;
+    kind: RowKind;
     /** Euler's gradus of the chord's whole numbers, or null for a chord built from none. */
     complexity: number | null;
     /** Octaves up to the lowest overtone every note shares, or null for a chord built from none. */
@@ -39,7 +71,7 @@ export const ratioChordRow = (
     const chord = drawnRatioChord(candidate, referenceHz, concertPitchHz, standsOnYourNote);
     return {
         chord,
-        playedOnTheScale: false,
+        kind: 'ratio',
         complexity: candidate.complexity,
         cycleOctaves: candidate.cycleOctaves,
         limit: candidate.primeLimit,
@@ -56,7 +88,7 @@ export const scaleChordRow = (
     const chord = drawnScaleChord(fit, referenceHz, concertPitchHz, baseNote);
     return {
         chord,
-        playedOnTheScale: true,
+        kind: 'onTheTabsScale',
         complexity: null,
         cycleOctaves: null,
         limit: null,
@@ -64,6 +96,33 @@ export const scaleChordRow = (
         // scale was fitted to.
         deviation: rangeOf(fit.residualsCents.map((missed) => -missed)),
     };
+};
+
+/**
+ * A chord of the named pitches nearest the chord in the field, as the table lists it, or null for a
+ * chord whose own written form names no chord.
+ *
+ * How far it misses is taken from the names against the notes they were made from, one per note,
+ * rather than from the chord it comes to: two notes taking one name are one pitch once the chord is
+ * drawn, and both of them are still misses.
+ */
+export const nearestGridChordRow = (
+    nearest: NearestGridChord,
+    kind: NearestGridKind,
+    referenceHz: number,
+    concertPitchHz: number,
+): ChordRow | null => {
+    const chord = drawnChordOfRepresentation(nearest.representation, referenceHz, concertPitchHz);
+    return (
+        chord && {
+            chord,
+            kind,
+            complexity: null,
+            cycleOctaves: null,
+            limit: null,
+            deviation: rangeOf(nearest.missedCents),
+        }
+    );
 };
 
 /**

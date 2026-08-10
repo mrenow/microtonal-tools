@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+    nearestGridChordRow as nearestGridChordRowAgainst,
     ratioChordRow as ratioChordRowAgainst,
     scaleChordRow as scaleChordRowAgainst,
 } from './chordRow';
+import { nearestGridChord } from './nearestGridChord';
+import { centsToHz } from './cents';
 import { drawnChordOfRepresentation as drawnChordOfRepresentationAgainst } from './drawnChord';
 import { findChordRatios, type Candidate } from './findChordRatios';
 import { fitChordInScale, type ScaleFit } from './scaleFit';
@@ -20,6 +23,19 @@ const scaleChordRow = (fit: ScaleFit, referenceHz: number, baseNote: string) =>
     scaleChordRowAgainst(fit, referenceHz, CONCERT_PITCH_HZ, baseNote);
 const drawnChordOfRepresentation = (representation: string, referenceHz: number) =>
     drawnChordOfRepresentationAgainst(representation, referenceHz, CONCERT_PITCH_HZ);
+
+/** The chord of the nearest pitches of a grid, as the table lists it. */
+const nearestGridChordRow = (noteCents: number[], grid: 12 | 24, referenceHz: number) =>
+    nearestGridChordRowAgainst(
+        nearestGridChord(
+            noteCents.map((cents) => centsToHz(cents, referenceHz)),
+            grid,
+            CONCERT_PITCH_HZ,
+        )!,
+        grid === 12 ? 'nearestSemitone' : 'nearestQuarterTone',
+        referenceHz,
+        CONCERT_PITCH_HZ,
+    );
 
 
 const C4 = 261.6255653005986;
@@ -39,7 +55,7 @@ const bestRatioChord = () =>
 describe('a row of the results table', () => {
     it('says what a ratio chord is built from and how far it reaches', () => {
         const row = ratioChordRow(bestRatioChord(), JUST_TRIAD, C4, null);
-        expect(row.playedOnTheScale).toBe(false);
+        expect(row.kind).toBe('ratio');
         expect(row.complexity).toBe(9);
         expect(row.cycleOctaves).toBeCloseTo(5.91, 2);
         expect(row.limit).toBe(5);
@@ -49,11 +65,40 @@ describe('a row of the results table', () => {
     it('has nothing to say about the whole numbers of a chord played on a scale', () => {
         const [fit] = fitChordInScale(JUST_TRIAD, 19, C4);
         const row = scaleChordRow(fit, C4, 'C4');
-        expect(row.playedOnTheScale).toBe(true);
+        expect(row.kind).toBe('onTheTabsScale');
         expect(row.complexity).toBeNull();
         expect(row.cycleOctaves).toBeNull();
         expect(row.limit).toBeNull();
         expect(row.chord.representation).toBe('19(0 6 11)@C4');
+    });
+});
+
+describe('a row listing the chord of the nearest named pitches', () => {
+    it('has nothing to say about whole numbers, being built from none', () => {
+        const row = nearestGridChordRow(JUST_TRIAD, 12, C4)!;
+
+        expect(row.kind).toBe('nearestSemitone');
+        expect(row.complexity).toBeNull();
+        expect(row.cycleOctaves).toBeNull();
+        expect(row.limit).toBeNull();
+        expect(row.chord.representation).toBe('C4 E4 G4');
+    });
+
+    it('says how far each of your notes stands from the name it took', () => {
+        const { deviation } = nearestGridChordRow(JUST_TRIAD, 12, C4)!;
+
+        expect(deviation.lowest).toBeCloseTo(-1.96, 2);
+        expect(deviation.highest).toBeCloseTo(13.69, 2);
+    });
+
+    it('reads both of two notes taking one name, the chord itself naming one pitch', () => {
+        const row = nearestGridChordRow([0, 30], 12, C4)!;
+
+        expect(row.kind).toBe('nearestSemitone');
+        expect(row.chord.representation).toBe('C4 C4');
+        expect(row.chord.frequencies).toHaveLength(1);
+        expect(row.deviation.lowest).toBeCloseTo(-30, 2);
+        expect(row.deviation.highest).toBeCloseTo(0, 6);
     });
 });
 

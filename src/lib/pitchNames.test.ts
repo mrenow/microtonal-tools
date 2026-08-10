@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { centsToHz } from './cents';
 import { readFixedNoteExpression } from './noteExpression';
-import { parseChordInput } from './parseChordInput';
 import {
     hzToMidi,
     HALF_FLAT,
     HALF_SHARP,
     midiToHz as midiToHzAgainst,
-    nearestChordNames as nearestChordNamesAgainst,
-    nearestChordNamesWithOffsets as nearestChordNamesWithOffsetsAgainst,
     nearestPitchName as nearestPitchNameAgainst,
     QUARTER_TONES,
     SHARP,
@@ -32,15 +28,6 @@ const formatPitchNameAgainst = (hz: number, concertPitch: number, style?: Accide
 
 const onSemitones = (hz: number, style?: AccidentalStyle) =>
     nearestPitchNameAgainst(hz, SEMITONES, CONCERT_PITCH_HZ, style);
-
-const nearestChordNames = (frequencies: number[], grid: NameGrid, style?: AccidentalStyle) =>
-    nearestChordNamesAgainst(frequencies, grid, CONCERT_PITCH_HZ, style);
-
-const nearestChordNamesWithOffsets = (
-    frequencies: number[],
-    grid: NameGrid,
-    style?: AccidentalStyle,
-) => nearestChordNamesWithOffsetsAgainst(frequencies, grid, CONCERT_PITCH_HZ, style);
 
 const hzOf = (text: string) => readFixedNoteExpression(text, CONCERT_PITCH_HZ).hz;
 
@@ -204,62 +191,6 @@ describe('naming the semitone nearest a pitch', () => {
         expect(nearestPitchNameAgainst(440, SEMITONES, 415)).toBe(`A${SHARP}4`);
         expect(nearestPitchNameAgainst(440, SEMITONES, 432)).toBe('A4');
         expect(nearestPitchNameAgainst(440, QUARTER_TONES, 432)).toBe(`A${HALF_SHARP}4`);
-    });
-});
-
-describe('spelling a chord on the nearest grid', () => {
-    /** What 14:18:21:27 sounds at where it answers `0, 435, 702, 1137` against C4. */
-    const SUPERMAJOR_SEVENTH = [261.62, 336.37, 392.43, 504.69];
-
-    it('spells the supermajor seventh differently at the two grids', () => {
-        expect(nearestChordNames(SUPERMAJOR_SEVENTH, SEMITONES)).toBe('C4 E4 G4 B4');
-        expect(nearestChordNames(SUPERMAJOR_SEVENTH, QUARTER_TONES)).toBe(
-            `C4 E${HALF_SHARP}4 G4 B${HALF_SHARP}4`,
-        );
-    });
-
-    it('spells the notes in the order they are handed in, whatever their pitches', () => {
-        const heldOnItsTopNote = [504.69, 261.62, 336.37, 392.43];
-        expect(nearestChordNames(heldOnItsTopNote, SEMITONES)).toBe('B4 C4 E4 G4');
-    });
-
-    it('falls back to the typed letters where the font cannot draw the symbols', () => {
-        expect(nearestChordNames(SUPERMAJOR_SEVENTH, QUARTER_TONES, 'typed')).toBe(
-            'C4 Ez4 G4 Bz4',
-        );
-    });
-
-    it('has nothing to say for a chord holding a frequency outside pitch', () => {
-        expect(nearestChordNames([261.62, 0], SEMITONES)).toBeNull();
-        expect(nearestChordNames([], SEMITONES)).toBeNull();
-        expect(nearestChordNamesWithOffsets([261.62, Number.NaN], SEMITONES)).toBeNull();
-    });
-
-    it('carries each note the distance in cents from the pitch it is named after', () => {
-        const written = nearestChordNamesWithOffsets(SUPERMAJOR_SEVENTH, SEMITONES)!;
-        expect(written.split(' ').map((note) => note.slice(0, 2))).toEqual([
-            'C4',
-            'E4',
-            'G4',
-            'B4',
-        ]);
-        expect(written).toContain('E4+35.05');
-    });
-
-    it('leaves a note standing where its name puts it carrying no offset at all', () => {
-        expect(nearestChordNamesWithOffsets([midiToHz(60), midiToHz(67)], SEMITONES)).toBe(
-            'C4 G4',
-        );
-    });
-
-    it('reads back as the frequencies it was made from, at both grids', () => {
-        for (const grid of [SEMITONES, QUARTER_TONES] as NameGrid[]) {
-            const written = nearestChordNamesWithOffsets(SUPERMAJOR_SEVENTH, grid, 'typed')!;
-            const read = parseChordInput(written, CONCERT_PITCH_HZ, CONCERT_PITCH_HZ);
-            expect(read.notes?.map((note) => centsToHz(note.cents, CONCERT_PITCH_HZ))).toEqual(
-                SUPERMAJOR_SEVENTH.map((hz) => expect.closeTo(hz, 6)),
-            );
-        }
     });
 });
 

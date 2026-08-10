@@ -87,9 +87,11 @@ describe('a project written before the format carried its name', () => {
         saveState(state, storage);
         storage.setItem(storage.onlyKey(), JSON.stringify(legacyEntry(state, version)));
 
-        // Those entries knew no scale, recorded no pitch beside a chord, left the sound where a
-        // chord started, bent no chord, slid between none of them, and bounded every whole number
-        // of a chord rather than the one under its lowest note, so their limit comes down to 24.
+        // Those entries knew no scale, and the twelve divisions a scaleless tab was given is what a
+        // later step empties, so such a tab opens offering no chord on a scale. They recorded no
+        // pitch beside a chord, left the sound where a chord started, bent no chord, slid between
+        // none of them, and bounded every whole number of a chord rather than the one under its
+        // lowest note, so their limit comes down to 24.
         // Every entry takes the pitch its tab now holds, so one chord entered against two pitches
         // comes to one entry, in the newer of the two places it held.
         expect(loadState(storage)).toEqual({
@@ -98,7 +100,7 @@ describe('a project written before the format carried its name', () => {
             player: { ...state.player, glideMilliseconds: 0 },
             tabs: state.tabs.map((tab) => ({
                 ...tab,
-                divisions: 12,
+                divisions: null,
                 bendCents: 0,
                 lowestNumberLimit: 24,
                 enteredChords: onceEach(

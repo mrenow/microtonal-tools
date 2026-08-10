@@ -232,3 +232,16 @@ Divisions of the octave may be left empty, and an empty box lists no chord on th
 ### Base commit
 
 `fe67a9f` on `main`.
+
+## What the build found
+
+Built against `main` at `4077de8`, five builds on from the plan's base `fe67a9f`. The step landed at **28**, the `Limit at most` box having taken 27. Drift absorbed: the note names the rows are written as already carry capital letters; `C4 E4 G4` and a quarter-tone chord still read back character for character under the grammar that dropped the brackets; and the pitch bound of 0.001 to 1,000,000 Hz turns out to refuse the *high* end of the naming before the round-trip rule has to — a note at 999,999 Hz is nearest a name above a million, which reads as nothing, so no row — while the low end is still refused by the round trip alone, a name below C0 reading as a letter one cent low.
+
+Two things measured in the running app that the plan did not foresee:
+
+- **On a base note standing on a named pitch, the divisions-12 realization is the nearest semitone chord**, note for note, so the head of the table lists it once: the realization is left out as a duplicate and the caption says nothing of 12-EDO. Typing 12 back into the box is still kept and still says nothing, and at a base note off the naming grid — `C4+13` — the two are different chords and both are listed, the nearest semitone chord reading `C4 E4 G4 C5` against the realization's `12(0 4 7 11)@C4+13`. This is the cost the user accepted, seen from the other side: where the two readings coincide, the reader gets one row rather than two.
+- **The "why the table lists nothing" branch is reachable again**, as the plan expected: with the divisions box empty, both boxes unticked and a chord no ratio chord fits (`0, 33, 67` on C4 at the usual settings), the table window carries its message.
+
+The panel's head was measured with the `Limit at most` box present: at 1440 px the pair stands at the head's right-hand end, one above the other, inside the card, and the head is 63 px tall — exactly the height the search settings alone make it. At 760 px the controls drop below the heading and the pair takes a line of its own inside the card, with no horizontal overflow at either width.
+
+The quarter-tone symbols are drawn as the typed letters in the browser used here (`C4 Ez4 G4 Bz4`), that browser's fonts carrying no glyph for them, so the fallback half of the accidental criterion was seen live and the symbol half rests on its test.

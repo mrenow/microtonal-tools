@@ -9,15 +9,20 @@ import {
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
-import type { NameGrid } from '../lib/pitchNames';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { Action, AppState, ChordTab, FieldName, EnteredChord, TabId } from './rememberedState';
 
 /** Chord entries one tab keeps before the oldest drop off. */
 const MOST_ENTERED_CHORDS = 40;
 
-/** Steps the octave is divided into for a tab that has not said otherwise. */
-export const DEFAULT_DIVISIONS = 12;
+/**
+ * Steps the octave is divided into for a tab that has not said otherwise: none at all.
+ *
+ * A tab opens offering no chord on a scale, the chords of the nearest semitones and quarter tones
+ * standing at the head of the table already, so a tab that divided its octave in twelve would list
+ * the same pitches twice for a base note standing on a name.
+ */
+export const DEFAULT_DIVISIONS: number | null = null;
 
 /** Decimals every number is shown to until the reader says otherwise, and the range on offer. */
 export const DEFAULT_DECIMALS = 2;
@@ -40,12 +45,13 @@ export const LOWEST_CONCERT_PITCH_HZ = 380;
 export const HIGHEST_CONCERT_PITCH_HZ = 500;
 
 /**
- * Which grid the chords that fit are spelled on in letters until the reader says otherwise.
+ * Whether the chords of the nearest semitones and quarter tones head the results table until the
+ * reader says otherwise.
  *
- * The twelve-tone spelling says what a chord is against a piano, which is the reading nearly every
- * reader wants, so the column stands rather than waiting to be found in the Settings window.
+ * Both stand: what a chord is against a piano, and what it is against a piano with the quarter tones
+ * filled in, are the two readings nearly every reader wants.
  */
-export const DEFAULT_NEAREST_NAMES: NameGrid = 12;
+export const LISTS_THE_NEAREST_GRID_CHORDS = true;
 
 /** How many ratio chords the search keeps, and the span the reader may set it within. */
 export const DEFAULT_RESULT_COUNT = 40;
@@ -148,7 +154,8 @@ export function initialState(): AppState {
         concertPitchHz: DEFAULT_CONCERT_PITCH_HZ,
         anchorInBaseNoteField: false,
         resultCount: DEFAULT_RESULT_COUNT,
-        nearestNames: DEFAULT_NEAREST_NAMES,
+        listsTheNearestSemitoneChord: LISTS_THE_NEAREST_GRID_CHORDS,
+        listsTheNearestQuarterToneChord: LISTS_THE_NEAREST_GRID_CHORDS,
         playOnTabChange: false,
         soundFollowsTheField: false,
         beatsPerMinute: DEFAULT_BEATS_PER_MINUTE,
@@ -473,8 +480,17 @@ function changed(state: AppState, action: Action): AppState {
                 resultCount: Math.max(FEWEST_RESULTS, Math.min(action.resultCount, MOST_RESULTS)),
             };
 
-        case 'setNearestNames':
-            return { ...state, nearestNames: action.nearestNames };
+        case 'setListsTheNearestSemitoneChord':
+            return {
+                ...state,
+                listsTheNearestSemitoneChord: action.listsTheNearestSemitoneChord,
+            };
+
+        case 'setListsTheNearestQuarterToneChord':
+            return {
+                ...state,
+                listsTheNearestQuarterToneChord: action.listsTheNearestQuarterToneChord,
+            };
 
         case 'setBeatsPerMinute':
             return {

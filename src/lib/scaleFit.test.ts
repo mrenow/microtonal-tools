@@ -74,6 +74,7 @@ describe('fitting a chord onto a scale', () => {
     });
 
     it('has nothing to say about a scale with no divisions, or a chord with no notes', () => {
+        expect(fitChordInScale([0, 400], null, C4)).toEqual([]);
         expect(fitChordInScale([0, 400], 0, C4)).toEqual([]);
         expect(fitChordInScale([0, 400], -3, C4)).toEqual([]);
         expect(fitChordInScale([], 12, C4)).toEqual([]);

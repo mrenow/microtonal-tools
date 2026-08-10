@@ -2,10 +2,6 @@ import type { ReactNode } from 'react';
 import { sameChord } from '../lib/canonicalChord';
 import type { ChordRow } from '../lib/chordRow';
 
-import { useState } from 'react';
-import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
-import { nearestChordNames, nearestChordNamesWithOffsets } from '../lib/pitchNames';
-import { useAppState } from '../store/useStore';
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDisplayText } from '../hooks/useDisplayText';
 import { seriesColor } from '../lib/seriesColors';
@@ -14,7 +10,7 @@ import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
 
 type CandidateTableProps = {
-    /** Every chord that fits, chords played on the scale first. */
+    /** Every chord that fits, the chords the search did not find first. */
     rows: ChordRow[];
     /** Pin order of each row, or -1 when it is not on the plot. */
     pinSlots: number[];
@@ -51,8 +47,6 @@ export function CandidateTable({
 }: CandidateTableProps) {
     const show = useShowNumber();
     const showChord = useDisplayText();
-    const { nearestNames } = useAppState();
-    const [accidentalStyle] = useState(supportedAccidentalStyle);
 
     return (
         <div className="table-scroll">
@@ -63,11 +57,6 @@ export function CandidateTable({
                             <span className="visually-hidden">Play</span>
                         </th>
                         <th scope="col">Chord</th>
-                        {nearestNames !== null && (
-                            <th scope="col" className="nearest-names">
-                                {`Nearest ${nearestNames}-tone`}
-                            </th>
-                        )}
                         <th scope="col">
                             <button
                                 type="button"
@@ -112,7 +101,9 @@ export function CandidateTable({
                         return (
                             <tr
                                 key={chord.representation}
-                                className={`${row.playedOnTheScale ? 'scale-row' : ''}${pinned ? ' is-pinned' : ''}`.trim()}
+                                // Every chord the search did not find is drawn apart from the ratio
+                                // chords, whichever of the three it is.
+                                className={`${row.kind === 'ratio' ? '' : 'scale-row'}${pinned ? ' is-pinned' : ''}`.trim()}
                                 // The button cells are not part of the pin target, including the
                                 // padding around the buttons.
                                 onClick={(event) => {
@@ -146,26 +137,6 @@ export function CandidateTable({
                                         </span>
                                     </span>
                                 </td>
-                                {nearestNames !== null && (
-                                    <td
-                                        className="nearest-names"
-                                        title={
-                                            nearestChordNamesWithOffsets(
-                                                chord.frequencies,
-                                                nearestNames,
-                                                concertPitchHz,
-                                                accidentalStyle,
-                                            ) ?? undefined
-                                        }
-                                    >
-                                        {nearestChordNames(
-                                            chord.frequencies,
-                                            nearestNames,
-                                            concertPitchHz,
-                                            accidentalStyle,
-                                        ) ?? NOTHING_TO_SAY}
-                                    </td>
-                                )}
                                 <td>{row.complexity ?? NOTHING_TO_SAY}</td>
                                 <td>
                                     {row.cycleOctaves === null

@@ -30,14 +30,15 @@ const MOST_REALIZATIONS = 8;
  *
  * More than one comes back when a note sits halfway between two steps, since both are as near as
  * each other and the choice belongs to the reader. Empty when the scale has no divisions to speak
- * of, or when there are no notes to place.
+ * of, which a scale of none is, and when there are no notes to place.
  */
 export function fitChordInScale(
     noteCents: number[],
-    divisions: number,
+    divisions: number | null,
     referenceHz: number,
 ): ScaleFit[] {
-    if (!(divisions > 0) || !Number.isFinite(divisions) || noteCents.length === 0) return [];
+    if (divisions === null || !(divisions > 0) || !Number.isFinite(divisions)) return [];
+    if (noteCents.length === 0) return [];
 
     const step = centsPerStep(divisions);
     const perNote = noteCents.map((cents) => nearestSteps(cents / step));

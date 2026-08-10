@@ -737,18 +737,53 @@ describe('how many ratio chords are shown', () => {
     });
 });
 
-describe('which grid the chords that fit are spelled on', () => {
-    it('opens on twelve tones, and is the same in every tab', () => {
-        const state = apply(withTabs(2), { type: 'setNearestNames', nearestNames: 24 });
-        expect(initialState().nearestNames).toBe(12);
-        expect(state.nearestNames).toBe(24);
-        expect(apply(state, { type: 'stepTab', by: 1 }).nearestNames).toBe(24);
+describe('the chords of the nearest semitones and quarter tones', () => {
+    it('both head the table until the reader says otherwise, in every tab', () => {
+        const state = apply(withTabs(2), {
+            type: 'setListsTheNearestSemitoneChord',
+            listsTheNearestSemitoneChord: false,
+        });
+
+        expect(initialState().listsTheNearestSemitoneChord).toBe(true);
+        expect(initialState().listsTheNearestQuarterToneChord).toBe(true);
+        expect(state.listsTheNearestSemitoneChord).toBe(false);
+        expect(apply(state, { type: 'stepTab', by: 1 }).listsTheNearestSemitoneChord).toBe(false);
     });
 
-    it('takes the column away where no grid is named', () => {
-        expect(
-            apply(initialState(), { type: 'setNearestNames', nearestNames: null }).nearestNames,
-        ).toBeNull();
+    it('is asked for one at a time, each leaving the other where it stands', () => {
+        const state = apply(initialState(), {
+            type: 'setListsTheNearestQuarterToneChord',
+            listsTheNearestQuarterToneChord: false,
+        });
+
+        expect(state.listsTheNearestQuarterToneChord).toBe(false);
+        expect(state.listsTheNearestSemitoneChord).toBe(true);
+    });
+});
+
+describe('how finely a tab divides its octave', () => {
+    it('opens on no divisions at all, so no chord on a scale is offered', () => {
+        expect(initialState().tabs[0].divisions).toBeNull();
+    });
+
+    it('opens a new tab on no divisions either', () => {
+        expect(apply(initialState(), { type: 'addTab' }).tabs[1].divisions).toBeNull();
+    });
+
+    it('keeps twelve and twenty-four as readily as any other number', () => {
+        for (const divisions of [12, 19, 24]) {
+            expect(apply(initialState(), { type: 'setDivisions', divisions }).tabs[0].divisions)
+                .toBe(divisions);
+        }
+    });
+
+    it('offers no chord on a scale again once the box is emptied', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setDivisions', divisions: 19 },
+            { type: 'setDivisions', divisions: null },
+        );
+        expect(state.tabs[0].divisions).toBeNull();
     });
 });
 
@@ -1072,7 +1107,7 @@ describe('a page asked for what it already shows', () => {
         { type: 'setLowestNumberLimit', lowestNumberLimit: 24 },
         { type: 'setLimitAtMost', limitAtMost: null },
         { type: 'setToleranceCents', toleranceCents: 25 },
-        { type: 'setDivisions', divisions: 12 },
+        { type: 'setDivisions', divisions: null },
         { type: 'setLastPlayed', chord: 'your chord' },
         { type: 'setTabColor', colorSlot: 0 },
         { type: 'setNoteVolume', note: 2, volume: DEFAULT_NOTE_VOLUME },
