@@ -99,6 +99,7 @@ describe('the nearest-names column of the results table', () => {
     const supermajorSeventhRow = (): ChordRow => {
         const [candidate] = findChordRatios(SUPERMAJOR_SEVENTH, {
             lowestNumberLimit: 32,
+            limitAtMost: null,
             toleranceCents: 25,
             referenceHz: C4,
             resultCount: 1,

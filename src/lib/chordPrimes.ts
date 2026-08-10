@@ -93,20 +93,36 @@ export type PrimeTables = {
     smallestFactor: Int32Array;
     /** Octaves one turn of each prime is worth, which is its log to base two. */
     octavesOfPrime: Float64Array;
+    /**
+     * The largest prime dividing each whole number, which is the limit that number belongs to, and
+     * 1 at the number 1, which is built from no prime.
+     *
+     * Empty where none was asked for, a search turning no chord away for its limit reading nothing
+     * here.
+     */
+    largestFactor: Int32Array;
 };
 
-export function primeTablesReaching(highest: number): PrimeTables {
+/**
+ * @param alsoTheLargestFactor Fills the largest prime dividing each whole number as well, which
+ * only a search bounding the limit reads and which is left empty otherwise.
+ */
+export function primeTablesReaching(highest: number, alsoTheLargestFactor = false): PrimeTables {
     const size = Math.max(Math.ceil(highest), 1) + 1;
     const smallestFactor = new Int32Array(size);
     const octavesOfPrime = new Float64Array(size);
+    const largestFactor = new Int32Array(alsoTheLargestFactor ? size : 0);
+    if (alsoTheLargestFactor) largestFactor[1] = 1;
 
     for (let number = 2; number < size; number++) {
         if (smallestFactor[number] !== 0) continue;
         octavesOfPrime[number] = Math.log2(number);
         for (let multiple = number; multiple < size; multiple += number) {
             if (smallestFactor[multiple] === 0) smallestFactor[multiple] = number;
+            // The primes are reached in rising order, so the last to divide a number is its largest.
+            if (alsoTheLargestFactor) largestFactor[multiple] = number;
         }
     }
 
-    return { smallestFactor, octavesOfPrime };
+    return { smallestFactor, octavesOfPrime, largestFactor };
 }

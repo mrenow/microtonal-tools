@@ -55,7 +55,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 26;
+export const FORMAT_VERSION = 27;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -299,6 +299,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 26,
         project: withEachTab(document.project, withEveryEntryWritten),
     }),
+    // Version 26 turned no chord away for its limit, there being no box to say one in, so every tab
+    // carried forward opens with that box empty and finds exactly what it always found.
+    26: (document) => ({
+        ...document,
+        version: 27,
+        project: withEachTab(document.project, (tab) => ({
+            ...tab,
+            search: { ...(asRecord(tab.search) ?? {}), limitAtMost: null },
+        })),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -383,6 +393,7 @@ function writeTab(tab: ChordTab) {
         },
         search: {
             lowestNumberLimit: tab.lowestNumberLimit,
+            limitAtMost: tab.limitAtMost,
             toleranceCents: tab.toleranceCents,
             anchorNote: tab.anchorNote,
             divisions: tab.divisions,
@@ -889,6 +900,13 @@ const isAnchorNote = (value: unknown): value is number | null =>
     value === null || (isFiniteNumber(value) && Number.isInteger(value) && value >= 0);
 
 /** Whether a saved number is one its own field would keep, so a project cannot hold what typing cannot. */
+/**
+ * The highest limit a saved tab bounds its ratio chords by: nothing at all, or a number the box
+ * itself would keep.
+ */
+const isLimitAtMost = (value: unknown): value is number | null =>
+    value === null || isKeptByItsField('limitAtMost', value);
+
 const isKeptByItsField = (field: FieldName, value: unknown): value is number =>
     isFiniteNumber(value) && wouldKeep(field, value);
 
@@ -1056,6 +1074,7 @@ function readTab(value: unknown): ChordTab | null {
     if (
         !search ||
         !isKeptByItsField('lowestNumberLimit', search.lowestNumberLimit) ||
+        !isLimitAtMost(search.limitAtMost) ||
         !isKeptByItsField('toleranceCents', search.toleranceCents) ||
         !isKeptByItsField('divisions', search.divisions) ||
         !isAnchorNote(search.anchorNote)
@@ -1095,6 +1114,7 @@ function readTab(value: unknown): ChordTab | null {
         referenceText: chord.referencePitch,
         bendCents: chord.bendCents,
         lowestNumberLimit: search.lowestNumberLimit,
+        limitAtMost: search.limitAtMost,
         toleranceCents: search.toleranceCents,
         anchorNote: search.anchorNote,
         divisions: search.divisions,

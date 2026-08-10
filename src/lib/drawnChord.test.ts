@@ -112,6 +112,7 @@ describe('the chord a representation stands for', () => {
         const noteCents = [100, 150, 500, 1200];
         const { candidates } = findChordRatios(noteCents, {
             lowestNumberLimit: 96,
+            limitAtMost: null,
             toleranceCents: 25,
             referenceHz: C4,
             resultCount: 5,
@@ -131,6 +132,7 @@ describe('the chord a representation stands for', () => {
     it('draws an answer of one whole number as the pitch it stands on', () => {
         const [candidate] = findChordRatios([ratioToCents(0.8)], {
             lowestNumberLimit: 64,
+            limitAtMost: null,
             toleranceCents: 25,
             referenceHz: C4,
             resultCount: 5,
@@ -220,6 +222,7 @@ describe('what a chord built from several terms is drawn as', () => {
     it('draws a chord held on one of your notes on that note, its own written order kept', () => {
         const [candidate] = findChordRatios([0, 400, 700], {
             lowestNumberLimit: 6,
+            limitAtMost: null,
             toleranceCents: 25,
             referenceHz: C4,
             resultCount: 5,

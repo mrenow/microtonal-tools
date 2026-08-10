@@ -85,6 +85,7 @@ const twinOf = (tab: ChordTab): ChordTab => ({
 type TabSettings = Pick<
     ChordTab,
     | 'lowestNumberLimit'
+    | 'limitAtMost'
     | 'toleranceCents'
     | 'anchorNote'
     | 'divisions'
@@ -101,6 +102,7 @@ export const NO_BEND = 0;
 
 const DEFAULT_SETTINGS: TabSettings = {
     lowestNumberLimit: 24,
+    limitAtMost: null,
     toleranceCents: 25,
     anchorNote: DEFAULT_ANCHOR_NOTE,
     divisions: DEFAULT_DIVISIONS,
@@ -392,6 +394,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setLowestNumberLimit':
             return patchTab(state, { lowestNumberLimit: action.lowestNumberLimit });
+
+        case 'setLimitAtMost':
+            return patchTab(state, { limitAtMost: action.limitAtMost });
 
         case 'setToleranceCents':
             return patchTab(state, { toleranceCents: action.toleranceCents });

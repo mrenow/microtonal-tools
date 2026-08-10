@@ -57,6 +57,14 @@ export type ChordTab = {
     bendCents: number;
     /** The largest whole number this tab's ratio chords may put under their lowest note. */
     lowestNumberLimit: number;
+    /**
+     * The highest limit this tab's ratio chords may have, or null while no chord is turned away for
+     * its limit.
+     *
+     * The search looks only at chords within it, so the answers are the best chords within the
+     * limit rather than what is left of the answers found without one.
+     */
+    limitAtMost: number | null;
     toleranceCents: number;
     /**
      * Which note of this tab's chord every ratio chord must stand exactly on, counted from the first
@@ -103,6 +111,7 @@ export type FieldName =
     | 'beats'
     | 'bend'
     | 'lowestNumberLimit'
+    | 'limitAtMost'
     | 'divisions'
     | 'toleranceCents';
 
@@ -227,6 +236,8 @@ export type Action =
     | { type: 'setBendCents'; bendCents: number }
     | { type: 'setReferenceText'; referenceText: string }
     | { type: 'setLowestNumberLimit'; lowestNumberLimit: number }
+    /** Says the highest limit this tab's ratio chords may have, or that none are turned away for it. */
+    | { type: 'setLimitAtMost'; limitAtMost: number | null }
     | { type: 'setToleranceCents'; toleranceCents: number }
     /** Names which note of the tab's chord every ratio chord must stand on, or no note at all. */
     | { type: 'setAnchorNote'; anchorNote: number | null }

@@ -43,6 +43,7 @@ const REFERENCE_HZ = 261.6256;
 const search = (notes: number[], integerLimit = 96) =>
     findChordRatios(notes, {
         lowestNumberLimit: integerLimit,
+        limitAtMost: null,
         toleranceCents: 25,
         referenceHz: REFERENCE_HZ,
         resultCount: 5,

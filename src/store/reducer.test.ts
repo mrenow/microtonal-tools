@@ -32,6 +32,7 @@ const workedInEveryWay = (): AppState =>
         initialState(),
         { type: 'setChordText', chordText: '0, 386, 702' },
         { type: 'setLowestNumberLimit', lowestNumberLimit: 96 },
+        { type: 'setLimitAtMost', limitAtMost: 13 },
         { type: 'setToleranceCents', toleranceCents: 11 },
         { type: 'setAnchorNote', anchorNote: 2 },
         { type: 'setDivisions', divisions: 19 },
@@ -84,6 +85,27 @@ describe('the note the answers stand on', () => {
         expect(
             activeTabOf(apply(held, { type: 'setAnchorNote', anchorNote: null })).anchorNote,
         ).toBeNull();
+    });
+});
+
+describe('the highest limit the answers may have', () => {
+    it('opens every tab with no limit at all', () => {
+        expect(activeTabOf(initialState()).limitAtMost).toBeNull();
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).limitAtMost).toBeNull();
+    });
+
+    it('is set and cleared again, each being a change of its own', () => {
+        const bounded = apply(initialState(), { type: 'setLimitAtMost', limitAtMost: 7 });
+        expect(activeTabOf(bounded).limitAtMost).toBe(7);
+
+        const cleared = apply(bounded, { type: 'setLimitAtMost', limitAtMost: null });
+        expect(activeTabOf(cleared).limitAtMost).toBeNull();
+        expect(cleared).not.toBe(bounded);
+    });
+
+    it('is carried into a twin, as the other search settings are', () => {
+        const worked = workedInEveryWay();
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).limitAtMost).toBe(13);
     });
 });
 
@@ -260,6 +282,7 @@ describe('tabs', () => {
 
         const { candidates } = findChordRatios(centsOfNotes(parsed.notes ?? []), {
             lowestNumberLimit: tab.lowestNumberLimit,
+            limitAtMost: tab.limitAtMost,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz ?? 0,
             resultCount: 5,
@@ -487,6 +510,7 @@ describe('pinned chords', () => {
             { type: 'setChordText', chordText: '0, 386, 702' },
             { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setLowestNumberLimit', lowestNumberLimit: 4 },
+            { type: 'setLimitAtMost', limitAtMost: 2 },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
         expect(activeTabOf(state).pinnedChords[0]).toBe(MAJOR_TRIAD);
@@ -1046,6 +1070,7 @@ describe('a page asked for what it already shows', () => {
         { type: 'setBeats', beats: '1' },
         { type: 'setTabName', name: null },
         { type: 'setLowestNumberLimit', lowestNumberLimit: 24 },
+        { type: 'setLimitAtMost', limitAtMost: null },
         { type: 'setToleranceCents', toleranceCents: 25 },
         { type: 'setDivisions', divisions: 12 },
         { type: 'setLastPlayed', chord: 'your chord' },
