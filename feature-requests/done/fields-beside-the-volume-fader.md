@@ -141,3 +141,33 @@ Each of these needs real layout, so each is **[browser]**:
 - **`the-two-playback-checkboxes-overflow`** is the other open layout request. It works on the Sound Bar and its own style file; nothing here touches either. Both are judged by page height, so whichever lands second measures against the first rather than against these numbers.
 - **`give-the-chord-field-its-space-back`** has merged as `f013f44` and this builds directly on it. Its criterion that the chord field holds a line of the card to itself is kept exactly; the criterion it wrote about the four fields wrapping under that line is the one rewritten above.
 - **`per-note-instrument-override`**, archived, left a note that the room beside the chord volume fader would have to be re-measured before a per-note sound picker could be planned. This change spends 196.6 px of that room, so if that request comes back it starts from 361.2 px of fader room, not 571.8.
+
+## What was found when it was built
+
+Measured in the running app the same way as above, at a 1280 px window with the chord card 750 px wide.
+
+### The user moved the fields to the far side of the note faders
+
+While this was being built the user said: *"The other inputs should be to the right, not the left of the note volumes."* That reverses the choice made without asking above — the band now reads chord volume fader, rule, note faders, then the four fields at the right, which is the arrangement the plan had rejected as leaving the fields at the far right with empty fader room before them. Built as the user asked. The objection the plan raised does not bite: the note faders take all the room between the fader and the fields, so a chord of any length narrows its own columns and never pushes the fields, which stand at the same place on the card whatever is typed.
+
+Two things follow from the swap:
+
+- **When the band wraps it is now the four fields that drop to a line of their own**, the note faders keeping their place beside the chord volume fader and widening into the room the fields leave. The width it happens at is unchanged.
+- **A fader column no longer stops narrowing at 12 px.** With the fields on the right, a floor meant that a long enough chord ran its faders into them, which is worse than running past the card's edge. The columns divide whatever room they are given evenly instead, so every fader stays inside the card and clear of the fields at any number of notes. Sixteen notes still come out 22.6 px apart and thirty 12 px apart; past that the faders go on thinning rather than colliding.
+
+### The numbers, re-measured
+
+| | plan said | measured |
+| --- | --- | --- |
+| Chord card height | 421.8 → 342.1 px | 421.8 → **342.1 px**, as planned |
+| Page height | 1798 → 1718 px | 1798 → **1718 px**, as planned |
+| Typing room in the chord field | 546.9 px, unchanged | **546.9 px**, unchanged |
+| The band | 183.5 px tall: fader 93.1 + fields 196.6 + note faders 361.2 | **183.5 px tall**, the same three widths, in the order fader, note faders, fields |
+| The two lines of fields | 176.3 px tall | **172.3 px**, so 11.2 px of slack under the 183.5 px the note faders reserve |
+| `Bend (c)` | 104.2 × 101.7 px | **100.2 × 97.7 px** |
+| The band wraps below a card of | about 590 px | **about 589 px** — no wrap at 590.9, wrapped at 587.6, card 528.4 px there against the 532.4 px the plan expected |
+| The fields drop to a band of their own below a card of | about 374 px | **about 372 px** — still one band at 375.3, two at 368.7, card 700.2 px there against the 704 px the plan expected |
+
+The card stands at 342.1 px with four notes, with the field empty, with a message showing, and at sixteen, twenty, thirty, thirty-five and forty-eight notes: the fader columns narrow and nothing moves. The chord field is 546.9 px wide in every one of those states.
+
+The card's floor is about 424 px at the widest window that reaches it, so the two-band case below 372 px is reached only on a window near 390 px, where the page is already scrolling sideways.

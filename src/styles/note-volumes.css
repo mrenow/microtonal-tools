@@ -1,8 +1,12 @@
 /* How loud the chord is, and how loud each of its notes stands against the others */
 
-/* The chord's own fader stands at the left, parted from the note faders by a rule. */
+/* The chord's own fader stands at the left, parted by a rule from the note faders and the tab's
+   fields beside them. Once there is no room for the fields beside the note faders they drop to a
+   line of their own, which is a width and never the number of notes, so typing a longer chord
+   never moves the card. */
 .volumes-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 14px;
 }
@@ -58,7 +62,11 @@
 }
 
 .note-volumes {
-  flex: 1;
+  /* Takes whatever width is left between the chord's own fader and the fields, down to a floor the
+     fields drop to their own line at. The floor is that width alone and never how many faders are
+     drawn, so a longer chord narrows the columns rather than moving the card. */
+  flex: 1 1 200px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -68,17 +76,21 @@
 .note-volumes__notes {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
   min-height: calc(
     var(--note-volume-height) + var(--note-place-gap) + var(--note-place-height)
   );
 }
 
+/* A column carries its own spacing, a fader's width and the gap beside it, so a chord with more
+   notes than the room holds divides that room evenly and draws them closer and narrower rather
+   than past the card's edge or into the fields beside them. */
 .note-volume {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--note-place-gap);
+  flex: 0 1 30px;
+  min-width: 0;
 }
 
 .note-volume__slider {
@@ -86,6 +98,7 @@
   writing-mode: vertical-lr;
   direction: rtl;
   width: 20px;
+  max-width: 100%;
   height: var(--note-volume-height);
   padding: 0;
   margin: 0;
