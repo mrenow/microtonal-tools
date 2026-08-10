@@ -175,3 +175,58 @@ With `pnpm dev` up:
 ### Base commit
 
 `ec48676`.
+
+## What was built, and where it differs from the plan
+
+Built 10 August 2026 against `638400b`. Everything below the heading was decided by the builder and is written down so it can be reversed by someone reading only this file. Nothing here was asked of the user, and nothing here is attributed to them.
+
+### The drift, absorbed
+
+`313e326` had landed `migrate-the-lowest-number-limit` since the plan was written: the saved format is at version 24 and a new tab opens at a lowest number limit of 24 rather than 64. Only that one commit changed any code; the rest were plan files. Nothing in the plan rests on the old default, so it stands — but every measurement taken at 64 is stale, and the fault was reproduced again at 24 before anything was built.
+
+**Reproduced at a lowest number limit of 24, tolerance 25, forty results, on a C4 tab.** `0, 999999999` still blanks the page: the body falls from 18,047 characters to 87 and the console holds one uncaught `RangeError: Invalid typed array length: Infinity`, thrown while the page is drawn. It still blanks again on the next visit, the text reaching storage intact at format version 24. `-21000, 14000` still blanks, both its notes being pitches the app calls usable. **The line between freezing and blanking has moved**, exactly as the plan warned it would move per machine and per setting: at 24, `0, 26000` freezes 2.3 seconds where it froze 6.8 at 64, `0, 28000` now freezes **9.5 seconds** rather than blanking, and the first blank is at `0, 30000`. A lower limit buys a wider chord before the memory runs out and pays for it in a longer freeze.
+
+### `2000000+1Hz` is an endless loop, not a note at `Infinity`
+
+The plan records this as a note whose pitch is `Infinity`, which undersells it. What it actually does is **spin a core forever**. One note at `Infinity` cents makes the chord's span `NaN`; the table of primes is then built at length zero; and the walk's factorisation loop, reading a factor that is not there, never divides its number down. There is no page left to close and no error to catch — the tab has to be killed from outside the browser. It cost this build about ninety minutes and wedged the shared browser for every other session.
+
+That is a third fault on the same path, and this change kills it at its cause: the note is turned down before any search is reached. Confirmed after the fix in the running app — `2000000+1Hz` is named back in 19 ms.
+
+### Two places, not one, and why
+
+The plan puts the bound in one place, the fold, and decision 6 keeps intermediate pitches inside a term unchecked. That holds, with one addition: **an offset in hertz has to be measured from a frequency there is one of**, so a pitch that has already run past what a number can hold is named back where the offset is applied rather than carried on with. Without it the message read `"2000000+Infinity" lands outside any usable frequency`, naming a note nobody wrote. This is a guard on the arithmetic, not a second statement of the app's span — it sits beside the guard already there for an offset landing at or below no pitch at all, and it turns nothing down that the fold would have let through, since an overflowed pitch stays overflowed however far an offset moves it.
+
+The span itself is stated once. **The base note field's own copy of the two numbers is gone** and its check is served by the fold, reached through the same reading; the four criteria for that field were pinned first and still hold in the same words.
+
+**The ends of the span carry a hair of slack**, one part in a thousand million. A frequency written as `1000000Hz` is worked out through cents and comes back a hair above 1,000,000, so without the slack the app would have refused the very number it documents as its ceiling. `1000001Hz` and `0.0009Hz` are still turned down, being far outside any rounding.
+
+### Measurements that came out differently
+
+- **The widest audible chord calls for 574,702 whole numbers, not 574,722.** The plan's figure was taken from the span rounded to 11,959 cents; 20 Hz to 20,000 Hz is 11,958.5 cents. The conclusion is untouched: it is well under the 1,000,000 the search will build, and it is never declined.
+- **"Deleting one digit brings the chord back" is false**, and was left in the plan's worked example 1. One digit off `999999999` is still `99999999`, which is still far outside. A note on a C4 tab may stand up to 14,280 cents above it, confirmed live: `0, 14280` reads and `0, 14281` is turned down. What brings the chord back is editing the field down to a pitch the app can work in, which the same live check confirms.
+- **The widest audible chord at the widest settings is dearer than the plan's 558 ms under one ranking.** At a limit of 512, a tolerance of 100 and 200 results: 954 ms ranked by complexity, 63 ms by cycle, 71 ms by deviation. All under a second, and the table fills to 200 rows every time.
+
+### The work-limit note was made honest rather than made true
+
+The plan proposed to rewrite `ACCEPTANCE.md`'s claim that no setting the fields allow reaches the work limit into a claim that none can, now that a wide chord is declined. **That would have been false too.** The work limit is reached by chords well inside the new ceiling: the suite already holds a sixteen-note chord ranked by cycle that reaches it, and the criteria two lines below already said so, so the document contradicted itself before this change. Seen live during this build: `0, 12000` on a C4 tab at a limit of 512 and a tolerance of 100, ranked by complexity, reaches the work limit — two notes, and a chord the app searches happily.
+
+So that criterion now says what is true: settings the fields allow do reach the work limit, as the walk-count criteria below it set out, and what no longer reaches it is a chord wide enough to break the search on its own. The planner's own 16,666-cent case is recorded there as the measurement that showed the old claim false, and is now declined as too wide before the search starts.
+
+### One reading added to what a search hands back
+
+Alongside the whole numbers the walk tried, a search now says **how many whole numbers the chord asked for** — the size of the table it would have to build. It is the same on every machine, so the promise that no audible chord is ever declined is pinned by a count rather than by a clock, following `CONTRIBUTING.md`.
+
+### Confirmed in the running app
+
+On a dev server of this worktree, on a project holding two tabs, with no uncaught error in the console across any of it:
+
+- `0, 999999999`: the page stays drawn, the line above the chord field reads `"999999999" lands outside any usable frequency`, the tab is named `no chord`, and the other tab, the Sound Bar and the Project Menu all go on working. 17 ms. Reloading opens the same project on the same message with the other tab's chord intact.
+- A project wedged from outside the app: the fatal text written into the browser's storage from a page that is not the app, then the app opened. It draws, on its own message, with the search settings and both tabs as they were.
+- `-21000, 14000`: reads, is named `F♯-14-G♯15`, is drawn on the plot, is listed on the tab's scale as `12(-210 140)`, and the line under Chords that fit reads *"1 on 12-EDO, then no ratio chord fits. The chord is too wide to search: bring its notes closer together, or lower the lowest number limit."* 21 ms, where the same text blanked the page before.
+- `0, 12000`: reads, is named, is drawn, and fills the table with forty ratio chords. Pressing play made **one** oscillator, at 261.63 Hz — the 267,904 Hz note is silent, hearing being where the sound stops and not where the reading stops.
+- `2000000+1Hz`: named back in 19 ms, where before it spun forever.
+- `-4451, 7507` at a limit of 512, a tolerance of 100 and 200 results: 200 rows filled under every ranking, longest busy stretch 954 ms.
+
+### What was not done
+
+No error boundary, following decision 4. No format step and no migration, following decision 7 — confirmed again here, since a project holding the fatal text opens on its own message with nothing lost.

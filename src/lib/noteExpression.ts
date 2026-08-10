@@ -29,10 +29,6 @@ export type FixedNoteExpressionReading =
     | { hz: number; error: null }
     | { hz: null; error: string };
 
-/** The span of pitches this app can work in. */
-const LOWEST_HZ = 1e-3;
-const HIGHEST_HZ = 1e6;
-
 /** A number written with no unit, which a base note field once read as hertz. */
 const BARE_NUMBER = /^\d+(?:\.\d+)?$/;
 
@@ -65,8 +61,8 @@ export function readNoteExpression(
  *
  * A plain number is turned down naming the unit it needs, an expression that must be counted from
  * something is turned down saying so, and one naming more than one note is turned down as a chord.
- * A pitch outside the span this app works in is turned down as well, so nothing downstream has to
- * check it again.
+ * A pitch outside the span this app works in is turned down by the same rule every chord note is
+ * held to, in the same words.
  */
 export function readFixedNoteExpression(
     text: string,
@@ -87,11 +83,7 @@ export function readFixedNoteExpression(
         return { hz: null, error: `"${written}" needs a pitch to count from` };
     }
 
-    const hz = frequencies[0];
-    if (hz < LOWEST_HZ || hz > HIGHEST_HZ) {
-        return { hz: null, error: `"${written}" lands outside any usable frequency` };
-    }
-    return { hz, error: null };
+    return { hz: frequencies[0], error: null };
 }
 
 const namesAChord = (written: string): string =>

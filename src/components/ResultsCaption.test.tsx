@@ -11,17 +11,20 @@ type Found = {
     ratioChords?: number;
     allThatFit?: boolean;
     stoppedAtWorkLimit?: boolean;
+    tooWideToSearch?: boolean;
 };
 
 const searchFinding = ({
     ratioChords = 0,
     allThatFit = false,
     stoppedAtWorkLimit = false,
+    tooWideToSearch = false,
 }: Found = {}): SearchResult =>
     ({
         candidates: Array.from({ length: ratioChords }, aChordThatFits),
         allThatFit,
         stoppedAtWorkLimit,
+        tooWideToSearch,
     }) as SearchResult;
 
 type CaptionState = {
@@ -124,5 +127,32 @@ describe('what the search did not finish, in the same line', () => {
 
         expect(screen.queryByTestId('truncation-warning')).toBe(null);
         expect(caption.textContent).not.toContain('work limit');
+    });
+});
+
+describe('a chord too wide to search, in the same line', () => {
+    it('says the chord is too wide and what to change, after the counts', () => {
+        const caption = captionOver({
+            scaleChordCount: 1,
+            search: searchFinding({ tooWideToSearch: true }),
+        });
+
+        expect(caption.textContent).toBe(
+            '1 on 12-EDO, then no ratio chord fits. The chord is too wide to search: bring its notes' +
+                ' closer together, or lower the lowest number limit.',
+        );
+    });
+
+    it('says nothing of the work limit, nothing having been searched', () => {
+        captionOver({ search: searchFinding({ tooWideToSearch: true }) });
+
+        expect(screen.queryByTestId('truncation-warning')).toBe(null);
+    });
+
+    it('says nothing of a too-wide chord where the search ran', () => {
+        const caption = captionOver({ search: searchFinding({ ratioChords: 40 }) });
+
+        expect(screen.queryByTestId('too-wide-warning')).toBe(null);
+        expect(caption.textContent).not.toContain('too wide');
     });
 });

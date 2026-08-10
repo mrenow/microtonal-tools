@@ -824,3 +824,74 @@ describe('reading a chord against the concert pitch the reader sets', () => {
         });
     });
 });
+
+describe('a note has to land on a pitch this app can work in', () => {
+    /** Cents above C4 at which a note stands on the highest pitch this app can work in. */
+    const HIGHEST_CENTS = ratioToCents(1e6 / C4);
+
+    /** Cents above C4 at which a note stands on the lowest pitch this app can work in. */
+    const LOWEST_CENTS = ratioToCents(1e-3 / C4);
+
+    it('turns down the chord naming the note that lands outside, in the words the base note uses', () => {
+        expect(notesOf('0, 999999999')).toBeNull();
+        expect(errorOf('0, 999999999')).toBe('"999999999" lands outside any usable frequency');
+    });
+
+    it('turns down a cent value nobody would call absurd', () => {
+        expect(errorOf('0, 30000')).toBe('"30000" lands outside any usable frequency');
+    });
+
+    it('turns down a number too large for any pitch to be worked out from', () => {
+        expect(errorOf('0, 1e300')).toBe('"1e300" lands outside any usable frequency');
+    });
+
+    it('turns down a note pushed below any usable pitch', () => {
+        expect(errorOf('0, -999999999')).toBe('"-999999999" lands outside any usable frequency');
+    });
+
+    it('turns down a note whose frequency stops being a number at all', () => {
+        expect(errorOf('2000000+1Hz')).toBe('"2000000+1Hz" lands outside any usable frequency');
+    });
+
+    it('leaves a pitch far above hearing alone, hearing not being the rule', () => {
+        expect(notesOf('0, 12000')).toEqual([0, 12000]);
+        expect(centsToHz(12000, C4)).toBeCloseTo(267904.58, 2);
+    });
+
+    it('leaves a pitch far below hearing alone', () => {
+        expect(notesOf('0, -21000')).toEqual([0, -21000]);
+        expect(centsToHz(-21000, C4)).toBeCloseTo(0.0014114, 7);
+    });
+
+    it('reads both ends of the span and turns down a cent past either', () => {
+        expect(notesOf(String(HIGHEST_CENTS))).not.toBeNull();
+        expect(notesOf(String(LOWEST_CENTS))).not.toBeNull();
+        expect(errorOf(String(HIGHEST_CENTS + 1))).toContain('outside any usable frequency');
+        expect(errorOf(String(LOWEST_CENTS - 1))).toContain('outside any usable frequency');
+    });
+
+    it('judges a note where the bend leaves it', () => {
+        const bent = (bendCents: number) =>
+            parseChordInput(`0, ${HIGHEST_CENTS - 5}`, C4, { bendCents });
+
+        expect(bent(0).error).toBe(null);
+        expect(bent(10).error).toContain('lands outside any usable frequency');
+    });
+
+    it('holds a note read against no reference pitch to how far it stands from it', () => {
+        expect(notesOf('35876', null)).toEqual([35876]);
+        expect(notesOf('-35876', null)).toEqual([-35876]);
+        expect(errorOf('35877', null)).toContain('outside any usable frequency');
+        expect(errorOf('-35877', null)).toContain('outside any usable frequency');
+    });
+
+    it('hands back no note that is not a number, whatever is typed', () => {
+        for (const text of ['0, 999999999', '0, 30000', '2000000+1Hz', '0, -999999999']) {
+            const { notes } = parseChordInput(text, C4);
+            for (const note of notes ?? []) {
+                expect(Number.isFinite(note.cents)).toBe(true);
+                expect(Number.isFinite(centsToHz(note.cents, C4))).toBe(true);
+            }
+        }
+    });
+});
