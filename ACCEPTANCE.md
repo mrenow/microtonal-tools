@@ -175,7 +175,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A tab that has sounded nothing sounds the chord in its field on arrival. **[browser]**
 - A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
-- Volume, sound, decay, and how long a slide takes are shared by every tab. **[test]**
+- Volume, sound, and how long a slide takes are shared by every tab. **[test]**
 - A new project opens with its output volume set to leave room for a large chord; a saved project opens at the volume it holds. **[test]**
 
 ## A chord is offered on your scale before any ratio chord
@@ -455,7 +455,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A bend moved while your own chord is sounding is heard as it moves: the notes already sounding are retuned, with no fresh attack and no restart of the drawing, and the square control beside the chord field keeps the sounding colour. **[browser]**
 - A bend moved while a chord carrying its own frequencies is sounding leaves that sound exactly as it is. **[browser]**
 
-- Volume, sound, decay, and how long a slide takes stand with the speed the tabs play at, one output being what they all describe. **[browser]**
+- Volume, sound, and how long a slide takes stand with the speed the tabs play at, one output being what they all describe. **[browser]**
 - Opening a tab puts the cursor in its chord field with the whole chord selected, so typing replaces it. **[test]** **[browser]**
 - With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
@@ -470,9 +470,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A ratio chord sounds at its fundamental times each of its integers. **[test]**
 - Your typed chord sounds at the reference pitch shifted by each note's cents. **[test]**
 - The pitches sounded match the cents drawn. **[test]**
-- Chords sound until stopped, then fade over the decay time. **[browser]**
+- Chords sound until stopped, then fade out over a hundredth of a second — short enough to be heard as an ending, long enough that the sound never clicks. There is no fade length to set. **[browser]**
 - Starting a chord takes the output from whatever was sounding, and the button of the sounding chord shows a stop control. **[browser]**
-- Volume and sound take effect on the chord already sounding; decay applies at the next stop. **[browser]**
+- Volume and sound take effect on the chord already sounding. **[browser]**
 - Volume tracks loudness rather than amplitude. **[browser]**
 - Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
@@ -508,7 +508,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The Sound Bar says how long a chord takes to slide into the next, from none at all to half a second, and is shared by every tab. **[test]** **[browser]**
 - Each tab says whether it glides in from whatever was sounding before it, from a checkbox beside its beats, on until the reader turns it off. **[test]** **[browser]**
 - A chord starting while another is sounding slides into it when the glide length is above nothing and the tab in front glides in: the notes already sounding stay sounding and travel to the new pitches, with no fresh attack and nothing cut loose. **[browser]**
-- With the glide length at nothing, or on a tab that does not glide in, a chord starting replaces whatever was sounding, the old chord fading over the decay time under the new chord's attack. **[browser]**
+- With the glide length at nothing, or on a tab that does not glide in, a chord starting replaces whatever was sounding: the old chord fades out over that same hundredth of a second while the new chord attacks, so two chords are never heard together. **[browser]**
 - A chord starting from silence attacks, whatever the glide length says. **[test]** **[browser]**
 - The slide is even in cents, so every note covers the same musical distance at each moment and all of them arrive together. **[browser]**
 - Notes are paired by nearest pitch, the nearest pair taken first, and voices may cross: two notes a hundred cents apart sliding to a pair fifty cents below and thirty cents above end with the lower voice above the upper one. **[test]**
@@ -606,6 +606,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A saved highest limit that is neither empty nor a whole number the box would keep has its project turned down. **[test]**
 - A project written before ratios could be searched for opens with every tab's ratios box empty, so it finds exactly what it always found. **[test]**
 - A saved ratio search that is not a run of text has its project turned down. **[test]**
+- A project written while a fade length could be set opens with that setting dropped, its chords fading out over the same hundredth of a second as a chord made today, and everything else it holds untouched. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
 - The example chord reads as a chord and is found by the search under the default lowest number limit and tolerance, which put `14:18:21:27` at the head of the ratio chords, so a first visit opens on results rather than on an empty table. **[test]** **[browser]**

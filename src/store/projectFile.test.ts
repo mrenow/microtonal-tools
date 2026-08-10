@@ -79,7 +79,6 @@ describe('writing a project', () => {
         expect(project.playback).toEqual({
             volume: 0.45,
             waveform: 'triangle',
-            decaySeconds: 0.35,
             glideMilliseconds: 0,
             playOnTabChange: false,
             soundFollowsTheField: false,
@@ -268,7 +267,6 @@ describe('reading a project back', () => {
     it.each([
         ['a volume outside its range', { volume: 4 }],
         ['a sound this release does not offer', { waveform: 'trumpet' }],
-        ['a decay that is not a number', { decaySeconds: null }],
         ['no setting for playing on arrival', { playOnTabChange: undefined }],
         ['a setting for following the chord field that is not yes or no', { soundFollowsTheField: 'yes' }],
         ['a slide longer than half a second', { glideMilliseconds: 900 }],
@@ -451,6 +449,23 @@ describe('carrying an older project forward', () => {
     it('turns down a version 27 project whose divisions no box would keep', () => {
         for (const held of [0, 1201, 19.5, '19', true]) {
             expect(readProject(versionTwentySevenDividing(held))).toBeNull();
+        }
+    });
+
+    it('opens a version 29 project with its fade length dropped and all else untouched', () => {
+        // Version 29 let the reader set how long a chord took to fade out. Whatever length a project
+        // held, and whether or not that length even read as one, nothing of it is kept.
+        const today = written();
+        const project = today.project as JsonObject;
+
+        for (const decaySeconds of [2, 0, null, undefined, 'long']) {
+            const fadingOver = {
+                ...today,
+                version: 29,
+                project: { ...project, playback: { ...(project.playback as JsonObject), decaySeconds } },
+            };
+
+            expect(readProject(fadingOver)).toEqual(readProject(today));
         }
     });
 

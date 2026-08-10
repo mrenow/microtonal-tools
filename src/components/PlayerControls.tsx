@@ -1,19 +1,17 @@
 import { LONGEST_GLIDE_MS, NO_GLIDE_MS, type PlayerSettings } from '../lib/chordPlayer';
 import { SOUNDS, type Sound } from '../lib/sounds';
-import { useShowNumber } from '../hooks/useShowNumber';
 import { useAppState, useDispatch } from '../store/useStore';
 
 /** The step the slide length moves by, fine enough to place it and coarse enough to hit round numbers. */
 const GLIDE_STEP_MS = 10;
 
 /**
- * How loud every chord on the page sounds, with what sound, how long it takes to fade, and how long
- * it takes to slide into the chord after it.
+ * How loud every chord on the page sounds, with what sound, and how long it takes to slide into the
+ * chord after it.
  */
 export function PlayerControls() {
     const settings = useAppState().player;
     const dispatch = useDispatch();
-    const show = useShowNumber();
     const update = (patch: Partial<PlayerSettings>) =>
         dispatch({ type: 'setPlayerSettings', player: { ...settings, ...patch } });
 
@@ -45,19 +43,6 @@ export function PlayerControls() {
                         </option>
                     ))}
                 </select>
-            </label>
-
-            <label className="field field--slider">
-                <span className="field__label">Decay {show.plain(settings.decaySeconds)} s</span>
-                <input
-                    type="range"
-                    min={0}
-                    max={2}
-                    step={0.05}
-                    value={settings.decaySeconds}
-                    onChange={(event) => update({ decaySeconds: Number(event.target.value) })}
-                    data-testid="decay"
-                />
             </label>
 
             <label className="field field--slider">

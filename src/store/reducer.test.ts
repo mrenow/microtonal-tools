@@ -828,7 +828,7 @@ describe('output settings', () => {
         const state = apply(
             withTabs(2),
             { type: 'setPlayOnTabChange', playOnTabChange: true },
-            { type: 'setPlayerSettings', player: { volume: 0.2, sound: 'square', decaySeconds: 1, glideMilliseconds: 0 } },
+            { type: 'setPlayerSettings', player: { volume: 0.2, sound: 'square', glideMilliseconds: 0 } },
         );
         expect(state.playOnTabChange).toBe(true);
         expect(state.player.sound).toBe('square');
