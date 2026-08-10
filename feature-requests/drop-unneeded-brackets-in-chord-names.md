@@ -40,7 +40,7 @@ This changes the **chord representation** and the **chord display text** togethe
 
 ### The request's own example, worked
 
-Reproduced in the running app before anything was planned. Chord field `0 150 400 700`, base note `C2`, Anchor note set to the note typed `150`. The Chord column of **Chords that fit** reads:
+Reproduced in the running app before anything was planned. Chord field `0 150 400 700`, base note `C2`, Anchor note set to the note typed `150`. The base note was the one the page already held, read back off the field rather than set — the planners share one browser and the page carried another session's project — so set all three yourself before reproducing this. The Chord column of **Chords that fit** reads:
 
 ```
 35:32:40:48@((150)@C2)
@@ -73,7 +73,7 @@ Measured, not reasoned. A **chord of one whole number standing on a pitch** is t
 | `1@261.625565Hz` | 0.0000 cents | 1.0000 cents |
 | `1+10@C4` | 10.0000 cents | 21.0000 cents |
 
-This is live, not hypothetical: on a clean first visit, chord field `1/2`, the results table draws a row whose written form is `1@(1/2@c4)`, and pinning, playing or putting that row back in the field stores exactly that text. `chord-display-decimal-places` had already recorded the same shape from the other side — it kept a one-number chord's pitch precisely because `1@261.625565Hz` would otherwise read as the step `1`. Under the new rule it does.
+This is live, not hypothetical: with a base note of `C4` and the chord field holding `1/2`, the results table draws a row whose written form is `1@(1/2@C4)`, and pinning, playing or putting that row back in the field stores exactly that text. **This was read off a browser the planners share, and the page had been left by another planner's session rather than being a first visit** — the base note it carried was spelled `c4` in lower case, which is that planner's own subject and no part of this. Case moves no pitch, so every figure here stands, but reproduce it by setting the base note and the chord field yourself immediately before reading anything off the page. `chord-display-decimal-places` had already recorded the same shape from the other side — it kept a one-number chord's pitch precisely because `1@261.625565Hz` would otherwise read as the step `1`. Under the new rule it does.
 
 Every other written form the landed builds put into saved projects reads to identical pitches before and after, checked one by one: `(435)@C4`, `(702)@C4`, `4((0)@3)` from `fix-note-naming`; `6:4:5@((700)@C4)` from `pin-chord-on-a-note`; `19(0 6 11)@G3`, `4:5:6@440Hz`, `(0 400 700)@C4`, `11+10:16:24+30@300`. **The two builds that learned the hard way that a lone whole number before an `@` must be bracketed wrote the bracketed form, and the bracketed form is safe.** Nothing they wrote drifts.
 
