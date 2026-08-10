@@ -75,6 +75,11 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
         }),
         range: LIMIT_AT_MOST,
     },
+    ratioSearch: {
+        // Everything typed is kept, as the chord field keeps it: text naming no ratio is said to be
+        // no ratio rather than being taken away from the reader.
+        keptBy: (ratioSearchText) => ({ type: 'setRatioSearchText', ratioSearchText }),
+    },
     divisions: {
         // Nothing typed is a setting of its own rather than an entry the box cannot keep: an empty
         // box offers no chord on a scale.

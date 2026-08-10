@@ -742,3 +742,96 @@ describe('the concert pitch the reader sets', () => {
         });
     });
 });
+
+describe('a ratio search over the chords that fit', () => {
+    /** A chord really holding a 6:7:8, at the settings a tab opens at. */
+    const aSixSevenEight: Action = { type: 'setChordText', chordText: '0, 267, 498' };
+    /** Every answer free to slide to where it fits best, rather than standing on a note of yours. */
+    const sliding: Action = { type: 'setAnchorNote', anchorNote: null };
+    const holdingRatios = (ratioSearchText: string): Action => ({
+        type: 'setRatioSearchText',
+        ratioSearchText,
+    });
+
+    it('lists only the ratio chords holding one of the ratios named', () => {
+        const everything = reading(aSixSevenEight, sliding);
+        const holding = reading(aSixSevenEight, sliding, holdingRatios('3:4, 6:5 4:6:7'));
+
+        expect(everything.rows.filter((row) => row.kind === 'ratio')).toHaveLength(15);
+        expect(holding.rows.filter((row) => row.kind === 'ratio').map(wholeNumbersOf)).toEqual([
+            '6:7:8',
+            '21:25:28',
+            '21:24:28',
+            '15:18:20',
+            '20:24:27',
+        ]);
+    });
+
+    it('hands the ratios read on, and names the piece that is no ratio', () => {
+        expect(reading(aSixSevenEight, holdingRatios('3:4 6:5')).ratioSearch).toEqual({
+            ratios: [
+                [3, 4],
+                [5, 6],
+            ],
+            unread: null,
+        });
+        expect(reading(aSixSevenEight, holdingRatios('3:4, x')).ratioSearch).toEqual({
+            ratios: null,
+            unread: 'x',
+        });
+    });
+
+    it('filters on nothing where the box names no ratio, listing what an empty box lists', () => {
+        const everything = reading(aSixSevenEight, sliding).rows.map(chordOf);
+        expect(reading(aSixSevenEight, sliding, holdingRatios('3:4, x')).rows.map(chordOf)).toEqual(
+            everything,
+        );
+        expect(reading(aSixSevenEight, sliding, holdingRatios('4')).rows.map(chordOf)).toEqual(
+            everything,
+        );
+    });
+
+    it('keeps the chords played on the scale at the head of the table under every ratio search', () => {
+        const { rows, headOfTheTable } = reading(
+            aSixSevenEight,
+            sliding,
+            onNineteen,
+            holdingRatios('4:6:7'),
+        );
+
+        expect(rows.slice(0, 3).map((row) => row.kind)).toEqual([
+            'nearestSemitone',
+            'nearestQuarterTone',
+            'onTheTabsScale',
+        ]);
+        expect(headOfTheTable.scaleChords).toBe(1);
+        // Nothing that fits holds a 4:6:7, so the head of the table is the whole of it.
+        expect(rows.filter((row) => row.kind === 'ratio')).toEqual([]);
+    });
+
+    it('reads a chord written out of pitch order by its whole numbers in rising order', () => {
+        /** A listed chord's whole numbers, read lowest first as the search reads them. */
+        const risingNumbersOf = (row: ChordRow) =>
+            wholeNumbersOf(row)
+                .split(':')
+                .map(Number)
+                .sort((a, b) => a - b)
+                .join(':');
+
+        const outOfOrder = reading(
+            { type: 'setChordText', chordText: '702, 0, 386.31' },
+            sliding,
+            holdingRatios('5:6'),
+        );
+        const rising = reading(
+            { type: 'setChordText', chordText: '0, 386.31, 702' },
+            sliding,
+            holdingRatios('5:6'),
+        );
+
+        expect(outOfOrder.rows.filter((row) => row.kind === 'ratio').map(risingNumbersOf)).toEqual(
+            rising.rows.filter((row) => row.kind === 'ratio').map(risingNumbersOf),
+        );
+        expect(rising.rows.filter((row) => row.kind === 'ratio').length).toBeGreaterThan(0);
+    });
+});

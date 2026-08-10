@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { HeadOfTheTable } from '../lib/chordRow';
 import type { Candidate, SearchResult } from '../lib/findChordRatios';
+import type { RatioSearch } from '../lib/ratioSearch';
 import type { SortColumn } from '../store/rememberedState';
 import { ResultsCaption } from './ResultsCaption';
 
@@ -42,7 +43,11 @@ type CaptionState = {
     sortColumn?: SortColumn;
     plotFull?: boolean;
     limitAtMost?: number | null;
+    ratioSearch?: RatioSearch;
 };
+
+/** A search filtering on no ratio at all, which is what an empty ratios box comes to. */
+const NO_RATIO_SEARCH: RatioSearch = { ratios: null, unread: null };
 
 /** What the line under Chords that fit reads, for one state of the search. */
 function captionOver({
@@ -52,6 +57,7 @@ function captionOver({
     sortColumn = 'deviation',
     plotFull = false,
     limitAtMost = null,
+    ratioSearch = NO_RATIO_SEARCH,
 }: CaptionState = {}): HTMLElement {
     render(
         <ResultsCaption
@@ -61,6 +67,7 @@ function captionOver({
             sortColumn={sortColumn}
             plotFull={plotFull}
             limitAtMost={limitAtMost}
+            ratioSearch={ratioSearch}
         />,
     );
     return screen.getByTestId('results-caption');
@@ -231,5 +238,87 @@ describe('what the line says while a highest limit is set', () => {
 
     it('names no limit where none is set', () => {
         expect(captionOver({ search: searchFinding() }).textContent).toBe('no ratio chord fits.');
+    });
+});
+
+describe('what the line says while ratios are searched for', () => {
+    /** A box asking for one ratio, whatever it is, since the caption never names them. */
+    const holdingRatios: RatioSearch = { ratios: [[3, 4]], unread: null };
+
+    it('says the chords listed hold your ratios', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 40 }),
+            ratioSearch: holdingRatios,
+        });
+
+        expect(caption.textContent).toBe('the 40 closest ratio chords holding your ratios.');
+    });
+
+    it('says a search that left nothing out has all that fit', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 5, allThatFit: true }),
+            ratioSearch: holdingRatios,
+        });
+
+        expect(caption.textContent).toBe('5 ratio chords holding your ratios, all that fit.');
+    });
+
+    it('says no ratio chord that fits holds them where none does', () => {
+        const caption = captionOver({ search: searchFinding(), ratioSearch: holdingRatios });
+
+        expect(caption.textContent).toBe('no ratio chord that fits holds your ratios.');
+    });
+
+    it('names the highest limit as well where both are set and nothing came back', () => {
+        const caption = captionOver({
+            search: searchFinding(),
+            limitAtMost: 7,
+            ratioSearch: holdingRatios,
+        });
+
+        expect(caption.textContent).toContain(
+            'no ratio chord that fits at a limit of 7 or less holds your ratios.',
+        );
+    });
+
+    it('asks first for the ratio search to be cleared where the work limit was reached', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 40, stoppedAtWorkLimit: true }),
+            ratioSearch: holdingRatios,
+        });
+
+        expect(caption.textContent).toBe(
+            'the 40 closest ratio chords holding your ratios. The search stopped at its work limit,' +
+                ' so the chords shown may not be the best that fit. Clear the ratio search, or lower' +
+                ' the lowest number limit or the tolerance.',
+        );
+    });
+
+    it('asks for a deviation ranking where the work limit was reached with nothing filtered on', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 40, stoppedAtWorkLimit: true }),
+        });
+
+        expect(caption.textContent).toContain('Rank by deviation');
+        expect(caption.textContent).not.toContain('Clear the ratio search');
+    });
+
+    it('names the piece of text that is no ratio, and says nothing was filtered on', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 15, allThatFit: true }),
+            ratioSearch: { ratios: null, unread: 'x' },
+        });
+
+        expect(caption.textContent).toBe(
+            '15 ratio chords, all that fit. "x" is not a ratio — a ratio is whole numbers parted by' +
+                ' colons — so nothing was filtered on.',
+        );
+    });
+
+    it('says nothing of ratios while the box is empty', () => {
+        const caption = captionOver({ search: searchFinding({ ratioChords: 40 }) });
+
+        expect(screen.queryByTestId('ratio-search-warning')).toBe(null);
+        expect(caption.textContent).not.toContain('ratios');
     });
 });

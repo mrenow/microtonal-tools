@@ -123,6 +123,7 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setBendCents: 'recorded',
     setLowestNumberLimit: 'recorded',
     setLimitAtMost: 'recorded',
+    setRatioSearchText: 'recorded',
     setToleranceCents: 'recorded',
     setAnchorNote: 'recorded',
     setDivisions: 'recorded',
@@ -197,6 +198,8 @@ const burstOf = (page: AppState, action: Action): Burst | null => {
             return foldingIntoTheDraft(page, 'lowestNumberLimit');
         case 'setLimitAtMost':
             return foldingIntoTheDraft(page, 'limitAtMost');
+        case 'setRatioSearchText':
+            return foldingIntoTheDraft(page, 'ratioSearch');
         case 'setDivisions':
             return foldingIntoTheDraft(page, 'divisions');
         case 'setToleranceCents':

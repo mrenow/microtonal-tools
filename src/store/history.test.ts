@@ -697,6 +697,7 @@ describe('a field the history cannot see', () => {
         ['lowestNumberLimit', { type: 'setLowestNumberLimit', lowestNumberLimit: 9 }],
         ['divisions', { type: 'setDivisions', divisions: 19 }],
         ['toleranceCents', { type: 'setToleranceCents', toleranceCents: 9 }],
+        ['ratioSearch', { type: 'setRatioSearchText', ratioSearchText: '3:4' }],
     ] as [FieldName, Action][])('takes back typing in %s rather than the change before it', (field, keeping) => {
         const edited = from(typing('0, 700'));
         const halfTyped = historyReducer(edited, { action: typeIn(field, '7'), at: 0 });
@@ -877,6 +878,7 @@ describe('leaving a tab and pressing Enter come to the same thing', () => {
         ['lowestNumberLimit', '0096'],
         ['divisions', '19'],
         ['toleranceCents', '5'],
+        ['ratioSearch', '3:4, 6:5'],
     ];
 
     it.each(entering)('leaves the tab holding the same thing for %s', (field, text) => {

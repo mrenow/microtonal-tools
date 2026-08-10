@@ -25,6 +25,7 @@ import {
     type ParsedNote,
 } from '../lib/parseChordInput';
 import { readFixedNoteExpression, type FixedNoteExpressionReading } from '../lib/noteExpression';
+import { readRatioSearch, type RatioSearch } from '../lib/ratioSearch';
 import { fitChordInScale } from '../lib/scaleFit';
 import { useActiveTab, useAppState } from '../store/useStore';
 
@@ -129,6 +130,8 @@ export type ChordsThatFit = {
     headOfTheTable: HeadOfTheTable;
     /** Ratio chords found, or null while there is nothing to search. */
     search: SearchResult | null;
+    /** The ratios every ratio chord found holds one of, and any text that named no ratio. */
+    ratioSearch: RatioSearch;
     /** The note of your chord every ratio chord found stands on. */
     heldOn: HeldOnYourNote;
     /** Chords held on the plot, each on its own notes and its own pitch. */
@@ -377,11 +380,17 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         return { place: inPitchOrder, note: notes[named].written.representation };
     }, [parsed.notes, notesInOrderOfPitch, tab.anchorNote]);
 
+    const ratioSearch = useMemo(
+        () => readRatioSearch(tab.ratioSearchText),
+        [tab.ratioSearchText],
+    );
+
     const search = useMemo(() => {
         if (!centsInPitchOrder || reference.hz === null) return null;
         return findChordRatios(centsInPitchOrder, {
             lowestNumberLimit: tab.lowestNumberLimit,
             limitAtMost: tab.limitAtMost,
+            heldRatios: ratioSearch.ratios,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz,
             resultCount,
@@ -392,6 +401,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         centsInPitchOrder,
         tab.lowestNumberLimit,
         tab.limitAtMost,
+        ratioSearch.ratios,
         tab.toleranceCents,
         reference.hz,
         resultCount,
@@ -586,6 +596,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         rows,
         headOfTheTable,
         search,
+        ratioSearch,
         heldOn,
         pinned,
         entries,

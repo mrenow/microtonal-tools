@@ -33,6 +33,7 @@ const workedInEveryWay = (): AppState =>
         { type: 'setChordText', chordText: '0, 386, 702' },
         { type: 'setLowestNumberLimit', lowestNumberLimit: 96 },
         { type: 'setLimitAtMost', limitAtMost: 13 },
+        { type: 'setRatioSearchText', ratioSearchText: '3:4, 6:5' },
         { type: 'setToleranceCents', toleranceCents: 11 },
         { type: 'setAnchorNote', anchorNote: 2 },
         { type: 'setDivisions', divisions: 19 },
@@ -106,6 +107,35 @@ describe('the highest limit the answers may have', () => {
     it('is carried into a twin, as the other search settings are', () => {
         const worked = workedInEveryWay();
         expect(activeTabOf(apply(worked, { type: 'addTab' })).limitAtMost).toBe(13);
+    });
+});
+
+describe('the ratios the answers must hold', () => {
+    it('opens every tab with the box empty', () => {
+        expect(activeTabOf(initialState()).ratioSearchText).toBe('');
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).ratioSearchText).toBe('');
+    });
+
+    it('is set and emptied again, each being a change of its own', () => {
+        const searching = apply(initialState(), {
+            type: 'setRatioSearchText',
+            ratioSearchText: '3:4, 6:5',
+        });
+        expect(activeTabOf(searching).ratioSearchText).toBe('3:4, 6:5');
+
+        const emptied = apply(searching, { type: 'setRatioSearchText', ratioSearchText: '' });
+        expect(activeTabOf(emptied).ratioSearchText).toBe('');
+        expect(emptied).not.toBe(searching);
+    });
+
+    it('keeps text naming no ratio exactly as it was typed', () => {
+        const typed = apply(initialState(), { type: 'setRatioSearchText', ratioSearchText: '3:4, x' });
+        expect(activeTabOf(typed).ratioSearchText).toBe('3:4, x');
+    });
+
+    it('is carried into a twin, as the other search settings are', () => {
+        const worked = workedInEveryWay();
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).ratioSearchText).toBe('3:4, 6:5');
     });
 });
 
@@ -283,6 +313,7 @@ describe('tabs', () => {
         const { candidates } = findChordRatios(centsOfNotes(parsed.notes ?? []), {
             lowestNumberLimit: tab.lowestNumberLimit,
             limitAtMost: tab.limitAtMost,
+            heldRatios: null,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz ?? 0,
             resultCount: 5,
@@ -511,6 +542,7 @@ describe('pinned chords', () => {
             { type: 'togglePinned', chord: MAJOR_TRIAD },
             { type: 'setLowestNumberLimit', lowestNumberLimit: 4 },
             { type: 'setLimitAtMost', limitAtMost: 2 },
+            { type: 'setRatioSearchText', ratioSearchText: '51:52:53' },
             { type: 'setToleranceCents', toleranceCents: 0 },
         );
         expect(activeTabOf(state).pinnedChords[0]).toBe(MAJOR_TRIAD);
@@ -1106,6 +1138,7 @@ describe('a page asked for what it already shows', () => {
         { type: 'setTabName', name: null },
         { type: 'setLowestNumberLimit', lowestNumberLimit: 24 },
         { type: 'setLimitAtMost', limitAtMost: null },
+        { type: 'setRatioSearchText', ratioSearchText: '' },
         { type: 'setToleranceCents', toleranceCents: 25 },
         { type: 'setDivisions', divisions: null },
         { type: 'setLastPlayed', chord: 'your chord' },

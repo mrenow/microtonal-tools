@@ -138,3 +138,7 @@ A note landing on the pitch the chord is written against is named by that pitch,
 ## A chord of whole numbers need not ascend
 
 The first whole number of a chord of whole numbers is the one standing on the pitch the chord is written against, and every other number reads as its fraction of it, above or below. So `10:3:4:5@C4` puts `10` on C4 and the other three notes below it, and it is a chord this app writes: an answer of the search held on one note of your chord is written with that note's whole number first and the rest in their own ascending order behind it, on the note of yours that produced it — `6:4:5@700@C4`. The pitch stands bare, however many pitches it counts from in its turn, since what follows an `@` runs to the end of the term.
+
+## The ratios box is not read by this grammar
+
+The box saying which ratios an answer must hold has a reading of its own: whole numbers parted by colons, ratios parted by spaces or commas, and nothing else. No offsets, no `@`, no note names, no brackets and no steps of a scale, since a proportion stands on no pitch and counts from nothing. A ratio there needs two or more whole numbers, so `4` names no ratio where a chord field would read it as a step.

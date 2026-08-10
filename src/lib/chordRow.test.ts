@@ -45,6 +45,7 @@ const bestRatioChord = () =>
     findChordRatios(JUST_TRIAD, {
         lowestNumberLimit: 16,
         limitAtMost: null,
+        heldRatios: null,
         toleranceCents: 5,
         referenceHz: C4,
         resultCount: 1,
@@ -132,6 +133,7 @@ describe('how far a chord lands either side of the notes', () => {
         const heldOnTop = findChordRatios(JUST_TRIAD, {
             lowestNumberLimit: 16,
             limitAtMost: null,
+            heldRatios: null,
             toleranceCents: 5,
             referenceHz: C4,
             resultCount: 1,
@@ -173,6 +175,7 @@ describe('every answer the search gives', () => {
             const { candidates } = findChordRatios(noteCents, {
                 lowestNumberLimit: 32,
                 limitAtMost: null,
+                heldRatios: null,
                 toleranceCents: 15,
                 referenceHz: C4,
                 resultCount: 5,

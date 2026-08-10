@@ -6,6 +6,7 @@ import {
     primeFactors,
     primeTablesReaching,
 } from './chordPrimes';
+import { holdsAnyRatio, type Ratio } from './ratioSearch';
 
 /** Which reading the search keeps its results by, and orders them by. */
 export type RankBy = 'deviation' | 'complexity' | 'cycle';
@@ -45,6 +46,15 @@ export type SearchOptions = {
      * results are the best chords within the limit and as many of them are kept as were asked for.
      */
     limitAtMost: number | null;
+    /**
+     * Ratios a chord must hold one of, or null to turn no chord away for the ratios it holds.
+     *
+     * The search looks only at chords holding one of them rather than dropping the chords it has
+     * found, so the results are the best chords holding them and as many of them are kept as were
+     * asked for. No branch is pruned on this: half a chord holding none of the ratios may hold one
+     * once its remaining notes are placed.
+     */
+    heldRatios: Ratio[] | null;
     toleranceCents: number;
     referenceHz: number;
     /** How many ratio chords are kept, which is what the walk narrows towards. */
@@ -135,6 +145,10 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * it, so the chords kept are the best chords within the limit rather than what is left of the chords
  * found without one.
  *
+ * Where ratios are searched for, a finished chord holding none of them is passed over as it is
+ * offered, and the pass that opens the window passes over the same chords, so the walk narrows
+ * towards the best chords holding them rather than towards chords that will be thrown away.
+ *
  * A chord spanning more whole numbers than the search will build a table of is declined before
  * anything is built: no ratio chords, nothing tried, and it says it was too wide.
  *
@@ -144,8 +158,15 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * could be turned away at all.
  */
 export function findChordRatios(noteCents: number[], options: SearchOptions): SearchResult {
-    const { lowestNumberLimit, limitAtMost, toleranceCents, referenceHz, resultCount, rankBy } =
-        options;
+    const {
+        lowestNumberLimit,
+        limitAtMost,
+        heldRatios,
+        toleranceCents,
+        referenceHz,
+        resultCount,
+        rankBy,
+    } = options;
     const noteCount = noteCents.length;
 
     if (noteCount === 0 || lowestNumberLimit < 1 || toleranceCents < 0 || resultCount < 1) {
@@ -196,6 +217,16 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
      * the whole number nearest it, which can land a hair past the span the walk itself is held
      * inside, so such a number is taken apart where it stands rather than read off the table.
      */
+    /**
+     * Whether a finished chord holds one of the ratios searched for.
+     *
+     * True throughout while no ratio is searched for, so a search turning no chord away for the
+     * ratios it holds walks exactly as it walks with no such setting. Asked of a whole chord only:
+     * the numbers still to be placed can bring a ratio in, so nothing partial can be turned away.
+     */
+    const holdsTheRatios = (integers: number[]): boolean =>
+        heldRatios === null || holdsAnyRatio(integers, heldRatios);
+
     const withinTheLimit = (integer: number): boolean =>
         limitAtMost === null ||
         (integer <= highestNumber
@@ -368,6 +399,9 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
             if (!rises || worst > toleranceCents || chord[0] > lowestNumberLimit) continue;
             if (!chord.every(withinTheLimit)) continue;
             if (sharesAFactor(chord)) continue;
+            // The window this pass opens is what the walk narrows from, so a seed the reader is not
+            // asking for would narrow it onto a chord the walk must not keep and prune real answers.
+            if (!holdsTheRatios(chord)) continue;
             offer(fittedCandidate(noteCents, chord.slice(), referenceHz, anchor));
         }
 
@@ -389,6 +423,9 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         // A chord whose whole numbers share a factor is passed over: its simplest form is reached
         // from a lower starting number, where the walk reads it as the chord it is.
         if (sharesAFactor(chosen)) return;
+        // Asked last of the cheap tests and before the chord is fitted, so no chord is read for its
+        // pitch before it is known to be wanted.
+        if (!holdsTheRatios(chosen)) return;
         offer(fittedCandidate(noteCents, chosen.slice(), referenceHz, anchor));
     };
 

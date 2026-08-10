@@ -37,6 +37,7 @@ const supermajorSeventhRow = (): ChordRow => {
     const [candidate] = findChordRatios(SUPERMAJOR_SEVENTH, {
         lowestNumberLimit: 32,
         limitAtMost: null,
+        heldRatios: null,
         toleranceCents: 25,
         referenceHz: C4,
         resultCount: 1,

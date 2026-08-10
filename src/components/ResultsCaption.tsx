@@ -1,6 +1,7 @@
 import type { HeadOfTheTable } from '../lib/chordRow';
 import type { SearchResult } from '../lib/findChordRatios';
 import { MAX_PINNED } from '../lib/seriesColors';
+import type { RatioSearch } from '../lib/ratioSearch';
 import type { SortColumn } from '../store/rememberedState';
 
 /** What the ratio chords listed were kept by, in the words of the column they are ranked by. */
@@ -11,7 +12,8 @@ const KEPT_BY: Record<SortColumn, string> = {
 };
 
 /**
- * What the caption says of the ratio chords listed: how many, and what they were kept by.
+ * What the caption says of the ratio chords listed: how many, what they were kept by, and whether
+ * they were held to the ratios asked for.
  *
  * A search that finished without filling the list has every chord that fits on the page, and says
  * so rather than naming a ranking that left nothing out. Where a highest limit is set and nothing
@@ -21,14 +23,21 @@ function ratioChordsKept(
     search: SearchResult | null,
     sortColumn: SortColumn,
     limitAtMost: number | null,
+    filteredOnRatios: boolean,
 ): string {
+    const withinTheLimit = limitAtMost === null ? '' : ` at a limit of ${limitAtMost} or less`;
     if (!search || search.candidates.length === 0) {
-        return limitAtMost === null
-            ? 'no ratio chord fits.'
-            : `no ratio chord fits at a limit of ${limitAtMost} or less.`;
+        return filteredOnRatios
+            ? `no ratio chord that fits${withinTheLimit} holds your ratios.`
+            : `no ratio chord fits${withinTheLimit}.`;
     }
     const kept = search.candidates.length;
     const chords = `ratio chord${kept === 1 ? '' : 's'}`;
+    if (filteredOnRatios) {
+        return search.allThatFit
+            ? `${kept} ${chords} holding your ratios, all that fit.`
+            : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} holding your ratios.`;
+    }
     return search.allThatFit
         ? `${kept} ${chords}, all that fit.`
         : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} that fit.`;
@@ -62,6 +71,8 @@ type ResultsCaptionProps = {
     plotFull: boolean;
     /** The highest limit the ratio chords are held to, or null while none are turned away for it. */
     limitAtMost: number | null;
+    /** The ratios every ratio chord listed holds one of, and any text that named no ratio. */
+    ratioSearch: RatioSearch;
 };
 
 /**
@@ -81,12 +92,19 @@ export function ResultsCaption({
     sortColumn,
     plotFull,
     limitAtMost,
+    ratioSearch,
 }: ResultsCaptionProps) {
     const above = chordsAboveTheRatioChords(headOfTheTable, divisions);
+    const filteredOnRatios = ratioSearch.ratios !== null;
     return (
         <p className="results__caption" data-testid="results-caption">
             {above.length > 0 && `${above.join(', ')}, then `}
-            {ratioChordsKept(search, sortColumn, limitAtMost)}
+            {ratioChordsKept(search, sortColumn, limitAtMost, filteredOnRatios)}
+            {ratioSearch.unread !== null && (
+                <span data-testid="ratio-search-warning">
+                    {` "${ratioSearch.unread}" is not a ratio — a ratio is whole numbers parted by colons — so nothing was filtered on.`}
+                </span>
+            )}
             {limitAtMost !== null && search !== null && search.candidates.length === 0 && (
                 <span data-testid="limit-warning">
                     {' '}
@@ -105,8 +123,9 @@ export function ResultsCaption({
             {search?.stoppedAtWorkLimit && (
                 <span data-testid="truncation-warning">
                     {' '}
-                    The search stopped at its work limit, so the chords shown may not be the best
-                    that fit. Rank by deviation, or lower the lowest number limit or the tolerance.
+                    {filteredOnRatios
+                        ? 'The search stopped at its work limit, so the chords shown may not be the best that fit. Clear the ratio search, or lower the lowest number limit or the tolerance.'
+                        : 'The search stopped at its work limit, so the chords shown may not be the best that fit. Rank by deviation, or lower the lowest number limit or the tolerance.'}
                 </span>
             )}
         </p>

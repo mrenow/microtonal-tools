@@ -62,6 +62,11 @@
   width: 7ch;
 }
 
+/* Wide enough to read a few ratios side by side, `3:4, 6:5 4:6:7` being the length asked for. */
+.field--ratios input {
+  width: 14ch;
+}
+
 .field__reading {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;

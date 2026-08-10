@@ -22,6 +22,7 @@ import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
     NO_BEND,
+    NO_RATIO_SEARCH,
     DEFAULT_CONCERT_PITCH_HZ,
     DEFAULT_DECIMALS,
     DEFAULT_RESULT_COUNT,
@@ -53,7 +54,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 28;
+export const FORMAT_VERSION = 29;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -321,6 +322,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             results: withoutTheSpellingColumn(asRecord(asRecord(document.project)?.results)),
         },
     }),
+    // Version 28 searched for no ratios, there being no box to name any in, so every tab carried
+    // forward opens with that box empty and finds exactly what it always found.
+    28: (document) => ({
+        ...document,
+        version: 29,
+        project: withEachTab(document.project, (tab) => ({
+            ...tab,
+            search: { ...(asRecord(tab.search) ?? {}), holdsRatios: NO_RATIO_SEARCH },
+        })),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
     // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
@@ -408,6 +419,7 @@ function writeTab(tab: ChordTab) {
         search: {
             lowestNumberLimit: tab.lowestNumberLimit,
             limitAtMost: tab.limitAtMost,
+            holdsRatios: tab.ratioSearchText,
             toleranceCents: tab.toleranceCents,
             anchorNote: tab.anchorNote,
             divisions: tab.divisions,
@@ -1140,6 +1152,7 @@ function readTab(value: unknown): ChordTab | null {
         !search ||
         !isKeptByItsField('lowestNumberLimit', search.lowestNumberLimit) ||
         !isLimitAtMost(search.limitAtMost) ||
+        typeof search.holdsRatios !== 'string' ||
         !isKeptByItsField('toleranceCents', search.toleranceCents) ||
         !isDivisions(search.divisions) ||
         !isAnchorNote(search.anchorNote)
@@ -1180,6 +1193,7 @@ function readTab(value: unknown): ChordTab | null {
         bendCents: chord.bendCents,
         lowestNumberLimit: search.lowestNumberLimit,
         limitAtMost: search.limitAtMost,
+        ratioSearchText: search.holdsRatios,
         toleranceCents: search.toleranceCents,
         anchorNote: search.anchorNote,
         divisions: search.divisions,
