@@ -194,7 +194,18 @@ Start the app and, for each, do this:
 - **A saved project keeps its colours.** Save a project with tabs on several of the first six colours under the old build, open it under the new one, and confirm every tab wears the colour it wore.
 - **The plot still holds six.** Pin six chords; the seventh is refused with the message saying the plot holds six.
 
-**Not confirmed while planning, and left for whoever builds it:** the shared browser this pipeline drives was wedged for the whole of this planning run, so none of the above was seen on screen. Every figure about *colour* in this file is measured, from the validator, and stands. Every figure about *size* — 147 × 32 becoming 101 × 101 — is worked out from the stylesheet and must be measured in the running app before its criterion is marked.
+**Not confirmed while planning:** the shared browser this pipeline drives was wedged for the whole of the planning run, so none of the above was seen on screen. Every figure about *colour* in this file is measured, from the validator, and stands. Every figure about *size* — 147 × 32 becoming 101 × 101 — was worked out from the stylesheet and was left for whoever built it to measure.
+
+## Measured in the running app while building
+
+Read in the running page, every field set by hand, since the page puts back whatever the last reader left in it.
+
+- **Sixteen in a square.** The square holds sixteen swatches in four rows of four — 1–4, 5–8, 9–12, 13–16 — each named `Colour 1` through `Colour 16` aloud and on hovering, each drawing the light value this file gives it.
+- **The floating box.** 100.1 × 100.1, against the 101 × 101 worked out from the stylesheet. The 1 px border draws at 0.56 px at the scale it was read on, which is the whole of the difference.
+- **Nothing on the page moves.** The page stands 1752 px with the square shut and 1752 px with it open, the box being drawn at a fixed place over the page.
+- **A colour survives the theme.** A tab given colour 13 wears `#b954ff` in light and `#9400da` in dark, on its round swatch and on its underline alike, following the operating system's setting alone. Read across all sixteen slots, every one draws the light value and the dark value this file gives it, and colour 6 is the one slot the same in both, as decided above.
+- **The palette's checks.** The validator reproduces every figure in the tables above exactly, run against the surfaces the page itself resolves — `#f9f9f7` light and `#0d0d0d` dark. All sixteen inside the lightness band and over the chroma floor in both modes; all pairs worst 3.2 colour-blind in light on colours 2↔6 and 1.6 in dark on colours 3↔5; all pairs worst 9.5 and 9.4 normal-vision on colours 8↔11; four below 3:1 in light, the lowest 2.05, and all sixteen over 3:1 in dark. The six on adjacent pairs pass in both modes, 9.1 / 19.6 light and 8.4 / 19.3 dark.
+- **The plot still holds six.** Six chords pinned in turn take colours 1 to 6 in order, and the seventh is refused, the words saying the plot holds 6 and to unpin one to add another. Every pinned row on the plot carries its chord's name, the strip lists every chord, and the results table holds the same answers in text.
 
 ## Where this meets the other live requests
 

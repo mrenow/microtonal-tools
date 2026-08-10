@@ -523,7 +523,7 @@ describe('pinned chords', () => {
         expect(activeTabOf(state).pinnedChords[1]).toBe('b');
     });
 
-    it('refuses a chord past the colours available', () => {
+    it('refuses a chord past the chords the plot holds', () => {
         const full = apply(
             initialState(),
             ...Array.from(
@@ -1163,6 +1163,12 @@ describe('a page asked for what it already shows', () => {
         const coloured = apply(two, { type: 'setTabColor', colorSlot: 7 });
         expect(coloured.tabs[0]).toBe(two.tabs[0]);
         expect(coloured.tabs[1].colorSlot).toBe(7);
+    });
+
+    it('takes any of the sixteen colours a tab may wear, up to the last', () => {
+        const two = withTabs(2);
+        const coloured = apply(two, { type: 'setTabColor', colorSlot: 15 });
+        expect(coloured.tabs[1].colorSlot).toBe(15);
     });
 });
 

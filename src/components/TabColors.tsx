@@ -1,4 +1,4 @@
-import { MAX_PINNED, seriesColor } from '../lib/seriesColors';
+import { TAB_COLORS, seriesColor } from '../lib/seriesColors';
 import { useAppState, useDispatch } from '../store/useStore';
 
 /** One swatch per colour the page has, each giving every picked-out tab that colour. */
@@ -7,13 +7,13 @@ export function TabColors({ onPicked }: { onPicked: () => void }) {
     const dispatch = useDispatch();
 
     const held = tabs.filter((tab) => selectedTabIds.includes(tab.id)).map((tab) => tab.colorSlot);
-    const shared = held.every((slot) => slot % MAX_PINNED === held[0] % MAX_PINNED)
-        ? held[0] % MAX_PINNED
+    const shared = held.every((slot) => slot % TAB_COLORS === held[0] % TAB_COLORS)
+        ? held[0] % TAB_COLORS
         : -1;
 
     return (
         <div className="tab-colors" role="group" aria-label="Colour the picked-out tabs">
-            {Array.from({ length: MAX_PINNED }, (_unused, slot) => (
+            {Array.from({ length: TAB_COLORS }, (_unused, slot) => (
                 <button
                     key={slot}
                     type="button"

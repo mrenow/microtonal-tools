@@ -178,9 +178,10 @@
 }
 
 .tab-colors {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
   gap: 5px;
-  align-items: center;
+  justify-content: start;
 }
 
 .tab-color {
