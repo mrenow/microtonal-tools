@@ -15,10 +15,10 @@ term       = ratioChord
            | group
            | pitch
 
-ratioChord = wholeNumber (":" wholeNumber)* [ "@" pitch ]
+ratioChord = wholeNumber (":" wholeNumber)+ [ "@" term ]
 wholeNumber = digits offset*
 
-anchored   = terms "@" pitch          -- split at the first "@" outside brackets
+anchored   = terms "@" term           -- split at the first "@" outside brackets
 terms      = term                     -- read as it would be read on its own
 
 group      = [ divisions ] "(" chord ")"
@@ -39,7 +39,9 @@ accidental = "#" "♯" "s" "b" "♭" "z" "𝄲" "d" "𝄳"
 octave     = one or two digits
 ```
 
-Everything is case-blind. A ratio chord is read as a ratio chord only when it carries a colon or an `@`; a lone whole number is a step. An octave is one or two digits, so `C99` is a note and `C123` is not.
+Everything is case-blind. A ratio chord is read as a ratio chord only when a colon parts two of its whole numbers; a whole number carrying no colon is a step of the scale in force, wherever it stands. An octave is one or two digits, so `C99` is a note and `C123` is not.
+
+**What follows an `@` is read as the term it is, and must name one pitch.** So a pitch that itself counts from another pitch stands there with no brackets round it — `5/4@12(4)@C4`, `35:32:40:48@150@C2` — and anchors compose: `150@100@C4` is 250 cents above C4, and grouping the chain either way comes to the same pitch. A term after an `@` naming more than one note is turned down as naming more than one note, whatever stands before the `@`.
 
 **Every place that takes a pitch takes the same things.** A bracketed expression stands wherever one pitch stands — after a general `@`, after a **ratio chord's** `@`, and under an offset hung on the end — so `5/4@(12(4)@C4)`, `4:5:6@(12(4))` and `3(5)@(12(4))+600` all read. What is inside the brackets is read as the term it is, on the divisions and from the pitch around it, and may be anchored and bracketed in its turn to any depth. It must come to one note: terms of it landing on the same pitch count as the one note they are, and what still names several is turned down. Brackets that open once and close at the end are a group; two bracket runs standing side by side, as `(0 400)(3)`, are no term at all.
 
@@ -59,25 +61,26 @@ A note name names a place on the twelve-tone equal-tempered grid — the letter,
 
 A frequency in hertz sounds where it says it does at every concert pitch, and every relative term — a step, a ratio, an offset behind a plus — measures from the pitch around it and so never asks. That is why a chord typed as note names moves with the concert pitch while `4:5:6@440Hz` stands still, and why the intervals of a chord never move whatever it is set to.
 
-## The reading order, and the two places it matters
+## The reading order, and the one place it matters
 
 A term is read as the first of these it matches:
 
-1. **A chord of whole numbers**, taken only when it carries a colon or an `@`.
+1. **A chord of whole numbers**, taken only when a colon parts two of its whole numbers.
 2. **A split at the first `@` outside brackets**: what stands before it read as itself, counting from the pitch after it.
 3. **A group**.
 4. **A pitch**.
 
-The order decides two things and nothing else:
+The order decides one thing and nothing else:
 
-- **`400@C4` is C4**, not 400 cents above it, because the chord of whole numbers is tried first. That is why anything writing a chord out in full wraps a lone whole number: `(400)@C4`.
 - **`4:5:6@C4` keeps its whole numbers**, rather than being read as the terms `4:5:6` counted from C4. The two come to the same frequencies, so this is about what the chord is called, not where it sounds.
+
+A whole number carrying no colon never reaches rule 1, so `400@C4` is 400 cents above C4 and names the same pitch as `C4+400`.
 
 ## The reading hands back the shape it read, and one writer prints it
 
 Reading a chord comes to a tree of the shapes above — a chord of terms, each term a chord of whole numbers, terms counted from a pitch, a group, or a pitch — rather than to frequencies alone. Where the notes land is a fold over that tree, and one writer prints a node back as the one text a chord is kept and shown as. Everything that would otherwise work the shape out again from the text asks the tree instead: what a chord is written out as, whether it stands on its own, what it is named on the plot, and what each of its notes is called.
 
-That is what keeps the reading order the one statement of itself. The writer does not restate it: to put terms before an `@` it prints them bare, reads that text back in the anchored position, and brackets them exactly when what comes back is not what went in. `400` is bracketed because `400@C4` reads back as a chord of one whole number; `0 400 700` is bracketed because it reads back as three terms rather than one. Two reasons, one mechanism.
+That is what keeps the reading order the one statement of itself. The writer does not restate it: it prints each side of an `@` bare, reads that text back where it stands, and brackets it exactly when what comes back is not what went in. `0 400 700` is bracketed because it reads back as three terms rather than one; `400` is left bare because `400@C4` reads back as the step it was printed from. The pitch after the `@` is settled first, with the terms held in brackets while it is tried so nothing before the `@` can take the split away from it, and it comes out bare wherever the bare text reads back as that same pitch: `35:32:40:48@150@C2`, `5/4@12(4)@C4`. One mechanism, both sides.
 
 Only the messages naming a shape that is no chord come from the reading. The messages about where a note lands — needing a reference pitch, landing below any pitch, a pitch naming more than one note — come from the fold, each of them needing a pitch before it can be asked. So text carrying both a shape that is no chord and a note that lands nowhere is named back by the shape.
 
@@ -125,13 +128,13 @@ Every note is named from the term that produced it, in the syntax that term was 
 
 Two forms come out of that:
 
-- A **note representation** carries every pitch the note counts from, so it names one pitch on its own and may be stored, pinned, or dropped into the base note field. A term read on a scale of `d` divisions is wrapped `d(…)`, a term read from a pitch other than the one around it is anchored `…@<pitch>`, and that pitch is lifted the same way, so `3(5)@4` read inside a twelve-division group counted from C4 is `3(5)@(12(4)@C4)`. A term a chord of whole numbers would swallow whole is bracketed before its anchor, `(400)@C4`, by the rule above.
+- A **note representation** carries every pitch the note counts from, so it names one pitch on its own and may be stored, pinned, or dropped into the base note field. A term read on a scale of `d` divisions is wrapped `d(…)`, a term read from a pitch other than the one around it is anchored `…@<pitch>`, and that pitch is lifted the same way, so `3(5)@4` read inside a twelve-division group counted from C4 is `3(5)@12(4)@C4`.
 - A **note display name** is that same name with an anchor the text around it already counts from left off. At the top level that surrounding text is the tab's base note, so `4/3@C4-10` is drawn as `4/3-10` on a C4 tab and in full on any other.
 
-A tab's bend moves every note once its own pitch has been worked out, so it folds into that same offset on the end: a chord bent seven cents up on a C4 tab names its notes `C4+7`, `(400)@C4+7`. What the chord field holds is untouched by it.
+A tab's bend moves every note once its own pitch has been worked out, so it folds into that same offset on the end: a chord bent seven cents up on a C4 tab names its notes `C4+7`, `400@C4+7`. What the chord field holds is untouched by it.
 
-A note landing on the pitch the chord is written against is named by that pitch, in the written form that pitch carries: `0, 435, 702` against a base note of `C4` names `C4`, `(435)@C4`, `(702)@C4`.
+A note landing on the pitch the chord is written against is named by that pitch, in the written form that pitch carries: `0, 435, 702` against a base note of `C4` names `C4`, `435@C4`, `702@C4`.
 
 ## A chord of whole numbers need not ascend
 
-The first whole number of a chord of whole numbers is the one standing on the pitch the chord is written against, and every other number reads as its fraction of it, above or below. So `10:3:4:5@C4` puts `10` on C4 and the other three notes below it, and it is a chord this app writes: an answer of the search held on one note of your chord is written with that note's whole number first and the rest in their own ascending order behind it, on the note of yours that produced it — `6:4:5@((700)@C4)`. The pitch is bracketed exactly where it names a pitch it counts from, since otherwise the split at the first `@` would read that pitch as a second thing.
+The first whole number of a chord of whole numbers is the one standing on the pitch the chord is written against, and every other number reads as its fraction of it, above or below. So `10:3:4:5@C4` puts `10` on C4 and the other three notes below it, and it is a chord this app writes: an answer of the search held on one note of your chord is written with that note's whole number first and the rest in their own ascending order behind it, on the note of yours that produced it — `6:4:5@700@C4`. The pitch stands bare, however many pitches it counts from in its turn, since what follows an `@` runs to the end of the term.

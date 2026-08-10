@@ -93,7 +93,7 @@ describe('how far a chord lands either side of the notes', () => {
         }).candidates[0];
 
         const written = ratioChordRow(heldOnTop, JUST_TRIAD, C4, '701.96@C4');
-        expect(written.chord.representation).toBe('6:4:5@(701.96@C4)');
+        expect(written.chord.representation).toBe('6:4:5@701.96@C4');
 
         const inPitchOrder = ratioChordRow(heldOnTop, JUST_TRIAD, C4, null);
         expect(written.deviation.lowest).toBeCloseTo(inPitchOrder.deviation.lowest, 4);

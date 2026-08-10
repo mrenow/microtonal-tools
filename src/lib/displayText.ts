@@ -70,12 +70,7 @@ function withoutAnAnchorOnTheReference(
     return writeChordExpression({ kind: 'chord', terms });
 }
 
-/**
- * One term with an anchor standing on the reference pitch taken off, and left whole otherwise.
- *
- * A chord of one whole number is a step of the scale once its pitch is gone, so its pitch is the
- * one thing saying where it stands and is never dropped.
- */
+/** One term with an anchor standing on the reference pitch taken off, and left whole otherwise. */
 function countedFromTheReference(
     term: TermNode,
     standsOnTheReference: (anchor: TermNode) => boolean,
@@ -83,12 +78,7 @@ function countedFromTheReference(
     if (term.kind === 'anchored' && standsOnTheReference(term.pitch)) {
         return withoutTheBracketsHoldingThemTogether(term.terms);
     }
-    if (
-        term.kind === 'ratioChord' &&
-        term.pitch !== null &&
-        term.numbers.length > 1 &&
-        standsOnTheReference(term.pitch)
-    ) {
+    if (term.kind === 'ratioChord' && term.pitch !== null && standsOnTheReference(term.pitch)) {
         return [{ ...term, pitch: null }];
     }
     return [term];

@@ -5,11 +5,16 @@
  * of its numbers, and every term keeps the spelling it was written in. Whatever this hands back
  * reads as the chord it was given.
  *
- * Bracketing before an `@` is settled by round trip rather than by restating the reading order: the
- * terms are printed bare, that text is read back in the anchored position, and brackets go on
- * exactly when what comes back is not what went in. So `400` is bracketed because `400@C4` reads as
- * a chord of one whole number, and three terms are bracketed because they are not one term at all —
- * two reasons, one mechanism, and the reader stays the only place the reading order is written down.
+ * Bracketing on either side of an `@` is settled by round trip rather than by restating the reading
+ * order: the side in question is printed bare, that text is read back where it stands, and brackets
+ * go on exactly when what comes back is not what went in. So three terms are bracketed because they
+ * are not one term at all, while a pitch counting from another pitch stands bare — one mechanism,
+ * and the reader stays the only place the reading order is written down.
+ *
+ * The pitch is settled first, with the terms held in brackets while it is tried, so nothing standing
+ * before the `@` can take the split away from the pitch being asked about. Brackets holding a pitch
+ * alone and naming no scale say nothing where one pitch is expected, so they come off before it is
+ * tried and go back on only if the bare text reads as another pitch.
  */
 
 import type {
@@ -37,18 +42,41 @@ export function writeChordExpression(node: ChordNode | TermNode): string {
     return node.text;
 }
 
-/** Terms counted from a pitch, bracketed exactly when standing bare would read as something else. */
+/** Terms counted from a pitch, each side bracketed exactly where standing bare reads as something else. */
 function writeAnchored(node: AnchoredNode): string {
-    const terms = writeChordExpression(node.terms);
-    const pitch = writeChordExpression(node.pitch);
+    const terms = writeChordExpression(
+        node.terms.terms.length === 1
+            ? withoutIdleBrackets(node.terms.terms[0])
+            : node.terms,
+    );
+    const pitch = writePitchAfterAnAt(terms, node.pitch);
     return `${readsBackAsTheSameTerms(node, terms, pitch) ? terms : `(${terms})`}@${pitch}`;
+}
+
+/**
+ * The pitch an `@` hands its terms, bracketed exactly where standing bare reads as another pitch.
+ *
+ * The terms are held in brackets while the pitch is tried, so the question is about the pitch alone
+ * whatever stands before the `@`.
+ */
+function writePitchAfterAnAt(terms: string, pitch: TermNode): string {
+    const bare = writeChordExpression(withoutIdleBrackets(pitch));
+    return readsBackAsTheSamePitch(terms, bare, pitch) ? bare : `(${bare})`;
+}
+
+/** Whether text standing after an `@` is read back as the pitch it was printed from. */
+function readsBackAsTheSamePitch(terms: string, bare: string, pitch: TermNode): boolean {
+    const read = readChord(`(${terms})@${bare}`);
+    if (typeof read === 'string' || read.terms.length !== 1) return false;
+    const back = termsAndPitch(read.terms[0]);
+    return back !== null && sameShape(back.pitch, pitch);
 }
 
 /**
  * Whether text standing before an `@` is read back as the terms it was printed from.
  *
- * A chord of whole numbers swallows a lone whole number, and several terms are no one term, so
- * either way what comes back is not what went in and brackets are what puts it back.
+ * Several terms are no one term, so what comes back is not what went in and brackets are what puts
+ * it back.
  */
 function readsBackAsTheSameTerms(node: AnchoredNode, terms: string, pitch: string): boolean {
     const read = readChord(`${terms}@${pitch}`);
@@ -81,8 +109,8 @@ function termsAndPitch(term: TermNode): { terms: ChordNode; pitch: TermNode } | 
  * here, since they say nothing beyond keeping it whole.
  */
 function sameShape(one: ChordNode | TermNode, other: ChordNode | TermNode): boolean {
-    const here = withoutIdleBrackets(one);
-    const there = withoutIdleBrackets(other);
+    const here = one.kind === 'chord' ? one : withoutIdleBrackets(one);
+    const there = other.kind === 'chord' ? other : withoutIdleBrackets(other);
     if (here.kind !== there.kind) return false;
 
     if (here.kind === 'chord') {
@@ -116,16 +144,16 @@ function sameShape(one: ChordNode | TermNode, other: ChordNode | TermNode): bool
 }
 
 /** A term with brackets that hold it alone and name no scale taken off. */
-const withoutIdleBrackets = (node: ChordNode | TermNode): ChordNode | TermNode =>
-    node.kind === 'group' && node.divisions === null && node.chord.terms.length === 1
-        ? withoutIdleBrackets(node.chord.terms[0])
-        : node;
+export const withoutIdleBrackets = (term: TermNode): TermNode =>
+    term.kind === 'group' && term.divisions === null && term.chord.terms.length === 1
+        ? withoutIdleBrackets(term.chord.terms[0])
+        : term;
 
 /** A chord of whole numbers, each number carrying the offsets written on its end. */
-const writeRatioChord = (node: RatioChordNode): string =>
-    `${writeRatioChordNotes(node)}${
-        node.pitch === null ? '' : `@${writeChordExpression(node.pitch)}`
-    }`;
+function writeRatioChord(node: RatioChordNode): string {
+    const notes = writeRatioChordNotes(node);
+    return node.pitch === null ? notes : `${notes}@${writePitchAfterAnAt(notes, node.pitch)}`;
+}
 
 /** The whole numbers of a chord of whole numbers, apart from the pitch they stand on. */
 const writeRatioChordNotes = (node: RatioChordNode): string =>

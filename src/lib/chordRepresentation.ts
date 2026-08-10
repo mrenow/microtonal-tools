@@ -3,8 +3,10 @@ import type {
     AnchoredNode,
     ChordNode,
     GroupNode,
+    Offset,
     RatioChordNode,
     TermNode,
+    TweakedNode,
     WholeNumberNode,
 } from './chordGrammar';
 import { parseChordInput, readChord, soundNotes } from './parseChordInput';
@@ -113,21 +115,38 @@ export const turnedToStandOn = <T>(perNote: readonly T[], anchorNote: number | n
  * alone and the chord as a whole stays where the pitch puts it. Naming which note the chord stands
  * on turns that note's whole number to the front, `3:4:5:10` held on its top note being written
  * `10:3:4:5`, and every other number then reads as its fraction of that one.
+ *
+ * One whole number is written as the pitch it stands on, carrying whatever moves that number
+ * carried: a chord of whole numbers needs a colon, and the pitch already says everything the lone
+ * number said.
  */
-export const ratioChordRepresentation = (
+export function ratioChordRepresentation(
     integers: number[],
     offsetCents: readonly number[],
     standsOn: string,
     anchorNote: number | null = null,
-): string =>
-    writeChordExpression({
-        kind: 'ratioChord',
-        numbers: turnedToStandOn(
-            integers.map((integer, note) => wholeNumberWritten(integer, offsetCents[note] ?? 0)),
-            anchorNote,
-        ),
-        pitch: pitchStandingOn(standsOn),
-    });
+): string {
+    const numbers = turnedToStandOn(
+        integers.map((integer, note) => wholeNumberWritten(integer, offsetCents[note] ?? 0)),
+        anchorNote,
+    );
+    const pitch = pitchStandingOn(standsOn);
+    return writeChordExpression(
+        numbers.length === 1
+            ? numbers[0].offsets.reduce(pitchMovedBy, pitch)
+            : { kind: 'ratioChord', numbers, pitch },
+    );
+}
+
+/** A pitch with one more move hung on its end, the pitch held whole where it counts from another. */
+export const pitchMovedBy = (pitch: TermNode, offset: Offset): TweakedNode => ({
+    kind: 'tweaked',
+    pitch:
+        pitch.kind === 'anchored' || pitch.kind === 'ratioChord'
+            ? { kind: 'group', divisions: null, chord: { kind: 'chord', terms: [pitch] } }
+            : pitch,
+    offset,
+});
 
 /** One whole number of a chord of whole numbers, with however far its own note stands from it. */
 function wholeNumberWritten(integer: number, offsetCents: number): WholeNumberNode {
@@ -150,7 +169,28 @@ export const scaleChordRepresentation = (
     divisions: number,
     degrees: number[],
     baseNote: string,
-): string => `${divisions}(${degrees.join(' ')})@${baseNote}`;
+): string =>
+    writeChordExpression({
+        kind: 'anchored',
+        terms: {
+            kind: 'chord',
+            terms: [
+                {
+                    kind: 'group',
+                    divisions: String(divisions),
+                    chord: {
+                        kind: 'chord',
+                        terms: degrees.map((degree) => ({
+                            kind: 'step',
+                            text: String(degree),
+                            steps: degree,
+                        })),
+                    },
+                },
+            ],
+        },
+        pitch: pitchStandingOn(baseNote),
+    });
 
 /**
  * The chord field's own text written out in full, anchored to the base note as the reader wrote it,
@@ -223,9 +263,6 @@ export function chordInTheFields(
 /**
  * A chord written out in full parted into its terms and the pitch they stand on, or null for one
  * standing on no pitch of its own.
- *
- * A chord of one whole number is a step of the scale once its pitch is gone, so its pitch is the one
- * thing saying where it stands and is never parted from it.
  */
 function termsAndTheirPitch(representation: string): { terms: string; pitch: string } | null {
     const only = onlyTerm(readChord(representation));
@@ -237,7 +274,7 @@ function termsAndTheirPitch(representation: string): { terms: string; pitch: str
             pitch: writeChordExpression(withoutIdleBrackets(only.pitch)),
         };
     }
-    if (only.kind === 'ratioChord' && only.pitch !== null && only.numbers.length > 1) {
+    if (only.kind === 'ratioChord' && only.pitch !== null) {
         return {
             terms: writeChordExpression({ ...only, pitch: null }),
             pitch: writeChordExpression(withoutIdleBrackets(only.pitch)),

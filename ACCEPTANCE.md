@@ -13,8 +13,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An interval written as a ratio of whole numbers, such as `5/4`, places one note at the base note times that fraction. A fraction below one, such as `4/5`, places it below the base note. **[test]**
 - A fraction is counted from the base note, or from the pitch its group counts from, never from the note before it, so `G4, 5/4` puts its second note a major third above the base note rather than above G4. **[test]**
 - A whole chord of whole numbers, such as `4:5:6`, places one note per number, its lowest note at 0 cents unless a number carries an offset. Any length is accepted, and doubled numbers give the same notes as the simplest form. **[test]**
-- A whole number carrying a pitch after an `@` places one note at that pitch, so a one-note answer reads back into the chord field. A whole number with no pitch after it stays a step of the scale in force. **[test]**
-- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, a frequency, or a bracketed expression naming one pitch — keeping its intervals wherever it sits. That pitch is where its first whole number stands before any offset on that number. **[test]**
+- A whole number is a chord of whole numbers only where a colon parts it from another; on its own it is a step of the scale in force wherever it stands, so `400@C4` is 400 cents above C4 and names the same pitch as `C4+400`. **[test]** **[browser]**
+- A ratio chord sits on the pitch named after an `@` — a cent value, a note name, a frequency, or any expression naming one pitch, bracketed or not — keeping its intervals wherever it sits. That pitch is where its first whole number stands before any offset on that number. **[test]**
+- Anchors compose, so `150@100@C4` is 250 cents above C4 and comes to the same pitch however it is grouped. **[test]**
+- A pitch that itself counts from another pitch may stand after an `@` without brackets round it, so `5/4@12(4)@C4` and `35:32:40:48@150@C2` read, and read as the same chords as the bracketed spellings. **[test]**
+- A chord of whole numbers reads what follows its `@` by the same rules as every other term, so an anchor naming more than one note is named back as naming more than one note rather than as no term at all. **[test]**
 - Each whole number of a ratio chord may carry offsets on its end, in cents or in hertz of that note, so `4:5+13.686:6` is a just triad whose third is dragged up to twelve-tone equal temperament. An offset moves only its own note, from where that note would have stood in the ratio. **[test]**
 - Offsets on a ratio chord's whole numbers follow one another and are counted in the steps of the group they sit in, as every other offset is. **[test]**
 - A colon leading a ratio chord, closing it, standing before its `@`, or doubled inside it is read and tidied away, so `:11+10:16:24+30:@300` is the chord `11+10:16:24+30@300`. **[test]** **[browser]**
@@ -191,7 +194,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Finding ratio chords
 
-- Every returned ratio chord holds one integer per note, ascending, sharing no common factor. A chord of one note is answered by the single whole number 1. **[test]**
+- Every returned ratio chord holds one integer per note, ascending, sharing no common factor. A chord of one note is answered by the single whole number 1, which is written out as the pitch that note stands on. **[test]**
 - A chord field holding one note lists that note's realization on the scale and the ratio chord `1`, and the page goes on drawing. **[test]** **[browser]**
 - A chord this app writes out reads back as the chord it wrote, whatever count of notes it holds. **[test]**
 - Ratio chords that would put two notes at the same pitch are not offered. **[test]**
@@ -258,7 +261,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Naming a note by where it is typed means the answers move when the same notes are typed in another order, that place being what was chosen. **[test]**
 - A chord found on an anchor note is written with that note's whole number first and the rest in ascending order after it, so a chord `3:4:5:10` held on its top note is written `10:3:4:5`. **[test]**
 - A chord written that way reads back to the same frequencies, every whole number being its fraction of the first, and is written the same way wherever it appears: the table, the strip, the plot, a pin, and the chord history. **[test]** **[browser]**
-- The pitch such a chord is written against is the note representation of the note of yours that produced it, bracketed where that representation names a pitch of its own, so `4:5:6@C4` and `6:4:5@((700)@C4)` are both written out in full. **[test]**
+- The pitch such a chord is written against is the note representation of the note of yours that produced it, bracketed only where it would otherwise read back as something else, so `4:5:6@C4` and `6:4:5@700@C4` are both written out in full. **[test]** **[browser]**
 - A chord's notes are paired against your own by pitch when the deviation is worked out, so a chord written anchor-note-first reports what it misses by correctly. **[test]**
 
 ## Naming one note of a chord
@@ -266,13 +269,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note is named from the chord as it is written rather than from the frequency it lands on, so the name says which term of the chord the note came from. **[test]** **[browser]**
 - A note representation carries every pitch the note counts from, so it names one pitch on its own and reads back with nothing about the tab consulted. **[test]**
 - A note typed as a note name keeps that name, gaining the octave of the note it landed on where it was written without one, so `C4, E, G` names `C4`, `E4`, `G4`. **[test]**
-- A note typed as a cent value, a frequency, or a step of a group keeps that form: `0, 435, 702` against C4 names `C4`, `(435)@C4`, `(702)@C4`, and a note of `19(0 6 11)@G3` names `19(6)@G3`. **[test]**
+- A note typed as a cent value, a frequency, or a step of a group keeps that form: `0, 435, 702` against C4 names `C4`, `435@C4`, `702@C4`, and a note of `19(0 6 11)@G3` names `19(6)@G3`. **[test]**
 - Alphabetical note names appear only where one was typed: a note that was not typed as a note name is never named after the quarter tone nearest it. The nearest-names column beside the results, the quarter tone under a hovered note on the plot, and a tab's own name are read off frequency by design and are not a note's name. **[test]** **[browser]**
 - A note of a chord of whole numbers is named as its fraction of the first whole number, left unreduced, anchored where that chord stands: the notes of `4:5:6@440Hz` are `440Hz`, `5/4@440Hz`, `6/4@440Hz`. **[test]** **[browser]**
-- The first whole number of such a chord is named by the pitch the chord stands on, written as zero counted on that pitch where the pitch is one the chord counts from rather than one that stands alone. **[test]**
+- The first whole number of such a chord is named by the pitch the chord stands on, with the scale and the pitch around that pitch restored around it. **[test]**
 - A note that names no pitch of its own — a step of zero, or the first whole number of a chord standing where the chord stands — is named by the pitch the chord is written against, in the written form that pitch carries. **[test]**
-- A term read inside a group is named with its context restored around it, so a step of a three-division group counted from the fourth step of a twelve-division group is named `3(5)@(12(4)@C4)`. **[test]**
-- A term a chord of whole numbers would swallow whole is bracketed before its anchor, since `400@C4` names C4 rather than 400 cents above it. **[test]**
+- A term read inside a group is named with its context restored around it, so a step of a three-division group counted from the fourth step of a twelve-division group is named `3(5)@12(4)@C4`. **[test]**
+- A written-out chord or note carries a bracket pair only where dropping it would change what the text reads back as, so `35:32:40:48@150@C2` is written rather than `35:32:40:48@((150)@C2)`, while `(0 400 700)@C4` keeps the brackets that hold its terms together. **[test]** **[browser]**
+- A one-note answer of the search is written as the pitch it stands on, there being no chord of one whole number to write. **[test]** **[browser]**
 - Offsets fold into one offset in cents hung on the end of the name, whether they were typed in cents, in steps of a group, or in hertz, so `C4+40-15` names `C4+25`. **[test]**
 - A note display name drops an anchor the text around it already counts from, so the note representation `4/3@C4-10` reads as `4/3-10` on a tab whose base note is C4 and reads in full on any other. **[test]** **[browser]**
 - A note is drawn as its display name to the decimals shown, so the same note reads `C4+4.5` at two decimals, `C4+5` at none, and `C4+4.5031` at four. **[test]**
@@ -603,6 +607,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A file that is not this app's project, or one written under a later version, is refused with a message rather than read in part. **[test]** **[browser]**
 - A project written under an earlier version is carried forward one version at a time, so no step has to know about more than the shape before it. **[test]**
 - A field the earlier version had no answer for takes a value that loses nothing rather than a guess. **[test]**
+- A project saved before a whole number carrying no colon became a step opens on the pitches it always had: a lone whole number standing on a pitch is carried forward as that pitch, so a pin drawn at −1200 cents is still drawn at −1200 cents. **[test]**
 - Entries written before the format carried its name are read as its first version, so work saved by earlier releases still opens. **[test]**
 - The same project is written to the browser and to a file, so a file opened in another browser brings the whole page with it. **[test]**
 - Word of a project being saved, opened, or refused stands in the header under the Project Menu that was asked for it. Word of something that went well clears itself after a few seconds; word of a problem waits until something else takes its place. **[test]** **[browser]**

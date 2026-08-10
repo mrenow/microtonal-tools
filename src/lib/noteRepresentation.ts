@@ -13,7 +13,8 @@
  * `@` are the printer's to decide and are not settled a second time here.
  */
 
-import type { ChordNode, HertzNode, LiteralNode, PitchNode, TermNode } from './chordGrammar';
+import type { ChordNode, HertzNode, LiteralNode, TermNode } from './chordGrammar';
+import { readChord } from './readChordExpression';
 import { writeHertz, writeOffsetCents } from './writeChordText';
 import { writeChordExpression } from './writeChordExpression';
 
@@ -101,20 +102,19 @@ export function countedFrom(
     pitchIsTheOneAround: boolean,
 ): NoteDraft {
     if (note.standsAlone) return note;
-    const bracketed = holdsAnAnchor(pitch.representation);
     return {
         written: {
             representation: {
                 kind: 'anchored',
                 terms: oneTerm(note.written.representation),
-                pitch: inBrackets(pitch.representation, bracketed),
+                pitch: pitch.representation,
             },
             display: pitchIsTheOneAround
                 ? note.written.display
                 : {
                       kind: 'anchored',
                       terms: oneTerm(note.written.display),
-                      pitch: inBrackets(pitch.display, bracketed),
+                      pitch: pitch.display,
                   },
         },
         standsAlone: pitchStandsAlone,
@@ -135,18 +135,17 @@ export const asAFraction = (integer: number, lowest: number): NoteDraft =>
  */
 export function asTheChordsOwnPitch(pitch: NoteShape, pitchStandsAlone: boolean): NoteDraft {
     if (pitchStandsAlone) return { written: pitch, standsAlone: true, offsetCents: 0 };
-    const bracketed = holdsAnAnchor(pitch.representation);
     return {
         written: {
             representation: {
                 kind: 'anchored',
                 terms: oneTerm(STANDING_HERE),
-                pitch: inBrackets(pitch.representation, bracketed),
+                pitch: pitch.representation,
             },
             display: {
                 kind: 'anchored',
                 terms: oneTerm(STANDING_HERE),
-                pitch: inBrackets(pitch.display, bracketed),
+                pitch: pitch.display,
             },
         },
         standsAlone: false,
@@ -171,16 +170,16 @@ export const pitchInHertz = (hz: number): HertzNode => ({
 export const noteRepresentation = (hz: number): string => `${writeHertz(hz)}Hz`;
 
 /**
- * A note already written out in full, standing where one pitch stands.
+ * A note already written out in full, as the shape it is written in.
  *
- * Brackets go on exactly where the written form names a pitch it counts from, since without them the
- * split at the first `@` would read that pitch as a second thing.
+ * Text this reader cannot account for is carried whole, since a name built around it still has to
+ * say what it was handed. What brackets the shape needs where it stands is the printer's to decide.
  */
-export function pitchStandingOn(representation: string): PitchNode {
-    const written: LiteralNode = { kind: 'literal', text: representation };
-    return anchorInText(representation)
-        ? { kind: 'group', divisions: null, chord: oneTerm(written) }
-        : written;
+export function pitchStandingOn(representation: string): TermNode {
+    const read = readChord(representation);
+    return typeof read === 'string' || read.terms.length !== 1
+        ? ({ kind: 'literal', text: representation } satisfies LiteralNode)
+        : read.terms[0];
 }
 
 /** A note finished, with the offsets it gathered folded into one hung on its end. */
@@ -194,34 +193,6 @@ export const finished = (note: NoteDraft): NoteWritten => {
 
 /** One term standing as a whole chord, which is what an `@` and a group each hold. */
 const oneTerm = (term: TermNode): ChordNode => ({ kind: 'chord', terms: [term] });
-
-/** Where a term names the pitch it counts from, which decides whether it needs brackets as a pitch. */
-const holdsAnAnchor = (term: TermNode): boolean =>
-    term.kind === 'anchored' ||
-    (term.kind === 'ratioChord' && term.pitch !== null) ||
-    (term.kind === 'literal' && anchorInText(term.text));
-
-/** Where text handed in from outside names a pitch it counts from. */
-function anchorInText(text: string): boolean {
-    let depth = 0;
-    for (const [index, character] of [...text].entries()) {
-        if (character === '(') depth++;
-        else if (character === ')') depth--;
-        else if (character === '@' && depth === 0 && index > 0 && index < text.length - 1) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * A note written where a single pitch is expected, bracketed where it names a pitch of its own.
- *
- * A chain of anchors reads the same either way, since what follows an `@` runs to the end of the
- * term; the brackets are what keeps a chain of any depth legible as one pitch.
- */
-const inBrackets = (term: TermNode, bracketed: boolean): TermNode =>
-    bracketed ? { kind: 'group', divisions: null, chord: oneTerm(term) } : term;
 
 /**
  * A note name with the octave it landed in written against it.

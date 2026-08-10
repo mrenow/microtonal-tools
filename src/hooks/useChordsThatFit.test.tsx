@@ -98,12 +98,12 @@ describe('the chords that fit what is in the field', () => {
         expect(rows.slice(1).every((row) => !row.playedOnTheScale)).toBe(true);
     });
 
-    it('lists the realization on the scale and the ratio chord 1 for a field holding one note', () => {
+    it('lists the realization on the scale and the note itself for a field holding one note', () => {
         const { rows, scaleChordCount } = reading({ type: 'setChordText', chordText: '4/5' });
 
         expect(scaleChordCount).toBe(1);
         expect(chordOf(rows[0])).toBe('12(-4)@C4');
-        expect(rows.slice(1).map(wholeNumbersOf)).toEqual(['1']);
+        expect(rows.slice(1).map(chordOf)).toEqual(['4/5@C4']);
         expect(rows.every((row) => row.chord.frequencies.length === 1)).toBe(true);
     });
 
@@ -439,8 +439,8 @@ describe('holding the answers on one note of your chord', () => {
         const { rows, scaleChordCount } = held('0, 400, 700', 2);
         const ratioChords = rows.slice(scaleChordCount).map(chordOf);
 
-        expect(ratioChords).toContain('6:4:5@((700)@C4)');
-        expect(ratioChords.every((written) => written.endsWith('@((700)@C4)'))).toBe(true);
+        expect(ratioChords).toContain('6:4:5@700@C4');
+        expect(ratioChords.every((written) => written.endsWith('@700@C4'))).toBe(true);
     });
 
     it('leaves the chords played on the scale where they are, held on no note', () => {

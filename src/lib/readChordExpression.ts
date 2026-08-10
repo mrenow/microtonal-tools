@@ -6,9 +6,10 @@
  * sounding the tree instead, so the messages raised here are the ones naming a shape that is no
  * chord.
  *
- * The order the shapes are tried in is the one statement of the rule that a chord of whole numbers
- * is tried before the split at `@`, which is the only reason `400@C4` is C4 rather than 400 cents
- * above it. Nothing else in the app states that rule; whatever writes a chord out asks this reader.
+ * The order the shapes are tried in is the one statement of the rule that a term carrying a colon is
+ * a chord of whole numbers before it is anything else, which is what keeps `4:5:6@C4` a chord of
+ * whole numbers rather than three terms counted from C4. Nothing else in the app states that rule;
+ * whatever writes a chord out asks this reader.
  */
 
 import type {
@@ -57,12 +58,12 @@ const OFFSET_ON_A_WHOLE_NUMBER = String.raw`[+-]\d+(?:\.\d+)?(?:hz)?`;
 const WHOLE_NUMBER_WITH_OFFSETS = String.raw`\d+(?:${OFFSET_ON_A_WHOLE_NUMBER})*`;
 
 /**
- * A term carrying a whole chord of whole numbers, with an optional pitch to sit on.
+ * A term carrying a whole chord of whole numbers, with an optional term to sit on.
  *
  * Each whole number may carry offsets on its end, as `4:5+13.686:6` does.
  *
- * A single whole number is a chord only when a pitch follows it, as `1@209.300452Hz`; on its own,
- * with or without offsets, it stays a step of the scale in force.
+ * A colon is what makes a chord of whole numbers: a whole number carrying none is a step of the
+ * scale in force, wherever it stands and whatever follows it.
  */
 const RATIO_CHORD = new RegExp(
     String.raw`^(${WHOLE_NUMBER_WITH_OFFSETS}(?::${WHOLE_NUMBER_WITH_OFFSETS})*)(?:@(.+))?$`,
@@ -206,7 +207,7 @@ function readTerm(typed: string): TermNode | string {
     }
 
     const chord = RATIO_CHORD.exec(term);
-    if (chord && (chord[1].includes(':') || chord[2] !== undefined)) {
+    if (chord && chord[1].includes(':')) {
         return readRatioChord(chord[1], chord[2], term);
     }
 
@@ -247,7 +248,9 @@ function readRatioChord(
 
     if (anchorText === undefined) return { kind: 'ratioChord', numbers, pitch: null };
 
-    const pitch = readPitch(anchorText);
+    // What follows the `@` is read as the term it is, as it is after every other `@`. Whether it
+    // comes to one note is settled where the tree is sounded.
+    const pitch = readTerm(anchorText);
     return typeof pitch === 'string' ? pitch : { kind: 'ratioChord', numbers, pitch };
 }
 

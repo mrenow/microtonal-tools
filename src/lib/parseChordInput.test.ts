@@ -56,7 +56,7 @@ describe('the order a chord\'s notes come back in', () => {
     });
 
     it('names each note from the term that placed it rather than from where it landed', () => {
-        expect(writtenOf('C4, 5/4, 700')).toEqual(['C4', '5/4@C4', '(700)@C4']);
+        expect(writtenOf('C4, 5/4, 700')).toEqual(['C4', '5/4@C4', '700@C4']);
     });
 });
 
@@ -399,17 +399,39 @@ describe('ratios', () => {
     });
 });
 
-describe('a chord of one whole number', () => {
-    it('places one note at the pitch the whole number carries after an at sign', () => {
-        expect(notesOf('1@700')).toEqual([700]);
-        expect(notesOf('1@209.300452Hz')?.[0]).toBeCloseTo(ratioToCents(209.300452 / C4), 9);
-        expect(notesOf('19@G4')?.[0]).toBeCloseTo(notesOf('G4')?.[0] ?? 0, 9);
+describe('a whole number carrying no colon is a step of the scale in force', () => {
+    it('counts it from the pitch after an at sign, wherever that pitch is named', () => {
+        expect(notesOf('400@C4')).toEqual([400]);
+        expect(notesOf('C4+400')).toEqual([400]);
+        expect(notesOf('(400)@C4')).toEqual([400]);
+        expect(notesOf('1@700')).toEqual([701]);
+        expect(notesOf('19@G4')?.[0]).toBeCloseTo((notesOf('G4')?.[0] ?? 0) + 19, 9);
     });
 
-    it('leaves a whole number with no pitch after it a step of the scale in force', () => {
+    it('counts it from the pitch around it where no pitch follows it', () => {
         expect(notesOf('500')).toEqual([500]);
         expect(notesOf('0')).toEqual([0]);
         expect(notesOf('19(4)@C4')?.[0]).toBeCloseTo((4 * 1200) / 19, 9);
+    });
+
+    it('counts it in the steps of the scale in force, as any other step is counted', () => {
+        expect(notesOf('19(4@0)')?.[0]).toBeCloseTo((4 * 1200) / 19, 9);
+    });
+});
+
+describe('anchors compose, so a chain of them comes to the same pitch however it is grouped', () => {
+    it('adds up along the chain', () => {
+        expect(notesOf('150@100@C4')).toEqual([250]);
+        expect(notesOf('(150@100)@C4')).toEqual([250]);
+        expect(notesOf('150@(100@C4)')).toEqual([250]);
+        expect(notesOf('150@100@50@C4')).toEqual([300]);
+        expect(notesOf('(150@100)@50@C4')).toEqual([300]);
+    });
+
+    it('carries the request\'s own chord to the pitch its brackets used to say', () => {
+        const bracketed = notesOf('66:64:81:121@((150)@C4)') ?? [];
+        expect(notesOf('66:64:81:121@150@C4')).toEqual(bracketed);
+        expect(bracketed[0]).toBeCloseTo(150, 9);
     });
 });
 
@@ -608,9 +630,11 @@ describe('a term naming the pitch it counts from', () => {
 
     it('leaves a chord of whole numbers before an at sign meaning what it means', () => {
         expect(notesOf('4:5:6@C4')?.[0]).toBeCloseTo(0, 9);
-        expect(notesOf('1@209.300452Hz')?.[0]).toBeCloseTo(ratioToCents(209.300452 / C4), 9);
-        expect(notesOf('4@C4')).toEqual(notesOf('C4'));
-        expect(notesOf('400@C4')).toEqual(notesOf('C4'));
+        expect(notesOf('4:5:6@150@C4')?.[0]).toBeCloseTo(150, 9);
+        expect(notesOf('1@209.300452Hz')?.[0]).toBeCloseTo(
+            ratioToCents(209.300452 / C4) + 1,
+            9,
+        );
     });
 
     it('hangs an offset written after the pitch on that pitch', () => {
@@ -746,6 +770,11 @@ describe('every way a chord is turned down, word for word', () => {
 
     it('says a chord of whole numbers needs whole numbers above zero', () => {
         expect(errorOf('0+10:5:6')).toBe('"0+10:5:6" needs whole numbers above zero');
+    });
+
+    it('names the anchor of a chord of whole numbers by what it is, as any other anchor is', () => {
+        expect(errorOf('4:5:6@2:3')).toBe('"2:3" names more than one note');
+        expect(errorOf('4:5:6@19@G3(0 6)')).toBe('"19@G3(0 6)" is now written "19(0 6)@G3"');
     });
 
     it('says a ratio of nothing is not an interval', () => {

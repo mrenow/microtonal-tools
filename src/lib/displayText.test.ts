@@ -102,8 +102,12 @@ describe('an anchor already standing on the reference pitch is left off what is 
         expect(drawn('4:5:6@261.6Hz')).toBe('4:5:6@261.6Hz');
     });
 
-    it('keeps the pitch of a chord of one whole number, which is a step of the scale without it', () => {
-        expect(drawn('1@261.625565Hz')).toBe('1@261.63Hz');
+    it('drops it from a lone whole number too, that number being a step of the scale', () => {
+        expect(drawn('1@261.625565Hz')).toBe('1');
+    });
+
+    it('draws a chord of whole numbers on a pitch of its own with no bracket it does not need', () => {
+        expect(drawn('35:32:40:48@150@C2')).toBe('35:32:40:48@150@C2');
     });
 
     it('keeps every anchor where the page has no pitch to count from', () => {
