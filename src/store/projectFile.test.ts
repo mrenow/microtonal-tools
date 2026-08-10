@@ -315,6 +315,75 @@ describe('reading a project back', () => {
 
 describe('carrying an older project forward', () => {
     /**
+     * Version 24 read a lone whole number standing on a pitch as a chord of that one number, which
+     * sounded the pitch itself; such a number is a step of the scale in force now.
+     */
+    const versionTwentyFour = (tab: JsonObject): JsonObject => {
+        const document = written();
+        const project = document.project as JsonObject;
+        const [first] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            version: 24,
+            project: { ...project, tabs: [{ ...first, ...tab }] },
+        };
+    };
+
+    const firstTabOf = (document: JsonObject) => readProject(document)?.tabs[0];
+
+    /** The pinned chords as a plot holds them, every slot the plot has room for written out. */
+    const pinning = (...chords: string[]) => ({
+        pinnedChords: [...chords, ...Array(6 - chords.length).fill(null)],
+    });
+
+    it('writes every lone whole number standing on a pitch as the pitch it stood on', () => {
+        const tab = firstTabOf(
+            versionTwentyFour({
+                chord: { text: '1+10@C4', referencePitch: '1@440Hz', bendCents: 0 },
+                plot: pinning('1@(1/2@C4)', '4:5:6@(1@440Hz)'),
+                playback: { chordToSound: '1@261.625565Hz', glidesIn: false },
+                history: {
+                    entries: [{ chord: '1@(1/2@C4)', referencePitch: '1@440Hz' }],
+                    at: 0,
+                },
+            }),
+        );
+
+        expect(tab?.chordText).toBe('C4+10');
+        expect(tab?.referenceText).toBe('440Hz');
+        expect(tab?.pinnedChords.slice(0, 2)).toEqual(['1/2@C4', '4:5:6@440Hz']);
+        expect(tab?.lastPlayed).toBe('261.625565Hz');
+        expect(tab?.enteredChords).toEqual([{ chordText: '1/2@C4', referenceText: '440Hz' }]);
+    });
+
+    it('opens such a pin on the pitch it was always drawn at', () => {
+        const tab = firstTabOf(versionTwentyFour({ plot: pinning('1@(1/2@C4)') }));
+
+        expect(frequenciesOfRepresentation(tab!.pinnedChords[0]!)).toEqual([
+            expect.closeTo(readFixedNoteExpression('C4').hz! / 2, 4),
+        ]);
+    });
+
+    it('carries a chord of whole numbers and a bracketed whole number through untouched', () => {
+        const kept = ['4:5:6@440Hz', '(1)@440Hz', '19(0 6 11)@G3', '11+10:16:24+30@300'];
+        const tab = firstTabOf(versionTwentyFour({ plot: pinning(...kept) }));
+
+        expect(tab?.pinnedChords.slice(0, kept.length)).toEqual(kept);
+    });
+
+    it('leaves a project written at the new version exactly as it stands', () => {
+        const document = written();
+        const project = document.project as JsonObject;
+        const [first] = project.tabs as JsonObject[];
+        const held = {
+            ...document,
+            project: { ...project, tabs: [{ ...first, plot: pinning('1@440Hz') }] },
+        };
+
+        expect(firstTabOf(held)?.pinnedChords[0]).toBe('1@440Hz');
+    });
+
+    /**
      * Version 23 held a lowest number limit written while the box bounded every whole number of a
      * chord, so the number itself says nothing about how high the lowest note was meant to climb.
      */

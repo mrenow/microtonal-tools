@@ -18,6 +18,7 @@ import {
     movedBy,
     noteRepresentation,
     onTheScale,
+    pitchStandingOn,
     withTheOctaveItLandedIn,
     type NoteDraft,
     type NoteShape,
@@ -100,7 +101,7 @@ type Context = {
  * in force, there being no pitch to anchor them to.
  */
 function startingContext(baseNote: string | null): Context {
-    const term = baseNoteTerm(baseNote ?? '');
+    const term = pitchStandingOn(baseNote ?? '');
     const base: NoteShape = { representation: term, display: term };
     return {
         divisions: CENTS_PER_OCTAVE,
@@ -109,19 +110,6 @@ function startingContext(baseNote: string | null): Context {
         plain: true,
         lift: (note) => (baseNote === null ? note : countedFrom(note, base, true, true)),
     };
-}
-
-/**
- * The base note as the shape a note landing on it is written in.
- *
- * Whatever the base note field holds is carried as it stands where this reader cannot account for
- * it, since a name built around it still has to say what the reader typed.
- */
-function baseNoteTerm(baseNote: string): TermNode {
-    const read = readChord(baseNote);
-    return typeof read === 'string' || read.terms.length !== 1
-        ? { kind: 'literal', text: baseNote }
-        : read.terms[0];
 }
 
 /** The reading inside a bracketed group, on the scale the divisions leading it name. */
@@ -374,12 +362,12 @@ function soundRatioChord(
 ): Reading | string {
     const term = writeChordExpression(chord);
 
-    // The pitch is written as it stands here rather than lifted out, so a chord counted from a step
-    // of its own group names its notes against that step.
+    // The pitch is read as the term it is and must come to the one note a pitch is, as the pitch
+    // after every other `@` must, with the scale and the pitch around it restored around it.
     const stands =
         chord.pitch === null
             ? { cents: context.baseCents, note: standingOnTheBase(context) }
-            : soundPitch(chord.pitch, referenceHz, concertPitchHz, context, previous);
+            : soundAsOnePitch(chord.pitch, referenceHz, concertPitchHz, context, previous);
     if (typeof stands === 'string') return stands;
 
     const anchor = shapeOf(stands.note);

@@ -128,7 +128,7 @@ describe('the chord a representation stands for', () => {
         }
     });
 
-    it('draws an answer of one whole number as a chord on one note', () => {
+    it('draws an answer of one whole number as the pitch it stands on', () => {
         const [candidate] = findChordRatios([ratioToCents(0.8)], {
             lowestNumberLimit: 64,
             toleranceCents: 25,
@@ -139,7 +139,7 @@ describe('the chord a representation stands for', () => {
         }).candidates;
 
         const chord = drawnRatioChord(candidate, C4, null);
-        expect(chord.representation).toMatch(/^1@\d/);
+        expect(chord.representation).toBe(`${chord.baseHz}Hz`);
         expect(chord.frequencies).toHaveLength(1);
         expect(chord.frequencies[0]).toBeCloseTo(C4 * 0.8, 6);
         expect(chord.noteRepresentations).toEqual([`${chord.baseHz}Hz`]);
@@ -166,7 +166,7 @@ describe('the chord a representation stands for', () => {
 
         expect(chord.representation).toBe('(0 400 700)@C4');
         expect(chord.centsPerNote[1]).toBeCloseTo(400, 6);
-        expect(chord.noteRepresentations).toEqual(['C4', '(400)@C4', '(700)@C4']);
+        expect(chord.noteRepresentations).toEqual(['C4', '400@C4', '700@C4']);
         expect(chord.noteDisplayNames).toEqual(['C4', '400', '700']);
     });
 
@@ -227,9 +227,9 @@ describe('what a chord built from several terms is drawn as', () => {
             anchorNote: 2,
         }).candidates.filter((one) => one.integers.join(':') === '4:5:6');
 
-        const chord = drawnRatioChord(candidate, C4, '(700)@C4');
-        expect(chord.representation).toBe('6:4:5@((700)@C4)');
-        expect(chord.noteDisplayNames).toEqual(['700', '4/6@(700)', '5/6@(700)']);
+        const chord = drawnRatioChord(candidate, C4, '700@C4');
+        expect(chord.representation).toBe('6:4:5@700@C4');
+        expect(chord.noteDisplayNames).toEqual(['700', '4/6@700', '5/6@700']);
         expect(chord.frequencies[0]).toBeCloseTo(centsToHz(700, C4), 4);
         expect(chord.frequencies[1]).toBeCloseTo((centsToHz(700, C4) * 4) / 6, 4);
         expect(chord.frequencies[2]).toBeCloseTo((centsToHz(700, C4) * 5) / 6, 4);

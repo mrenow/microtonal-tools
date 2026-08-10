@@ -1,10 +1,14 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import {
     NO_OFFSETS,
+    pitchMovedBy,
     ratioChordRepresentation,
     readChordRepresentation,
     scaleChordRepresentation,
 } from '../lib/chordRepresentation';
+import type { ChordNode, Offset, TermNode } from '../lib/chordGrammar';
+import { readChord } from '../lib/readChordExpression';
+import { withoutIdleBrackets, writeChordExpression } from '../lib/writeChordExpression';
 import { noteRepresentation } from '../lib/noteRepresentation';
 import { YOUR_CHORD } from '../lib/soundedChord';
 import { fitRatioChord } from '../lib/findChordRatios';
@@ -50,7 +54,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 24;
+export const FORMAT_VERSION = 25;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -274,6 +278,15 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         ...document,
         version: 24,
         project: withEachTab(document.project, withTheLowestNumberLimitBroughtDown),
+    }),
+    // Version 24 read a lone whole number standing on a pitch as a chord of that one number, which
+    // sounded the pitch itself; such a number is a step of the scale in force now, so text saying
+    // `1@261.625565Hz` would sound a cent above where it always sounded. Every saved chord and base
+    // note holding one is written as the pitch it stood on, so a project opens on its own pitches.
+    24: (document) => ({
+        ...document,
+        version: 25,
+        project: withEachTab(document.project, withoutAnyOneNumberChord),
     }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
@@ -592,6 +605,126 @@ function withTermsBeforeThePitch(tab: JsonObject): JsonObject {
               }
             : history,
     };
+}
+
+/**
+ * One tab's chords and base notes with every lone whole number standing on a pitch written as that
+ * pitch.
+ *
+ * Every place such text can be saved is carried: the tab's chord field and its base note, the chords
+ * pinned, the chord the tab sounds, and every chord history entry with the base note it was written
+ * against.
+ */
+function withoutAnyOneNumberChord(tab: JsonObject): JsonObject {
+    const carried = (held: unknown): unknown =>
+        typeof held === 'string' ? onThePitchItStoodOn(held) : held;
+
+    const chord = asRecord(tab.chord) ?? {};
+    const plot = asRecord(tab.plot) ?? {};
+    const playback = asRecord(tab.playback) ?? {};
+    const history = asRecord(tab.history) ?? {};
+    const entries = Array.isArray(history.entries) ? history.entries : null;
+
+    return {
+        ...tab,
+        chord: {
+            ...chord,
+            text: carried(chord.text),
+            referencePitch: carried(chord.referencePitch),
+        },
+        plot: {
+            ...plot,
+            pinnedChords: Array.isArray(plot.pinnedChords)
+                ? plot.pinnedChords.map(carried)
+                : plot.pinnedChords,
+        },
+        playback: { ...playback, chordToSound: carried(playback.chordToSound) },
+        history: entries
+            ? {
+                  ...history,
+                  entries: entries.map((entry) => {
+                      const recorded = asRecord(entry);
+                      return recorded
+                          ? {
+                                ...recorded,
+                                chord: carried(recorded.chord),
+                                referencePitch: carried(recorded.referencePitch),
+                            }
+                          : entry;
+                  }),
+              }
+            : history,
+    };
+}
+
+/** A whole number as a chord of one number was written, before any move hung on its end. */
+const PLAIN_DIGITS = /^\d+$/;
+
+/**
+ * Chord text with every lone whole number standing on a pitch written as that pitch, at every depth.
+ *
+ * Text holding no such number is handed back exactly as it stands, as is text that reads to no
+ * chord, so this rewrites the one shape whose pitches would otherwise move and nothing else.
+ */
+function onThePitchItStoodOn(text: string): string {
+    const chord = readChord(text);
+    if (typeof chord === 'string') return text;
+    const carried = withoutOneNumberChordsInAChord(chord);
+    return carried === null ? text : writeChordExpression(carried);
+}
+
+/** A chord with every one-number chord written as its pitch, or null for one holding none. */
+function withoutOneNumberChordsInAChord(chord: ChordNode): ChordNode | null {
+    const carried = chord.terms.map(withoutOneNumberChords);
+    return carried.some((term) => term !== null)
+        ? { ...chord, terms: carried.map((term, at) => term ?? chord.terms[at]) }
+        : null;
+}
+
+/** A term with every one-number chord written as its pitch, or null for one holding none. */
+function withoutOneNumberChords(term: TermNode): TermNode | null {
+    if (term.kind === 'anchored') {
+        const pitch = withoutOneNumberChords(term.pitch) ?? term.pitch;
+        const terms = withoutOneNumberChordsInAChord(term.terms) ?? term.terms;
+        const moves = theWholeNumberItStoodOn(terms);
+        if (moves !== null) return moves.reduce(pitchMovedBy, withoutIdleBrackets(pitch));
+        return pitch === term.pitch && terms === term.terms ? null : { ...term, terms, pitch };
+    }
+    if (term.kind === 'ratioChord') {
+        const pitch = term.pitch === null ? null : withoutOneNumberChords(term.pitch);
+        return pitch === null ? null : { ...term, pitch };
+    }
+    if (term.kind === 'group') {
+        const chord = withoutOneNumberChordsInAChord(term.chord);
+        return chord === null ? null : { ...term, chord };
+    }
+    if (term.kind === 'tweaked') {
+        const pitch = withoutOneNumberChords(term.pitch);
+        return pitch === null || pitch.kind === 'anchored' || pitch.kind === 'ratioChord'
+            ? null
+            : { ...term, pitch };
+    }
+    return null;
+}
+
+/**
+ * The moves hung on a lone whole number standing before an `@`, or null for terms of any other
+ * shape.
+ *
+ * A release reading such a number as a chord of that one number sounded it on the pitch itself,
+ * with the moves on its end reaching the one note it named, so the pitch carrying those same moves
+ * is the note that release sounded. Empty for a number carrying no move at all.
+ */
+function theWholeNumberItStoodOn(terms: ChordNode): Offset[] | null {
+    if (terms.terms.length !== 1) return null;
+
+    const moves: Offset[] = [];
+    let term = terms.terms[0];
+    while (term.kind === 'tweaked') {
+        moves.unshift(term.offset);
+        term = term.pitch;
+    }
+    return term.kind === 'step' && PLAIN_DIGITS.test(term.text) ? moves : null;
 }
 
 /** Chord text with every bracketed group's pitch moved behind its terms, however deep it sits. */

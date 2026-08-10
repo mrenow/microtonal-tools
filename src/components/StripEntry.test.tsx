@@ -175,7 +175,7 @@ describe('pressing what a chord is written as', () => {
 
         expect(entry.words().tagName).toBe('SPAN');
         expect(entry.words().getAttribute('title')).toBe(
-            'C4 (400)@C4 (700)@C4 — this chord has no written form, so it cannot be put on the plot',
+            'C4 400@C4 700@C4 — this chord has no written form, so it cannot be put on the plot',
         );
     });
 });

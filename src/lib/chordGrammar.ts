@@ -31,12 +31,17 @@ export type WholeNumberNode = {
     offsets: Offset[];
 };
 
-/** A chord of whole numbers, one note per number, on the pitch its first number stands on. */
+/**
+ * A chord of whole numbers, one note per number, on the pitch its first number stands on.
+ *
+ * Two numbers or more, parted by colons: one number on its own says nothing its pitch does not
+ * already say, and a whole number carrying no colon is a step of the scale in force.
+ */
 export type RatioChordNode = {
     kind: 'ratioChord';
     numbers: WholeNumberNode[];
-    /** The pitch it sits on, or null for a chord counting from the pitch around it. */
-    pitch: PitchNode | null;
+    /** The term it sits on, which must name one pitch, or null for a chord counting from the pitch around it. */
+    pitch: TermNode | null;
 };
 
 /** Terms counting from a pitch named after an `@`. */

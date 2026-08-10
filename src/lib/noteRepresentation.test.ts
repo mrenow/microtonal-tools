@@ -37,11 +37,11 @@ describe('the chord a note came from names it', () => {
             'C4',
             '4/3@C4-10',
             '5/3@C4+10',
-            '4((0)@3)@C4-300',
-            '4(10/11@3)@C4',
+            '4(3)@C4-300',
+            '10/11@4(3)@C4',
             'G3',
-            '3(5)@(12(4)@C4)',
-            '3(5)@(12(4)@C4)+600',
+            '3(5)@12(4)@C4',
+            '3(5)@12(4)@C4+600',
             'D7',
             'D7+500',
         ]);
@@ -52,11 +52,11 @@ describe('the chord a note came from names it', () => {
             'C4',
             '4/3-10',
             '5/3+10',
-            '4((0)@3)-300',
-            '4(10/11@3)',
+            '4(3)-300',
+            '10/11@4(3)',
             'G3',
-            '3(5)@(12(4))',
-            '3(5)@(12(4))+600',
+            '3(5)@12(4)',
+            '3(5)@12(4)+600',
             'D7',
             'D7+500',
         ]);
@@ -76,9 +76,9 @@ describe('the chord a note came from names it', () => {
     it('keeps a note typed as a cent value, a frequency, or a step of a group', () => {
         expect(representationsOf('0, 435, 702, 1137')).toEqual([
             'C4',
-            '(435)@C4',
-            '(702)@C4',
-            '(1137)@C4',
+            '435@C4',
+            '702@C4',
+            '1137@C4',
         ]);
         expect(displayNamesOf('0, 435, 702, 1137')).toEqual(['C4', '435', '702', '1137']);
         expect(representationsOf('440Hz')).toEqual(['440Hz']);
@@ -90,15 +90,15 @@ describe('the chord a note came from names it', () => {
     });
 
     it('names no note after the quarter tone nearest it', () => {
-        expect(representationsOf('435, 702')).toEqual(['(435)@C4', '(702)@C4']);
+        expect(representationsOf('435, 702')).toEqual(['435@C4', '702@C4']);
         expect(representationsOf('19(6)@G3')).toEqual(['19(6)@G3']);
     });
 
     it('names a note landing on the base note by the base note as it was written', () => {
-        expect(representationsOf('0, 700')).toEqual(['C4', '(700)@C4']);
+        expect(representationsOf('0, 700')).toEqual(['C4', '700@C4']);
         expect(representationsOf('0, 700', C4, '261.625565Hz')).toEqual([
             '261.625565Hz',
-            '(700)@261.625565Hz',
+            '700@261.625565Hz',
         ]);
     });
 });
@@ -125,8 +125,8 @@ describe('a chord of whole numbers', () => {
         expect(displayNamesOf('4:5:6@440Hz')).toEqual(['440Hz', '5/4@440Hz', '6/4@440Hz']);
     });
 
-    it('names its first whole number as zero on a pitch the chord only counts from', () => {
-        expect(representationsOf('4(11:10@3)')).toEqual(['4((0)@3)@C4', '4(10/11@3)@C4']);
+    it('names its first whole number by the pitch it stands on, that pitch restored in full', () => {
+        expect(representationsOf('4(11:10@3)')).toEqual(['4(3)@C4', '10/11@4(3)@C4']);
     });
 
     it('names its first whole number by the pitch the chord stands on', () => {
@@ -136,8 +136,8 @@ describe('a chord of whole numbers', () => {
 
 describe('a term read inside a group', () => {
     it('is named with the scale and the pitch around it restored', () => {
-        expect(representationsOf('12(3(5)@4)')).toEqual(['3(5)@(12(4)@C4)']);
-        expect(displayNamesOf('12(3(5)@4)')).toEqual(['3(5)@(12(4))']);
+        expect(representationsOf('12(3(5)@4)')).toEqual(['3(5)@12(4)@C4']);
+        expect(displayNamesOf('12(3(5)@4)')).toEqual(['3(5)@12(4)']);
     });
 });
 

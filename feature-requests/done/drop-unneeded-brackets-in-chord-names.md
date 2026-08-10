@@ -182,3 +182,30 @@ Beside the code they cover, following CONTRIBUTING.md.
 ### Base commit
 
 Planned against `main` at `7ce0045`. The code is unchanged from `c9ec432`, which every measurement above was taken on.
+
+## Built
+
+Built against `main` at `202af90`, which is `7ce0045` plus the crash guard. Nothing in the plan moved under it: the guard bounds where a note may land and how wide a search may be, and neither touches how a chord is written. The format step is **24 → 25**, the guard having taken no step and the limit migration having taken 24.
+
+**The drift the crash guard's builder flagged did bite one measurement, and it is corrected here.** A new tab opens at a lowest number limit of 24, so the plan's own headline row cannot appear at the settings it was measured at: `35:32:40:48` has 32 under its lowest note. Reproduced instead at a lowest number limit of 35 with the tolerance at its usual 25, chord field `0 150 400 700`, base note `C2`, anchor note `150` — every field set on a page whose storage was cleared first — the row reads **`35:32:40:48@150@C2`**, and `48:44:55:66@150@C2` appears at a limit of 44. Only the settings needed to see the row changed; the spelling is the plan's, character for character.
+
+### Four decisions the builder made, all reversible
+
+1. **A bracket pair holding a pitch alone comes off wherever a pitch stands, whoever wrote it.** The plan gave the pitch side of an `@` a round trip; a round trip alone would still have printed `35:32:40:48@((150)@C2)` back as itself, since those brackets are in the shape that was read. So the printer takes idle brackets — a pair holding one term and naming no scale — off both sides of an `@` before trying the bare text, and puts one pair back only where the bare text reads as something else. This is what makes an old pin read out in the new spelling rather than only a freshly found one. It stops short of the plan's decision 4: a bracket pair holding *several* terms, or naming a scale, is never touched, so `C5 (+400)` still means what it means.
+2. **The pitch a chord of whole numbers stands on is now lifted like every other anchor**, which shortens two names. `4(11:10@3)` on a C4 tab named its notes `4((0)@3)@C4` and `4(10/11@3)@C4`; it now names them `4(3)@C4` and `10/11@4(3)@C4`. Same pitches — held by the read-back test that covers every name — and the second says plainly that it is 10/11 above the third step of four. This follows from reading the anchor as the term it is rather than as a bare pitch, which is what the plan asked for.
+3. **A pitch handed in from outside that does not read as one term is bracketed** where it was left bare before. A base note field holding `C4 E4` gave the name `435@C4 E4`, which is two terms; it now gives `435@(C4 E4)`, which is one term and is turned down as naming more than one note. Strictly better, and unreachable except from text a reader typed.
+4. **The migration strips a bracket pair it no longer needs.** The plan's table says `1@(1/2@C4)` becomes `(1/2@C4)`; it is written `1/2@C4`, which is the same pitch and the same spelling the app now writes for that chord itself.
+
+### Confirmed in the running app
+
+Storage cleared first, every field set before anything was read, frequencies read off the live oscillators.
+
+- **The author's chord, end to end.** Chords that fit reads `35:32:40:48@150@C2`. Pinned, the strip and the plot say the same, and the plot names its notes `150@C2`, `32/35@150@C2`, `40/35@150@C2`, `48/35@150@C2`. Played from the strip: 71.3262, 65.2125, 81.5156, 97.8188 Hz. Put back in the chord field with the row's own control, the field holds `35:32:40:48@150@C2` and sounds those same four frequencies.
+- **`400@C4` sounds 400 cents above C4** — one oscillator at 329.6276 Hz, where `c9ec432` sounded 261.6256.
+- **A one-note answer.** Chord field `1/2` on a C4 tab with the anchor note on that note: the row is written `1/2@C4` and drawn `1/2`, where it read `1@(1/2@C4)`. Pinned, it draws and sounds one note at −1200.000 cents.
+- **A project carried forward.** A version 24 document holding `1@(1/2@C4)` as its chord field, its one pin, its sounding chord and its one history entry — written to storage from a page of the same origin with no app running, since the app rewrites storage as it closes — opens at version 25 with every one of those four reading `1/2@C4`, one pin rather than two, the tab named `C3`, and the pin and the field each sounding −1200.000 cents.
+- **Brackets that hold terms together stay:** the same page's own chord pins as `(0 150 400 700)@C2`.
+
+### What the gates say
+
+`pnpm test` 1323 passing, `pnpm build` clean, `pnpm exec oxlint` silent, all on the first attempt.
