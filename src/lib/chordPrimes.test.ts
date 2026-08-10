@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { chordComplexity, chordCycleOctaves, chordPrimeLimit, primeFactors } from './chordPrimes';
+import {
+    chordComplexity,
+    chordCycleOctaves,
+    chordPrimeLimit,
+    primeFactors,
+    primeTablesReaching,
+} from './chordPrimes';
 
 describe('how involved a ratio chord is', () => {
     it('counts each prime of the chord\u2019s common multiple as one less than itself', () => {
@@ -89,5 +95,38 @@ describe('the limit a ratio chord belongs to', () => {
         expect(chordComplexity([4, 5, 6])).toBe(chordComplexity([4, 7]));
         expect(chordPrimeLimit([4, 5, 6])).toBe(5);
         expect(chordPrimeLimit([4, 7])).toBe(7);
+    });
+});
+
+describe('the largest prime dividing each whole number', () => {
+    const largestFactorsUpTo = (highest: number) => primeTablesReaching(highest, true).largestFactor;
+
+    it('gives one for the number one, which is built from no prime', () => {
+        expect(largestFactorsUpTo(60)[1]).toBe(1);
+    });
+
+    it('gives the only prime of a number built from one prime over and over', () => {
+        expect(largestFactorsUpTo(60)[8]).toBe(2);
+        expect(largestFactorsUpTo(60)[27]).toBe(3);
+    });
+
+    it('gives the largest of the primes a number is built from', () => {
+        expect(largestFactorsUpTo(60)[60]).toBe(5);
+        expect(largestFactorsUpTo(60)[42]).toBe(7);
+    });
+
+    it('gives a prime itself', () => {
+        expect(largestFactorsUpTo(60)[59]).toBe(59);
+    });
+
+    it('agrees with taking every number apart, all the way up', () => {
+        const largestFactor = largestFactorsUpTo(500);
+        for (let number = 2; number <= 500; number++) {
+            expect(largestFactor[number]).toBe(Math.max(...primeFactors(number)));
+        }
+    });
+
+    it('is left empty for a search turning no chord away for its limit', () => {
+        expect(primeTablesReaching(500).largestFactor).toHaveLength(0);
     });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { centsToRatio, ratioToCents } from './cents';
-import { chordComplexity, chordCycleOctaves } from './chordPrimes';
+import { chordComplexity, chordCycleOctaves, chordPrimeLimit } from './chordPrimes';
 import {
     fitRatioChord,
     findChordRatios,
@@ -26,6 +26,7 @@ const REFERENCE_HZ = 261.6256;
 
 const defaults: SearchOptions = {
     lowestNumberLimit: 64,
+    limitAtMost: null,
     toleranceCents: 25,
     referenceHz: REFERENCE_HZ,
     resultCount: 30,
@@ -61,7 +62,7 @@ const sharesAFactor = (integers: number[]): boolean => {
  * the fit itself.
  */
 function everyChordThatFits(noteCents: number[], options: SearchOptions): Candidate[] {
-    const { lowestNumberLimit, toleranceCents, referenceHz, anchorNote } = options;
+    const { lowestNumberLimit, limitAtMost, toleranceCents, referenceHz, anchorNote } = options;
     const span = Math.max(...noteCents) - Math.min(...noteCents);
     const highest = Math.ceil(lowestNumberLimit * centsToRatio(span + 2 * toleranceCents) + 1);
 
@@ -71,6 +72,7 @@ function everyChordThatFits(noteCents: number[], options: SearchOptions): Candid
     const walk = (): void => {
         if (chosen.length === noteCents.length) {
             if (sharesAFactor(chosen)) return;
+            if (limitAtMost !== null && chordPrimeLimit(chosen) > limitAtMost) return;
             const fit = fitRatioChord(noteCents, [...chosen], referenceHz, anchorNote);
             if (fit && fit.worstCents <= toleranceCents) found.push(fit);
             return;
@@ -125,6 +127,10 @@ describe('findChordRatios', () => {
             { name: 'the example chord held on its top note', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, anchorNote: 3 } },
             { name: 'a major triad held on its middle note', notes: [0, 400, 700], options: { lowestNumberLimit: 20, anchorNote: 1 } },
             { name: 'four notes evenly apart, held on the third', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15, anchorNote: 2 } },
+            { name: 'the example chord at a limit of 7', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 64, limitAtMost: 7 } },
+            { name: 'the example chord at a limit of 13', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, limitAtMost: 13 } },
+            { name: 'a major triad at a limit of 5, held on its middle note', notes: [0, 400, 700], options: { lowestNumberLimit: 20, limitAtMost: 5, anchorNote: 1 } },
+            { name: 'two notes close together at a limit of 11', notes: [0, 90], options: { lowestNumberLimit: 30, toleranceCents: 10, limitAtMost: 11 } },
         ];
 
         for (const { name, notes, options } of cases) {
@@ -173,6 +179,79 @@ describe('findChordRatios', () => {
 
         const reachingPast = candidates.some((candidate) => candidate.integers.at(-1)! > 64);
         expect(reachingPast).toBe(true);
+    });
+
+    describe('a highest limit', () => {
+        /** The chord a first visit opens on, from a lowest whole number the box has been raised to. */
+        const EXAMPLE = [0, 435, 702, 1137];
+        const wideEnoughToChoose = { lowestNumberLimit: 64, resultCount: 40 };
+
+        it('offers no chord built on a prime above the limit', () => {
+            for (const limitAtMost of [2, 3, 5, 7, 11, 13, 31]) {
+                const { candidates } = search(EXAMPLE, { ...wideEnoughToChoose, limitAtMost });
+                for (const candidate of candidates) {
+                    expect(candidate.primeLimit).toBeLessThanOrEqual(limitAtMost);
+                }
+            }
+        });
+
+        it('looks for the best chords within the limit rather than hiding the rows above it', () => {
+            const within = search(EXAMPLE, { ...wideEnoughToChoose, limitAtMost: 7 });
+            const unfiltered = search(EXAMPLE, wideEnoughToChoose);
+            const leftAfterHiding = unfiltered.candidates.filter((one) => one.primeLimit <= 7);
+
+            expect(within.candidates).toHaveLength(23);
+            expect(within.allThatFit).toBe(true);
+            expect(chordsOf(within.candidates).slice(0, 4)).toEqual([
+                '14:18:21:27',
+                '50:64:75:96',
+                '54:70:81:105',
+                '42:54:63:80',
+            ]);
+            expect(unfiltered.candidates).toHaveLength(40);
+            expect(leftAfterHiding).toHaveLength(3);
+        });
+
+        it('turns no chord away for its limit while it is empty, and walks as it walks with none', () => {
+            const { candidates, wholeNumbersTried } = search(EXAMPLE, {
+                ...wideEnoughToChoose,
+                limitAtMost: null,
+            });
+            expect(candidates.some((one) => one.primeLimit > 7)).toBe(true);
+            // Exactly what the walk came to before the box existed.
+            expect(wholeNumbersTried).toBe(354);
+            expect(
+                search(evenly(20, 100), {
+                    lowestNumberLimit: 512,
+                    toleranceCents: 100,
+                    resultCount: 200,
+                    limitAtMost: null,
+                }).wholeNumbersTried,
+            ).toBe(10_077);
+        });
+
+        it('reads a limit that is no prime as no prime above it', () => {
+            const atSix = search(EXAMPLE, { ...wideEnoughToChoose, limitAtMost: 6 });
+            const atFive = search(EXAMPLE, { ...wideEnoughToChoose, limitAtMost: 5 });
+            expect(chordsOf(atSix.candidates)).toEqual(chordsOf(atFive.candidates));
+            expect(atSix.candidates.length).toBeGreaterThan(0);
+        });
+
+        it('answers a chord of one note at the tightest limit the box offers', () => {
+            const { candidates, allThatFit } = search([ratioToCents(4 / 5)], { limitAtMost: 2 });
+            expect(chordsOf(candidates)).toEqual(['1']);
+            expect(allThatFit).toBe(true);
+        });
+
+        it('offers nothing where the limit is too tight for anything to fit, and says so', () => {
+            const { candidates, allThatFit, stoppedAtWorkLimit } = search(EXAMPLE, {
+                lowestNumberLimit: 24,
+                limitAtMost: 3,
+            });
+            expect(candidates).toHaveLength(0);
+            expect(allThatFit).toBe(true);
+            expect(stoppedAtWorkLimit).toBe(false);
+        });
     });
 
     it('answers one note with the single whole number 1, on that note', () => {
@@ -340,13 +419,89 @@ describe('findChordRatios', () => {
                     search(notes, { resultCount: 40, ...options, anchorNote }).wholeNumbersTried,
             );
 
-        it('tries a few thousand whole numbers ranked by deviation', () => {
+        it('tries a few thousand whole numbers ranked by deviation, with no limit set', () => {
             for (const tried of triedFor([0, 435, 702, 1137], {})) expect(tried).toBeLessThan(1_500);
             for (const tried of triedFor(evenly(12, 100), widest)) expect(tried).toBeLessThan(15_000);
             for (const tried of triedFor(evenly(16, 50), widest)) expect(tried).toBeLessThan(15_000);
-            for (const tried of triedFor(evenly(20, 60), widest)) expect(tried).toBeLessThan(40_000);
+            for (const tried of triedFor(evenly(20, 60), widest)) expect(tried).toBeLessThan(50_000);
+            for (const tried of triedFor(evenly(20, 100), widest)) expect(tried).toBeLessThan(50_000);
             for (const tried of triedFor(evenly(20, 60), { ...widest, resultCount: 200 }))
                 expect(tried).toBeLessThan(150_000);
+            for (const tried of triedFor(evenly(20, 100), { ...widest, resultCount: 200 }))
+                expect(tried).toBeLessThan(150_000);
+        });
+
+        /*
+         * Limits spread over the span the box takes, holding the two the sweep turned up as worth
+         * naming: 17, where a deviation-ranked walk is widest of all, and 509, where the box is
+         * nearly no box at all.
+         */
+        const LIMITS_ACROSS_THE_SPAN = [2, 5, 7, 13, 17, 31, 97, 509];
+
+        it('widens rather than narrows a deviation-ranked walk, and still finishes', () => {
+            const twentyASemitoneApart = evenly(20, 100);
+            let worst = { limitAtMost: 0, resultCount: 0, tried: 0 };
+
+            for (const resultCount of [40, 200]) {
+                // Held on the top note, that note's whole number then running over a range widened
+                // by the chord's whole span, which is the dearest the walk gets.
+                for (const limitAtMost of LIMITS_ACROSS_THE_SPAN) {
+                    const result = search(twentyASemitoneApart, {
+                        ...widest,
+                        resultCount,
+                        limitAtMost,
+                        anchorNote: 19,
+                    });
+                    expect({ limitAtMost, resultCount, reached: result.stoppedAtWorkLimit }).toEqual({
+                        limitAtMost,
+                        resultCount,
+                        reached: false,
+                    });
+                    expect(result.wholeNumbersTried).toBeLessThan(1_500_000);
+                    if (result.wholeNumbersTried > worst.tried) {
+                        worst = { limitAtMost, resultCount, tried: result.wholeNumbersTried };
+                    }
+                }
+            }
+
+            // Dearer than the same walk with no limit set, which tries 94,779 and 40,885.
+            expect(worst).toEqual({ limitAtMost: 17, resultCount: 200, tried: 988_392 });
+            expect(
+                search(twentyASemitoneApart, {
+                    ...widest,
+                    resultCount: 40,
+                    limitAtMost: 17,
+                    anchorNote: 19,
+                }).wholeNumbersTried,
+            ).toBe(820_439);
+        });
+
+        it('narrows a cycle-ranked walk sharply, up to a limit wide enough to be no limit', () => {
+            const twentyASemitoneApart = evenly(20, 100);
+            const heldOnTheTopNote = {
+                ...widest,
+                resultCount: 200,
+                rankBy: 'cycle' as const,
+                anchorNote: 19,
+            };
+
+            expect(search(twentyASemitoneApart, heldOnTheTopNote).stoppedAtWorkLimit).toBe(true);
+            for (const limitAtMost of [2, 5, 7, 13, 17, 31, 97]) {
+                const result = search(twentyASemitoneApart, { ...heldOnTheTopNote, limitAtMost });
+                expect({ limitAtMost, reached: result.stoppedAtWorkLimit }).toEqual({
+                    limitAtMost,
+                    reached: false,
+                });
+            }
+            expect(
+                search(twentyASemitoneApart, { ...heldOnTheTopNote, limitAtMost: 7 })
+                    .wholeNumbersTried,
+            ).toBe(108_766);
+            // A limit of 151 leaves in nearly every chord the walk would have tried anyway.
+            expect(
+                search(twentyASemitoneApart, { ...heldOnTheTopNote, limitAtMost: 151 })
+                    .stoppedAtWorkLimit,
+            ).toBe(true);
         });
 
         it('walks wider ranked by complexity or by cycle, and says when it reached the work limit', () => {

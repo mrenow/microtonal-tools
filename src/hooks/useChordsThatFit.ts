@@ -347,6 +347,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         if (!centsInPitchOrder || reference.hz === null) return null;
         return findChordRatios(centsInPitchOrder, {
             lowestNumberLimit: tab.lowestNumberLimit,
+            limitAtMost: tab.limitAtMost,
             toleranceCents: tab.toleranceCents,
             referenceHz: reference.hz,
             resultCount,
@@ -356,6 +357,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     }, [
         centsInPitchOrder,
         tab.lowestNumberLimit,
+        tab.limitAtMost,
         tab.toleranceCents,
         reference.hz,
         resultCount,

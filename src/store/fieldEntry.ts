@@ -13,6 +13,18 @@ type FieldEntry = {
 };
 
 const LOWEST_NUMBERS = { lowest: 1, highest: 512 };
+
+/**
+ * The span the highest-limit box offers.
+ *
+ * Two is the smallest limit that finds anything at all, a chord of octaves; the ceiling matches the
+ * lowest number limit's, and is not the same as no limit, results reaching past it at the widest
+ * settings.
+ */
+export const LIMIT_AT_MOST = { lowest: 2, highest: 512 };
+
+/** What an empty highest-limit box holds, that box being empty exactly while no limit is set. */
+export const NO_LIMIT_AT_MOST = '';
 const DIVISIONS = { lowest: 1, highest: 1200 };
 const TOLERANCE = { lowest: 0, highest: 100 };
 
@@ -46,6 +58,19 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
         readTyped: wholeNumberIn(LOWEST_NUMBERS.lowest, LOWEST_NUMBERS.highest),
         keptBy: (kept) => ({ type: 'setLowestNumberLimit', lowestNumberLimit: Number(kept) }),
         range: LOWEST_NUMBERS,
+    },
+    limitAtMost: {
+        // The one field where nothing typed is a setting of its own rather than an entry it cannot
+        // keep: an empty box turns no chord away for its limit.
+        readTyped: (typed) =>
+            typed.trim() === NO_LIMIT_AT_MOST
+                ? NO_LIMIT_AT_MOST
+                : wholeNumberIn(LIMIT_AT_MOST.lowest, LIMIT_AT_MOST.highest)(typed),
+        keptBy: (kept) => ({
+            type: 'setLimitAtMost',
+            limitAtMost: kept === NO_LIMIT_AT_MOST ? null : Number(kept),
+        }),
+        range: LIMIT_AT_MOST,
     },
     divisions: {
         readTyped: wholeNumberIn(DIVISIONS.lowest, DIVISIONS.highest),

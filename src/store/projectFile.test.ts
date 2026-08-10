@@ -57,6 +57,7 @@ describe('writing a project', () => {
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4', bendCents: 0 });
         expect(tab.search).toEqual({
             lowestNumberLimit: 24,
+            limitAtMost: null,
             toleranceCents: 25,
             anchorNote: 0,
             divisions: 12,
@@ -381,6 +382,55 @@ describe('carrying an older project forward', () => {
         };
 
         expect(firstTabOf(held)?.pinnedChords[0]).toBe('1@440Hz');
+    });
+
+    /**
+     * Version 26 turned no chord away for its limit, there being no box to say one in, so every tab
+     * of a project written under it opens with that box empty.
+     */
+    const versionTwentySixHolding = (...limits: unknown[]): JsonObject => {
+        const document = written(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            version: 26,
+            project: {
+                ...project,
+                tabs: limits.map((limitAtMost, at) => ({
+                    ...tab,
+                    id: `tab-${at}`,
+                    search: { ...(tab.search as JsonObject), limitAtMost },
+                })),
+                activeTabId: 'tab-0',
+            },
+        };
+    };
+
+    const highestLimitsOf = (document: JsonObject) =>
+        readProject(document)?.tabs.map((tab) => tab.limitAtMost);
+
+    it('opens a version 26 project with every tab turning no chord away for its limit', () => {
+        // Whatever stood under that key before it meant anything is written over.
+        expect(highestLimitsOf(versionTwentySixHolding(undefined, 7, 'nonsense'))).toEqual([
+            null,
+            null,
+            null,
+        ]);
+    });
+
+    it('opens a project written since the box on the limit it holds', () => {
+        expect(
+            highestLimitsOf({ ...versionTwentySixHolding(7, null), version: FORMAT_VERSION }),
+        ).toEqual([7, null]);
+    });
+
+    it('turns down a project whose saved highest limit is not one the box would keep', () => {
+        for (const held of [0, 1, 513, 7.5, '7', true]) {
+            expect(
+                readProject({ ...versionTwentySixHolding(held), version: FORMAT_VERSION }),
+            ).toBeNull();
+        }
     });
 
     /**

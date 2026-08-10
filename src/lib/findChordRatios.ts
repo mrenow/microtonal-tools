@@ -3,6 +3,7 @@ import {
     chordComplexity,
     chordCycleOctaves,
     chordPrimeLimit,
+    primeFactors,
     primeTablesReaching,
 } from './chordPrimes';
 
@@ -36,6 +37,14 @@ export type Candidate = {
 export type SearchOptions = {
     /** The largest whole number the chord's lowest note may take; the rest are held by tolerance alone. */
     lowestNumberLimit: number;
+    /**
+     * The largest prime a chord's whole numbers may be built from, or null to turn no chord away for
+     * its limit.
+     *
+     * The search looks only at chords within it rather than dropping the chords it has found, so the
+     * results are the best chords within the limit and as many of them are kept as were asked for.
+     */
+    limitAtMost: number | null;
     toleranceCents: number;
     referenceHz: number;
     /** How many ratio chords are kept, which is what the walk narrows towards. */
@@ -122,6 +131,10 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * from a lower starting number. Ties fall through to the other two readings and then to the chord as
  * it is written, so the same settings always give the same order.
  *
+ * Where a limit is set, a whole number built on a prime above it is passed over as the walk reaches
+ * it, so the chords kept are the best chords within the limit rather than what is left of the chords
+ * found without one.
+ *
  * A chord spanning more whole numbers than the search will build a table of is declined before
  * anything is built: no ratio chords, nothing tried, and it says it was too wide.
  *
@@ -131,7 +144,8 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * could be turned away at all.
  */
 export function findChordRatios(noteCents: number[], options: SearchOptions): SearchResult {
-    const { lowestNumberLimit, toleranceCents, referenceHz, resultCount, rankBy } = options;
+    const { lowestNumberLimit, limitAtMost, toleranceCents, referenceHz, resultCount, rankBy } =
+        options;
     const noteCount = noteCents.length;
 
     if (noteCount === 0 || lowestNumberLimit < 1 || toleranceCents < 0 || resultCount < 1) {
@@ -169,7 +183,24 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         };
     }
 
-    const { smallestFactor, octavesOfPrime } = primeTablesReaching(highestNumber);
+    const { smallestFactor, octavesOfPrime, largestFactor } = primeTablesReaching(
+        highestNumber,
+        limitAtMost !== null,
+    );
+
+    /**
+     * Whether one whole number is built from primes no larger than the limit the search bounds.
+     *
+     * True throughout while no limit is set, so a search turning no chord away for its limit walks
+     * exactly as it walks with no such setting. The pass that seeds the window rounds each note to
+     * the whole number nearest it, which can land a hair past the span the walk itself is held
+     * inside, so such a number is taken apart where it stands rather than read off the table.
+     */
+    const withinTheLimit = (integer: number): boolean =>
+        limitAtMost === null ||
+        (integer <= highestNumber
+            ? largestFactor[integer]
+            : (primeFactors(integer).at(-1) ?? 1)) <= limitAtMost;
 
     // The notes in the order they are placed: the note the chord stands on first, then up to the
     // top, then back down to the bottom. With no note named the walk runs lowest first.
@@ -335,6 +366,7 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
                     ? (highestMissed - lowestMissed) / 2
                     : Math.max(highestMissed - offset, offset - lowestMissed);
             if (!rises || worst > toleranceCents || chord[0] > lowestNumberLimit) continue;
+            if (!chord.every(withinTheLimit)) continue;
             if (sharesAFactor(chord)) continue;
             offer(fittedCandidate(noteCents, chord.slice(), referenceHz, anchor));
         }
@@ -439,6 +471,8 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         for (let integer = first + 1; integer <= anchorTop; integer++) {
             const allowed = bound();
             if (integer > largestAffordable(allowed)) return;
+            // A number turned away for its primes says nothing about the numbers after it.
+            if (!withinTheLimit(integer)) continue;
 
             if (anchor !== null && anchor > 0) {
                 const standsAt = noteCents[anchor] - ratioToCents(integer);
@@ -484,6 +518,8 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
                 if (integer < span.nearest) integer = span.nearest;
             }
             if (integer > widest) return;
+            // A number turned away for its primes says nothing about the numbers after it.
+            if (!withinTheLimit(integer)) continue;
 
             if (++work > WORK_LIMIT) {
                 stoppedAtWorkLimit = true;

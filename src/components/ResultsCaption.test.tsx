@@ -32,6 +32,7 @@ type CaptionState = {
     search?: SearchResult | null;
     sortColumn?: SortColumn;
     plotFull?: boolean;
+    limitAtMost?: number | null;
 };
 
 /** What the line under Chords that fit reads, for one state of the search. */
@@ -40,6 +41,7 @@ function captionOver({
     search = null,
     sortColumn = 'deviation',
     plotFull = false,
+    limitAtMost = null,
 }: CaptionState = {}): HTMLElement {
     render(
         <ResultsCaption
@@ -48,6 +50,7 @@ function captionOver({
             search={search}
             sortColumn={sortColumn}
             plotFull={plotFull}
+            limitAtMost={limitAtMost}
         />,
     );
     return screen.getByTestId('results-caption');
@@ -154,5 +157,27 @@ describe('a chord too wide to search, in the same line', () => {
 
         expect(screen.queryByTestId('too-wide-warning')).toBe(null);
         expect(caption.textContent).not.toContain('too wide');
+    });
+});
+
+describe('what the line says while a highest limit is set', () => {
+    it('names the limit where nothing came back, and what to loosen', () => {
+        const caption = captionOver({ search: searchFinding(), limitAtMost: 7 });
+        expect(caption.textContent).toBe(
+            'no ratio chord fits at a limit of 7 or less. Raise that limit or empty its box, or' +
+                ' loosen the tolerance and the lowest number limit.',
+        );
+    });
+
+    it('says nothing of the limit where chords came back within it', () => {
+        const caption = captionOver({
+            search: searchFinding({ ratioChords: 23, allThatFit: true }),
+            limitAtMost: 7,
+        });
+        expect(caption.textContent).toBe('23 ratio chords, all that fit.');
+    });
+
+    it('names no limit where none is set', () => {
+        expect(captionOver({ search: searchFinding() }).textContent).toBe('no ratio chord fits.');
     });
 });

@@ -297,6 +297,7 @@ export default function App() {
                 <ResultsCaption
                     scaleChordCount={scaleChordCount}
                     divisions={tab.divisions}
+                    limitAtMost={tab.limitAtMost}
                     search={search}
                     sortColumn={state.sortColumn}
                     plotFull={plotFull}

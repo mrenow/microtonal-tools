@@ -13,10 +13,19 @@ const KEPT_BY: Record<SortColumn, string> = {
  * What the caption says of the ratio chords listed: how many, and what they were kept by.
  *
  * A search that finished without filling the list has every chord that fits on the page, and says
- * so rather than naming a ranking that left nothing out.
+ * so rather than naming a ranking that left nothing out. Where a highest limit is set and nothing
+ * came back, the limit is named, that being the setting most likely to be turning the chords away.
  */
-function ratioChordsKept(search: SearchResult | null, sortColumn: SortColumn): string {
-    if (!search || search.candidates.length === 0) return 'no ratio chord fits.';
+function ratioChordsKept(
+    search: SearchResult | null,
+    sortColumn: SortColumn,
+    limitAtMost: number | null,
+): string {
+    if (!search || search.candidates.length === 0) {
+        return limitAtMost === null
+            ? 'no ratio chord fits.'
+            : `no ratio chord fits at a limit of ${limitAtMost} or less.`;
+    }
     const kept = search.candidates.length;
     const chords = `ratio chord${kept === 1 ? '' : 's'}`;
     return search.allThatFit
@@ -35,6 +44,8 @@ type ResultsCaptionProps = {
     sortColumn: SortColumn;
     /** True while the plot already holds as many chords as it can. */
     plotFull: boolean;
+    /** The highest limit the ratio chords are held to, or null while none are turned away for it. */
+    limitAtMost: number | null;
 };
 
 /**
@@ -53,11 +64,19 @@ export function ResultsCaption({
     search,
     sortColumn,
     plotFull,
+    limitAtMost,
 }: ResultsCaptionProps) {
     return (
         <p className="results__caption" data-testid="results-caption">
             {scaleChordCount > 0 && `${scaleChordCount} on ${divisions}-EDO, then `}
-            {ratioChordsKept(search, sortColumn)}
+            {ratioChordsKept(search, sortColumn, limitAtMost)}
+            {limitAtMost !== null && search !== null && search.candidates.length === 0 && (
+                <span data-testid="limit-warning">
+                    {' '}
+                    Raise that limit or empty its box, or loosen the tolerance and the lowest number
+                    limit.
+                </span>
+            )}
             {plotFull && ` The plot holds ${MAX_PINNED}; unpin one to add another.`}
             {search?.tooWideToSearch && (
                 <span data-testid="too-wide-warning">

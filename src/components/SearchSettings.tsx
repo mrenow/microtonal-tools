@@ -1,5 +1,5 @@
 import { useDrafting } from '../hooks/useDrafting';
-import { FIELD_ENTRIES } from '../store/fieldEntry';
+import { FIELD_ENTRIES, NO_LIMIT_AT_MOST } from '../store/fieldEntry';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
 
@@ -11,6 +11,9 @@ type SearchSettingsProps = {
 /** What the dropdown says while the answers stand on no note of your chord. */
 const NO_NOTE = 'none';
 
+/** What the highest-limit box says while no chord is turned away for its limit. */
+const ANY_LIMIT = 'any';
+
 /** Which note the answers stand on, how wide a net the search casts, and the scale it plays on. */
 export function SearchSettings({ noteNames }: SearchSettingsProps) {
     const tab = useActiveTab();
@@ -18,6 +21,7 @@ export function SearchSettings({ noteNames }: SearchSettingsProps) {
     const draftingTheLimit = useDrafting('lowestNumberLimit');
     const draftingTheDivisions = useDrafting('divisions');
     const draftingTheTolerance = useDrafting('toleranceCents');
+    const draftingTheHighestLimit = useDrafting('limitAtMost');
 
     return (
         <div className="search-settings">
@@ -72,6 +76,27 @@ export function SearchSettings({ noteNames }: SearchSettingsProps) {
                         dispatch({ type: 'setToleranceCents', toleranceCents: Number(toleranceCents) })
                     }
                     data-testid="tolerance"
+                />
+            </label>
+
+            <label className="field field--number">
+                <span className="field__label">Limit at most</span>
+                <CommittedInput
+                    type="number"
+                    min={FIELD_ENTRIES.limitAtMost.range?.lowest}
+                    max={FIELD_ENTRIES.limitAtMost.range?.highest}
+                    step={1}
+                    placeholder={ANY_LIMIT}
+                    value={tab.limitAtMost === null ? NO_LIMIT_AT_MOST : String(tab.limitAtMost)}
+                    readTyped={FIELD_ENTRIES.limitAtMost.readTyped}
+                    drafting={draftingTheHighestLimit}
+                    onCommit={(limit) =>
+                        dispatch({
+                            type: 'setLimitAtMost',
+                            limitAtMost: limit === NO_LIMIT_AT_MOST ? null : Number(limit),
+                        })
+                    }
+                    data-testid="limit-at-most"
                 />
             </label>
 

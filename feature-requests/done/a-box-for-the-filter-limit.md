@@ -219,3 +219,33 @@ With the dev server up:
 ### Base commit
 
 `7ce0045` on `main`.
+
+## What the build found, 10 August 2026
+
+Built against `ed9d431`, four builds after the plan's base commit. Everything below was measured by the builder on its own machine, in the running app on a port of its own, with every field set by hand and browser storage cleared first.
+
+### The plan stood, and its figures with it
+
+Every worked example came back exactly as the plan recorded it, at the settings the plan names. The example chord at a lowest number limit of 64, on C4, within 25 cents, left free to slide, forty results: **twenty-three chords at a box of 7, all that fit**, headed by `14:18:21:27`, `50:64:75:96`, `54:70:81:105`, `42:54:63:80`, against forty with the box empty whose limits run 7, 41, 31, 29, 5, … up to 109 — **three** of which survive hiding rows. The table at a lowest number limit of 24 (31, 6, 5, 4, 1, none) and the plain triad's (19, 4, 1) came back chord for chord. An empty box tries 354 whole numbers for the example chord and 10,077 for twenty notes at the widest settings and two hundred results, exactly what the plan measured before the box existed. A box of 6 finds what a box of 5 finds; a chord of one note answers `1` at a box of 2.
+
+### Three figures moved, and one plan sentence was false
+
+- **The cycle case does not come back under the work limit at every limit the box takes.** Twenty notes a semitone apart at the widest settings, two hundred results, held on the top note: the box empty reaches the work limit, and so do boxes of 151, 211 and 509. Everything from 2 to 97 comes back under it. The criterion says so rather than claiming what the plan claimed.
+- The same case at a box of 7 tries **108,766** whole numbers, not the plan's 58,931. The sixteen-note sliding figures (916,311 and 38,648) came back exactly.
+- **The plan's ~909 ms was the search alone, not the page's longest busy stretch.** Measured as a busy stretch, at the widest settings with twenty notes a semitone apart held on the top note: about 0.8 s with the box empty and **2.5 s at a box of 17** for two hundred results; about 0.2 s and **1.3 s** for forty. Most of the empty-box figure is drawing two hundred rows. So a limit costs more than the plan expected and the criterion states the measured numbers, saying plainly that the page comes back each time.
+
+### Drift absorbed
+
+- **The format step is 26 → 27**, three steps having landed since the plan was written, not the 24 → 25 the plan names. Nothing else about the step changed.
+- **A new tab opens at a lowest number limit of 24**, so the plan's headline example needs its box raised to 64 by hand, which is what the criterion and the README now say.
+- The present deviation walk-count criterion promised **under forty thousand for forty results**, and that is false at twenty notes **a semitone apart** — 40,885 with the box empty, held on the top note. The suite only ever walked that case at sixty cents apart. This is nothing to do with the filter; the bound is raised to fifty thousand and the semitone spacing is now walked too.
+
+### Three decisions the builder made itself, all reversible
+
+1. **The word about the filter goes in the caption under Chords that fit, not in the message under an empty table.** Decision 8 named that message, and that branch cannot be reached: a chord that reads always lists its realization on the tab's scale, so the table is never empty. Confirmed live — a box of 3 at a lowest number limit of 24 leaves the scale row listed and the message unshown. The caption now reads `no ratio chord fits at a limit of 3 or less. Raise that limit or empty its box, or loosen the tolerance and the lowest number limit.` The sibling request `search-for-ratios-among-the-chords-that-fit` puts its own filter's words in the same caption, so the two sit together.
+2. **The seed's limit test takes a number apart where it stands rather than reading the table**, for the few numbers the seed's rounding can land a hair past the table's span. The plan reasoned no such number could arise; the arithmetic does not quite guarantee it, and reading past the table's end would have passed a chord silently.
+3. **A letter typed into the box is not a case anything can distinguish.** The plan asked for `x` to put back what the box held; a number box never receives a letter at all, so the criterion and the test cover `600`, `1` and `7.5` and say why the letter is left out.
+
+### What is left for someone to look at
+
+Nothing. Every criterion this adds is marked from a test that asserts it or from the running app, and the gates passed on the first attempt.

@@ -20,7 +20,7 @@ const parseChordInput = (text: string, referenceHz: number | null, reading?: Fie
 const C4 = 261.6255653005986;
 
 /** The search settings as they stand for a page put through the given changes. */
-function settingsFor(...actions: Action[]) {
+function renderSettings(...actions: Action[]) {
     const page = apply(initialState(), ...actions);
     const noteNames = (parseChordInput(page.tabs[0].chordText, C4, { baseNote: 'C4' }).notes ?? []).map(
         (note) => note.written.display,
@@ -41,8 +41,24 @@ function settingsFor(...actions: Action[]) {
         </Page>,
     );
 
-    return screen.getByTestId('anchor-note') as HTMLSelectElement;
 }
+
+const settingsFor = (...actions: Action[]) => {
+    renderSettings(...actions);
+    return screen.getByTestId('anchor-note') as HTMLSelectElement;
+};
+
+/** The box saying the highest limit a ratio chord may have, for a page under the given changes. */
+const highestLimitBoxFor = (...actions: Action[]) => {
+    renderSettings(...actions);
+    return screen.getByTestId('limit-at-most') as HTMLInputElement;
+};
+
+/** Typing into a field and leaving it, which is how a field keeps what was typed. */
+const typeAndLeave = (field: HTMLInputElement, text: string) => {
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.blur(field);
+};
 
 const optionsOf = (dropdown: HTMLSelectElement) =>
     [...dropdown.options].map((option) => option.textContent);
@@ -101,5 +117,48 @@ describe('naming a note for the answers to stand on', () => {
     it('leaves a page asked for the note it already holds exactly as it stands', () => {
         const page = apply(initialState(), { type: 'setAnchorNote', anchorNote: 0 });
         expect(reducer(page, { type: 'setAnchorNote', anchorNote: 0 })).toBe(page);
+    });
+});
+
+describe('the box saying the highest limit', () => {
+    it('draws empty while no chord is turned away for its limit, offering any limit', () => {
+        const box = highestLimitBoxFor();
+        expect(box.value).toBe('');
+        expect(box.placeholder).toBe('any');
+    });
+
+    it('draws the limit the tab holds', () => {
+        expect(highestLimitBoxFor({ type: 'setLimitAtMost', limitAtMost: 7 }).value).toBe('7');
+    });
+
+    it('keeps a limit typed into it', () => {
+        const box = highestLimitBoxFor();
+        typeAndLeave(box, '7');
+        expect(box.value).toBe('7');
+    });
+
+    it('turns no chord away once it is emptied again', () => {
+        const box = highestLimitBoxFor({ type: 'setLimitAtMost', limitAtMost: 7 });
+        typeAndLeave(box, '');
+        expect(box.value).toBe('');
+    });
+
+    it('writes what it keeps plainly', () => {
+        const box = highestLimitBoxFor();
+        typeAndLeave(box, '007');
+        expect(box.value).toBe('7');
+    });
+
+    // A letter is not among them: the box takes numbers, so a letter never reaches it at all.
+    it.each(['600', '1', '7.5'])('puts back the limit it held, given %s', (typed) => {
+        const box = highestLimitBoxFor({ type: 'setLimitAtMost', limitAtMost: 13 });
+        typeAndLeave(box, typed);
+        expect(box.value).toBe('13');
+    });
+
+    it.each(['2', '512'])('takes %s, an end of the span it offers', (typed) => {
+        const box = highestLimitBoxFor();
+        typeAndLeave(box, typed);
+        expect(box.value).toBe(typed);
     });
 });
