@@ -6,6 +6,7 @@
 @import './styles/tabs.css';
 @import './styles/fields.css';
 @import './styles/chord-field.css';
+@import './styles/tab-fields.css';
 @import './styles/sound-view.css';
 @import './styles/tooltip.css';
 @import './styles/note-volumes.css';

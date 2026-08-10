@@ -1,0 +1,62 @@
+/* The tab's own fields beside the chord volume fader: the base note, the beats, the glide-in
+   choice and the bend, in two lines */
+
+.tab-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Stands as tall as its two lines rather than as tall as the band, so the labels start at the
+     top of the band beside the fader. */
+  align-self: flex-start;
+}
+
+.tab-fields__line {
+  display: flex;
+  gap: 16px;
+  /* Both labels of a line stand level with each other, whatever the taller field beneath them. */
+  align-items: flex-start;
+}
+
+/* Whether this tab's chord slides in from whatever was sounding before it. */
+
+.glide-in {
+  display: flex;
+  align-items: center;
+  /* Stands as tall as the fields beside it, so the row of fields keeps its height. */
+  height: var(--field-height);
+}
+
+.field--glide-in input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+/* How far the whole chord is bent: an upright track with the number beside it, in one field block. */
+
+.bend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field--bend input[type='range'] {
+  /* Drawn upright, ten cents down at the foot and ten up at the top, as the volume faders are. */
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 20px;
+  /* The travel the flat track had, so the pointer reads the same tenths. */
+  height: 72px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  accent-color: var(--series-1);
+}
+
+.field--bend input[type='number'] {
+  width: 8ch;
+}

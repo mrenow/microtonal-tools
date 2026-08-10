@@ -24,8 +24,8 @@
 }
 
 .field--chord {
-  /* Holds the first line of the row to itself, so nothing added to the card can narrow what is
-     typed: the base note, the beats, the glide-in choice and the bend fall to the line beneath. */
+  /* Holds a line of the card to itself across its whole width, so nothing added to the card can
+     narrow what is typed. */
   flex: 1 1 100%;
 }
 

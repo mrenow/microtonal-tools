@@ -4,6 +4,7 @@ import { CentsPlot, PlotPlaceholder } from './components/CentsPlot';
 import { ChordInput } from './components/ChordInput';
 import { ChordVolume } from './components/ChordVolume';
 import { NoteVolumes } from './components/NoteVolumes';
+import { TabFields } from './components/TabFields';
 import { CloseTabButton } from './components/CloseTabButton';
 import { HelpMenu } from './components/HelpMenu';
 import { ProjectMenu } from './components/ProjectMenu';
@@ -224,7 +225,6 @@ export default function App() {
                         onClose={() => dispatch({ type: 'closeActiveTab' })}
                     />
                     <ChordInput
-                        referenceHz={reference.hz}
                         sounding={player.sounding !== null}
                         stale={player.sounding !== null && !soundIsYourChord}
                         nothingToPlay={yourFrequencies.length === 0}
@@ -239,7 +239,6 @@ export default function App() {
                             }
                             if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
                         }}
-                        onBend={soundAtBend}
                     />
                     <div className="volumes-row">
                         <ChordVolume
@@ -252,6 +251,7 @@ export default function App() {
                             )}
                             onVolumesChanged={player.soundAtVolumes}
                         />
+                        <TabFields referenceHz={reference.hz} onBend={soundAtBend} />
                     </div>
                 </div>
 

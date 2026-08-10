@@ -59,7 +59,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An empty chord field is a rest: it reads as no notes, reports no problem, and puts no message on the page. Whitespace or commas alone are an empty field. **[test]** **[browser]**
 - The chord field is named by a line directly under it, saying what it takes, which stays there whatever message is showing above the field. **[test]** **[browser]**
 - The chord field holds a line of the chord card to itself, across the card's whole width, so nothing stands beside it and no control added to the card can narrow what is typed into it. **[browser]**
-- The base note, the beats, the glide-in choice and the bend stand together on the line under the line naming the chord field, in that order, and wrap among themselves rather than beside the chord field when the window is narrowed. **[browser]**
+- The base note, the beats, the glide-in choice and the bend stand in the card's lower band rather than under the chord field — the base note and the beats on one line, the glide-in choice and the bend on the line beneath — with the chord volume fader and the note faders to the left of them. Narrowing the window drops the four fields to a line of their own beneath, the note faders keeping their place beside the chord volume fader. **[browser]**
 - What the chord field will not read and what the base note field will not read share the one line above the chord field, the chord field's own being said first where both have something to say. **[test]** **[browser]**
 
 ## Setting the reference pitch
@@ -81,7 +81,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## The chord is bent by up to ten cents without being retyped
 
-- The chord card carries a bend, a slider from −10 to +10 cents in steps of a tenth with a number field beside it holding the same value. **[test]** **[browser]**
+- The chord card carries a bend: an upright slider running from −10 cents at its foot to +10 cents at its top in steps of a tenth, with a number field to the right of the track holding the same value. **[test]** **[browser]**
 - The bend moves every note of the chord by that many cents once each note's own pitch has been worked out, so a chord written as note names moves exactly as a chord written in cents does. **[test]**
 - The base note does not move with the bend, so the chord is bent against it and against the scale standing on it. **[test]** **[browser]**
 - The bend never rewrites the chord field and records nothing in the tab's chord history. **[test]** **[browser]**
@@ -389,6 +389,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Focusing a note's volume slider names that note the same way, so the note being moved is named while a keyboard or a drag moves it. **[test]** **[browser]**
 - The name goes as the pointer leaves the number or the slider loses focus, with no wait either way. **[test]** **[browser]**
 - A note's name is drawn on one line however long it is, reaching past the panel's edges rather than wrapping or being cut. **[browser]**
+- The note faders take the room between the chord volume fader and the tab's fields. They stand a fader's width apart until there are more notes than that room holds, and then divide it evenly and draw closer and narrower rather than past the edge of the card or into the fields, so a chord of sixteen notes is drawn inside the card. **[browser]**
 - The note volumes set the balance between the notes of a chord without changing how loud the chord is: moving one note moves that note against the others, and the chord goes on sounding at the loudness its notes together ask for. **[browser]**
 - How loud a chord sounds does not depend on how many notes it has: chords of one, three, and six notes at their usual volumes are equally loud. **[test]** **[browser]**
 - A chord of three notes at their usual volumes is the point the loudness is anchored at, so it sounds exactly as loud as it did before chords were levelled. **[test]**
@@ -396,7 +397,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note outside hearing leaves the chord and is not counted, so a chord of four notes with one above hearing is as loud as any chord of three. **[test]**
 - A note rung from the plot sounds at one voice of a two-note chord. **[test]** **[browser]**
 - A large chord, above all on a rich sound and at a high output volume, can pass full scale and crackle. The output volume is what holds it back. **[browser]**
-- The chord in the tab has a volume of its own, a taller fader standing at the left of the note volumes, which moves how loud the whole chord sounds without touching the balance between its notes. **[test]** **[browser]**
+- The chord in the tab has a volume of its own, a taller fader standing at the left of the card's lower band and parted by a rule from the note faders and the tab's fields beside it, which moves how loud the whole chord sounds without touching the balance between its notes. **[test]** **[browser]**
 - The chord volume opens halfway, where the chord sounds exactly as loud as its notes alone make it, and reaches silence at the bottom and four times that amplitude at the top. **[test]** **[browser]**
 - The chord volume tracks loudness rather than amplitude, so it is squared the way the output volume is. **[test]** **[browser]**
 - A tab's chord volume applies to everything that tab sounds: the typed chord, a ratio chord from the results, a pinned chord, and the chord the tab sounds on arrival. **[browser]**
@@ -656,6 +657,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
 - The page is the same height for one result, forty results, and no results. **[browser]**
 - The page is the same height whether or not the chord reads: the note faders keep the room a fader and the numeral under it take, whether or not there are notes to draw. **[browser]**
+- The card's lower band takes its height from the note faders, the tab's fields beside them standing shorter than the room those faders keep, so moving a field, reading a longer frequency, or typing a chord of more notes never moves the card. **[browser]**
 - Each place that carries a message holds one line's height whether or not it has anything to say, so a message appearing or going away moves nothing on the page. **[test]** **[browser]**
 - A message longer than one line takes a second, and the card holding it grows by that one line for as long as it is showing. Nothing else about the page's height depends on what any message says. **[browser]**
 - Every message stands in the place it is about: what the chord field or the base note field will not read, above the chord field; what the search did not finish, in the commentary under Chords that fit; the reason nothing is listed, inside the fixed table window; the reason nothing is drawn, inside the plot; and word of the project, in the header under the Project Menu. No place on the page speaks about anything but itself. **[test]** **[browser]**
