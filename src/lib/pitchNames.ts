@@ -137,6 +137,17 @@ export function noteNameSemitones(text: string): number | null {
 }
 
 /**
+ * A note name with its letter written as a capital, the accidentals and the octave left exactly as
+ * they stand.
+ *
+ * A letter is one letter in two cases and a reader choosing the small one says nothing by it, while
+ * an accidental written `#`, `s` or `♯` is a choice between characters a reader may not be able to
+ * type or see. So `a#3` is written `A#3` rather than `A♯3`, and `bb4` is written `Bb4`.
+ */
+export const withCapitalLetter = (name: string): string =>
+    name.replace(/^[a-g]/, (letter) => letter.toUpperCase());
+
+/**
  * Where a note name stands in the semitone numbering, or null for text that names no note.
  *
  * Names are scientific pitch notation — letter, any run of accidentals, then the octave written

@@ -21,7 +21,7 @@ import type {
     TermNode,
     WholeNumberNode,
 } from './chordGrammar';
-import { noteNameMidi, noteNameSemitones } from './pitchNames';
+import { noteNameMidi, noteNameSemitones, withCapitalLetter } from './pitchNames';
 
 /** A group of terms carrying a scale of its own, the divisions leading the brackets: `19(0, 4, 9)`. */
 const GROUP = /^(\d+(?:\.\d+)?)?\((.*)\)$/s;
@@ -316,11 +316,15 @@ function readPitch(term: string): PitchNode | string {
         return { kind: 'hertz', text: term, hz };
     }
 
+    // A name is kept with its letter as a capital, so every name written from here carries one and
+    // the text a name is printed as is the text it reads back as.
     const named = noteNameMidi(term);
-    if (named !== null) return { kind: 'noteName', text: term, midi: named };
+    if (named !== null) return { kind: 'noteName', text: withCapitalLetter(term), midi: named };
 
     const semitones = noteNameSemitones(term);
-    if (semitones !== null) return { kind: 'noteClass', text: term, semitones };
+    if (semitones !== null) {
+        return { kind: 'noteClass', text: withCapitalLetter(term), semitones };
+    }
 
     // A pitch with an offset hung on the end, read as that pitch and then the offset.
     const tweaked = TWEAKED.exec(term);

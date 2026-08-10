@@ -131,3 +131,18 @@ describe('a bracket pair goes on only where dropping it changes what the text re
         }
     });
 });
+
+describe('a note name written with its letter as a capital', () => {
+    it('gains no bracket from the round trip, wherever the name stands', () => {
+        expect(roundTrip('c4 e4 g4')).toBe('C4 E4 G4');
+        expect(roundTrip('(0 400 700)@c4')).toBe('(0 400 700)@C4');
+        expect(roundTrip('4:5:6@c4')).toBe('4:5:6@C4');
+        expect(roundTrip('5/4@12(4)@c4')).toBe('5/4@12(4)@C4');
+        expect(roundTrip('435@c4')).toBe('435@C4');
+    });
+
+    it('stands bare as the pitch after an @ where it stood bare before', () => {
+        expect(anchoredTo('435', 'c4')).toBe('435@C4');
+        expect(anchoredTo('4:5:6', 'c4+7')).toBe('4:5:6@C4+7');
+    });
+});

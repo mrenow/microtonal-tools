@@ -228,3 +228,31 @@ Following CONTRIBUTING.md, beside the code they cover.
 ### Base commit
 
 Planned against `main` at `7ce0045`.
+
+## Built
+
+Built against `main` at `41fde10`, which is `7ce0045` plus the crash guard and the bracket request. **The plan stood; four things in it were re-measured or absorbed.**
+
+- **The format step is 25 → 26**, the bracket request having taken 25.
+- **The order the two steps run in was confirmed, not assumed.** A version 25 project whose chord history holds `1@261.625565Hz` beside a base note typed `c4` opens with that entry reading `261.625565Hz` against `C4` — the pitch it always named rather than a cent above it — so the bracket step ran first and this one only raised the letter. The test for the step carries that entry through both.
+- **A results row no longer shows its anchor on its own tab, so the plan's `12(0 4 7)@c4` row spelling cannot be read off the table.** With a base note typed `c4` the Chords that fit rows draw `12(0 4 7)` and `4:5:6`, the anchor standing on the reference pitch being dropped from what is drawn — a display rule the bracket request sharpened. The written-out forms were read instead, off the plot and the strip, and they are `12(0 4 7)@C4`, `4:5:6@C4`, `(0 400 700)@C4`, with the notes named `C4`, `400@C4`, `700@C4`.
+- **`as3` collapses onto `a#3`**, both naming one pitch, so the five-term chord of worked example 2 shows four faders. Nothing to do with case; it is the app collapsing two terms at one pitch.
+
+### One decision the builder made, reversible
+
+**What the fields come to as a history entry is worked out in one place, and both the recording and the mark ask it.** The plan named two changes — the reducer formatting the pitch, and the menu formatting the base note before comparing — which are the same rule stated twice. They are one function now, so the mark cannot drift from what was recorded. Rejected: writing the rule out in each place, which is what the plan literally described and would let a later change to one of them go unnoticed by the other.
+
+### Confirmed in the running app
+
+Storage cleared from a page of the same origin with no app running, since the app rewrites storage as it closes, and every field set before anything was read.
+
+- **The author's own case.** Chord field `b1` on a first-visit tab: the note fader reads `Volume of note 1, B1` and the strip `Pin B1 to the plot`, where both read `b1` before. The field still holds `b1` and the tab is named `B1`.
+- **A chord on a lower-case base note.** Base note `c4`, chord field `0 400 700`: the strip reads `Pin (0 400 700)@C4`, the plot names the fitted rows `12(0 4 7)@C4` and `4:5:6@C4`, and the notes `C4`, `400@C4`, `700@C4`. The base note field still shows `c4` and the reading still says 261.63 Hz.
+- **The faders agree with the nearest-names column.** Chord field `c4 a#3 as3 bb4 cz4` on C4: the faders read `C4`, `A#3`, `Bb4`, `Cz4` beside a Nearest 12-tone column of `A♯3 C4 C4 A♯4`, with the `#`, the `b` and the `z` still the characters typed, and the field holding what was typed.
+- **A one-note answer.** Chord field `1/2` on a tab whose base note was typed `c4`: pinned, the strip and the plot write it `1/2@C4`.
+- **The chord history holds one entry for two spellings.** Entering `c4 e4 g4`, then `0 400 700`, then `C4 E4 G4` leaves one entry for that chord, reading `C4 E4 G4`. With the fields then holding `c4, e4, g4` on a base note typed `c4`, that entry is still the one marked, and no entry is added. Picking it puts `C4 E4 G4` and `C4` back in the fields.
+- **An old project.** A version 25 project holding a pin `4:5:6@c4`, a history of `c4 e4 g4` beside `C4 E4 G4`, and an entry written against a base note typed `c4`, opens at version 26 with two history entries where there were three — the twins collapsed onto the newer place — and both halves of every entry written the one way. The pin keeps its stored text `4:5:6@c4`, is drawn `4:5:6@C4` on an A4 tab, and is one pin: typing `4:5:6` afresh on a base note typed `c4` shows the field's control as a minus, and pressing it takes that pin off rather than adding a second.
+
+### What the gates say
+
+`pnpm test` 1357 passing, `pnpm build` clean, `pnpm exec oxlint` silent, all on the first attempt.

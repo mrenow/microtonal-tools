@@ -46,6 +46,10 @@ function historyAfter(...changes: Action[]) {
             fireEvent.click(entry);
         },
         fields: () => screen.getByTestId('fields-held').textContent,
+        marked: () =>
+            [...document.querySelectorAll('.entered-chords__entry')]
+                .filter((entry) => entry.getAttribute('aria-current') === 'true')
+                .map((entry) => entry.textContent),
     };
 }
 
@@ -82,5 +86,26 @@ describe('the chord history', () => {
         history.pick('0 435.13 703 1137@C4');
 
         expect(history.fields()).toBe('0 435.126 702.9999 1137 @C4');
+    });
+});
+
+describe('the entry the fields are showing', () => {
+    it('is marked when the fields hold exactly what was entered', () => {
+        expect(historyAfter().marked()).toEqual(['4:5:6@C4']);
+    });
+
+    it('is marked when the base note is typed in lower case', () => {
+        const history = historyAfter({ type: 'setReferenceText', referenceText: 'c4' });
+
+        expect(history.marked()).toEqual(['4:5:6@C4']);
+    });
+
+    it('is marked when the chord is typed with commas and a small note letter', () => {
+        const history = historyAfter(
+            { type: 'setChordText', chordText: 'C4 E4 G4' },
+            { type: 'setChordText', chordText: 'c4, e4, g4' },
+        );
+
+        expect(history.marked()).toEqual(['C4 E4 G4@C4']);
     });
 });

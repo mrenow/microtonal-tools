@@ -154,3 +154,15 @@ describe('what is drawn is never what is kept, keyed, or compared', () => {
         expect(drawn(note?.display ?? '', 4)).toBe('C4+4.5031');
     });
 });
+
+describe('a chord stored with a lower-case note letter reaches the screen in capitals', () => {
+    it('draws a stored chord with the letter raised, its anchor dropped on its own tab', () => {
+        expect(drawn('4:5:6@c4')).toBe('4:5:6');
+        expect(drawn('4:5:6@c4', 2, A4)).toBe('4:5:6@C4');
+        expect(drawn('c4 e4 g4', 2, A4)).toBe('C4 E4 G4');
+    });
+
+    it('draws a stored chord and its capitalised spelling as one chord', () => {
+        expect(sameChord('4:5:6@c4', '4:5:6@C4')).toBe(true);
+    });
+});

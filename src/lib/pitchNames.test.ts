@@ -13,6 +13,7 @@ import {
     QUARTER_TONES,
     SHARP,
     type AccidentalStyle,
+    withCapitalLetter,
     type NameGrid,
 } from './pitchNames';
 
@@ -258,6 +259,35 @@ describe('spelling a chord on the nearest grid', () => {
             expect(read.notes?.map((note) => centsToHz(note.cents, CONCERT_PITCH_HZ))).toEqual(
                 SUPERMAJOR_SEVENTH.map((hz) => expect.closeTo(hz, 6)),
             );
+        }
+    });
+});
+
+describe('a note name is written with its letter as a capital', () => {
+    it('raises a small letter, whatever octave it carries', () => {
+        expect(withCapitalLetter('c4')).toBe('C4');
+        expect(withCapitalLetter('b1')).toBe('B1');
+        expect(withCapitalLetter('g')).toBe('G');
+    });
+
+    it('leaves the accidentals and the octave exactly as they were typed', () => {
+        expect(withCapitalLetter('a#3')).toBe('A#3');
+        expect(withCapitalLetter('bb4')).toBe('Bb4');
+        expect(withCapitalLetter('cz4')).toBe('Cz4');
+        expect(withCapitalLetter('gdb3')).toBe('Gdb3');
+        expect(withCapitalLetter(`f${HALF_SHARP}3`)).toBe(`F${HALF_SHARP}3`);
+    });
+
+    it('leaves a name already written with a capital as it stands', () => {
+        expect(withCapitalLetter('C4')).toBe('C4');
+        expect(withCapitalLetter('A#3')).toBe('A#3');
+    });
+
+    it('names the pitch the name it was written from names', () => {
+        for (const typed of ['c4', 'b1', 'a#3', 'bb4', 'cz4', 'gdb3']) {
+            expect(
+                readFixedNoteExpression(withCapitalLetter(typed), CONCERT_PITCH_HZ).hz,
+            ).toBeCloseTo(readFixedNoteExpression(typed, CONCERT_PITCH_HZ).hz!, 9);
         }
     });
 });

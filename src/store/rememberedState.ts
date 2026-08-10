@@ -12,11 +12,11 @@ export type TabId = string;
  */
 export type SortColumn = RankBy;
 
-/** One chord as it was entered, with the pitch it was written against. */
+/** One chord as it was entered, with the pitch it was written against, both in the written form. */
 export type EnteredChord = {
-    /** The chord as it was typed, written the one way every chord is kept. */
+    /** The chord entered, written the one way every chord is kept. */
     chordText: string;
-    /** What 0 cents meant at the time, as it was typed. */
+    /** What 0 cents meant at the time, written the same way. */
     referenceText: string;
 };
 

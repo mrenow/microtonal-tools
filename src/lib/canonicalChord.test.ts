@@ -89,3 +89,15 @@ describe('whether two notes are the same note', () => {
         expect(sameNote('nonsense', 'nonsense', C4)).toBe(false);
     });
 });
+
+describe('two spellings of one note name', () => {
+    it('reads a note typed in lower case and one typed in capitals as one note', () => {
+        expect(sameNote('c4', 'C4', C4)).toBe(true);
+        expect(sameNote('a#3', 'A#3', C4)).toBe(true);
+    });
+
+    it('reads a chord on a base note typed either way as one chord', () => {
+        expect(sameChord('4:5:6@c4', '4:5:6@C4')).toBe(true);
+        expect(sameChord('c4 e4 g4', 'C4 E4 G4')).toBe(true);
+    });
+});
