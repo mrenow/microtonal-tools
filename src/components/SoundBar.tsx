@@ -77,32 +77,37 @@ export function SoundBar({ autoplay }: { autoplay: Autoplay }) {
 
             <PlayerControls />
 
-            <label className="sound-bar__setting">
-                <input
-                    type="checkbox"
-                    checked={playOnTabChange}
-                    onChange={(event) =>
-                        dispatch({ type: 'setPlayOnTabChange', playOnTabChange: event.target.checked })
-                    }
-                    data-testid="play-on-tab-change"
-                />
-                Play the chord on moving tab
-            </label>
+            <div className="sound-bar__settings">
+                <label className="sound-bar__setting">
+                    <input
+                        type="checkbox"
+                        checked={playOnTabChange}
+                        onChange={(event) =>
+                            dispatch({
+                                type: 'setPlayOnTabChange',
+                                playOnTabChange: event.target.checked,
+                            })
+                        }
+                        data-testid="play-on-tab-change"
+                    />
+                    Play the chord on moving tab
+                </label>
 
-            <label className="sound-bar__setting">
-                <input
-                    type="checkbox"
-                    checked={soundFollowsTheField}
-                    onChange={(event) =>
-                        dispatch({
-                            type: 'setSoundFollowsTheField',
-                            soundFollowsTheField: event.target.checked,
-                        })
-                    }
-                    data-testid="sound-follows-the-field"
-                />
-                Follow the chord field while playing
-            </label>
+                <label className="sound-bar__setting">
+                    <input
+                        type="checkbox"
+                        checked={soundFollowsTheField}
+                        onChange={(event) =>
+                            dispatch({
+                                type: 'setSoundFollowsTheField',
+                                soundFollowsTheField: event.target.checked,
+                            })
+                        }
+                        data-testid="sound-follows-the-field"
+                    />
+                    Follow the chord field while playing
+                </label>
+            </div>
         </div>
     );
 }

@@ -652,7 +652,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - With nothing sounding the circle is empty and the caption says to play a chord. **[browser]**
 - The trace takes its colours from the page, so light and dark both come out right. **[browser]**
 
-## Nothing on the page changes height
+## Nothing on the page changes height, and nothing is drawn outside its panel
 
 - The page is the same height whether nothing or six ratio chords are pinned. **[browser]**
 - The page is the same height for one result, forty results, and no results. **[browser]**
@@ -668,7 +668,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
 - The chord card's fields stand on two lines — the chord field, then everything that goes with it — at the usual window width, so the bend and the glide-in choice never take a line of their own. A narrowed window wraps the second line and leaves the chord field's alone. **[browser]**
 - The Sound Bar is no taller for carrying how long a slide takes. **[browser]**
-- The Sound Bar is one control tall: every label in it sits on one line above its control, so no control in the bar stands taller than the rest. A label too long for its field would wrap and lift the whole page. **[browser]**
+- The Sound Bar's height is set by its tallest control — a field's label on one line above its control — and nothing in the bar stands taller than that. No label wraps, and the two playback settings stand one above the other within that same height, so the bar is no taller for carrying them. **[browser]**
+- Everything in the Sound Bar is drawn inside the bar. At the page's full width it all stands in one row; at a window too narrow for that, the playback settings drop to a row of their own inside the bar and the bar grows by that row, rather than anything hanging past the bar's edge or the page scrolling sideways. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone
