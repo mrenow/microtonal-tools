@@ -8,7 +8,7 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
-Thirteen files carry the vocabulary the rest of the app speaks in:
+Fourteen files carry the vocabulary the rest of the app speaks in:
 
 - `chordGrammar.ts` — the shapes a chord may be written in, one kind of node per shape [GRAMMAR.md](GRAMMAR.md) names. Types only, read by everything below it.
 - `readChordExpression.ts` — chord text read into the shape it was written in, or the message naming why the text is no chord. The order the shapes are tried in is the app's one statement of the rule that a chord of whole numbers is tried before the split at `@`.
@@ -23,6 +23,7 @@ Thirteen files carry the vocabulary the rest of the app speaks in:
 - `nearestGridChord.ts` — a chord's notes each moved to the nearest pitch carrying a name, written out as those names and carrying how far each name stands from the note it was taken from. The names are read against the concert pitch, so the chord it gives is the nearest chord of semitones, or of quarter tones, wherever the notes it was taken from sit. Nothing where a name would not read back to the pitch it was written for, since such a name would name another chord.
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it, and which of the four kinds of chord it is. A column a chord has no answer for is null.
 - `sounds.ts` — what sounds the app offers and what each one is made of: the four the output already carries, and five named by their harmonics, each carrying what levels it against a sine and how far it reaches once levelled. This is the one place saying what sounds exist, so the picker, a saved project, and the mark on the chord fader all read the same list.
+- `seriesColors.ts` — the sixteen colours a tab may wear, and, said separately, the six chords the plot holds. The two were once one number and are now two, so the colours offered under a tab can grow without moving how many chords the plot takes or refusing a project already saved. A colour is looked up by which slot it is, wrapping past the last, and no colour is named here — each slot names a token the stylesheet draws for light and for dark.
 
 The hooks that know nothing of the store live here too: `usePlayer` drives the audio graph, `useHotkeys` answers the shortcuts, `useDismiss` closes what is open on the page.
 

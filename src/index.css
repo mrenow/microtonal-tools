@@ -18,6 +18,16 @@
   --series-4: #eda100;
   --series-5: #e87ba4;
   --series-6: #008300;
+  --series-7: #5900d1;
+  --series-8: #880089;
+  --series-9: #d800a1;
+  --series-10: #006b98;
+  --series-11: #b00078;
+  --series-12: #5141ff;
+  --series-13: #b954ff;
+  --series-14: #00bfdf;
+  --series-15: #9b0038;
+  --series-16: #008967;
 
   --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -48,6 +58,16 @@
     --series-4: #c98500;
     --series-5: #d55181;
     --series-6: #008300;
+    --series-7: #6f17ff;
+    --series-8: #b800b9;
+    --series-9: #f100b4;
+    --series-10: #006894;
+    --series-11: #b9007e;
+    --series-12: #5d5eff;
+    --series-13: #9400da;
+    --series-14: #0093ad;
+    --series-15: #d2004e;
+    --series-16: #007c5d;
   }
 }
 
@@ -70,6 +90,16 @@
   --series-4: #c98500;
   --series-5: #d55181;
   --series-6: #008300;
+  --series-7: #6f17ff;
+  --series-8: #b800b9;
+  --series-9: #f100b4;
+  --series-10: #006894;
+  --series-11: #b9007e;
+  --series-12: #5d5eff;
+  --series-13: #9400da;
+  --series-14: #0093ad;
+  --series-15: #d2004e;
+  --series-16: #007c5d;
 }
 
 * {

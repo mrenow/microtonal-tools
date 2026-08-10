@@ -140,9 +140,12 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The tab in front is always among those picked out, and a tab that closes is let go. **[test]**
 - Moving to another tab by any other means picks out that tab alone. **[test]**
 - Every picked-out tab takes the colour chosen for it, in one press, from the colour shown on the tab. **[test]** **[browser]**
+- The colours offered under a tab are sixteen, laid out four to a row in a square, each named by its number. **[test]** **[browser]**
+- A tab keeps the colour it was given when the page switches between light and dark: each of the sixteen is one colour with a value drawn for each. **[browser]**
+- A project saved before the palette grew opens with every tab wearing the colour it wore, since a tab holds which colour it was given rather than the colour itself. **[test]**
 - A tab carries its colour and its beats on one line under its name, and neither is part of the name. **[browser]**
 - Pressing the name of the tab already in front opens it for renaming; pressing the name of any other tab moves to that tab instead. **[browser]**
-- The colours opened from a tab are drawn over the page rather than inside the strip, so the strip's own scrolling never cuts them off. **[browser]**
+- The colours opened from a tab are drawn over the page rather than inside the strip, so the strip's own scrolling never cuts them off and the square of sixteen changes nothing about the page's own height. **[browser]**
 - The picked-out tabs are copied, and pasted as fresh tabs just after the last picked-out tab. **[test]** **[browser]**
 - A pasted tab holds everything the tab it was copied from held, under an id of its own. **[test]**
 - Pasting picks out the copies and puts the first of them in front. **[test]**
@@ -732,5 +735,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Light and dark are each drawn deliberately, and colour never carries identity alone
 
 - Light and dark both render deliberately, following the viewer's setting and any theme stamped on the page. **[browser]**
-- Series colours pass the lightness, chroma, colour-vision-deficiency separation, normal-vision separation, and contrast checks in both modes. **[browser]**
+- The colours the plot draws pinned chords in pass the lightness, chroma, contrast, colour-vision-deficiency separation and normal-vision separation checks in both modes on the pairs that sit next to each other. Taken every pair against every other, two of the six read alike to someone who cannot tell red from green, which is why a chord's colour is never the only thing naming it. **[browser]**
+- Every one of the sixteen tab colours sits inside its mode's lightness band, carries enough chroma to read as a colour rather than as grey, and stands at least 3:1 against the page in dark. **[browser]**
+- The six colours the plot draws pinned chords in stand apart from one another as neighbours, in both modes, so no two rows next to each other on the plot read alike. **[browser]**
+- Sixteen colours cannot all be told apart by a reader who cannot tell red from green, and the app never asks them to be: every plot row is labelled, every chord is listed in the strip, every swatch is named by its number, and the results table is the same answers in text. **[browser]**
 - Chord identity never rests on colour alone: every plot row is labelled, the strip lists every chord, and the results table is the table view. **[browser]**

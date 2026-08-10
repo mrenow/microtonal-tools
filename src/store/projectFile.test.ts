@@ -108,6 +108,23 @@ describe('reading a project back', () => {
         expect(readProject(writeProject(state))).toEqual(state);
     });
 
+    it('opens every tab wearing the colour it wore, a tab holding which colour and not the colour', () => {
+        const state = workedOn();
+        const wearingEach = {
+            ...state,
+            tabs: [0, 1, 2, 3, 4, 5].map((colorSlot, index) => ({
+                ...state.tabs[0],
+                id: `tab-${index}`,
+                colorSlot,
+            })),
+            activeTabId: 'tab-0',
+        };
+
+        expect(readProject(writeProject(wearingEach))?.tabs.map((tab) => tab.colorSlot)).toEqual([
+            0, 1, 2, 3, 4, 5,
+        ]);
+    });
+
     it('carries back how long a slide takes and which tabs glide in', () => {
         const state = workedOn();
         const sliding = {
