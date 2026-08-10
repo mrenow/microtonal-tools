@@ -246,6 +246,11 @@ describe('tabs', () => {
         expect(activeTabOf(initialState()).chordText).toBe('0, 435, 702, 1137');
     });
 
+    it('opens a first visit, and a tab added to it, at a lowest number limit of 24', () => {
+        expect(activeTabOf(initialState()).lowestNumberLimit).toBe(24);
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).lowestNumberLimit).toBe(24);
+    });
+
     it('opens on a chord the search answers under the settings that come with it', () => {
         const tab = activeTabOf(initialState());
         const reference = readFixedNoteExpression(tab.referenceText);
@@ -1039,7 +1044,7 @@ describe('a page asked for what it already shows', () => {
         { type: 'setReferenceText', referenceText: 'C4' },
         { type: 'setBeats', beats: '1' },
         { type: 'setTabName', name: null },
-        { type: 'setLowestNumberLimit', lowestNumberLimit: 64 },
+        { type: 'setLowestNumberLimit', lowestNumberLimit: 24 },
         { type: 'setToleranceCents', toleranceCents: 25 },
         { type: 'setDivisions', divisions: 12 },
         { type: 'setLastPlayed', chord: 'your chord' },

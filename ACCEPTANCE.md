@@ -197,6 +197,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An exactly just chord is found with zero error, and the pitch it stands on is where the arithmetic says, whether it was placed by the note it is held on or by its fit. **[test]**
 - Notes closer together than any pair of whole numbers reachable from the lowest number limit can span produce no results, and the message says to raise the limit. **[test]**
 - The lowest number limit and the tolerance are set beside the results they widen or narrow. **[browser]**
+- A tab opens at a lowest number limit of 24, and the box takes any whole number from 1 to 512, so closely spaced notes are still reached by raising it: the chord `100, 150, 500, 1200` on C4, with its 50-cent gap, is fitted to within 0.26 cents at 512 and no closer than 20.67 cents at 24. **[test]** **[browser]**
 - A search that stopped at its work limit says so in the commentary under Chords that fit, beside the lowest number limit and the tolerance it asks the reader to lower. **[test]** No setting the fields allow reaches this state, since the search now prunes far below the work limit at the widest limit and tolerance on offer; the sentence was seen landing in the commentary by lowering the work limit in a dev server.
 - With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, the note every chord was held on and missed too far from, or that a chord and reference pitch are still needed.
 - Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. **[test]** **[browser]**
@@ -552,9 +553,12 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
 - A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**
+- A project written before the lowest number limit meant the lowest whole number alone opens with every tab's limit at no more than 24, so a limit that used to bound every whole number of a chord no longer lets the lowest note climb to it. A tab holding 24 or less opens on the number it held. **[test]** **[browser]**
+- A project holding a limit above 24 is brought down once and written back, so raising the box again afterwards is kept across visits. **[test]** **[browser]**
+- A saved limit that is not a whole number the box would keep still has its project turned down, rather than being brought down to 24. **[test]**
 - Saving waits for a pause in typing, so a chord is not written letter by letter, and a page closing during that pause still saves what was typed. **[browser]**
 - A first visit opens one tab holding the example chord — a supermajor seventh chord written in cents — and the default settings. **[test]** **[browser]**
-- The example chord reads as a chord and is found by the search under the default lowest number limit and tolerance, so a first visit opens on results rather than on an empty table. **[test]**
+- The example chord reads as a chord and is found by the search under the default lowest number limit and tolerance, which put `14:18:21:27` at the head of the ratio chords, so a first visit opens on results rather than on an empty table. **[test]** **[browser]**
 - A saved project that cannot be read — not JSON, not this app's, missing or mistyped fields — is treated as a first visit rather than loaded in part. **[test]** **[browser]**
 - A number a project holds is turned down unless its own field would keep it, so a hand-written lowest number limit of a thousand or a scale of half a division cannot get in where typing one could not. **[test]**
 - A saved tab in front that is no longer among the tabs is repaired to the first tab. **[test]**

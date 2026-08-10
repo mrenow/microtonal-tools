@@ -210,6 +210,17 @@ describe('findChordRatios', () => {
             .toBeGreaterThan(0);
     });
 
+    it('fits closely spaced notes far better as the lowest number limit is raised', () => {
+        // The same 50-cent gap, held on the chord's first note as a tab opens holding it: raising
+        // the limit from the 24 a tab opens at to the 512 the box tops out at is what buys the fit.
+        const closest = (lowestNumberLimit: number) =>
+            search([100, 150, 500, 1200], { lowestNumberLimit, anchorNote: 0, resultCount: 40 })
+                .candidates[0].worstCents;
+
+        expect(closest(24)).toBeCloseTo(20.67, 2);
+        expect(closest(512)).toBeCloseTo(0.26, 2);
+    });
+
     it('ranks by rising worst miss', () => {
         const { candidates } = search([100, 150, 500, 1200]);
         const missed = candidates.map((candidate) => candidate.worstCents);
