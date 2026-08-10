@@ -44,6 +44,7 @@ const search = (notes: number[], integerLimit = 96) =>
     findChordRatios(notes, {
         lowestNumberLimit: integerLimit,
         limitAtMost: null,
+        heldRatios: null,
         toleranceCents: 25,
         referenceHz: REFERENCE_HZ,
         resultCount: 5,

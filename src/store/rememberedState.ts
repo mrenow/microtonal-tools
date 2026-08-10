@@ -64,6 +64,14 @@ export type ChordTab = {
      * limit rather than what is left of the answers found without one.
      */
     limitAtMost: number | null;
+    /**
+     * Ratios this tab's ratio chords must hold one of, as the reader wrote them, empty while every
+     * chord is offered whatever it holds.
+     *
+     * Kept as it was typed rather than as the ratios it reads to, so text naming no ratio stays in
+     * front of the reader to be corrected.
+     */
+    ratioSearchText: string;
     toleranceCents: number;
     /**
      * Which note of this tab's chord every ratio chord must stand exactly on, counted from the first
@@ -114,6 +122,7 @@ export type FieldName =
     | 'bend'
     | 'lowestNumberLimit'
     | 'limitAtMost'
+    | 'ratioSearch'
     | 'divisions'
     | 'toleranceCents';
 
@@ -242,6 +251,8 @@ export type Action =
     | { type: 'setLowestNumberLimit'; lowestNumberLimit: number }
     /** Says the highest limit this tab's ratio chords may have, or that none are turned away for it. */
     | { type: 'setLimitAtMost'; limitAtMost: number | null }
+    /** Says which ratios this tab's ratio chords must hold one of, as the reader wrote them. */
+    | { type: 'setRatioSearchText'; ratioSearchText: string }
     | { type: 'setToleranceCents'; toleranceCents: number }
     /** Names which note of the tab's chord every ratio chord must stand on, or no note at all. */
     | { type: 'setAnchorNote'; anchorNote: number | null }

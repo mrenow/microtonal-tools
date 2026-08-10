@@ -289,3 +289,17 @@ With the dev server up, and **every field set by the person measuring before any
 ### Base commit
 
 `ed9d431` on `main`.
+
+## Built
+
+Built 10 August 2026 on `bd805d2`, two builds after the plan's base `ed9d431`. Format stepped 28 → 29. What the builder decided, absorbed and re-measured, in its own words:
+
+**Drift absorbed.** `4077de8` put **Limit at most** between Tolerance and Anchor note, so the ratios box went after it, exactly where the plan placed it. `bd805d2` put two checkboxes at the right of the panel's heading, took the nearest-names column away, and left the divisions box empty by default; none of that touches the search settings line, and the plan's decision 11 — that the two nearest-grid rows are never filtered — is now a criterion confirmed both in a test and in the running app. Both siblings' rewrites of the two search-cost criteria were kept and each gained the words "and no ratio search", since both now describe a walk with nothing filtered on.
+
+**Where the words go, decided afresh.** The plan's decision 13 rested on the empty-table branch being unreachable, and `bd805d2` made it reachable again. So the caption still carries the counts and everything about the ratios — `the 40 closest ratio chords holding your ratios`, `5 ratio chords holding your ratios, all that fit`, `no ratio chord that fits holds your ratios`, the unread piece, and the work-limit sentence — and the table window's own message gains the ratios where it is reached, since with a ratio search set it would otherwise ask the reader to raise the tolerance when chords do fit and the box is what turned them away. Confirmed live on `0, 33, 67` with the divisions box empty, both checkboxes unticked and `3:4` in the box: *No ratio chord within 25 cents from a lowest whole number up to 24 holds your ratios. Empty the ratios box, or raise the tolerance or the lowest number limit.*
+
+**The equivalence check was re-run, and it bites.** Eight new cases spanning sliding and anchored, four chords and one to five ratios, each under all three rankings: the filtered search returned exactly the chords an exhaustive unfiltered search filtered afterwards returned, in the same order, every time. Taking the filter off the seeding pass alone makes one of those cases fail, which is the plan's claim about seeding, proved rather than repeated.
+
+**Re-measured, and the plan's own figures held.** Every count the plan measured came back identical on this machine: the headline chord at `5:6` lists 40 where hiding rows gives **0**; `0, 267, 498` gives 15 with the box empty and 5 under the reader's own text; the plain triad gives 19, 1, 6 and 2; a search at a tab's opening settings tries exactly as many whole numbers as the empty box (55, 66, 78, 91, 126); the widest settings give 10,077 sliding with the box empty, 17,440 at `3:4` and the work limit at `4:5:6` and `4:6:7`.
+
+**The cost claim was corrected.** The plan's 1.34 s was the search alone. The page's longest busy stretch, driven in the running app at the widest settings — twenty notes a semitone apart, lowest number limit 512, tolerance 100, two hundred results, ranked by deviation, left free to slide, every field typed in on a cleared page — runs to **2.81 s** at `5:6` and 2.80 s at `9:10`, against **about half a second** with the box empty, over thirteen ratios swept three runs each. So the criterion says about 2.8 seconds, not 1.34, and the app's one-second promise is rewritten for a ratio search rather than defended, as the plan decided.

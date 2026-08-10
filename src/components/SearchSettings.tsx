@@ -14,6 +14,9 @@ const NO_NOTE = 'none';
 /** What the highest-limit box says while no chord is turned away for its limit. */
 const ANY_LIMIT = 'any';
 
+/** What the ratios box says while every chord is offered whatever ratios it holds. */
+const ANY_RATIOS = 'any';
+
 /** What the divisions box says while the tab offers no chord on a scale. */
 const NO_SCALE = 'none';
 
@@ -25,6 +28,7 @@ export function SearchSettings({ noteNames }: SearchSettingsProps) {
     const draftingTheDivisions = useDrafting('divisions');
     const draftingTheTolerance = useDrafting('toleranceCents');
     const draftingTheHighestLimit = useDrafting('limitAtMost');
+    const draftingTheRatios = useDrafting('ratioSearch');
 
     return (
         <div className="search-settings">
@@ -104,6 +108,20 @@ export function SearchSettings({ noteNames }: SearchSettingsProps) {
                         })
                     }
                     data-testid="limit-at-most"
+                />
+            </label>
+
+            <label className="field field--ratios">
+                <span className="field__label">Holds ratios</span>
+                <CommittedInput
+                    type="text"
+                    placeholder={ANY_RATIOS}
+                    value={tab.ratioSearchText}
+                    drafting={draftingTheRatios}
+                    onCommit={(ratioSearchText) =>
+                        dispatch({ type: 'setRatioSearchText', ratioSearchText })
+                    }
+                    data-testid="holds-ratios"
                 />
             </label>
 

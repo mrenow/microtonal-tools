@@ -60,6 +60,12 @@ const divisionsBoxFor = (...actions: Action[]) => {
     return screen.getByTestId('divisions') as HTMLInputElement;
 };
 
+/** The box saying which ratios an answer must hold, for a page under the given changes. */
+const ratiosBoxFor = (...actions: Action[]) => {
+    renderSettings(...actions);
+    return screen.getByTestId('holds-ratios') as HTMLInputElement;
+};
+
 /** Typing into a field and leaving it, which is how a field keeps what was typed. */
 const typeAndLeave = (field: HTMLInputElement, text: string) => {
     fireEvent.change(field, { target: { value: text } });
@@ -196,5 +202,40 @@ describe('the box saying the divisions of the octave', () => {
         const box = divisionsBoxFor({ type: 'setDivisions', divisions: 19 });
         typeAndLeave(box, typed);
         expect(box.value).toBe('19');
+    });
+});
+
+describe('the box saying which ratios an answer holds', () => {
+    const searchingFor = (ratioSearchText: string): Action => ({
+        type: 'setRatioSearchText',
+        ratioSearchText,
+    });
+
+    it('draws empty while every chord is offered whatever it holds, saying so', () => {
+        const box = ratiosBoxFor();
+        expect(box.value).toBe('');
+        expect(box.placeholder).toBe('any');
+    });
+
+    it('draws the ratios the tab holds', () => {
+        expect(ratiosBoxFor(searchingFor('3:4, 6:5')).value).toBe('3:4, 6:5');
+    });
+
+    it('keeps ratios typed into it exactly as they were typed', () => {
+        const box = ratiosBoxFor();
+        typeAndLeave(box, '3:4, 6:5 4:6:7');
+        expect(box.value).toBe('3:4, 6:5 4:6:7');
+    });
+
+    it('searches for no ratio once it is emptied again', () => {
+        const box = ratiosBoxFor(searchingFor('3:4'));
+        typeAndLeave(box, '');
+        expect(box.value).toBe('');
+    });
+
+    it.each(['4', 'x', '3:4, x'])('keeps %s as it was typed rather than putting it back', (typed) => {
+        const box = ratiosBoxFor(searchingFor('3:4'));
+        typeAndLeave(box, typed);
+        expect(box.value).toBe(typed);
     });
 });

@@ -58,6 +58,7 @@ describe('writing a project', () => {
         expect(tab.search).toEqual({
             lowestNumberLimit: 24,
             limitAtMost: null,
+            holdsRatios: '',
             toleranceCents: 25,
             anchorNote: 0,
             divisions: null,
@@ -450,6 +451,58 @@ describe('carrying an older project forward', () => {
     it('turns down a version 27 project whose divisions no box would keep', () => {
         for (const held of [0, 1201, 19.5, '19', true]) {
             expect(readProject(versionTwentySevenDividing(held))).toBeNull();
+        }
+    });
+
+    /**
+     * Version 28 searched for no ratios, there being no box to name any in, so every tab of a project
+     * written under it opens with that box empty.
+     */
+    const versionTwentyEightHolding = (...held: unknown[]): JsonObject => {
+        const document = written(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            version: 28,
+            project: {
+                ...project,
+                tabs: held.map((holdsRatios, at) => ({
+                    ...tab,
+                    id: `tab-${at}`,
+                    search: { ...(tab.search as JsonObject), holdsRatios },
+                })),
+                activeTabId: 'tab-0',
+            },
+        };
+    };
+
+    const ratioSearchesOf = (document: JsonObject) =>
+        readProject(document)?.tabs.map((tab) => tab.ratioSearchText);
+
+    it('opens a version 28 project with every tab searching for no ratio', () => {
+        // Whatever stood under that key before it meant anything is written over.
+        expect(ratioSearchesOf(versionTwentyEightHolding(undefined, '3:4', 7))).toEqual([
+            '',
+            '',
+            '',
+        ]);
+    });
+
+    it('opens a project written since the box on the ratios it holds', () => {
+        expect(
+            ratioSearchesOf({
+                ...versionTwentyEightHolding('3:4, 6:5', ''),
+                version: FORMAT_VERSION,
+            }),
+        ).toEqual(['3:4, 6:5', '']);
+    });
+
+    it('turns down a project whose saved ratio search is not a run of text', () => {
+        for (const held of [7, null, ['3:4'], true, undefined]) {
+            expect(
+                readProject({ ...versionTwentyEightHolding(held), version: FORMAT_VERSION }),
+            ).toBeNull();
         }
     });
 

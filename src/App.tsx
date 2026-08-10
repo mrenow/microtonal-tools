@@ -38,15 +38,24 @@ import { useActiveTab, useAppState, useChangesEitherSide, useDispatch } from './
 /**
  * Why the table lists nothing: the settings that found no chord, and the note every chord was held
  * on where one was named.
+ *
+ * Where ratios are searched for, they are named among the settings to loosen: chords do fit, and
+ * emptying that box is what brings them back, so telling the reader to raise the tolerance alone
+ * would name the wrong setting.
  */
 const nothingFits = (
     toleranceCents: number,
     lowestNumberLimit: number,
     heldOn: string | null,
-): string =>
-    heldOn === null
-        ? `No ratio chord fits within ${toleranceCents} cents from a lowest whole number up to ${lowestNumberLimit}. Raise either one.`
-        : `No ratio chord fits within ${toleranceCents} cents while held on ${heldOn}, from a lowest whole number up to ${lowestNumberLimit}. Raise either one, or choose No note.`;
+    filteredOnRatios: boolean,
+): string => {
+    const held = heldOn === null ? '' : ` while held on ${heldOn},`;
+    const settings = `within ${toleranceCents} cents${held} from a lowest whole number up to ${lowestNumberLimit}`;
+    const alsoTheNote = heldOn === null ? '' : ', or choose No note';
+    return filteredOnRatios
+        ? `No ratio chord ${settings} holds your ratios. Empty the ratios box, or raise the tolerance or the lowest number limit${alsoTheNote}.`
+        : `No ratio chord fits ${settings}. Raise either one${alsoTheNote}.`;
+};
 
 export default function App() {
     const state = useAppState();
@@ -66,6 +75,7 @@ export default function App() {
         rows,
         headOfTheTable,
         search,
+        ratioSearch,
         heldOn,
         entries,
         pinSlots,
@@ -191,6 +201,7 @@ export default function App() {
                     heldOn.note === null
                         ? null
                         : showChord.written(heldOn.note, reference.hz),
+                    ratioSearch.ratios !== null,
                 )}
             </span>
         );
@@ -302,6 +313,7 @@ export default function App() {
                     headOfTheTable={headOfTheTable}
                     divisions={tab.divisions}
                     limitAtMost={tab.limitAtMost}
+                    ratioSearch={ratioSearch}
                     search={search}
                     sortColumn={state.sortColumn}
                     plotFull={plotFull}

@@ -92,6 +92,7 @@ type TabSettings = Pick<
     ChordTab,
     | 'lowestNumberLimit'
     | 'limitAtMost'
+    | 'ratioSearchText'
     | 'toleranceCents'
     | 'anchorNote'
     | 'divisions'
@@ -99,6 +100,9 @@ type TabSettings = Pick<
     | 'beats'
     | 'glidesIn'
 >;
+
+/** What the ratios box holds while every chord is offered whatever ratios it holds. */
+export const NO_RATIO_SEARCH = '';
 
 /** Which note of a chord a tab holds its answers on until the reader says otherwise. */
 export const DEFAULT_ANCHOR_NOTE = 0;
@@ -109,6 +113,7 @@ export const NO_BEND = 0;
 const DEFAULT_SETTINGS: TabSettings = {
     lowestNumberLimit: 24,
     limitAtMost: null,
+    ratioSearchText: NO_RATIO_SEARCH,
     toleranceCents: 25,
     anchorNote: DEFAULT_ANCHOR_NOTE,
     divisions: DEFAULT_DIVISIONS,
@@ -404,6 +409,9 @@ function changed(state: AppState, action: Action): AppState {
 
         case 'setLimitAtMost':
             return patchTab(state, { limitAtMost: action.limitAtMost });
+
+        case 'setRatioSearchText':
+            return patchTab(state, { ratioSearchText: action.ratioSearchText });
 
         case 'setToleranceCents':
             return patchTab(state, { toleranceCents: action.toleranceCents });

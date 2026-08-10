@@ -14,6 +14,7 @@ import {
     parseChordInput as parseChordInputAgainst,
 } from './parseChordInput';
 import type { FieldReading } from './parseChordInput';
+import { readRatioSearch } from './ratioSearch';
 
 /** What the note name A4 stands at while these tests read and write note names. */
 const CONCERT_PITCH_HZ = 440;
@@ -27,6 +28,7 @@ const REFERENCE_HZ = 261.6256;
 const defaults: SearchOptions = {
     lowestNumberLimit: 64,
     limitAtMost: null,
+    heldRatios: null,
     toleranceCents: 25,
     referenceHz: REFERENCE_HZ,
     resultCount: 30,
@@ -62,7 +64,8 @@ const sharesAFactor = (integers: number[]): boolean => {
  * the fit itself.
  */
 function everyChordThatFits(noteCents: number[], options: SearchOptions): Candidate[] {
-    const { lowestNumberLimit, limitAtMost, toleranceCents, referenceHz, anchorNote } = options;
+    const { lowestNumberLimit, limitAtMost, heldRatios, toleranceCents, referenceHz, anchorNote } =
+        options;
     const span = Math.max(...noteCents) - Math.min(...noteCents);
     const highest = Math.ceil(lowestNumberLimit * centsToRatio(span + 2 * toleranceCents) + 1);
 
@@ -73,6 +76,7 @@ function everyChordThatFits(noteCents: number[], options: SearchOptions): Candid
         if (chosen.length === noteCents.length) {
             if (sharesAFactor(chosen)) return;
             if (limitAtMost !== null && chordPrimeLimit(chosen) > limitAtMost) return;
+            if (heldRatios !== null && !standsInOneOf(chosen, heldRatios)) return;
             const fit = fitRatioChord(noteCents, [...chosen], referenceHz, anchorNote);
             if (fit && fit.worstCents <= toleranceCents) found.push(fit);
             return;
@@ -88,6 +92,27 @@ function everyChordThatFits(noteCents: number[], options: SearchOptions): Candid
 
     walk();
     return found;
+}
+
+/**
+ * Whether some of a chord's rising whole numbers stand in one of the proportions given.
+ *
+ * Written out plainly here, every pair or triple of the chord's numbers being taken in turn, so that
+ * what the search is checked against shares nothing with the matcher the search itself uses.
+ */
+function standsInOneOf(integers: number[], ratios: number[][]): boolean {
+    const inProportion = (taken: number[], ratio: number[]): boolean =>
+        taken.every((number, place) => number * ratio[0] === taken[0] * ratio[place]);
+
+    const anyRun = (ratio: number[], taken: number[], from: number): boolean => {
+        if (taken.length === ratio.length) return inProportion(taken, ratio);
+        for (let at = from; at < integers.length; at++) {
+            if (anyRun(ratio, [...taken, integers[at]], at + 1)) return true;
+        }
+        return false;
+    };
+
+    return ratios.some((ratio) => anyRun(ratio, [], 0));
 }
 
 const readingOf = (candidate: Candidate, reading: RankBy): number =>
@@ -131,6 +156,14 @@ describe('findChordRatios', () => {
             { name: 'the example chord at a limit of 13', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, limitAtMost: 13 } },
             { name: 'a major triad at a limit of 5, held on its middle note', notes: [0, 400, 700], options: { lowestNumberLimit: 20, limitAtMost: 5, anchorNote: 1 } },
             { name: 'two notes close together at a limit of 11', notes: [0, 90], options: { lowestNumberLimit: 30, toleranceCents: 10, limitAtMost: 11 } },
+            { name: 'the example chord holding a 5:6', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, heldRatios: [[5, 6]] } },
+            { name: 'the example chord holding a 5:6, held on its lowest note', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, heldRatios: [[5, 6]], anchorNote: 0 } },
+            { name: 'the example chord holding a 2:3 or a 4:6:7, held on its top note', notes: [0, 435, 702, 1137], options: { lowestNumberLimit: 24, heldRatios: [[2, 3], [4, 6, 7]], anchorNote: 3 } },
+            { name: 'a major triad holding a 4:5:6', notes: [0, 400, 700], options: { lowestNumberLimit: 20, heldRatios: [[4, 5, 6]] } },
+            { name: 'a major triad holding a 2:3, held on its middle note', notes: [0, 400, 700], options: { lowestNumberLimit: 20, heldRatios: [[2, 3]], anchorNote: 1 } },
+            { name: 'four notes evenly apart, holding a 3:4', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15, heldRatios: [[3, 4]] } },
+            { name: 'four notes evenly apart, holding a 3:4, held on the third', notes: evenly(4, 240), options: { lowestNumberLimit: 18, toleranceCents: 15, heldRatios: [[3, 4]], anchorNote: 2 } },
+            { name: 'two notes close together, holding a 15:16', notes: [0, 90], options: { lowestNumberLimit: 30, toleranceCents: 10, heldRatios: [[15, 16]] } },
         ];
 
         for (const { name, notes, options } of cases) {
@@ -216,6 +249,7 @@ describe('findChordRatios', () => {
             const { candidates, wholeNumbersTried } = search(EXAMPLE, {
                 ...wideEnoughToChoose,
                 limitAtMost: null,
+                heldRatios: null,
             });
             expect(candidates.some((one) => one.primeLimit > 7)).toBe(true);
             // Exactly what the walk came to before the box existed.
@@ -226,6 +260,7 @@ describe('findChordRatios', () => {
                     toleranceCents: 100,
                     resultCount: 200,
                     limitAtMost: null,
+                    heldRatios: null,
                 }).wholeNumbersTried,
             ).toBe(10_077);
         });
@@ -251,6 +286,182 @@ describe('findChordRatios', () => {
             expect(candidates).toHaveLength(0);
             expect(allThatFit).toBe(true);
             expect(stoppedAtWorkLimit).toBe(false);
+        });
+    });
+
+    describe('a ratio search', () => {
+        /** The chord a first visit opens on, from a lowest whole number the box has been raised to. */
+        const EXAMPLE = [0, 435, 702, 1137];
+        const wideEnoughToChoose = { lowestNumberLimit: 64, resultCount: 40 };
+
+        /** A chord really holding a 6:7:8, which is the request's own first example. */
+        const A_SIX_SEVEN_EIGHT = [0, 267, 498];
+
+        const searchingFor = (text: string) => ({ heldRatios: readRatioSearch(text).ratios });
+
+        it('offers only chords holding one of the ratios asked for', () => {
+            for (const text of ['3:4', '5:6', '2:3', '4:5:6', '3:4, 6:5 4:6:7']) {
+                const ratios = readRatioSearch(text).ratios ?? [];
+                const { candidates } = search(EXAMPLE, {
+                    ...wideEnoughToChoose,
+                    ...searchingFor(text),
+                });
+                for (const candidate of candidates) {
+                    expect(standsInOneOf(candidate.integers, ratios)).toBe(true);
+                }
+            }
+        });
+
+        it('looks for the best chords holding your ratios rather than hiding the rows that do not', () => {
+            const holding = search(EXAMPLE, { ...wideEnoughToChoose, ...searchingFor('5:6') });
+            const unfiltered = search(EXAMPLE, wideEnoughToChoose);
+            const leftAfterHiding = unfiltered.candidates.filter((one) =>
+                standsInOneOf(one.integers, [[5, 6]]),
+            );
+
+            expect(holding.candidates).toHaveLength(40);
+            expect(chordsOf(holding.candidates).slice(0, 4)).toEqual([
+                '55:70:84:106',
+                '55:70:84:107',
+                '63:80:96:121',
+                '51:65:78:100',
+            ]);
+            expect(unfiltered.candidates).toHaveLength(40);
+            expect(leftAfterHiding).toHaveLength(0);
+        });
+
+        it('reads a ratio the same way up whichever way it is typed', () => {
+            const upwards = search(EXAMPLE, { ...wideEnoughToChoose, ...searchingFor('5:6') });
+            const downwards = search(EXAMPLE, { ...wideEnoughToChoose, ...searchingFor('6:5') });
+            expect(chordsOf(downwards.candidates)).toEqual(chordsOf(upwards.candidates));
+            expect(chordsOf(upwards.candidates).length).toBeGreaterThan(0);
+        });
+
+        it('lists the five chords the request\'s own text asks for', () => {
+            const { candidates } = search(A_SIX_SEVEN_EIGHT, {
+                lowestNumberLimit: 24,
+                ...searchingFor('3:4, 6:5 4:6:7'),
+            });
+            expect(chordsOf(candidates)).toEqual([
+                '6:7:8',
+                '21:25:28',
+                '21:24:28',
+                '15:18:20',
+                '20:24:27',
+            ]);
+        });
+
+        it('reads space and comma alike, and the ratios as or', () => {
+            const settings = { lowestNumberLimit: 24 };
+            const eitherOne = chordsOf(
+                search(A_SIX_SEVEN_EIGHT, { ...settings, ...searchingFor('3:4, 6:5 4:6:7') })
+                    .candidates,
+            );
+            const spacesAlone = chordsOf(
+                search(A_SIX_SEVEN_EIGHT, { ...settings, ...searchingFor('3:4 6:5 4:6:7') })
+                    .candidates,
+            );
+            const byThreeFour = chordsOf(
+                search(A_SIX_SEVEN_EIGHT, { ...settings, ...searchingFor('3:4') }).candidates,
+            );
+            const byTheOtherTwo = chordsOf(
+                search(A_SIX_SEVEN_EIGHT, { ...settings, ...searchingFor('6:5 4:6:7') }).candidates,
+            );
+
+            expect(spacesAlone).toEqual(eitherOne);
+            expect(byThreeFour).toEqual(['6:7:8', '21:25:28', '21:24:28', '15:18:20']);
+            expect(byTheOtherTwo).toEqual(['15:18:20', '20:24:27']);
+            expect(new Set(eitherOne)).toEqual(new Set([...byThreeFour, ...byTheOtherTwo]));
+        });
+
+        it('lists nothing where no chord that fits holds the ratio, and says all that fit is here', () => {
+            const { candidates, allThatFit, stoppedAtWorkLimit } = search(EXAMPLE, {
+                ...wideEnoughToChoose,
+                ...searchingFor('3:4'),
+            });
+            expect(candidates).toHaveLength(0);
+            expect(allThatFit).toBe(true);
+            expect(stoppedAtWorkLimit).toBe(false);
+        });
+
+        it('lists no ratio chord for a chord of one note, whose whole number 1 holds no ratio', () => {
+            for (const text of ['3:4', '1:2']) {
+                const { candidates, allThatFit } = search([ratioToCents(4 / 5)], searchingFor(text));
+                expect(candidates).toHaveLength(0);
+                expect(allThatFit).toBe(true);
+            }
+        });
+
+        it('turns no chord away while the box is empty, and walks as it walks with no such setting', () => {
+            const { candidates, wholeNumbersTried } = search(EXAMPLE, {
+                ...wideEnoughToChoose,
+                heldRatios: null,
+            });
+            expect(chordsOf(candidates).slice(0, 4)).toEqual([
+                '14:18:21:27',
+                '64:82:96:123',
+                '62:80:93:120',
+                '60:77:90:116',
+            ]);
+            // Exactly what the walk came to before the box existed.
+            expect(wholeNumbersTried).toBe(354);
+        });
+
+        it('costs nothing at the settings a tab opens at', () => {
+            const asked = [
+                '1:2',
+                '2:3',
+                '3:4',
+                '4:5',
+                '5:6',
+                '6:7',
+                '8:9',
+                '9:10',
+                '11:13',
+                '4:5:6',
+                '4:6:7',
+                '10:12:15',
+                '3:4:5:6',
+                '51:52:53:68:69',
+            ];
+            for (const [noteCount, tried] of [
+                [3, 55],
+                [4, 66],
+                [5, 78],
+                [6, 91],
+                [8, 126],
+            ] as [number, number][]) {
+                const notes = evenly(noteCount, 137);
+                expect(search(notes, { lowestNumberLimit: 24 }).wholeNumbersTried).toBe(tried);
+                for (const text of asked) {
+                    expect(
+                        search(notes, { lowestNumberLimit: 24, ...searchingFor(text) })
+                            .wholeNumbersTried,
+                    ).toBe(tried);
+                }
+            }
+        });
+
+        it('widens a deviation-ranked walk at the widest settings, up to the work limit', () => {
+            const widest = { lowestNumberLimit: 512, toleranceCents: 100, resultCount: 200 };
+            const notes = evenly(20, 100);
+
+            expect(search(notes, widest).wholeNumbersTried).toBe(10_077);
+            expect(search(notes, { ...widest, ...searchingFor('3:4') }).wholeNumbersTried).toBe(
+                17_440,
+            );
+            for (const text of ['4:5:6', '4:6:7']) {
+                const found = search(notes, { ...widest, ...searchingFor(text) });
+                expect(found.wholeNumbersTried).toBe(2_000_001);
+                expect(found.stoppedAtWorkLimit).toBe(true);
+                expect(found.candidates).toHaveLength(200);
+            }
+            const nothingHoldsIt = search(notes, {
+                ...widest,
+                ...searchingFor('51:52:53:68:69'),
+            });
+            expect(nothingHoldsIt.stoppedAtWorkLimit).toBe(true);
+            expect(nothingHoldsIt.candidates).toHaveLength(0);
         });
     });
 
