@@ -57,6 +57,8 @@ function barOver(andThen: (order: string[]) => Action[] = () => []) {
         play: () => screen.getByTestId('autoplay'),
         glide: () => screen.getByTestId('glide') as HTMLInputElement,
         sound: () => screen.getByTestId('sound') as HTMLSelectElement,
+        playOnMovingTab: () => screen.getByTestId('play-on-tab-change') as HTMLInputElement,
+        followTheField: () => screen.getByTestId('sound-follows-the-field') as HTMLInputElement,
     };
 }
 
@@ -150,6 +152,33 @@ describe('the sound every chord is played in', () => {
 
         fireEvent.change(bar.sound(), { target: { value: 'soft sawtooth' } });
         expect(bar.sound().value).toBe('soft sawtooth');
+    });
+});
+
+describe('the two playback settings', () => {
+    it('carries both in the bar, each off until it is turned on and keeping what it is set to', () => {
+        const bar = barOver();
+        expect(bar.playOnMovingTab().checked).toBe(false);
+        expect(bar.followTheField().checked).toBe(false);
+
+        fireEvent.click(bar.playOnMovingTab());
+        expect(bar.playOnMovingTab().checked).toBe(true);
+        expect(bar.followTheField().checked).toBe(false);
+
+        fireEvent.click(bar.followTheField());
+        expect(bar.playOnMovingTab().checked).toBe(true);
+        expect(bar.followTheField().checked).toBe(true);
+    });
+
+    it('names each in full', () => {
+        const bar = barOver();
+
+        expect(bar.playOnMovingTab().closest('label')?.textContent).toBe(
+            'Play the chord on moving tab',
+        );
+        expect(bar.followTheField().closest('label')?.textContent).toBe(
+            'Follow the chord field while playing',
+        );
     });
 });
 

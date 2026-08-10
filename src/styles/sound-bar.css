@@ -4,10 +4,12 @@
   /* One height for every control in the bar, so their labels sit on one line. */
   --bar-control-height: 36px;
 
-  /* Its contents never change size, so the bar takes their height and keeps it. */
+  /* The bar takes its tallest control's height, and wraps rather than spilling past its border
+     when the window is too narrow to hold everything in one row. */
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 22px;
+  gap: 8px 22px;
   padding: 10px 14px;
   background: var(--surface-1);
   border: 1px solid var(--hairline);
@@ -83,11 +85,19 @@
   accent-color: var(--series-1);
 }
 
+/* What happens on arriving at a tab and on editing the chord: one above the other at the bar's
+   right, so the pair takes one control's width and stands shorter than a labelled field. */
+.sound-bar__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .sound-bar__setting {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-left: auto;
   font-size: 0.8rem;
   color: var(--text-secondary);
   white-space: nowrap;

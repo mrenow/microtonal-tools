@@ -150,3 +150,18 @@ One test is added to `src/components/SoundBar.test.tsx`, in a new `describe('the
 - **`fields-beside-the-volume-fader`** — being planned now. It stacks the base note, beats, glide-in choice and `Bend (c)` beside the chord volume fader, in the **chord card**. This request touches only `src/components/SoundBar.tsx` and `src/styles/sound-bar.css`, which that request does not touch, so there is no code overlap. The two meet in `ACCEPTANCE.md`, in the section renamed above: that request is likely to rewrite the chord card's wrapping criterion, which sits four lines from the two Sound Bar criteria. Whichever lands second re-reads that section, and should keep the renamed heading. The two are the same idea in two places — controls that will not fit one row stand in two — and the wording here was chosen to read alongside the card's existing "A narrowed window wraps the second line and leaves the chord field's alone".
 - **`give-the-chord-field-its-space-back`** — building. It is why moving either setting into the chord card was rejected. No file overlap.
 - **`sound-bar-shrinks-and-says-bpm`** — retired. Its criterion is rewritten here, keeping what it was protecting: the bar's height is unchanged at 80.9 px and no label wraps.
+
+## What the build measured, on today's `main`
+
+Built on `9d37b13`, not on the plan's `b11e808`. What landed in between (`1bbe078`) rebuilt the **chord card's** lower band and touched neither Sound Bar file, so the plan stood as written and nothing was absorbed beyond re-reading the acceptance section it had also edited. Every figure was re-measured rather than trusted; all of the plan's Sound Bar numbers came out right.
+
+**The fault, seen before the fix.** At a 1440 px window the bar was 1040 × 80.9, the two settings ended **161.8 px** past its right border, on the page background. At a 1111 px window the overflow was the same 161.9 px and the document was **1229 px wide in a 1111 px viewport** — the page scrolled sideways, exactly as the plan said. Page height 1718 px.
+
+**The old height criterion was confirmed false before it was rewritten.** Each setting is one 21.8 px line with its text *beside* its checkbox; only the labelled fields put their label over their control.
+
+**After the change**, at a 1440 px window: bar **1040 × 80.9** and page **1718 px**, both unchanged to the tenth of a pixel. The settings column is **225.2 × 49.5**, its right edge **14.6 px inside** the bar's border and its bottom level with the bottom of the Glide slider, Play the chord on moving tab on top. Document 1423 px in a 1440 px viewport — no sideways scrolling.
+
+- **1000 px window:** the pair drops to a row of its own inside the bar; bar 935.3 × **138.4**, nothing past its border, document 983 px. The page is 1745 px there — the bar grows by that row for as long as the window is that narrow, which is the cost the plan named.
+- **711 px window:** bar 646.5 × 206.1, the furthest thing inside it at 655.9 against a border at 670.5, document 694 px.
+
+**Both settings still work after the regrouping**, read off the live audio graph. With Play the chord on moving tab on, moving to the first tab sounded 262.686 / 330.963 / 393.584 Hz (its 0, 400, 700) and moving to the second sounded 262.686 / 350.643 / 441.783 Hz (its 0, 500, 900). With Follow the chord field while playing on, editing that sounding chord to 0, 600, 1000 moved the same three oscillators to 262.686 / 371.493 / 468.052 Hz.
