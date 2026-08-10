@@ -50,7 +50,17 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 23;
+export const FORMAT_VERSION = 24;
+
+/**
+ * The highest lowest number limit a saved project is carried forward holding.
+ *
+ * A limit written while the box bounded every whole number of a chord says nothing about how high
+ * its lowest note was meant to climb, so version 24 brings every saved limit down to this. It is a
+ * one-time correction of a meaning change, not a bound the box enforces: the box goes on taking any
+ * whole number from 1 to 512, and what the reader raises it to afterwards is kept.
+ */
+export const HIGHEST_LOWEST_NUMBER_LIMIT_CARRIED_FORWARD = 24;
 
 type JsonObject = Record<string, unknown>;
 
@@ -256,6 +266,15 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             },
         },
     }),
+    // Version 23 carried a limit written when it bounded every whole number of a chord across
+    // untouched, so a project meaning "no whole number above 512" opened letting its lowest note
+    // climb to 512. Every tab's limit comes down to at most 24, once; a tab holding 24 or less
+    // opens on the number it held.
+    23: (document) => ({
+        ...document,
+        version: 24,
+        project: withEachTab(document.project, withTheLowestNumberLimitBroughtDown),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
         ...document,
@@ -451,6 +470,26 @@ function withTheLowestNumberBounded(tab: JsonObject): JsonObject {
     const search = asRecord(tab.search) ?? {};
     const { integerLimit, ...rest } = search;
     return { ...tab, search: { ...rest, lowestNumberLimit: integerLimit } };
+}
+
+/**
+ * One tab's search settings with its lowest number limit brought down to no more than the ceiling.
+ *
+ * A limit the box itself would refuse — missing, not a number, or outside the span the box offers —
+ * is left exactly as it stands, so the reader's own field check still turns that project down: a
+ * step must not turn a value that should be refused into an acceptable one.
+ */
+function withTheLowestNumberLimitBroughtDown(tab: JsonObject): JsonObject {
+    const search = asRecord(tab.search) ?? {};
+    const held = search.lowestNumberLimit;
+    if (!isKeptByItsField('lowestNumberLimit', held)) return tab;
+    return {
+        ...tab,
+        search: {
+            ...search,
+            lowestNumberLimit: Math.min(held, HIGHEST_LOWEST_NUMBER_LIMIT_CARRIED_FORWARD),
+        },
+    };
 }
 
 /** Rankings version 16 offered that no longer rank, each carried forward to the one that stayed. */

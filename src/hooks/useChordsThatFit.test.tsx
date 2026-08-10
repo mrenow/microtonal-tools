@@ -156,10 +156,13 @@ describe('the chords that fit what is in the field', () => {
 
     it('lists as many ratio chords as Results shown asks for', () => {
         for (const resultCount of [3, 12]) {
-            const { rows, scaleChordCount } = reading(justTriad, {
-                type: 'setResultCount',
-                resultCount,
-            });
+            // A limit wide enough that more chords fit than are asked for, so what is listed is
+            // settled by Results shown rather than by how few chords there were to find.
+            const { rows, scaleChordCount } = reading(
+                justTriad,
+                { type: 'setLowestNumberLimit', lowestNumberLimit: 64 },
+                { type: 'setResultCount', resultCount },
+            );
             expect(rows.length - scaleChordCount).toBe(resultCount);
         }
     });

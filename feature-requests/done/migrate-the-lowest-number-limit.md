@@ -41,6 +41,12 @@ All four were driven in the app at `http://localhost:5173`, base note C4, tolera
 
 **4. The example chord a first visit opens on — `0, 435, 702, 1137`, at the new default of 24.** Nine rows, headed by the scale row `12(0 4 7 11)` and then `14:18:21:27` (complexity 14, deviation −0.04 – 0.08). So the criterion that a first visit opens on results rather than an empty table still holds at 24.
 
+### Re-measured while building
+
+All four were driven again in the built app, on a first visit and with each tab's answers held on the chord's first note, as a tab opens holding them. **Every figure above stands**: the same heads, the same complexities, the same deviations, the same row counts.
+
+One number carried into the acceptance criterion was wrong, and has been corrected. The plan wrote that the closely spaced chord "fits within a quarter of a cent at 512 and no closer than 13.69 cents at 24". Measured: at 512 the closest chord misses by **0.26** cents at its worst, which is over a quarter of a cent rather than within it; and at 24 the closest chord, `24:25:30:45`, reads −13.69 – 20.67, so it misses by **20.67** cents at its worst — 13.69 is its nearest miss, not its worst, and the criterion is stated in worst misses. The criterion and README now carry 0.26 and 20.67.
+
 ## What was decided without asking, and what was rejected
 
 **1. The ceiling applies to every tab's value, not only to values that could not have meant a lowest limit.** There is no such class of value: the box offered 1–512 before the meaning change and offers 1–512 now, so nothing about a stored number says which meaning wrote it. Rejected: clamping only above some line such as 64 or 128 — it would leave exactly the commonest case, the untouched default of 64, in place, and the line would be invented.
@@ -121,3 +127,19 @@ One thing to hand that planner: the word "limit" is already used three ways in t
 ### Base commit
 
 `c9ec432` on `main`.
+
+## Decided by the builder
+
+Nothing here came from the user; each is the builder's own reading of the plan, written down so it can be reversed by someone reading only this file.
+
+**The step brings down only a limit the box itself would keep, and leaves anything else exactly where it is.** Decision 6 above says the step "clamps only a number", and gives as its reason that *a migration must not turn a value that should be refused into an acceptable one*. Read strictly as "any number", the step would bring a hand-written limit of 1000 down to 24 and let that project in — which is the very thing the reason forbids, and which contradicts the plan's own criterion that a saved limit the box would not keep still has its project turned down. So the step reaches a limit only when the box would keep it, which is a whole number from 1 to 512; a limit that is missing, is not a number, or falls outside that span is carried through untouched and the reader's own field check turns the project down as before. Both the plan's stated reason and both of its criteria hold under this reading.
+
+**A test that had counted on the old default was widened rather than dropped.** One test asked that the table list exactly as many ratio chords as **Results shown** is set to, using an exactly just triad. At a limit of 24 that chord has only two ratio chords to find, so the count is settled by how few there were rather than by the setting. The test now raises the limit to 64 first, which is what it was silently relying on before, and goes on asking what it always asked.
+
+## Confirmed in the running app
+
+Driven on a dev server built from this branch, with the browser's storage seeded from outside the app so the page could not overwrite it on the way in.
+
+- **A project saved at the old version opens at 24.** A version-23 project holding `"lowestNumberLimit": 512` opens with the box reading 24, and is written straight back at version 24 holding 24. Its `4:5:6` on C4 is still headed by `4:5:6` at 0.00 – 0.00.
+- **The box still takes 512, and what is typed into it is kept.** On that project, 512 lists forty chords headed by `446:459:562:842` at −0.26 – 0.23; typing 24 brings it back to three ratio chords headed by `24:25:30:45` at −13.69 – 20.67. Raising the box to 64 and revisiting the page opens at 64, so nothing is brought down on reading.
+- **A first visit opens on results.** With storage empty the box reads 24 and the table holds nine rows, headed by the scale row `12(0 4 7 11)` and then `14:18:21:27` at −0.04 – 0.08.

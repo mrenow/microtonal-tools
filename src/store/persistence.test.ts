@@ -76,7 +76,8 @@ describe('a project written before the format carried its name', () => {
         storage.setItem(storage.onlyKey(), JSON.stringify(legacyEntry(state, version)));
 
         // Those entries knew no scale, recorded no pitch beside a chord, left the sound where a
-        // chord started, bent no chord, and slid between none of them.
+        // chord started, bent no chord, slid between none of them, and bounded every whole number
+        // of a chord rather than the one under its lowest note, so their limit comes down to 24.
         expect(loadState(storage)).toEqual({
             ...state,
             soundFollowsTheField: false,
@@ -85,6 +86,7 @@ describe('a project written before the format carried its name', () => {
                 ...tab,
                 divisions: 12,
                 bendCents: 0,
+                lowestNumberLimit: 24,
                 enteredChords: tab.enteredChords.map((entry) => ({
                     chordText: entry.chordText,
                     referenceText: tab.referenceText,

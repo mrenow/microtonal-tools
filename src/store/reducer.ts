@@ -100,7 +100,7 @@ export const DEFAULT_ANCHOR_NOTE = 0;
 export const NO_BEND = 0;
 
 const DEFAULT_SETTINGS: TabSettings = {
-    lowestNumberLimit: 64,
+    lowestNumberLimit: 24,
     toleranceCents: 25,
     anchorNote: DEFAULT_ANCHOR_NOTE,
     divisions: DEFAULT_DIVISIONS,

@@ -56,7 +56,7 @@ describe('writing a project', () => {
         const [tab] = (written().project as JsonObject).tabs as JsonObject[];
         expect(tab.chord).toEqual({ text: '4:5:6@440Hz', referencePitch: 'C4', bendCents: 0 });
         expect(tab.search).toEqual({
-            lowestNumberLimit: 64,
+            lowestNumberLimit: 24,
             toleranceCents: 25,
             anchorNote: 0,
             divisions: 12,
@@ -314,9 +314,59 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /**
+     * Version 23 held a lowest number limit written while the box bounded every whole number of a
+     * chord, so the number itself says nothing about how high the lowest note was meant to climb.
+     */
+    const versionTwentyThree = (state: AppState): JsonObject => ({ ...written(state), version: 23 });
+
+    /** A version 23 project whose tabs hold the limits given, in the order they are given. */
+    const versionTwentyThreeHolding = (...limits: unknown[]): JsonObject => {
+        const document = versionTwentyThree(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            project: {
+                ...project,
+                tabs: limits.map((lowestNumberLimit, at) => ({
+                    ...tab,
+                    id: `tab-${at}`,
+                    search: { ...(tab.search as JsonObject), lowestNumberLimit },
+                })),
+                activeTabId: 'tab-0',
+            },
+        };
+    };
+
+    const limitsOf = (document: JsonObject) =>
+        readProject(document)?.tabs.map((tab) => tab.lowestNumberLimit);
+
+    it('opens a version 23 project with every tab at a lowest number limit of 24 or less', () => {
+        expect(limitsOf(versionTwentyThreeHolding(512, 64))).toEqual([24, 24]);
+    });
+
+    it('opens a version 23 tab on the limit it held where that was 24 or less', () => {
+        expect(limitsOf(versionTwentyThreeHolding(12, 24, 1))).toEqual([12, 24, 1]);
+    });
+
+    it('writes the brought-down limit back, so raising the box again is kept across visits', () => {
+        const opened = readProject(versionTwentyThreeHolding(512));
+        expect(opened?.tabs[0].lowestNumberLimit).toBe(24);
+
+        const raised = { ...opened!, tabs: [{ ...opened!.tabs[0], lowestNumberLimit: 64 }] };
+        expect(readProject(writeProject(raised))?.tabs[0].lowestNumberLimit).toBe(64);
+    });
+
+    it('turns down a project whose saved limit is not one the box would keep', () => {
+        expect(readProject(versionTwentyThreeHolding(null))).toBeNull();
+        expect(readProject(versionTwentyThreeHolding(1000))).toBeNull();
+        expect(readProject(versionTwentyThreeHolding(0))).toBeNull();
+    });
+
     /** Version 22 spelled no chord that fits in letters, so it kept no grid to spell them on. */
     const versionTwentyTwo = (state: AppState): JsonObject => {
-        const document: JsonObject = { ...written(state), version: 22 };
+        const document: JsonObject = { ...versionTwentyThree(state), version: 22 };
         const project = document.project as JsonObject;
         const { nearestNames: _spelledNothing, ...results } = project.results as JsonObject;
         return { ...document, project: { ...project, results } };
@@ -453,10 +503,15 @@ describe('carrying an older project forward', () => {
         expect(readProject(versionSixteen(workedOn(), 'complexity'))?.sortColumn).toBe('complexity');
     });
 
-    it('reads a version 16 project showing the usual forty results, with its limit carried across', () => {
-        const carried = readProject(versionSixteen(workedOn()));
+    it('reads a version 16 project showing the usual forty results, with its limit brought down', () => {
+        const state = workedOn();
+        const boundedEverywhere: AppState = {
+            ...state,
+            tabs: [{ ...state.tabs[0], lowestNumberLimit: 512 }],
+        };
+        const carried = readProject(versionSixteen(boundedEverywhere));
         expect(carried?.resultCount).toBe(40);
-        expect(carried?.tabs[0].lowestNumberLimit).toBe(workedOn().tabs[0].lowestNumberLimit);
+        expect(carried?.tabs[0].lowestNumberLimit).toBe(24);
     });
 
     it('reads a project ranked by cycle back as ranked by it', () => {
