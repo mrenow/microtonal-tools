@@ -7,8 +7,6 @@ export type PlayerSettings = {
     /** 0 to 1, tracking loudness rather than amplitude. */
     volume: number;
     sound: Sound;
-    /** Seconds a chord takes to fade to silence once stopped. */
-    decaySeconds: number;
     /**
      * Milliseconds a chord takes to slide into the one starting after it.
      *
@@ -25,6 +23,14 @@ export const LONGEST_GLIDE_MS = 500;
 export const NO_GLIDE_MS = 0;
 
 /**
+ * Seconds a chord takes to fade to silence when it is stopped or another chord takes the output.
+ *
+ * Short enough that the chord ends the moment it is asked to, and long enough that the gain reaches
+ * zero on a ramp rather than in a step, a step in gain being an audible click.
+ */
+const FADE_OUT_SECONDS = 0.01;
+
+/**
  * The output settings a project opens with when nothing was saved.
  *
  * The volume leaves room for a large chord to reach past the loudness one note asks for without
@@ -33,7 +39,6 @@ export const NO_GLIDE_MS = 0;
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     volume: 0.45,
     sound: 'triangle',
-    decaySeconds: 0.35,
     glideMilliseconds: NO_GLIDE_MS,
 };
 
@@ -231,9 +236,9 @@ const waveOf = (context: AudioContext, partials: Partial[]): PeriodicWave => {
 /**
  * Sounds one chord at a time through the Web Audio output.
  *
- * Starting a chord replaces whatever was sounding, fading the old one out over the decay time so
- * the two overlap; moving a chord onto other pitches instead keeps the notes that are sounding and
- * slides them. Gain changes always ramp, since a step in gain is an audible click.
+ * Starting a chord replaces whatever was sounding, fading the old one out as the new one attacks so
+ * the two are never heard together; moving a chord onto other pitches instead keeps the notes that
+ * are sounding and slides them. Gain changes always ramp, since a step in gain is an audible click.
  */
 export class ChordPlayer {
     private context: AudioContext | null = null;
@@ -576,7 +581,7 @@ export class ChordPlayer {
         this.voices = null;
         this.soundingGains = 0;
 
-        const silentAt = context.currentTime + Math.max(this.settings.decaySeconds, 0.01);
+        const silentAt = context.currentTime + FADE_OUT_SECONDS;
         rampTo(voices.gain.gain, 0, context.currentTime, silentAt);
 
         for (const voice of voices.notes) voice.oscillator.stop(silentAt);

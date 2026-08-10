@@ -55,7 +55,7 @@
   color: var(--series-1);
 }
 
-/* How loud, with what sound, and how long it takes to fade: three controls read as one group. */
+/* How loud, with what sound, and how long a chord takes to slide into the next: one group. */
 .player-controls {
   display: flex;
   align-items: flex-end;

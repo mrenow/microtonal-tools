@@ -155,6 +155,18 @@ describe('the sound every chord is played in', () => {
     });
 });
 
+describe('what the bar offers of the output', () => {
+    it('holds the volume, the sound and the slide, and nothing to set a fade length by', () => {
+        const bar = barOver();
+
+        expect(screen.getByTestId('volume')).toBeTruthy();
+        expect(bar.sound()).toBeTruthy();
+        expect(bar.glide()).toBeTruthy();
+        expect(screen.queryByTestId('decay')).toBeNull();
+        expect(screen.getByTestId('sound-bar').textContent).not.toMatch(/decay|fade/i);
+    });
+});
+
 describe('the two playback settings', () => {
     it('carries both in the bar, each off until it is turned on and keeping what it is set to', () => {
         const bar = barOver();

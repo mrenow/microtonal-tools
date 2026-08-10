@@ -52,7 +52,6 @@ const outputAt = (volume: number, sound: Sound = 'sine'): Action => ({
     player: {
         volume,
         sound,
-        decaySeconds: 0.35,
         glideMilliseconds: 0,
     } satisfies PlayerSettings,
 });

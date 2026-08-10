@@ -55,4 +55,4 @@ pnpm dev         # http://localhost:5173
 
 ## What still needs a person
 
-Whether the sound is pleasant, whether the decay length feels right, and whether a mistuning is audible when flipping between your chord and a ratio chord. The frequencies reaching the output can be verified; how they sound cannot.
+Whether the sound is pleasant and whether a mistuning is audible when flipping between your chord and a ratio chord. The frequencies reaching the output can be verified; how they sound cannot.

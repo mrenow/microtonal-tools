@@ -54,7 +54,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 29;
+export const FORMAT_VERSION = 30;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -332,6 +332,13 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             search: { ...(asRecord(tab.search) ?? {}), holdsRatios: NO_RATIO_SEARCH },
         })),
     }),
+    // Version 29 let the reader set how long a chord took to fade out. Every chord fades out over
+    // the one length the player uses now, so the saved length is dropped and nothing else moves.
+    29: (document) => ({
+        ...document,
+        version: 30,
+        project: withoutTheFadeLength(document.project),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
     // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
@@ -357,7 +364,6 @@ export function writeProject(state: AppState): JsonObject {
             playback: {
                 volume: state.player.volume,
                 waveform: state.player.sound,
-                decaySeconds: state.player.decaySeconds,
                 glideMilliseconds: state.player.glideMilliseconds,
                 playOnTabChange: state.playOnTabChange,
                 soundFollowsTheField: state.soundFollowsTheField,
@@ -900,6 +906,13 @@ function withPlayback(project: unknown, added: JsonObject): JsonObject {
     return { ...held, playback: { ...(asRecord(held.playback) ?? {}), ...added } };
 }
 
+/** A project's shared playback settings with the fade length taken out. */
+function withoutTheFadeLength(project: unknown): JsonObject {
+    const held = asRecord(project) ?? {};
+    const { decaySeconds: _dropped, ...playback } = asRecord(held.playback) ?? {};
+    return { ...held, playback };
+}
+
 /** Puts every tab of a project through one change, for a step that touches each of them. */
 function withEachTab(project: unknown, change: (tab: JsonObject) => JsonObject): JsonObject {
     const held = asRecord(project) ?? {};
@@ -1023,7 +1036,6 @@ function readState(value: unknown): AppState | null {
     const playback = asRecord(project.playback);
     if (!playback) return null;
     if (!isFiniteNumber(playback.volume) || playback.volume < 0 || playback.volume > 1) return null;
-    if (!isFiniteNumber(playback.decaySeconds) || playback.decaySeconds < 0) return null;
     if (
         !isFiniteNumber(playback.glideMilliseconds) ||
         playback.glideMilliseconds < NO_GLIDE_MS ||
@@ -1120,7 +1132,6 @@ function readState(value: unknown): AppState | null {
         player: {
             volume: playback.volume,
             sound: playback.waveform,
-            decaySeconds: playback.decaySeconds,
             glideMilliseconds: playback.glideMilliseconds,
         },
         waveformWindowSeconds: soundView.windowSeconds,
