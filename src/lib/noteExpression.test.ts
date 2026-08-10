@@ -102,6 +102,13 @@ describe('what the base note turns down', () => {
         expect(turnedDown('0.0001Hz')).toContain('outside');
         expect(turnedDown('2000000Hz')).toContain('outside');
     });
+
+    it('takes both ends of the usable span and turns down one step past either', () => {
+        expect(hzOf('1000000Hz')).toBe(1e6);
+        expect(hzOf('0.001Hz')).toBe(1e-3);
+        expect(turnedDown('1000001Hz')).toBe('"1000001Hz" lands outside any usable frequency');
+        expect(turnedDown('0.0009Hz')).toBe('"0.0009Hz" lands outside any usable frequency');
+    });
 });
 
 describe('a pitch anchored on another is fixed by where its chain of anchors ends', () => {

@@ -55,6 +55,18 @@ export type SearchResult = {
     /** True when the search stopped at its work limit before covering every ratio chord. */
     stoppedAtWorkLimit: boolean;
     /**
+     * True when the chord spans more whole numbers than the search will build for one chord, so
+     * nothing was searched at all.
+     */
+    tooWideToSearch: boolean;
+    /**
+     * The largest whole number the search would have to reach for this chord, which is the size of
+     * the table it builds and what a chord is declined for asking too much of.
+     *
+     * The same on every machine, so how much a chord asks for can be read without a clock.
+     */
+    wholeNumbersAsked: number;
+    /**
      * Whole numbers the walk tried, which is the count the work limit stops the search at.
      *
      * The same on every machine, so how narrowly the walk runs can be read without a clock. The pass
@@ -65,6 +77,17 @@ export type SearchResult = {
 
 /** Whole numbers tried before the search gives up and says it stopped at its work limit. */
 const WORK_LIMIT = 2_000_000;
+
+/**
+ * Whole numbers the search will build a table of for one chord, above which the chord is declined
+ * as too wide.
+ *
+ * Chosen so that every chord a person could hear is always searched: the widest audible chord, 20 Hz
+ * to 20,000 Hz, calls for 574,702 whole numbers at the widest limit and tolerance the fields allow.
+ * Bounding it is what keeps a wide chord from asking the browser for memory it will not hand out,
+ * which blanked the page rather than showing a bad result.
+ */
+const WIDEST_TABLE = 1_000_000;
 
 /** Distinct primes one whole number of a chord can call for, with room to spare. */
 const PRIMES_IN_ONE_NUMBER = 12;
@@ -99,6 +122,9 @@ const readingOf = (candidate: Candidate, reading: RankBy): number => {
  * from a lower starting number. Ties fall through to the other two readings and then to the chord as
  * it is written, so the same settings always give the same order.
  *
+ * A chord spanning more whole numbers than the search will build a table of is declined before
+ * anything is built: no ratio chords, nothing tried, and it says it was too wide.
+ *
  * The walk is rooted at the note the chord stands on, so the pitch is settled at the first step and
  * every note after it, above or below, is turned away as it is placed. Rooting it at the lowest note
  * instead would leave the pitch unknown until the walk reached the named note, and nothing below it
@@ -113,6 +139,8 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
             candidates: [],
             allThatFit: true,
             stoppedAtWorkLimit: false,
+            tooWideToSearch: false,
+            wholeNumbersAsked: 0,
             wholeNumbersTried: 0,
         };
     }
@@ -128,6 +156,19 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
     const highestNumber = Math.ceil(
         lowestNumberLimit * centsToRatio(spanCents + 2 * toleranceCents) + 1,
     );
+    // Declined before anything is built, so a chord wider than the table can hold costs nothing at
+    // all rather than asking for memory the browser will not hand out.
+    if (!(highestNumber <= WIDEST_TABLE)) {
+        return {
+            candidates: [],
+            allThatFit: false,
+            stoppedAtWorkLimit: false,
+            tooWideToSearch: true,
+            wholeNumbersAsked: highestNumber,
+            wholeNumbersTried: 0,
+        };
+    }
+
     const { smallestFactor, octavesOfPrime } = primeTablesReaching(highestNumber);
 
     // The notes in the order they are placed: the note the chord stands on first, then up to the
@@ -464,6 +505,8 @@ export function findChordRatios(noteCents: number[], options: SearchOptions): Se
         candidates: held,
         allThatFit: !stoppedAtWorkLimit && held.length < resultCount,
         stoppedAtWorkLimit,
+        tooWideToSearch: false,
+        wholeNumbersAsked: highestNumber,
         wholeNumbersTried: work,
     };
 }

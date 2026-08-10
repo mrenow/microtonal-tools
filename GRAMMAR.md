@@ -108,6 +108,7 @@ Every text read by these rules is one of three kinds, told apart by what it mean
 - Two bracket runs standing side by side with nothing between them, told as none of the things a term may be.
 - A note name or a frequency while the base note does not read, since there is no pitch to count from.
 - A step or an offset in hertz landing at or below no pitch at all.
+- A note landing outside the span of pitches this app can work in, below 0.001 Hz or above 1,000,000 Hz, named as it was written: *"999999999" lands outside any usable frequency*. The whole chord is turned down, as it is for any other term that will not read, and the note is judged where it finally lands, the bend included. Read against no pitch at all, a note is held instead to how far it stands from the pitch bare steps are counted from, which that span allows 35,876 cents of either way.
 - **The spelling that put the pitch before the terms**, `19@G3(0 6 11)`, which is named back with the terms-first spelling it is now written in: *"19@G3(0 6 11)" is now written "19(0 6 11)@G3"*.
 
 ## Colons a reader types at the edges

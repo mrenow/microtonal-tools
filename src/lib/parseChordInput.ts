@@ -1,4 +1,11 @@
-import { CENTS_PER_OCTAVE, centsPerStep, centsToHz, ratioToCents } from './cents';
+import {
+    CENTS_PER_OCTAVE,
+    centsPerStep,
+    centsToHz,
+    isAUsableFrequency,
+    ratioToCents,
+    WIDEST_USABLE_CENTS,
+} from './cents';
 import type { ChordNode, PitchNode, RatioChordNode, TermNode } from './chordGrammar';
 import {
     asAFraction,
@@ -144,6 +151,8 @@ const NEEDS_REFERENCE = 'needs a reference pitch that reads';
 
 const NOT_A_TERM = 'is not a step, a note, a frequency, or a ratio';
 
+const OUTSIDE_ANY_USABLE_FREQUENCY = 'lands outside any usable frequency';
+
 /** Keeps a note off the pitch it is measured up from, where equal pitches would otherwise meet. */
 const A_HAIR = 1e-9;
 
@@ -179,6 +188,10 @@ type Reading = { notes: ReadNote[]; previous: ReadNote | null };
  * The bend moves every note once its own pitch has been worked out, so it reaches a note that names
  * its own pitch exactly as it reaches one counted from the base note, and each note is called by
  * where the bend leaves it.
+ *
+ * A note landing outside the span of pitches this app can work in is turned down, named as it was
+ * written, and it is judged where the bend leaves it. So every note handed back stands on a pitch
+ * that can be worked out from.
  */
 export function soundNotes(
     chord: ChordNode,
@@ -195,11 +208,27 @@ export function soundNotes(
     for (const { cents, note } of read.notes) {
         if (landedOn.has(cents)) continue;
         landedOn.add(cents);
-        notes.push({ cents: cents + bendCents, written: finished(movedBy(note, bendCents)) });
+        const at = cents + bendCents;
+        const written = finished(movedBy(note, bendCents));
+        if (!landsOnAUsablePitch(at, referenceHz)) {
+            return `"${written.display}" ${OUTSIDE_ANY_USABLE_FREQUENCY}`;
+        }
+        notes.push({ cents: at, written });
     }
 
     return notes;
 }
+
+/**
+ * Whether a note stands on a pitch this app can work in.
+ *
+ * Read against no reference pitch at all, a note has no frequency to test, so what is held instead
+ * is how far it stands from the reference — the widest that span of pitches allows, either way.
+ */
+const landsOnAUsablePitch = (cents: number, referenceHz: number | null): boolean =>
+    referenceHz === null
+        ? Math.abs(cents) <= WIDEST_USABLE_CENTS
+        : isAUsableFrequency(centsToHz(cents, referenceHz));
 
 /**
  * What a chord field comes to, reading the text into the shape it was written in and then sounding
@@ -493,7 +522,13 @@ const standingOnTheBase = (context: Context): NoteDraft =>
 /** The two written shapes a note has reached, for a pitch other terms are about to count from. */
 const shapeOf = (note: NoteDraft): NoteShape => note.written;
 
-/** A pitch moved by an offset given in steps of the context, or in hertz of the pitch it moves from. */
+/**
+ * A pitch moved by an offset given in steps of the context, or in hertz of the pitch it moves from.
+ *
+ * An offset in hertz is measured from a frequency there has to be one of, so a pitch that has run
+ * past what a number can hold is named back rather than carried on with; it stays past it however
+ * far the offset moves.
+ */
 function shiftedFrom(
     cents: number,
     offset: number,
@@ -505,7 +540,9 @@ function shiftedFrom(
     if (!inHertz) return cents + offset * stepCents(context);
 
     if (referenceHz === null) return `"${term}" ${NEEDS_REFERENCE}`;
-    const hz = centsToHz(cents, referenceHz) + offset;
+    const from = centsToHz(cents, referenceHz);
+    if (!Number.isFinite(from)) return `"${term}" ${OUTSIDE_ANY_USABLE_FREQUENCY}`;
+    const hz = from + offset;
     if (hz <= 0) return `"${term}" lands below any pitch`;
     return ratioToCents(hz / referenceHz);
 }

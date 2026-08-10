@@ -43,6 +43,9 @@ type ResultsCaptionProps = {
  *
  * It holds one line's height whatever it says, so a search that has something to add moves nothing
  * on the page.
+ *
+ * A chord declined as too wide is told apart from a search that ran out of work: nothing was tried
+ * at all, so what it asks for is a narrower chord or a lower lowest number limit.
  */
 export function ResultsCaption({
     scaleChordCount,
@@ -56,6 +59,13 @@ export function ResultsCaption({
             {scaleChordCount > 0 && `${scaleChordCount} on ${divisions}-EDO, then `}
             {ratioChordsKept(search, sortColumn)}
             {plotFull && ` The plot holds ${MAX_PINNED}; unpin one to add another.`}
+            {search?.tooWideToSearch && (
+                <span data-testid="too-wide-warning">
+                    {' '}
+                    The chord is too wide to search: bring its notes closer together, or lower the
+                    lowest number limit.
+                </span>
+            )}
             {search?.stoppedAtWorkLimit && (
                 <span data-testid="truncation-warning">
                     {' '}

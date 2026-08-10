@@ -537,3 +537,59 @@ describe('findChordRatios', () => {
         });
     });
 });
+
+describe('a chord too wide to search is declined rather than attempted', () => {
+    /** The widest limit and tolerance the search settings line allows. */
+    const widest = { lowestNumberLimit: 512, toleranceCents: 100 };
+
+    /** Two pitches this app can work in, as far apart as it allows: 0.001 Hz and 1,000,000 Hz. */
+    const WIDEST_USABLE = [0, ratioToCents(1e6 / 1e-3)];
+
+    /** The widest chord anyone can hear, 20 Hz to 20,000 Hz. */
+    const WIDEST_AUDIBLE = [0, ratioToCents(20000 / 20)];
+
+    it('hands back nothing, having tried nothing, and says it was too wide', () => {
+        const result = search(WIDEST_USABLE, widest);
+
+        expect(result.tooWideToSearch).toBe(true);
+        expect(result.candidates).toEqual([]);
+        expect(result.wholeNumbersTried).toBe(0);
+        expect(result.stoppedAtWorkLimit).toBe(false);
+        expect(result.allThatFit).toBe(false);
+    });
+
+    it('declines a chord of two usable pitches at any limit the box takes', () => {
+        for (const lowestNumberLimit of [1, 24, 64, 512]) {
+            expect(search([-21000, 14000], { lowestNumberLimit }).tooWideToSearch).toBe(true);
+        }
+    });
+
+    it('searches a chord just inside the line as any other', () => {
+        const result = search([0, 12000], widest);
+
+        expect(result.tooWideToSearch).toBe(false);
+        expect(result.wholeNumbersAsked).toBeLessThanOrEqual(1_000_000);
+        expect(result.candidates.length).toBeGreaterThan(0);
+    });
+
+    it('never declines a chord anyone could hear, at the widest settings the fields allow', () => {
+        const result = search(WIDEST_AUDIBLE, { ...widest, resultCount: 200 });
+
+        expect(result.wholeNumbersAsked).toBe(574_702);
+        expect(result.tooWideToSearch).toBe(false);
+        expect(result.stoppedAtWorkLimit).toBe(false);
+        expect(result.candidates.length).toBeGreaterThan(0);
+    });
+
+    it('declines the wide chord that used to reach the work limit', () => {
+        const result = search([0, 16666], {
+            ...widest,
+            resultCount: 200,
+            rankBy: 'complexity',
+        });
+
+        expect(result.tooWideToSearch).toBe(true);
+        expect(result.stoppedAtWorkLimit).toBe(false);
+        expect(result.wholeNumbersTried).toBe(0);
+    });
+});
