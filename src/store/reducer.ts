@@ -541,6 +541,18 @@ const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
     );
 
 /**
+ * What a chord field and a base note holding this text come to as an entry of the chord history.
+ *
+ * Both halves are the written form the app writes, not the text that was typed, so the commas, the
+ * stray colons and the small note letters a reader types are theirs alone and two spellings of one
+ * chord on one pitch are one entry.
+ */
+export const enteredChordOf = (chordText: string, referenceText: string): EnteredChord => ({
+    chordText: canonicalChordText(chordText),
+    referenceText: canonicalChordText(referenceText),
+});
+
+/**
  * Makes the chord now in the field the newest of the tab's record, with the pitch it was written
  * against.
  *
@@ -552,10 +564,7 @@ const keepInTheField = (state: AppState, patch: Partial<ChordTab>): AppState =>
 function withChordEntered(tab: ChordTab, concertPitchHz: number): ChordTab {
     if (!notesOf(tab, concertPitchHz)) return tab;
 
-    const entry: EnteredChord = {
-        chordText: canonicalChordText(tab.chordText),
-        referenceText: tab.referenceText.trim(),
-    };
+    const entry = enteredChordOf(tab.chordText, tab.referenceText);
 
     // Settling again on the chord already at the newest end leaves the record as it stands.
     if (sameEntry(tab.enteredChords.at(-1), entry)) return tab;

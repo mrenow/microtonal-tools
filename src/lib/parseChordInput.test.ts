@@ -924,3 +924,27 @@ describe('a note has to land on a pitch this app can work in', () => {
         }
     });
 });
+
+describe('a note letter typed in lower case', () => {
+    it('sounds exactly what its capital spelling sounds, whatever it is counted from', () => {
+        for (const referenceHz of [C4, 55]) {
+            expect(notesOf('c4 a#3 bb4 cz4', referenceHz)).toEqual(
+                notesOf('C4 A#3 Bb4 Cz4', referenceHz)!.map((cents) => expect.closeTo(cents, 9)),
+            );
+            expect(notesOf('c e g', referenceHz)).toEqual(
+                notesOf('C E G', referenceHz)!.map((cents) => expect.closeTo(cents, 9)),
+            );
+        }
+    });
+
+    it('sounds b1 at 61.735 Hz', () => {
+        const cents = notesOf('b1')!;
+        expect(centsToHz(cents[0], C4)).toBeCloseTo(61.7354, 4);
+    });
+
+    it('leaves an accidental written in capitals as no term at all', () => {
+        expect(errorOf('CS4')).toBe('"CS4" is not a step, a note, a frequency, or a ratio');
+        expect(errorOf('CB4')).toBe('"CB4" is not a step, a note, a frequency, or a ratio');
+        expect(errorOf('C4 CZ4')).toBe('"CZ4" is not a step, a note, a frequency, or a ratio');
+    });
+});

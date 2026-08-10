@@ -540,3 +540,25 @@ describe('what the two fields take when a chord is put back into them', () => {
         });
     });
 });
+
+describe('a chord written against a base note typed in lower case', () => {
+    it('anchors the chord to that pitch spelled with a capital letter', () => {
+        expect(chordRepresentationOf('0 400 700', 'c4')).toBe('(0 400 700)@C4');
+        expect(chordRepresentationOf('4:5:6', 'c4')).toBe('4:5:6@C4');
+        expect(chordRepresentationOf('c4 e4 g4', 'c4')).toBe('C4 E4 G4');
+    });
+
+    it('spells the pitch a chord fitted onto a scale stands on with a capital letter', () => {
+        expect(scaleChordRepresentation(12, [0, 4, 7], 'c4')).toBe('12(0 4 7)@C4');
+    });
+
+    it('spells a one-note answer, written as the pitch it stands on, with a capital letter', () => {
+        expect(ratioChordRepresentation([1], NO_OFFSETS, '1/2@c4')).toBe('1/2@C4');
+    });
+
+    it('names the pitches the lower-case spelling always named', () => {
+        expect(frequenciesOfRepresentation('4:5:6@C4')).toEqual(
+            frequenciesOfRepresentation('4:5:6@c4')!.map((hz) => expect.closeTo(hz, 9)),
+        );
+    });
+});

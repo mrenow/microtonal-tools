@@ -39,7 +39,7 @@ accidental = "#" "♯" "s" "b" "♭" "z" "𝄲" "d" "𝄳"
 octave     = one or two digits
 ```
 
-Everything is case-blind. A ratio chord is read as a ratio chord only when a colon parts two of its whole numbers; a whole number carrying no colon is a step of the scale in force, wherever it stands. An octave is one or two digits, so `C99` is a note and `C123` is not.
+A note's letter may be written in either case and the `hz` unit in any case, while an accidental is written in lower case or as its own symbol, so `Cs4` reads and `CS4` does not. A note name is written back with its letter as a capital, the accidentals and the octave left exactly as they were typed, so `a#3` is written `A#3` and `bb4` is written `Bb4`. A ratio chord is read as a ratio chord only when a colon parts two of its whole numbers; a whole number carrying no colon is a step of the scale in force, wherever it stands. An octave is one or two digits, so `C99` is a note and `C123` is not.
 
 **What follows an `@` is read as the term it is, and must name one pitch.** So a pitch that itself counts from another pitch stands there with no brackets round it — `5/4@12(4)@C4`, `35:32:40:48@150@C2` — and anchors compose: `150@100@C4` is 250 cents above C4, and grouping the chain either way comes to the same pitch. A term after an `@` naming more than one note is turned down as naming more than one note, whatever stands before the `@`.
 
@@ -124,7 +124,7 @@ Two terms landing on the same pitch are one note, keeping the place and the name
 
 ## What each note is called
 
-Every note is named from the term that produced it, in the syntax that term was typed in, with the scale and the pitch it was read against restored around it. A note typed as a note name keeps that name and gains the octave it landed in; a cent value keeps its cents; a frequency keeps its hertz; a step of a group keeps its step; a note of a chord of whole numbers reads as its fraction of the first whole number, left unreduced, anchored where that chord stands. No note is named after the quarter tone nearest it. Offsets fold into one offset in cents hung on the end, whether they were typed in cents, in steps of a group, or in hertz.
+Every note is named from the term that produced it, in the syntax that term was typed in, with the scale and the pitch it was read against restored around it. A note typed as a note name keeps that name, with its letter written as a capital, and gains the octave it landed in; a cent value keeps its cents; a frequency keeps its hertz; a step of a group keeps its step; a note of a chord of whole numbers reads as its fraction of the first whole number, left unreduced, anchored where that chord stands. No note is named after the quarter tone nearest it. Offsets fold into one offset in cents hung on the end, whether they were typed in cents, in steps of a group, or in hertz.
 
 Two forms come out of that:
 

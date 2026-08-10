@@ -1,5 +1,6 @@
 import { canonicalBeats, DEFAULT_BEATS } from '../lib/beats';
 import {
+    canonicalChordText,
     NO_OFFSETS,
     pitchMovedBy,
     ratioChordRepresentation,
@@ -54,7 +55,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 25;
+export const FORMAT_VERSION = 26;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -287,6 +288,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         ...document,
         version: 25,
         project: withEachTab(document.project, withoutAnyOneNumberChord),
+    }),
+    // Version 25 wrote a chord history entry's chord as it read when it was entered and the pitch
+    // beside it as it was typed, so one chord on one pitch could sit in the record twice in two
+    // spellings — `c4 e4 g4` beside `C4 E4 G4`, or one chord entered on a base note typed `c4` and
+    // again on one typed `C4`. Both halves of every entry are written the one way the app writes
+    // them, and the twins that come of it are collapsed.
+    25: (document) => ({
+        ...document,
+        version: 26,
+        project: withEachTab(document.project, withEveryEntryWritten),
     }),
     // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
     3: (document) => ({
@@ -656,6 +667,50 @@ function withoutAnyOneNumberChord(tab: JsonObject): JsonObject {
             : history,
     };
 }
+
+/**
+ * One tab's chord history with both halves of every entry written the one way, each chord-and-pitch
+ * left once, in the newest of the places its spellings held.
+ *
+ * Every entry is read and written back, so an entry names the pitches it always named; only the
+ * spelling moves. Anything the entry carries besides the chord and the pitch is left as it stands.
+ */
+function withEveryEntryWritten(tab: JsonObject): JsonObject {
+    const history = asRecord(tab.history) ?? {};
+    if (!Array.isArray(history.entries)) return tab;
+
+    const written = history.entries.map((entry) => {
+        const recorded = asRecord(entry);
+        if (!recorded) return entry;
+        return {
+            ...recorded,
+            chord: asWritten(recorded.chord),
+            referencePitch: asWritten(recorded.referencePitch),
+        };
+    });
+
+    // Read newest first so that of two entries come to one, the newer place is the one kept.
+    const seen = new Set<string>();
+    const kept: unknown[] = [];
+    for (const entry of [...written].reverse()) {
+        const recorded = asRecord(entry);
+        const spelling = recorded
+            ? JSON.stringify([recorded.chord, recorded.referencePitch])
+            : JSON.stringify(entry);
+        if (seen.has(spelling)) continue;
+        seen.add(spelling);
+        kept.unshift(entry);
+    }
+
+    return {
+        ...tab,
+        history: { ...history, entries: kept, at: Math.max(0, kept.length - 1) },
+    };
+}
+
+/** Chord or pitch text written the one way the app writes it, or left as it stands where it reads to no chord. */
+const asWritten = (held: unknown): unknown =>
+    typeof held === 'string' ? canonicalChordText(held) : held;
 
 /** A whole number as a chord of one number was written, before any move hung on its end. */
 const PLAIN_DIGITS = /^\d+$/;

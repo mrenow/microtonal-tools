@@ -70,6 +70,18 @@ describe('a project written before the format carried its name', () => {
         },
     });
 
+    /** Entries with each chord-and-pitch left once, in the newest of the places its copies held. */
+    const onceEach = (entries: { chordText: string; referenceText: string }[]) =>
+        entries.filter(
+            (entry, at) =>
+                !entries.some(
+                    (later, laterAt) =>
+                        laterAt > at &&
+                        later.chordText === entry.chordText &&
+                        later.referenceText === entry.referenceText,
+                ),
+        );
+
     it.each([1, 2, 3])('reads an entry written under version %s', (version) => {
         const state = workedOn();
         saveState(state, storage);
@@ -78,6 +90,8 @@ describe('a project written before the format carried its name', () => {
         // Those entries knew no scale, recorded no pitch beside a chord, left the sound where a
         // chord started, bent no chord, slid between none of them, and bounded every whole number
         // of a chord rather than the one under its lowest note, so their limit comes down to 24.
+        // Every entry takes the pitch its tab now holds, so one chord entered against two pitches
+        // comes to one entry, in the newer of the two places it held.
         expect(loadState(storage)).toEqual({
             ...state,
             soundFollowsTheField: false,
@@ -87,10 +101,12 @@ describe('a project written before the format carried its name', () => {
                 divisions: 12,
                 bendCents: 0,
                 lowestNumberLimit: 24,
-                enteredChords: tab.enteredChords.map((entry) => ({
-                    chordText: entry.chordText,
-                    referenceText: tab.referenceText,
-                })),
+                enteredChords: onceEach(
+                    tab.enteredChords.map((entry) => ({
+                        chordText: entry.chordText,
+                        referenceText: tab.referenceText,
+                    })),
+                ),
             })),
         });
     });

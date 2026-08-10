@@ -207,3 +207,27 @@ describe('a note named against the concert pitch the reader sets', () => {
         expect(named?.map((note) => note.written.representation)).toEqual(['C4', 'E4', 'G4']);
     });
 });
+
+describe('a note typed in lower case is named with a capital letter', () => {
+    it('names a note typed as a name in capitals, keeping its accidentals and its octave', () => {
+        expect(representationsOf('c4 a#3 bb4 cz4')).toEqual(['C4', 'A#3', 'Bb4', 'Cz4']);
+        expect(displayNamesOf('c4 a#3 bb4 cz4')).toEqual(['C4', 'A#3', 'Bb4', 'Cz4']);
+        expect(representationsOf('b1', 61.7354, 'B1')).toEqual(['B1']);
+    });
+
+    it('takes the capital before the octave a nameless letter lands in is written against it', () => {
+        expect(representationsOf('c e g')).toEqual(['C4', 'E4', 'G4']);
+        expect(displayNamesOf('c, e, g')).toEqual(['C4', 'E4', 'G4']);
+    });
+
+    it('names every note against a base note typed in lower case with a capital', () => {
+        expect(representationsOf('0 400 700', C4, 'c4')).toEqual(['C4', '400@C4', '700@C4']);
+        expect(displayNamesOf('0 400 700', C4, 'c4')).toEqual(['C4', '400', '700']);
+    });
+
+    it('sounds a name typed in lower case exactly where its capital spelling sounds', () => {
+        expect(soundsAt('c4 a#3 bb4 cz4')).toEqual(
+            soundsAt('C4 A#3 Bb4 Cz4')!.map((hz) => expect.closeTo(hz, 9)),
+        );
+    });
+});

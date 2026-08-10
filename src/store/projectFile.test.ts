@@ -384,6 +384,100 @@ describe('carrying an older project forward', () => {
     });
 
     /**
+     * Version 25 wrote a chord history entry's chord as it read when it was entered and the pitch
+     * beside it as it was typed, so one chord on one pitch could sit in the record twice.
+     */
+    const versionTwentyFiveHolding = (
+        entries: { chord: string; referencePitch: string }[],
+    ): JsonObject => {
+        const document = written();
+        const project = document.project as JsonObject;
+        const [first] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            version: 25,
+            project: {
+                ...project,
+                tabs: [{ ...first, history: { entries, at: entries.length - 1 } }],
+                activeTabId: first.id,
+            },
+        };
+    };
+
+    it('opens a chord history saved before this rule with both halves of every entry written', () => {
+        const tab = firstTabOf(
+            versionTwentyFiveHolding([
+                { chord: 'c4, e4, g4', referencePitch: 'c4' },
+                { chord: '0 700', referencePitch: 'C4' },
+                { chord: 'C4 E4 G4', referencePitch: 'C4' },
+                { chord: '4:5:6', referencePitch: 'c4' },
+            ]),
+        );
+
+        // The twins collapse onto the newer of their two places, and every entry names the pitches
+        // it always named.
+        expect(tab?.enteredChords).toEqual([
+            { chordText: '0 700', referenceText: 'C4' },
+            { chordText: 'C4 E4 G4', referenceText: 'C4' },
+            { chordText: '4:5:6', referenceText: 'C4' },
+        ]);
+    });
+
+    it('opens an entry that was a chord of one whole number on the pitch it always named', () => {
+        const holding = versionTwentyFiveHolding([
+            { chord: '1@261.625565Hz', referencePitch: 'c4' },
+        ]);
+        const tab = firstTabOf({ ...holding, version: 24 });
+
+        // The step rewriting meaning runs first, so the entry comes to the pitch it stood on rather
+        // than a cent above it, and this step raises the letter of the base note beside it.
+        expect(tab?.enteredChords).toEqual([
+            { chordText: '261.625565Hz', referenceText: 'C4' },
+        ]);
+    });
+
+    it('leaves a chord history already written the one way exactly as it stands', () => {
+        const entries = [
+            { chord: 'C4 E4 G4', referencePitch: 'C4' },
+            { chord: '4:5:6', referencePitch: '440Hz' },
+        ];
+        expect(firstTabOf(versionTwentyFiveHolding(entries))?.enteredChords).toEqual([
+            { chordText: 'C4 E4 G4', referenceText: 'C4' },
+            { chordText: '4:5:6', referenceText: '440Hz' },
+        ]);
+    });
+
+    it('leaves a chord history written at the new version holding the same chord twice', () => {
+        const document = written();
+        const project = document.project as JsonObject;
+        const [first] = project.tabs as JsonObject[];
+        const held = {
+            ...document,
+            project: {
+                ...project,
+                tabs: [
+                    {
+                        ...first,
+                        history: {
+                            entries: [
+                                { chord: 'c4 e4 g4', referencePitch: 'C4' },
+                                { chord: 'C4 E4 G4', referencePitch: 'C4' },
+                            ],
+                            at: 1,
+                        },
+                    },
+                ],
+                activeTabId: first.id,
+            },
+        };
+
+        expect(firstTabOf(held)?.enteredChords).toEqual([
+            { chordText: 'c4 e4 g4', referenceText: 'C4' },
+            { chordText: 'C4 E4 G4', referenceText: 'C4' },
+        ]);
+    });
+
+    /**
      * Version 23 held a lowest number limit written while the box bounded every whole number of a
      * chord, so the number itself says nothing about how high the lowest note was meant to climb.
      */

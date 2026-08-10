@@ -81,7 +81,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - An octave is read only where it is written against the note name, so `C-1` is the name `C` with an offset of one cent and is turned down for having nothing to count from. **[test]**
 - An expression naming more than one note is turned down as naming a chord rather than one note, so `4:5:6` and `C4 E4` are not base notes. **[test]** **[browser]**
 - Sharps and flats are accepted, including several on one note and both spellings of one pitch. **[test]**
-- A lower-case letter and `s` for a sharp are accepted. **[test]**
+- A lower-case letter and `s` for a sharp are accepted, and the field keeps what was typed while every name written against that base note carries a capital letter, so a base note typed `c4` reads 261.63 Hz, stays `c4` in its field, and anchors a chord written `(0 400 700)@C4`. **[test]** **[browser]**
 - The field shows the frequency the entry reads as. **[browser]**
 - An unreadable entry is named back to you and stops the search. **[test]** **[browser]**
 - A frequency of zero, and one landing outside the usable span of frequencies, are turned down. **[test]**
@@ -269,6 +269,9 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A note is named from the chord as it is written rather than from the frequency it lands on, so the name says which term of the chord the note came from. **[test]** **[browser]**
 - A note representation carries every pitch the note counts from, so it names one pitch on its own and reads back with nothing about the tab consulted. **[test]**
 - A note typed as a note name keeps that name, gaining the octave of the note it landed on where it was written without one, so `C4, E, G` names `C4`, `E4`, `G4`. **[test]**
+- A note name is written back with its letter as a capital whatever case it was typed in, so `c4` names `C4` and `b1` names `B1`. **[test]** **[browser]**
+- The accidentals and the octave are written exactly as they were typed, so `a#3` names `A#3` rather than `A♯3`, and `bb4` names `Bb4`. **[test]** **[browser]**
+- A name typed without an octave takes its capital before the octave it landed in is written against it, so `c, e, g` names `C4`, `E4`, `G4`. **[test]**
 - A note typed as a cent value, a frequency, or a step of a group keeps that form: `0, 435, 702` against C4 names `C4`, `435@C4`, `702@C4`, and a note of `19(0 6 11)@G3` names `19(6)@G3`. **[test]**
 - Alphabetical note names appear only where one was typed: a note that was not typed as a note name is never named after the quarter tone nearest it. The nearest-names column beside the results, the quarter tone under a hovered note on the plot, and a tab's own name are read off frequency by design and are not a note's name. **[test]** **[browser]**
 - A note of a chord of whole numbers is named as its fraction of the first whole number, left unreduced, anchored where that chord stands: the notes of `4:5:6@440Hz` are `440Hz`, `5/4@440Hz`, `6/4@440Hz`. **[test]** **[browser]**
@@ -277,6 +280,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A term read inside a group is named with its context restored around it, so a step of a three-division group counted from the fourth step of a twelve-division group is named `3(5)@12(4)@C4`. **[test]**
 - A written-out chord or note carries a bracket pair only where dropping it would change what the text reads back as, so `35:32:40:48@150@C2` is written rather than `35:32:40:48@((150)@C2)`, while `(0 400 700)@C4` keeps the brackets that hold its terms together. **[test]** **[browser]**
 - A one-note answer of the search is written as the pitch it stands on, there being no chord of one whole number to write. **[test]** **[browser]**
+- A one-note answer written as the pitch it stands on carries a capital letter, so `1/2@C4` on a tab whose base note was typed `c4`. **[test]** **[browser]**
 - Offsets fold into one offset in cents hung on the end of the name, whether they were typed in cents, in steps of a group, or in hertz, so `C4+40-15` names `C4+25`. **[test]**
 - A note display name drops an anchor the text around it already counts from, so the note representation `4/3@C4-10` reads as `4/3-10` on a tab whose base note is C4 and reads in full on any other. **[test]** **[browser]**
 - A note is drawn as its display name to the decimals shown, so the same note reads `C4+4.5` at two decimals, `C4+5` at none, and `C4+4.5031` at four. **[test]**
@@ -336,6 +340,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Chords naming different counts of notes are different chords. **[test]**
 - A row that fits at another pitch after the chord in the field is edited reads as unpinned, and pinning it puts a second chord on the plot at that pitch. **[test]** **[browser]**
 - A ratio chord and the same ratio chord carrying an offset are two chords; colons tidied away are no difference at all. **[test]**
+- Two spellings of one name are one chord, so a chord pinned as `4:5:6@c4` and the same chord written afresh as `4:5:6@C4` are one pin, drawn once, and each keeps the text it was stored as. **[test]** **[browser]**
 
 ## A chord reads the same on the plot, in the strip, and in the table
 
@@ -507,15 +512,16 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The same chord written against another pitch is an entry of its own. **[test]** **[browser]**
 - Picking a chord out of the chord history puts its pitch back in the reference field along with it. **[test]** **[browser]**
 - Each entry states the pitch it was written against, as `@C4`. **[browser]**
-- A chord joins the chord history in one written form whatever way it was typed: terms parted by single spaces, the commas a reader types being theirs alone. What the field holds while they work is left as they wrote it. **[test]** **[browser]**
+- A chord joins the chord history in one written form whatever way it was typed, and so does the pitch beside it: terms parted by single spaces, the colons that part no two whole numbers gone, and every note name carrying a capital letter, so `c4, e4, g4` and `C4 E4 G4` join as one entry. The commas, the stray colons and the small letters a reader types are theirs alone, and what the fields hold while they work is left as they wrote it. **[test]** **[browser]**
 - The written form reads as the same chord it was typed as. **[test]**
 - Chords kept before the pitch was written beside them are taken to have been written against the pitch their own tab holds. **[test]** **[browser]**
-- An entry that cannot be read as cent values never joins the chord history. **[browser]**
+- An entry that cannot be read as cent values never joins the chord history. **[test]** **[browser]**
 - The chord history holds each chord-and-pitch once: settling on a chord already in it moves that entry to the top rather than adding a second. **[test]** **[browser]**
 - The chord the fields hold is the newest entry, whether it was typed into the field or picked out of the chord history. **[test]**
 - Moving an entry to the top adds no entry, so a chord history holding its forty loses none of them when a chord already in it is returned to. **[test]**
 - The oldest entries drop off past forty. **[test]**
-- The chord history is a record of what was written, so two entries are the same entry when the chord and the base note are written the same. Chords that sound alike but were written differently are entries of their own, so `4:5:6` and `1/1 5/4 3/2` are two entries, and `4:5:6` against `C4` and against `261.625565` are two entries. **[test]** **[browser]**
+- The chord history is a record of what was written, so two entries are the same entry when the chord and the base note come to the same written form. Chords that sound alike but are written differently are entries of their own, so `4:5:6` and `1/1 5/4 3/2` are two entries, and `4:5:6` against `C4` and against `261.625565` are two entries, while two spellings of one written chord — `c4 e4 g4` and `C4 E4 G4`, or a base note typed `c4` and one typed `C4` — are one. **[test]** **[browser]**
+- A chord history saved before this rule opens formatted, with entries that have come to the same chord-and-pitch collapsed onto one, keeping the newest of their places, and every entry still naming the pitches it always named. **[test]** **[browser]**
 - A tab's chord history is its own and is not carried into a new tab. **[test]**
 - A control beside the chord field opens the tab's chord history, newest first, marking the entry the fields are showing. **[browser]**
 - Picking one puts it and its pitch in the fields and moves it to the top, adding no entry, the chord picked already being in the history. **[test]** **[browser]**

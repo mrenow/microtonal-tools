@@ -4,7 +4,7 @@ import { findChordRatios } from '../lib/findChordRatios';
 import { centsOfNotes, parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
 import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
-import { activeTabOf, initialState } from './reducer';
+import { activeTabOf, enteredChordOf, initialState } from './reducer';
 import { MAJOR_TRIAD, apply } from './statesUnderTest';
 import type { Action, AppState } from './rememberedState';
 import type { FieldReading } from '../lib/parseChordInput';
@@ -138,9 +138,10 @@ describe('putting a chord back in the fields', () => {
             chordText: '6:4:5',
             referenceText: '(700)@C4',
         });
+        // The pitch beside the chord joins the record in the one written form, as the chord does.
         expect(activeTabOf(put).enteredChords.at(-1)).toEqual({
             chordText: '6:4:5',
-            referenceText: '(700)@C4',
+            referenceText: '700@C4',
         });
     });
 });
@@ -1085,5 +1086,85 @@ describe('the pitch the note name A4 stands at', () => {
     it('holds a pitch outside the span at the end it passed', () => {
         expect(apply(initialState(), { type: 'setConcertPitch', hz: 43 }).concertPitchHz).toBe(380);
         expect(apply(initialState(), { type: 'setConcertPitch', hz: 4400 }).concertPitchHz).toBe(500);
+    });
+});
+
+describe('the chord history logs the written form of both halves of an entry', () => {
+    it('keeps one entry for one chord typed in lower case and then in capitals', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordText', chordText: 'c4 e4 g4' },
+            { type: 'setChordText', chordText: '0 400 700' },
+            { type: 'setChordText', chordText: 'C4 E4 G4' },
+        );
+        expect(activeTabOf(state).enteredChords.filter((entry) => entry.chordText === 'C4 E4 G4'))
+            .toHaveLength(1);
+        expect(activeTabOf(state).enteredChords.at(-1)).toEqual({
+            chordText: 'C4 E4 G4',
+            referenceText: 'C4',
+        });
+    });
+
+    it('keeps one entry for one chord on a base note typed in either case', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setReferenceText', referenceText: 'c4' },
+            { type: 'setChordText', chordText: '4:5:6' },
+            { type: 'setReferenceText', referenceText: 'C4' },
+        );
+        expect(activeTabOf(state).enteredChords.filter((entry) => entry.chordText === '4:5:6'))
+            .toHaveLength(1);
+        expect(activeTabOf(state).enteredChords.at(-1)).toEqual({
+            chordText: '4:5:6',
+            referenceText: 'C4',
+        });
+    });
+
+    it('leaves the fields holding exactly what was typed', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setReferenceText', referenceText: 'c4' },
+            { type: 'setChordText', chordText: 'c4, e4, g4' },
+        );
+        expect(activeTabOf(state).chordText).toBe('c4, e4, g4');
+        expect(activeTabOf(state).referenceText).toBe('c4');
+    });
+
+    it('finds the entry the fields are showing when they are typed in lower case', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setReferenceText', referenceText: 'C4' },
+            { type: 'setChordText', chordText: 'C4 E4 G4' },
+            { type: 'setChordText', chordText: '0 400 700' },
+            { type: 'setReferenceText', referenceText: 'c4' },
+            { type: 'setChordText', chordText: 'c4, e4, g4' },
+        );
+        const tab = activeTabOf(state);
+        expect(enteredChordOf(tab.chordText, tab.referenceText)).toEqual({
+            chordText: 'C4 E4 G4',
+            referenceText: 'C4',
+        });
+        expect(tab.enteredChords.filter((entry) => entry.chordText === 'C4 E4 G4')).toHaveLength(1);
+    });
+
+    it('joins nothing to the record for a chord that never reads', () => {
+        const before = chordsOf(initialState());
+        for (const chordText of ['zzz nope', 'c4 (']) {
+            expect(chordsOf(apply(initialState(), { type: 'setChordText', chordText }))).toEqual(
+                before,
+            );
+        }
+    });
+
+    it('files two chords that sound alike but are written differently as two entries', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setChordText', chordText: '4:5:6' },
+            { type: 'setChordText', chordText: '1/1 5/4 3/2' },
+        );
+        expect(activeTabOf(state).enteredChords.slice(-2).map((entry) => entry.chordText)).toEqual([
+            '4:5:6',
+            '1/1 5/4 3/2',
+        ]);
     });
 });

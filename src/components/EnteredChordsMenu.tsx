@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { canonicalChordText, fixedPitchOf } from '../lib/chordRepresentation';
+import { fixedPitchOf } from '../lib/chordRepresentation';
 import { useDismiss } from '../lib/useDismiss';
 import { useDisplayText } from '../hooks/useDisplayText';
+import { enteredChordOf } from '../store/reducer';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
 /**
@@ -22,10 +23,13 @@ export function EnteredChordsMenu() {
 
     const entries = tab.enteredChords.map((recorded, index) => ({ recorded, index })).reverse();
 
+    // The fields are compared by what they come to as an entry, so a base note or a note letter
+    // typed the reader's own way still finds the entry it was recorded as.
+    const showing = enteredChordOf(tab.chordText, tab.referenceText);
     const inTheFields = entries.find(
         ({ recorded }) =>
-            recorded.chordText === canonicalChordText(tab.chordText) &&
-            recorded.referenceText === tab.referenceText.trim(),
+            recorded.chordText === showing.chordText &&
+            recorded.referenceText === showing.referenceText,
     );
 
     return (
