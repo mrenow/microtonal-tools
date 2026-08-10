@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import type { ChordRow } from '../lib/chordRow';
+import { rowsAtTheHead, type ChordRow } from '../lib/chordRow';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action, AppState } from '../store/rememberedState';
@@ -42,6 +42,12 @@ function readingWhileSounding(soundingChord: string | null, ...actions: Action[]
 
 const justTriad: Action = { type: 'setChordText', chordText: '0, 386.31, 701.96' };
 const chordOf = (row: ChordRow) => row.chord.representation;
+
+/** How the tab's own scale plays the chord, which the reader reaches by dividing the octave. */
+const onNineteen: Action = { type: 'setDivisions', divisions: 19 };
+
+/** The rows listing the chord as the tab's own scale plays it. */
+const scaleRowsOf = ({ rows }: ChordsThatFit) => rows.filter((row) => row.kind === 'onTheTabsScale');
 
 /** How far a listed chord misses at its worst, whichever side that is. */
 const worstMiss = ({ deviation }: ChordRow) =>
@@ -90,26 +96,27 @@ describe('a chord typed out of pitch order', () => {
 });
 
 describe('the chords that fit what is in the field', () => {
-    it('lists how the scale plays the chord before any ratio chord', () => {
-        const { rows, scaleChordCount } = reading(justTriad, { type: 'setDivisions', divisions: 19 });
+    it('lists how the scale plays the chord above the ratio chords', () => {
+        const read = reading(justTriad, onNineteen);
+        const head = rowsAtTheHead(read.headOfTheTable);
 
-        expect(scaleChordCount).toBe(1);
-        expect(chordOf(rows[0])).toBe('19(0 6 11)@C4');
-        expect(rows.slice(1).every((row) => !row.playedOnTheScale)).toBe(true);
+        expect(scaleRowsOf(read).map(chordOf)).toEqual(['19(0 6 11)@C4']);
+        expect(read.rows.indexOf(scaleRowsOf(read)[0])).toBe(head - 1);
+        expect(read.rows.slice(head).every((row) => row.kind === 'ratio')).toBe(true);
     });
 
     it('lists the realization on the scale and the note itself for a field holding one note', () => {
-        const { rows, scaleChordCount } = reading({ type: 'setChordText', chordText: '4/5' });
+        const read = reading({ type: 'setChordText', chordText: '4/5' }, onNineteen);
 
-        expect(scaleChordCount).toBe(1);
-        expect(chordOf(rows[0])).toBe('12(-4)@C4');
-        expect(rows.slice(1).map(chordOf)).toEqual(['4/5@C4']);
-        expect(rows.every((row) => row.chord.frequencies.length === 1)).toBe(true);
+        expect(read.headOfTheTable.scaleChords).toBe(1);
+        expect(scaleRowsOf(read).map(chordOf)).toEqual(['19(-6)@C4']);
+        expect(read.rows.slice(rowsAtTheHead(read.headOfTheTable)).map(chordOf)).toEqual(['4/5@C4']);
+        expect(read.rows.every((row) => row.chord.frequencies.length === 1)).toBe(true);
     });
 
     it('orders the ratio chords by how far they miss', () => {
-        const { rows, scaleChordCount } = reading(justTriad);
-        const ratioChords = rows.slice(scaleChordCount);
+        const { rows, headOfTheTable } = reading(justTriad);
+        const ratioChords = rows.slice(rowsAtTheHead(headOfTheTable));
 
         expect(wholeNumbersOf(ratioChords[0])).toBe('4:5:6');
         const missed = ratioChords.map(worstMiss);
@@ -117,21 +124,21 @@ describe('the chords that fit what is in the field', () => {
     });
 
     it('orders them by how involved they are when asked to', () => {
-        const { rows, scaleChordCount } = reading(justTriad, {
+        const { rows, headOfTheTable } = reading(justTriad, {
             type: 'setSortColumn',
             sortColumn: 'complexity',
         });
-        const complexities = rows.slice(scaleChordCount).map((row) => row.complexity!);
+        const complexities = rows.slice(rowsAtTheHead(headOfTheTable)).map((row) => row.complexity!);
 
         expect(complexities).toEqual([...complexities].sort((one, other) => one - other));
     });
 
     it('orders them by how soon they come round when asked to', () => {
-        const { rows, scaleChordCount } = reading(justTriad, {
+        const { rows, headOfTheTable } = reading(justTriad, {
             type: 'setSortColumn',
             sortColumn: 'cycle',
         });
-        const cycles = rows.slice(scaleChordCount).map((row) => row.cycleOctaves!);
+        const cycles = rows.slice(rowsAtTheHead(headOfTheTable)).map((row) => row.cycleOctaves!);
 
         expect(cycles).toEqual([...cycles].sort((one, other) => one - other));
     });
@@ -144,7 +151,7 @@ describe('the chords that fit what is in the field', () => {
         ];
         const chordsUnder = (sortColumn: 'deviation' | 'complexity') =>
             reading(...wide, { type: 'setSortColumn', sortColumn })
-                .rows.filter((row) => !row.playedOnTheScale)
+                .rows.filter((row) => row.kind === 'ratio')
                 .map(wholeNumbersOf);
 
         const closest = chordsUnder('deviation');
@@ -158,34 +165,34 @@ describe('the chords that fit what is in the field', () => {
         for (const resultCount of [3, 12]) {
             // A limit wide enough that more chords fit than are asked for, so what is listed is
             // settled by Results shown rather than by how few chords there were to find.
-            const { rows, scaleChordCount } = reading(
+            const { rows, headOfTheTable } = reading(
                 justTriad,
                 { type: 'setLowestNumberLimit', lowestNumberLimit: 64 },
                 { type: 'setResultCount', resultCount },
             );
-            expect(rows.length - scaleChordCount).toBe(resultCount);
+            expect(rows.length - rowsAtTheHead(headOfTheTable)).toBe(resultCount);
         }
     });
 
     it('orders them by how far they miss at their worst, whichever side that is', () => {
-        const { rows, scaleChordCount } = reading(justTriad, {
+        const { rows, headOfTheTable } = reading(justTriad, {
             type: 'setSortColumn',
             sortColumn: 'deviation',
         });
-        const worst = rows.slice(scaleChordCount).map(worstMiss);
+        const worst = rows.slice(rowsAtTheHead(headOfTheTable)).map(worstMiss);
 
         expect(worst).toEqual([...worst].sort((one, other) => one - other));
     });
 
-    it('keeps the chords played on the scale at the head of the list under every ranking', () => {
+    it('keeps every chord the search did not find at the head of the list under every ranking', () => {
         for (const sortColumn of ['deviation', 'complexity', 'cycle'] as const) {
-            const { rows, scaleChordCount } = reading(
+            const { rows, headOfTheTable } = reading(
                 justTriad,
-                { type: 'setDivisions', divisions: 19 },
+                onNineteen,
                 { type: 'setSortColumn', sortColumn },
             );
-            expect(rows.slice(0, scaleChordCount).every((row) => row.playedOnTheScale)).toBe(true);
-            expect(rows.slice(scaleChordCount).every((row) => !row.playedOnTheScale)).toBe(true);
+            expect(rows.slice(0, rowsAtTheHead(headOfTheTable)).every((row) => row.kind !== 'ratio')).toBe(true);
+            expect(rows.slice(rowsAtTheHead(headOfTheTable)).every((row) => row.kind === 'ratio')).toBe(true);
         }
     });
 
@@ -427,32 +434,164 @@ describe('putting the chord in the field on the plot', () => {
     });
 });
 
+describe('the chords of the nearest named pitches at the head of the table', () => {
+    const withoutTheSemitoneChord: Action = {
+        type: 'setListsTheNearestSemitoneChord',
+        listsTheNearestSemitoneChord: false,
+    };
+    const withoutTheQuarterToneChord: Action = {
+        type: 'setListsTheNearestQuarterToneChord',
+        listsTheNearestQuarterToneChord: false,
+    };
+
+    /** The chord a first visit opens on, `0, 435, 702, 1137` against C4. */
+    const supermajorSeventh: Action = { type: 'setChordText', chordText: '0, 435, 702, 1137' };
+
+    it('lists both chords above the ratio chords, written as their own note names', () => {
+        const { rows } = reading(supermajorSeventh);
+
+        // The test page draws no glyph at all, so the quarter tones come out in the letters you
+        // would type rather than in the symbols.
+        expect(rows.slice(0, 2).map(chordOf)).toEqual(['C4 E4 G4 B4', 'C4 Ez4 G4 Bz4']);
+        expect(rows.slice(0, 2).map((row) => row.kind)).toEqual([
+            'nearestSemitone',
+            'nearestQuarterTone',
+        ]);
+    });
+
+    it('says how far each misses at its worst, and nothing of any whole number', () => {
+        const [semitones, quarterTones] = reading(supermajorSeventh).rows;
+
+        expect(semitones.deviation.lowest).toBeCloseTo(-37, 2);
+        expect(semitones.deviation.highest).toBeCloseTo(0, 2);
+        expect(quarterTones.deviation.lowest).toBeCloseTo(-2, 2);
+        expect(quarterTones.deviation.highest).toBeCloseTo(15, 2);
+        for (const row of [semitones, quarterTones]) {
+            expect([row.complexity, row.cycleOctaves, row.limit]).toEqual([null, null, null]);
+        }
+    });
+
+    it('stands on the grid the note names stand on rather than on the base note', () => {
+        const { rows } = reading(supermajorSeventh, {
+            type: 'setReferenceText',
+            referenceText: 'C4+13',
+        });
+
+        expect(chordOf(rows[0])).toBe('C4 E4 G4 C5');
+    });
+
+    it('takes a chord off the table as its box is unticked, leaving the other where it stands', () => {
+        expect(reading(supermajorSeventh, withoutTheSemitoneChord).rows.map(chordOf)[0]).toBe(
+            'C4 Ez4 G4 Bz4',
+        );
+        expect(reading(supermajorSeventh, withoutTheQuarterToneChord).rows.map(chordOf)[0]).toBe(
+            'C4 E4 G4 B4',
+        );
+
+        const neither = reading(
+            supermajorSeventh,
+            withoutTheSemitoneChord,
+            withoutTheQuarterToneChord,
+        );
+        expect(neither.headOfTheTable).toEqual({
+            nearestSemitoneChord: false,
+            nearestQuarterToneChord: false,
+            scaleChords: 0,
+        });
+        expect(neither.rows.every((row) => row.kind === 'ratio')).toBe(true);
+    });
+
+    it('lists a chord already on the semitones once, both grids naming it', () => {
+        const read = reading({ type: 'setChordText', chordText: '0, 400, 700' });
+
+        expect(read.rows.slice(0, 1).map(chordOf)).toEqual(['C4 E4 G4']);
+        expect(read.headOfTheTable).toEqual({
+            nearestSemitoneChord: true,
+            nearestQuarterToneChord: false,
+            scaleChords: 0,
+        });
+    });
+
+    it('leaves out the realization on a scale that names the pitches a chord above it names', () => {
+        const read = reading({ type: 'setChordText', chordText: '0, 400, 700' }, {
+            type: 'setDivisions',
+            divisions: 12,
+        });
+
+        expect(read.headOfTheTable.scaleChords).toBe(0);
+        expect(read.rows.filter((row) => chordOf(row) === 'C4 E4 G4')).toHaveLength(1);
+    });
+
+    it('keeps both chords and the realization in that order under every ranking', () => {
+        for (const sortColumn of ['deviation', 'complexity', 'cycle'] as const) {
+            const { rows } = reading(supermajorSeventh, onNineteen, {
+                type: 'setSortColumn',
+                sortColumn,
+            });
+
+            expect(rows.slice(0, 3).map((row) => row.kind)).toEqual([
+                'nearestSemitone',
+                'nearestQuarterTone',
+                'onTheTabsScale',
+            ]);
+            expect(rows.slice(3).every((row) => row.kind === 'ratio')).toBe(true);
+        }
+    });
+
+    it('lists nothing on a scale while the divisions box is empty', () => {
+        const read = reading(supermajorSeventh);
+
+        expect(read.headOfTheTable.scaleChords).toBe(0);
+        expect(scaleRowsOf(read)).toEqual([]);
+    });
+
+    it('gives no such chord to a chord standing below the lowest named octave', () => {
+        const read = reading(
+            { type: 'setReferenceText', referenceText: '8Hz' },
+            { type: 'setChordText', chordText: '0, 400' },
+        );
+
+        expect(read.headOfTheTable).toEqual({
+            nearestSemitoneChord: false,
+            nearestQuarterToneChord: false,
+            scaleChords: 0,
+        });
+    });
+
+    it('writes the quarter tones in the letters a font without the symbols can draw', () => {
+        // The test page draws no glyph at all, so it stands for such a font.
+        expect(chordOf(reading(supermajorSeventh).rows[1])).toBe('C4 Ez4 G4 Bz4');
+    });
+});
+
 describe('holding the answers on one note of your chord', () => {
-    const held = (chordText: string, anchorNote: number | null) =>
+    const held = (chordText: string, anchorNote: number | null, ...also: Action[]) =>
         reading(
             { type: 'setChordText', chordText },
             { type: 'setAnchorNote', anchorNote },
             { type: 'setLowestNumberLimit', lowestNumberLimit: 6 },
+            ...also,
         );
 
     it('writes every ratio chord on the note it stands on, that note leading', () => {
-        const { rows, scaleChordCount } = held('0, 400, 700', 2);
-        const ratioChords = rows.slice(scaleChordCount).map(chordOf);
+        const { rows, headOfTheTable } = held('0, 400, 700', 2);
+        const ratioChords = rows.slice(rowsAtTheHead(headOfTheTable)).map(chordOf);
 
         expect(ratioChords).toContain('6:4:5@700@C4');
         expect(ratioChords.every((written) => written.endsWith('@700@C4'))).toBe(true);
     });
 
     it('leaves the chords played on the scale where they are, held on no note', () => {
-        const { rows, scaleChordCount } = held('0, 400, 700', 2);
-        expect(scaleChordCount).toBe(1);
-        expect(chordOf(rows[0])).toBe('12(0 4 7)@C4');
+        const read = held('0, 400, 700', 2, onNineteen);
+
+        expect(read.headOfTheTable.scaleChords).toBe(1);
+        expect(scaleRowsOf(read).map(chordOf)).toEqual(['19(0 6 11)@C4']);
     });
 
     it('reads the deviation of that note as nothing at all', () => {
-        const { rows, scaleChordCount } = held('0, 400, 700', 0);
+        const { rows, headOfTheTable } = held('0, 400, 700', 0);
         const majorTriad = rows
-            .slice(scaleChordCount)
+            .slice(rowsAtTheHead(headOfTheTable))
             .find((row) => wholeNumbersOf(row) === '4:5:6')!;
 
         expect(majorTriad.deviation.lowest).toBeCloseTo(-13.69, 2);
@@ -473,9 +612,9 @@ describe('holding the answers on one note of your chord', () => {
     });
 
     it('slides again once no note is named, and misses the same either side', () => {
-        const { rows, scaleChordCount } = held('0, 400, 700', null);
+        const { rows, headOfTheTable } = held('0, 400, 700', null);
         const majorTriad = rows
-            .slice(scaleChordCount)
+            .slice(rowsAtTheHead(headOfTheTable))
             .find((row) => wholeNumbersOf(row) === '4:5:6')!;
 
         expect(majorTriad.deviation.lowest).toBeCloseTo(-7.82, 2);
@@ -523,7 +662,7 @@ describe('a chord bent by the tab', () => {
     it('finds the same chords missing by the same amounts, each at a pitch moved by the bend', () => {
         const unbent = reading(inCents);
         const bent = reading(inCents, bentBy(7));
-        const ratioRows = ({ rows }: ChordsThatFit) => rows.filter((row) => !row.playedOnTheScale);
+        const ratioRows = ({ rows }: ChordsThatFit) => rows.filter((row) => row.kind === 'ratio');
 
         expect(ratioRows(bent).map(wholeNumbersOf)).toEqual(ratioRows(unbent).map(wholeNumbersOf));
         for (const [index, row] of ratioRows(bent).entries()) {
@@ -542,13 +681,15 @@ describe('a chord bent by the tab', () => {
     });
 
     it('may take other steps of the scale, the scale standing still while the chord moves', () => {
-        const onNineteen: Action[] = [
+        const onATabsScale: Action[] = [
             { type: 'setChordText', chordText: '0, 410, 700' },
-            { type: 'setDivisions', divisions: 19 },
+            onNineteen,
         ];
 
-        expect(chordOf(reading(...onNineteen).rows[0])).toBe('19(0 6 11)@C4');
-        expect(chordOf(reading(...onNineteen, bentBy(10)).rows[0])).toBe('19(0 7 11)@C4');
+        expect(scaleRowsOf(reading(...onATabsScale)).map(chordOf)).toEqual(['19(0 6 11)@C4']);
+        expect(scaleRowsOf(reading(...onATabsScale, bentBy(10))).map(chordOf)).toEqual([
+            '19(0 7 11)@C4',
+        ]);
     });
 
     it('leaves everything as it stands while the chord is unbent', () => {
@@ -575,7 +716,10 @@ describe('the concert pitch the reader sets', () => {
 
         expect(baroque.rows.map(chordOf)).toEqual(standard.rows.map(chordOf));
         baroque.rows.forEach((row, at) => {
-            expect(worstMiss(row)).toBeCloseTo(worstMiss(standard.rows[at]), 9);
+            // A chord built from note names is read at the pitch those names are written to, so it
+            // misses by the same amount to within a ten-thousandth of a cent rather than exactly.
+            const decimals = row.kind === 'ratio' ? 9 : 4;
+            expect(worstMiss(row)).toBeCloseTo(worstMiss(standard.rows[at]), decimals);
         });
     });
 

@@ -17,7 +17,6 @@ import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
 import { DEFAULT_CHORD_VOLUME, LONGEST_GLIDE_MS, NO_GLIDE_MS } from '../lib/chordPlayer';
-import type { NameGrid } from '../lib/pitchNames';
 import { isSound } from '../lib/sounds';
 import {
     DEFAULT_ANCHOR_NOTE,
@@ -25,7 +24,6 @@ import {
     NO_BEND,
     DEFAULT_CONCERT_PITCH_HZ,
     DEFAULT_DECIMALS,
-    DEFAULT_NEAREST_NAMES,
     DEFAULT_RESULT_COUNT,
     HIGHEST_CONCERT_PITCH_HZ,
     LOWEST_CONCERT_PITCH_HZ,
@@ -33,12 +31,12 @@ import {
     FEWEST_RESULTS,
     MOST_DECIMALS,
     MOST_RESULTS,
-    DEFAULT_DIVISIONS,
     FASTEST_BEATS_PER_MINUTE,
     SLOWEST_BEATS_PER_MINUTE,
     LONGEST_WAVEFORM_WINDOW_SECONDS,
     SHORTEST_WAVEFORM_WINDOW_SECONDS,
 } from './reducer';
+import { LISTS_THE_NEAREST_GRID_CHORDS } from './reducer';
 import { wouldKeep } from './fieldEntry';
 import type { AppState, ChordTab, EnteredChord, FieldName, SortColumn } from './rememberedState';
 
@@ -55,7 +53,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 27;
+export const FORMAT_VERSION = 28;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -267,7 +265,7 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             ...(asRecord(document.project) ?? {}),
             results: {
                 ...(asRecord(asRecord(document.project)?.results) ?? {}),
-                nearestNames: DEFAULT_NEAREST_NAMES,
+                nearestNames: SPELLING_VERSION_23_TABS_TAKE,
             },
         },
     }),
@@ -309,13 +307,28 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             search: { ...(asRecord(tab.search) ?? {}), limitAtMost: null },
         })),
     }),
-    // Version 3 knew no scale, so a tab carried forward from it takes the usual twelve.
+    // Version 27 reached the chords of the nearest semitones and quarter tones by dividing the
+    // octave in twelve or in twenty-four, and spelled the answers in letters in a column. Both
+    // chords now head the table on being asked for, so a project carried forward asks for both, and
+    // every tab that held 12 or 24 divisions is emptied rather than listing those pitches twice. A
+    // tab holding divisions no box would keep is left exactly as it stands, so the reader still
+    // turns that project down.
+    27: (document) => ({
+        ...document,
+        version: 28,
+        project: {
+            ...withEachTab(document.project, withTheDivisionsTheGridChordsSupersede),
+            results: withoutTheSpellingColumn(asRecord(asRecord(document.project)?.results)),
+        },
+    }),
+    // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
+    // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
         ...document,
         version: 4,
         project: withEachTab(document.project, (tab) => ({
             ...tab,
-            search: { ...(asRecord(tab.search) ?? {}), divisions: DEFAULT_DIVISIONS },
+            search: { ...(asRecord(tab.search) ?? {}), divisions: DIVISIONS_VERSION_3_TABS_TAKE },
         })),
     }),
 };
@@ -346,7 +359,8 @@ export function writeProject(state: AppState): JsonObject {
                 decimals: state.decimals,
                 count: state.resultCount,
                 anchorInBaseNoteField: state.anchorInBaseNoteField,
-                nearestNames: state.nearestNames,
+                listsTheNearestSemitoneChord: state.listsTheNearestSemitoneChord,
+                listsTheNearestQuarterToneChord: state.listsTheNearestQuarterToneChord,
             },
         },
     };
@@ -524,6 +538,48 @@ function withTheLowestNumberLimitBroughtDown(tab: JsonObject): JsonObject {
             ...search,
             lowestNumberLimit: Math.min(held, HIGHEST_LOWEST_NUMBER_LIMIT_CARRIED_FORWARD),
         },
+    };
+}
+
+/**
+ * The grid a project carried forward into version 23 was spelled in letters on.
+ *
+ * The spelling was dropped again later, so the number stands here as the release that wrote the step
+ * wrote it rather than being read off anything the app holds today.
+ */
+const SPELLING_VERSION_23_TABS_TAKE = 12;
+
+/**
+ * Divisions of the octave a tab carried forward from version 3 takes.
+ *
+ * Every tab divided its octave in twelve at the time, so the number is written here rather than read
+ * off what a tab opens with today: what an old step does is settled by the release that wrote it.
+ */
+const DIVISIONS_VERSION_3_TABS_TAKE = 12;
+
+/**
+ * Divisions of the octave the chords of the nearest semitones and quarter tones stand in place of.
+ *
+ * These two were how a reader reached those chords, so a tab holding either is emptied and reaches
+ * them by the checkboxes instead.
+ */
+const DIVISIONS_THE_GRID_CHORDS_SUPERSEDE = [12, 24];
+
+/** A tab with the divisions the nearest-grid chords supersede emptied, and every other kept. */
+function withTheDivisionsTheGridChordsSupersede(tab: JsonObject): JsonObject {
+    const search = asRecord(tab.search) ?? {};
+    const held = search.divisions;
+    if (!isFiniteNumber(held) || !DIVISIONS_THE_GRID_CHORDS_SUPERSEDE.includes(held)) return tab;
+    return { ...tab, search: { ...search, divisions: null } };
+}
+
+/** A project's results settings asking for both nearest-grid chords, with the spelling dropped. */
+function withoutTheSpellingColumn(results: JsonObject | null): JsonObject {
+    const { nearestNames: _spelledInLetters, ...kept } = results ?? {};
+    return {
+        ...kept,
+        listsTheNearestSemitoneChord: LISTS_THE_NEAREST_GRID_CHORDS,
+        listsTheNearestQuarterToneChord: LISTS_THE_NEAREST_GRID_CHORDS,
     };
 }
 
@@ -892,14 +948,17 @@ const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
 
 /** Whether a saved spelling grid is one of the two on offer, or no spelling at all. */
-const isNearestNames = (value: unknown): value is NameGrid | null =>
-    value === null || value === 12 || value === 24;
-
 /** Whether a saved anchor note names a place in a chord, or no note at all. */
 const isAnchorNote = (value: unknown): value is number | null =>
     value === null || (isFiniteNumber(value) && Number.isInteger(value) && value >= 0);
 
 /** Whether a saved number is one its own field would keep, so a project cannot hold what typing cannot. */
+/**
+ * How finely a saved tab divides its octave: not at all, or a number the box itself would keep.
+ */
+const isDivisions = (value: unknown): value is number | null =>
+    value === null || isKeptByItsField('divisions', value);
+
 /**
  * The highest limit a saved tab bounds its ratio chords by: nothing at all, or a number the box
  * itself would keep.
@@ -991,7 +1050,12 @@ function readState(value: unknown): AppState | null {
         return null;
     }
 
-    if (!isNearestNames(results.nearestNames)) return null;
+    if (
+        typeof results.listsTheNearestSemitoneChord !== 'boolean' ||
+        typeof results.listsTheNearestQuarterToneChord !== 'boolean'
+    ) {
+        return null;
+    }
 
     const tuning = asRecord(project.tuning);
     if (
@@ -1036,7 +1100,8 @@ function readState(value: unknown): AppState | null {
         concertPitchHz: tuning.concertPitchHz,
         resultCount: results.count,
         anchorInBaseNoteField: results.anchorInBaseNoteField,
-        nearestNames: results.nearestNames,
+        listsTheNearestSemitoneChord: results.listsTheNearestSemitoneChord,
+        listsTheNearestQuarterToneChord: results.listsTheNearestQuarterToneChord,
         playOnTabChange: playback.playOnTabChange,
         soundFollowsTheField: playback.soundFollowsTheField,
         beatsPerMinute: playback.beatsPerMinute,
@@ -1076,7 +1141,7 @@ function readTab(value: unknown): ChordTab | null {
         !isKeptByItsField('lowestNumberLimit', search.lowestNumberLimit) ||
         !isLimitAtMost(search.limitAtMost) ||
         !isKeptByItsField('toleranceCents', search.toleranceCents) ||
-        !isKeptByItsField('divisions', search.divisions) ||
+        !isDivisions(search.divisions) ||
         !isAnchorNote(search.anchorNote)
     ) {
         return null;

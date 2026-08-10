@@ -25,6 +25,9 @@ export const LIMIT_AT_MOST = { lowest: 2, highest: 512 };
 
 /** What an empty highest-limit box holds, that box being empty exactly while no limit is set. */
 export const NO_LIMIT_AT_MOST = '';
+
+/** What an empty divisions box holds, that box being empty exactly while the tab has no scale. */
+export const NO_DIVISIONS = '';
 const DIVISIONS = { lowest: 1, highest: 1200 };
 const TOLERANCE = { lowest: 0, highest: 100 };
 
@@ -73,8 +76,16 @@ export const FIELD_ENTRIES: Record<FieldName, FieldEntry> = {
         range: LIMIT_AT_MOST,
     },
     divisions: {
-        readTyped: wholeNumberIn(DIVISIONS.lowest, DIVISIONS.highest),
-        keptBy: (kept) => ({ type: 'setDivisions', divisions: Number(kept) }),
+        // Nothing typed is a setting of its own rather than an entry the box cannot keep: an empty
+        // box offers no chord on a scale.
+        readTyped: (typed) =>
+            typed.trim() === NO_DIVISIONS
+                ? NO_DIVISIONS
+                : wholeNumberIn(DIVISIONS.lowest, DIVISIONS.highest)(typed),
+        keptBy: (kept) => ({
+            type: 'setDivisions',
+            divisions: kept === NO_DIVISIONS ? null : Number(kept),
+        }),
         range: DIVISIONS,
     },
     toleranceCents: {

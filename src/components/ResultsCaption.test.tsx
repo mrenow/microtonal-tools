@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { HeadOfTheTable } from '../lib/chordRow';
 import type { Candidate, SearchResult } from '../lib/findChordRatios';
 import type { SortColumn } from '../store/rememberedState';
 import { ResultsCaption } from './ResultsCaption';
@@ -27,8 +28,16 @@ const searchFinding = ({
         tooWideToSearch,
     }) as SearchResult;
 
+/** A table headed by nothing but the ratio chords the search found. */
+const NOTHING_ABOVE_THE_RATIO_CHORDS: HeadOfTheTable = {
+    nearestSemitoneChord: false,
+    nearestQuarterToneChord: false,
+    scaleChords: 0,
+};
+
 type CaptionState = {
-    scaleChordCount?: number;
+    headOfTheTable?: Partial<HeadOfTheTable>;
+    divisions?: number | null;
     search?: SearchResult | null;
     sortColumn?: SortColumn;
     plotFull?: boolean;
@@ -37,7 +46,8 @@ type CaptionState = {
 
 /** What the line under Chords that fit reads, for one state of the search. */
 function captionOver({
-    scaleChordCount = 0,
+    headOfTheTable = {},
+    divisions = 12,
     search = null,
     sortColumn = 'deviation',
     plotFull = false,
@@ -45,8 +55,8 @@ function captionOver({
 }: CaptionState = {}): HTMLElement {
     render(
         <ResultsCaption
-            scaleChordCount={scaleChordCount}
-            divisions={12}
+            headOfTheTable={{ ...NOTHING_ABOVE_THE_RATIO_CHORDS, ...headOfTheTable }}
+            divisions={divisions}
             search={search}
             sortColumn={sortColumn}
             plotFull={plotFull}
@@ -59,7 +69,7 @@ function captionOver({
 describe('what the line under Chords that fit counts', () => {
     it('names the chords on the scale before any ratio chord', () => {
         const caption = captionOver({
-            scaleChordCount: 12,
+            headOfTheTable: { scaleChords: 12 },
             search: searchFinding({ ratioChords: 40 }),
         });
 
@@ -111,10 +121,52 @@ describe('what the line under Chords that fit counts', () => {
     });
 });
 
+describe('what the line says of the chords the search did not find', () => {
+    it('names each one in turn, in the order they stand', () => {
+        const caption = captionOver({
+            headOfTheTable: {
+                nearestSemitoneChord: true,
+                nearestQuarterToneChord: true,
+                scaleChords: 1,
+            },
+            divisions: 19,
+            search: searchFinding({ ratioChords: 40 }),
+        });
+
+        expect(caption.textContent).toBe(
+            'the nearest semitone chord, the nearest quarter-tone chord, 1 on 19-EDO, then the 40' +
+                ' closest ratio chords that fit.',
+        );
+    });
+
+    it('names only the chords that are listed', () => {
+        const caption = captionOver({
+            headOfTheTable: { nearestQuarterToneChord: true },
+            search: searchFinding({ ratioChords: 40 }),
+        });
+
+        expect(caption.textContent).toBe(
+            'the nearest quarter-tone chord, then the 40 closest ratio chords that fit.',
+        );
+    });
+
+    it('says nothing of a scale where the divisions box is empty', () => {
+        const caption = captionOver({
+            headOfTheTable: { nearestSemitoneChord: true },
+            divisions: null,
+            search: searchFinding({ ratioChords: 40 }),
+        });
+
+        expect(caption.textContent).toBe(
+            'the nearest semitone chord, then the 40 closest ratio chords that fit.',
+        );
+    });
+});
+
 describe('what the search did not finish, in the same line', () => {
     it('says the search stopped at its work limit, after the counts', () => {
         const caption = captionOver({
-            scaleChordCount: 12,
+            headOfTheTable: { scaleChords: 12 },
             search: searchFinding({ ratioChords: 40, stoppedAtWorkLimit: true }),
         });
 
@@ -136,7 +188,7 @@ describe('what the search did not finish, in the same line', () => {
 describe('a chord too wide to search, in the same line', () => {
     it('says the chord is too wide and what to change, after the counts', () => {
         const caption = captionOver({
-            scaleChordCount: 1,
+            headOfTheTable: { scaleChords: 1 },
             search: searchFinding({ tooWideToSearch: true }),
         });
 

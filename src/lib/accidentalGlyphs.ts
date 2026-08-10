@@ -19,12 +19,20 @@ function canRenderGlyph(glyph: string): boolean {
     return glyphWidth > 0 && Math.abs(glyphWidth - missingWidth) > 0.01;
 }
 
+/** What the fonts on this page were found to draw, kept once it has been asked. */
+let styleThisBrowserDraws: AccidentalStyle | null = null;
+
 /**
  * Which spelling of note names this browser can show.
  *
  * The quarter-tone symbols sit in a Unicode block many system fonts skip, so a font that cannot
  * draw them gets the letters you would type instead of a row of boxes.
+ *
+ * The answer is worked out on the first call and held, the fonts a page has not changing while it is
+ * open, so every name on the page is spelled the one way.
  */
 export function supportedAccidentalStyle(): AccidentalStyle {
-    return canRenderGlyph(HALF_SHARP) && canRenderGlyph(HALF_FLAT) ? 'symbol' : 'typed';
+    styleThisBrowserDraws ??=
+        canRenderGlyph(HALF_SHARP) && canRenderGlyph(HALF_FLAT) ? 'symbol' : 'typed';
+    return styleThisBrowserDraws;
 }

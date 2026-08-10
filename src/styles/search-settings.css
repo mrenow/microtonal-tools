@@ -1,4 +1,4 @@
-/* How wide a net the search casts, beside the results it narrows */
+/* How wide a net the search casts, and what heads the results, beside the results themselves */
 
 .results__head {
   display: flex;
@@ -13,4 +13,35 @@
   flex-wrap: wrap;
   gap: 16px;
   align-items: flex-end;
+}
+
+/* The search settings and the pair of nearest-grid chords, side by side at the head's right, dropping
+   onto a line of their own once the window is too narrow to hold them beside the heading. */
+.results__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-end;
+  margin-left: auto;
+}
+
+/* The two chords the table may be headed by, one above the other at the head's right, so the pair
+   takes one control's width and stands shorter than a labelled field. */
+.nearest-chords {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nearest-chords__setting {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.nearest-chords__setting input {
+  accent-color: var(--series-1);
 }

@@ -9,6 +9,7 @@ import { CloseTabButton } from './components/CloseTabButton';
 import { HelpMenu } from './components/HelpMenu';
 import { ProjectMenu } from './components/ProjectMenu';
 import { ProjectWord } from './components/ProjectWord';
+import { NearestChords } from './components/NearestChords';
 import { ResultsCaption } from './components/ResultsCaption';
 import { SettingsMenu } from './components/SettingsMenu';
 import { SearchSettings } from './components/SearchSettings';
@@ -63,7 +64,7 @@ export default function App() {
         noteCents,
         yourFrequencies,
         rows,
-        scaleChordCount,
+        headOfTheTable,
         search,
         heldOn,
         entries,
@@ -288,14 +289,17 @@ export default function App() {
             <section className="card results">
                 <div className="results__head">
                     <h2>Chords that fit</h2>
-                    <SearchSettings
-                        noteNames={yourNotes.map((note) =>
-                            showChord.written(note.written.display, reference.hz),
-                        )}
-                    />
+                    <div className="results__controls">
+                        <SearchSettings
+                            noteNames={yourNotes.map((note) =>
+                                showChord.written(note.written.display, reference.hz),
+                            )}
+                        />
+                        <NearestChords />
+                    </div>
                 </div>
                 <ResultsCaption
-                    scaleChordCount={scaleChordCount}
+                    headOfTheTable={headOfTheTable}
                     divisions={tab.divisions}
                     limitAtMost={tab.limitAtMost}
                     search={search}

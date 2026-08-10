@@ -107,13 +107,3 @@ tbody tr.scale-row:last-of-type td {
   flex: none;
   background: var(--baseline);
 }
-
-/* The chords that fit, spelled as letter names on the nearest grid: text, so it reads from the left. */
-
-.nearest-names {
-  text-align: left;
-}
-
-td.nearest-names {
-  font-family: var(--mono);
-}

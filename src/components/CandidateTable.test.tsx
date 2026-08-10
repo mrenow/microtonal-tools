@@ -1,12 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { useReducer } from 'react';
 import { describe, expect, it } from 'vitest';
+import { centsToHz } from '../lib/cents';
 import {
+    nearestGridChordRow,
     ratioChordRow,
     scaleChordRow as scaleChordRowAgainst,
     type ChordRow,
 } from '../lib/chordRow';
 import { findChordRatios } from '../lib/findChordRatios';
+import { nearestGridChord } from '../lib/nearestGridChord';
+import { SEMITONES } from '../lib/pitchNames';
 import { fitChordInScale } from '../lib/scaleFit';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import type { Action } from '../store/rememberedState';
@@ -20,12 +24,40 @@ const C4 = 261.6255653005986;
 /** What the note name A4 stands at while these tests read and write note names. */
 const CONCERT_PITCH_HZ = 440;
 const JUST_TRIAD = [0, 386.31, 701.96];
+const SUPERMAJOR_SEVENTH = [0, 435, 702, 1137];
 
 /** The just major triad as the given divisions of the octave play it, counted from C4. */
 const rowOnTheScale = (divisions: number, noteCents = JUST_TRIAD): ChordRow => {
     const [fit] = fitChordInScale(noteCents, divisions, C4);
     return scaleChordRowAgainst(fit, C4, CONCERT_PITCH_HZ, 'C4');
 };
+
+/** The chord of whole numbers the search answers the supermajor seventh with. */
+const supermajorSeventhRow = (): ChordRow => {
+    const [candidate] = findChordRatios(SUPERMAJOR_SEVENTH, {
+        lowestNumberLimit: 32,
+        limitAtMost: null,
+        toleranceCents: 25,
+        referenceHz: C4,
+        resultCount: 1,
+        rankBy: 'deviation',
+        anchorNote: null,
+    }).candidates;
+    return ratioChordRow(candidate, SUPERMAJOR_SEVENTH, C4, CONCERT_PITCH_HZ, null);
+};
+
+/** The chord of the semitones nearest the supermajor seventh, counted from C4. */
+const nearestSemitoneChordRow = (): ChordRow =>
+    nearestGridChordRow(
+        nearestGridChord(
+            SUPERMAJOR_SEVENTH.map((cents) => centsToHz(cents, C4)),
+            SEMITONES,
+            CONCERT_PITCH_HZ,
+        )!,
+        'nearestSemitone',
+        C4,
+        CONCERT_PITCH_HZ,
+    )!;
 
 function tableListing(rows: ChordRow[], ...actions: Action[]) {
     function Page() {
@@ -85,85 +117,28 @@ describe('the Chord column of the results table', () => {
         ).not.toBe(null);
     });
 
-    it('shades the rows played on the scale and leaves the ratio chords plain', () => {
-        tableListing([rowOnTheScale(19)]);
+    it('shades every chord the search did not find and leaves the ratio chords plain', () => {
+        tableListing([rowOnTheScale(19), nearestSemitoneChordRow(), supermajorSeventhRow()]);
 
-        expect(document.querySelectorAll('tbody tr.scale-row')).toHaveLength(1);
+        expect(document.querySelectorAll('tbody tr.scale-row')).toHaveLength(2);
     });
 });
 
-describe('the nearest-names column of the results table', () => {
-    const SUPERMAJOR_SEVENTH = [0, 435, 702, 1137];
+describe('a chord of the nearest named pitches in the results table', () => {
+    it('draws its own letters, with nothing in the columns read off whole numbers', () => {
+        tableListing([nearestSemitoneChordRow()]);
+        const cells = [...document.querySelectorAll('tbody td')].map((cell) => cell.textContent);
 
-    /** The chord of whole numbers the search answers the supermajor seventh with. */
-    const supermajorSeventhRow = (): ChordRow => {
-        const [candidate] = findChordRatios(SUPERMAJOR_SEVENTH, {
-            lowestNumberLimit: 32,
-            limitAtMost: null,
-            toleranceCents: 25,
-            referenceHz: C4,
-            resultCount: 1,
-            rankBy: 'deviation',
-            anchorNote: null,
-        }).candidates;
-        return ratioChordRow(candidate, SUPERMAJOR_SEVENTH, C4, CONCERT_PITCH_HZ, null);
-    };
-
-    const columnNames = () =>
-        [...document.querySelectorAll('thead th')].map((cell) => cell.textContent);
-
-    const spellings = () =>
-        [...document.querySelectorAll('td.nearest-names')].map((cell) => cell.textContent);
-
-    it('stands after the chord itself, headed by the grid in force', () => {
-        tableListing([supermajorSeventhRow()]);
-
-        expect(columnNames()[2]).toBe('Nearest 12-tone');
+        expect(document.querySelector('.chord-cell__name')?.textContent).toBe('C4 E4 G4 B4');
+        expect(cells.filter((text) => text === '—')).toHaveLength(3);
     });
 
-    it('spells every chord in the table, the scale rows and the ratio chords alike', () => {
-        tableListing([rowOnTheScale(19), supermajorSeventhRow()]);
+    it('quotes those letters where the row says what playing it does', () => {
+        tableListing([nearestSemitoneChordRow()]);
 
-        expect(spellings()).toEqual(['C4 E4 G4', 'C4 E4 G4 B4']);
-    });
-
-    it('spells the same chord however the base note is written', () => {
-        const [fit] = fitChordInScale(JUST_TRIAD, 12, C4);
-        tableListing([scaleChordRowAgainst(fit, C4, CONCERT_PITCH_HZ, '261.625565Hz')]);
-        expect(spellings()).toEqual(['C4 E4 G4']);
-    });
-
-    it('follows the grid in its header and in what it spells', () => {
-        tableListing([supermajorSeventhRow()], { type: 'setNearestNames', nearestNames: 24 });
-
-        expect(columnNames()[2]).toBe('Nearest 24-tone');
-        // The test page draws no glyph at all, so it stands for a font that cannot draw the
-        // quarter-tone symbols and the spelling falls back to the letters you would type.
-        expect(spellings()).toEqual(['C4 Ez4 G4 Bz4']);
-    });
-
-    it("gives the same chord with each note's distance in cents when the cell is hovered", () => {
-        tableListing([supermajorSeventhRow()]);
-
-        expect(document.querySelector('td.nearest-names')?.getAttribute('title')).toMatch(
-            /^C4\S* E4\+35\.\d+ G4\S* B4\S*$/u,
-        );
-    });
-
-    it('goes away while the setting names no grid', () => {
-        tableListing([supermajorSeventhRow()], { type: 'setNearestNames', nearestNames: null });
-
-        expect(columnNames()).not.toContain('Nearest 12-tone');
-        expect(spellings()).toEqual([]);
-    });
-
-    it('leaves the chord itself and what it is written as untouched at every grid', () => {
-        for (const nearestNames of [12, 24, null] as const) {
-            tableListing([rowOnTheScale(19)], { type: 'setNearestNames', nearestNames });
-            const named = document.querySelectorAll('.chord-cell__name');
-
-            expect(named[named.length - 1].textContent).toBe('19(0 6 11)');
-            expect(named[named.length - 1].getAttribute('title')).toBe('19(0 6 11)@C4');
-        }
+        expect(screen.queryByRole('button', { name: 'Play C4 E4 G4 B4' })).not.toBe(null);
+        expect(
+            screen.queryByRole('button', { name: 'Put C4 E4 G4 B4 in the chord field' }),
+        ).not.toBe(null);
     });
 });

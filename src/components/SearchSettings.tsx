@@ -1,5 +1,5 @@
 import { useDrafting } from '../hooks/useDrafting';
-import { FIELD_ENTRIES, NO_LIMIT_AT_MOST } from '../store/fieldEntry';
+import { FIELD_ENTRIES, NO_DIVISIONS, NO_LIMIT_AT_MOST } from '../store/fieldEntry';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { CommittedInput } from './CommittedInput';
 
@@ -13,6 +13,9 @@ const NO_NOTE = 'none';
 
 /** What the highest-limit box says while no chord is turned away for its limit. */
 const ANY_LIMIT = 'any';
+
+/** What the divisions box says while the tab offers no chord on a scale. */
+const NO_SCALE = 'none';
 
 /** Which note the answers stand on, how wide a net the search casts, and the scale it plays on. */
 export function SearchSettings({ noteNames }: SearchSettingsProps) {
@@ -52,11 +55,15 @@ export function SearchSettings({ noteNames }: SearchSettingsProps) {
                     min={FIELD_ENTRIES.divisions.range?.lowest}
                     max={FIELD_ENTRIES.divisions.range?.highest}
                     step={1}
-                    value={String(tab.divisions)}
+                    placeholder={NO_SCALE}
+                    value={tab.divisions === null ? NO_DIVISIONS : String(tab.divisions)}
                     readTyped={FIELD_ENTRIES.divisions.readTyped}
                     drafting={draftingTheDivisions}
                     onCommit={(divisions) =>
-                        dispatch({ type: 'setDivisions', divisions: Number(divisions) })
+                        dispatch({
+                            type: 'setDivisions',
+                            divisions: divisions === NO_DIVISIONS ? null : Number(divisions),
+                        })
                     }
                     data-testid="divisions"
                 />

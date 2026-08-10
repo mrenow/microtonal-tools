@@ -1,3 +1,4 @@
+import type { HeadOfTheTable } from '../lib/chordRow';
 import type { SearchResult } from '../lib/findChordRatios';
 import { MAX_PINNED } from '../lib/seriesColors';
 import type { SortColumn } from '../store/rememberedState';
@@ -33,11 +34,26 @@ function ratioChordsKept(
         : `the ${kept} ${KEPT_BY[sortColumn]} ${chords} that fit.`;
 }
 
+/**
+ * What the caption says of each chord standing above the ratio chords, in the order they stand.
+ *
+ * Empty for a table headed by no such chord, whose caption opens on the ratio chords themselves.
+ */
+function chordsAboveTheRatioChords(head: HeadOfTheTable, divisions: number | null): string[] {
+    const parts: string[] = [];
+    if (head.nearestSemitoneChord) parts.push('the nearest semitone chord');
+    if (head.nearestQuarterToneChord) parts.push('the nearest quarter-tone chord');
+    if (head.scaleChords > 0 && divisions !== null) {
+        parts.push(`${head.scaleChords} on ${divisions}-EDO`);
+    }
+    return parts;
+}
+
 type ResultsCaptionProps = {
-    /** How many chords on this tab's scale fit, which are listed before any ratio chord. */
-    scaleChordCount: number;
-    /** How many parts this tab's octave is divided into, which the scale chords are counted in. */
-    divisions: number;
+    /** What stands above the ratio chords, which the caption names in turn. */
+    headOfTheTable: HeadOfTheTable;
+    /** How many parts this tab's octave is divided into, or null while it offers no scale at all. */
+    divisions: number | null;
     /** What the search found, or null while there is nothing to search. */
     search: SearchResult | null;
     /** The column the ratio chords listed are ranked by. */
@@ -59,16 +75,17 @@ type ResultsCaptionProps = {
  * at all, so what it asks for is a narrower chord or a lower lowest number limit.
  */
 export function ResultsCaption({
-    scaleChordCount,
+    headOfTheTable,
     divisions,
     search,
     sortColumn,
     plotFull,
     limitAtMost,
 }: ResultsCaptionProps) {
+    const above = chordsAboveTheRatioChords(headOfTheTable, divisions);
     return (
         <p className="results__caption" data-testid="results-caption">
-            {scaleChordCount > 0 && `${scaleChordCount} on ${divisions}-EDO, then `}
+            {above.length > 0 && `${above.join(', ')}, then `}
             {ratioChordsKept(search, sortColumn, limitAtMost)}
             {limitAtMost !== null && search !== null && search.candidates.length === 0 && (
                 <span data-testid="limit-warning">

@@ -1,6 +1,5 @@
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
 import type { RankBy } from '../lib/findChordRatios';
-import type { NameGrid } from '../lib/pitchNames';
 
 export type TabId = string;
 
@@ -75,8 +74,11 @@ export type ChordTab = {
      * though no note were named.
      */
     anchorNote: number | null;
-    /** Steps the octave is divided into for the scale the chord is played on. */
-    divisions: number;
+    /**
+     * Steps the octave is divided into for the scale the chord is played on, or null for a tab
+     * offering no chord on a scale at all.
+     */
+    divisions: number | null;
     referenceText: string;
     /**
      * One entry per plot colour, each a chord written out in full, held until its × is pressed.
@@ -158,13 +160,15 @@ export type AppState = {
     /** How many ratio chords the search keeps, in every tab. */
     resultCount: number;
     /**
-     * Which grid the chords that fit are spelled on in letters, or null for a table without the
-     * spelling.
+     * Whether the chord of the semitones nearest the chord in the field heads the results table, in
+     * every tab.
      *
-     * The spelling is a way of reading the answers: it is read off the pitches a chord sounds at and
-     * is never what a chord is kept, keyed, or compared as, nor what any note of it is called.
+     * The chord is built from the names of the twelve-tone grid, so it stands on the concert pitch
+     * and is the nearest semitone chord wherever the base note sits.
      */
-    nearestNames: NameGrid | null;
+    listsTheNearestSemitoneChord: boolean;
+    /** Whether the chord of the quarter tones nearest the chord in the field heads the results table. */
+    listsTheNearestQuarterToneChord: boolean;
     /** Sounds a tab's chord when you move to it. */
     playOnTabChange: boolean;
     /** Re-makes the chord now sounding whenever what it sounds at changes. */
@@ -241,7 +245,8 @@ export type Action =
     | { type: 'setToleranceCents'; toleranceCents: number }
     /** Names which note of the tab's chord every ratio chord must stand on, or no note at all. */
     | { type: 'setAnchorNote'; anchorNote: number | null }
-    | { type: 'setDivisions'; divisions: number }
+    /** Says how finely this tab's octave is divided, or that it offers no chord on a scale. */
+    | { type: 'setDivisions'; divisions: number | null }
     | { type: 'setSortColumn'; sortColumn: SortColumn }
     /** Remembers the chord this tab sounds on arrival, written out in full. */
     | { type: 'setLastPlayed'; chord: string }
@@ -256,8 +261,10 @@ export type Action =
     | { type: 'setConcertPitch'; hz: number }
     | { type: 'setAnchorInBaseNoteField'; anchorInBaseNoteField: boolean }
     | { type: 'setResultCount'; resultCount: number }
-    /** Says which grid the chords that fit are spelled on in letters, or that none are. */
-    | { type: 'setNearestNames'; nearestNames: NameGrid | null }
+    /** Says whether the chord of the nearest semitones heads the results table. */
+    | { type: 'setListsTheNearestSemitoneChord'; listsTheNearestSemitoneChord: boolean }
+    /** Says whether the chord of the nearest quarter tones heads the results table. */
+    | { type: 'setListsTheNearestQuarterToneChord'; listsTheNearestQuarterToneChord: boolean }
     /** Puts a tab in front, leaving the picked-out tabs as they are. */
     | { type: 'visitTab'; id: TabId }
     | { type: 'setPlayerSettings'; player: PlayerSettings }

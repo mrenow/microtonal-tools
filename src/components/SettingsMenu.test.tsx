@@ -34,7 +34,6 @@ function openSettings(...actions: Action[]) {
     fireEvent.click(screen.getByTestId('settings'));
     return {
         concertPitch: screen.getByTestId('concert-pitch') as HTMLInputElement,
-        nearestNames: screen.getByTestId('nearest-names') as HTMLSelectElement,
     };
 }
 
@@ -84,36 +83,3 @@ describe('the pitch the note name A4 stands at', () => {
     });
 });
 
-describe('which grid the chords that fit are spelled on', () => {
-    it('opens on twelve tones', () => {
-        expect(openSettings().nearestNames.value).toBe('12');
-    });
-
-    it('offers the two grids and no spelling at all', () => {
-        const { nearestNames } = openSettings();
-        expect([...nearestNames.options].map((option) => option.textContent)).toEqual([
-            'Off',
-            '12-tone',
-            '24-tone',
-        ]);
-    });
-
-    it('keeps each of the three settings', () => {
-        const { nearestNames } = openSettings();
-
-        fireEvent.change(nearestNames, { target: { value: '24' } });
-        expect(nearestNames.value).toBe('24');
-
-        fireEvent.change(nearestNames, { target: { value: 'off' } });
-        expect(nearestNames.value).toBe('off');
-
-        fireEvent.change(nearestNames, { target: { value: '12' } });
-        expect(nearestNames.value).toBe('12');
-    });
-
-    it('shows the grid a project was opened on', () => {
-        expect(
-            openSettings({ type: 'setNearestNames', nearestNames: 24 }).nearestNames.value,
-        ).toBe('24');
-    });
-});

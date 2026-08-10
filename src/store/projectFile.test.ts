@@ -60,7 +60,7 @@ describe('writing a project', () => {
             limitAtMost: null,
             toleranceCents: 25,
             anchorNote: 0,
-            divisions: 12,
+            divisions: null,
         });
         expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6@440Hz');
         expect(tab.playback).toEqual({ chordToSound: '4:5:6@440Hz', glidesIn: true });
@@ -90,7 +90,8 @@ describe('writing a project', () => {
             decimals: 2,
             count: 40,
             anchorInBaseNoteField: false,
-            nearestNames: 12,
+            listsTheNearestSemitoneChord: true,
+            listsTheNearestQuarterToneChord: true,
         });
     });
 });
@@ -184,20 +185,39 @@ describe('reading a project back', () => {
         expect(readProject(withProject(({ tuning: _none, ...rest }) => rest))).toBeNull();
     });
 
-    it('keeps which grid the chords that fit are spelled on', () => {
-        expect(readProject(written({ ...workedOn(), nearestNames: 24 }))?.nearestNames).toBe(24);
-        expect(readProject(written({ ...workedOn(), nearestNames: null }))?.nearestNames).toBeNull();
+    it('keeps which chords the results table is headed by', () => {
+        const askingForOne = {
+            ...workedOn(),
+            listsTheNearestSemitoneChord: false,
+            listsTheNearestQuarterToneChord: true,
+        };
+        const opened = readProject(written(askingForOne));
+
+        expect(opened?.listsTheNearestSemitoneChord).toBe(false);
+        expect(opened?.listsTheNearestQuarterToneChord).toBe(true);
     });
 
-    it('turns down a project spelled on a grid the app does not offer', () => {
-        const spelledOn = (nearestNames: unknown) =>
+    it('turns down a project whose nearest-chord settings are not answers of yes or no', () => {
+        const headedBy = (listsTheNearestSemitoneChord: unknown) =>
             withProject((project) => ({
                 ...project,
-                results: { ...(project.results as JsonObject), nearestNames },
+                results: {
+                    ...(project.results as JsonObject),
+                    listsTheNearestSemitoneChord,
+                },
             }));
-        expect(readProject(spelledOn(19))).toBeNull();
-        expect(readProject(spelledOn('12-tone'))).toBeNull();
-        expect(readProject(spelledOn(undefined))).toBeNull();
+        expect(readProject(headedBy('yes'))).toBeNull();
+        expect(readProject(headedBy(12))).toBeNull();
+        expect(readProject(headedBy(undefined))).toBeNull();
+    });
+
+    it('keeps how finely each tab divides its octave, and that it divides it not at all', () => {
+        const onNineteen = {
+            ...workedOn(),
+            tabs: [{ ...workedOn().tabs[0], divisions: 19 }],
+        };
+        expect(readProject(written(onNineteen))?.tabs[0].divisions).toBe(19);
+        expect(readProject(written(workedOn()))?.tabs[0].divisions).toBeNull();
     });
 
     it('refuses a project with no tabs', () => {
@@ -382,6 +402,55 @@ describe('carrying an older project forward', () => {
         };
 
         expect(firstTabOf(held)?.pinnedChords[0]).toBe('1@440Hz');
+    });
+
+    /**
+     * Version 27 reached the chords of the nearest semitones and quarter tones by dividing the
+     * octave in twelve or in twenty-four, and spelled the answers in letters in a column.
+     */
+    const versionTwentySevenDividing = (...divisions: unknown[]): JsonObject => {
+        const document = written(workedOn());
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            version: 27,
+            project: {
+                ...project,
+                tabs: divisions.map((held, at) => ({
+                    ...tab,
+                    id: `tab-${at}`,
+                    search: { ...(tab.search as JsonObject), divisions: held },
+                })),
+                activeTabId: 'tab-0',
+                results: { ...(project.results as JsonObject), nearestNames: 24 },
+            },
+        };
+    };
+
+    const divisionsOf = (document: JsonObject) =>
+        readProject(document)?.tabs.map((tab) => tab.divisions);
+
+    it('empties every version 27 tab that divided its octave in twelve or twenty-four', () => {
+        expect(divisionsOf(versionTwentySevenDividing(12, 24))).toEqual([null, null]);
+    });
+
+    it('opens a version 27 tab on any other divisions it held', () => {
+        expect(divisionsOf(versionTwentySevenDividing(19, 31, null))).toEqual([19, 31, null]);
+    });
+
+    it('opens a version 27 project asking for both chords, with the spelling dropped', () => {
+        const opened = readProject(versionTwentySevenDividing(19));
+
+        expect(opened?.listsTheNearestSemitoneChord).toBe(true);
+        expect(opened?.listsTheNearestQuarterToneChord).toBe(true);
+        expect(opened).not.toHaveProperty('nearestNames');
+    });
+
+    it('turns down a version 27 project whose divisions no box would keep', () => {
+        for (const held of [0, 1201, 19.5, '19', true]) {
+            expect(readProject(versionTwentySevenDividing(held))).toBeNull();
+        }
     });
 
     /**
@@ -585,9 +654,13 @@ describe('carrying an older project forward', () => {
         return { ...document, project: { ...project, results } };
     };
 
-    it('opens a version 22 project spelling the chords that fit at twelve tones', () => {
-        const state = { ...workedOn(), nearestNames: 12 as const };
-        expect(readProject(versionTwentyTwo(state))).toEqual(state);
+    it('opens a version 22 project asking for both chords of the nearest named pitches', () => {
+        const state = workedOn();
+        const opened = readProject(versionTwentyTwo(state));
+
+        expect(opened?.listsTheNearestSemitoneChord).toBe(true);
+        expect(opened?.listsTheNearestQuarterToneChord).toBe(true);
+        expect(opened).toEqual(state);
     });
 
     /** Version 21 read every note name against A4 at 440 Hz, that being the only pitch it stood at. */
@@ -599,7 +672,7 @@ describe('carrying an older project forward', () => {
     };
 
     it('opens a version 21 project with A4 at 440 Hz, where every name reads as it did', () => {
-        const state = { ...workedOn(), concertPitchHz: 440, nearestNames: 12 as const };
+        const state = { ...workedOn(), concertPitchHz: 440 };
         expect(readProject(versionTwentyOne(state))).toEqual(state);
     });
 
@@ -1068,7 +1141,9 @@ describe('carrying an older project forward', () => {
         ...state,
         tabs: state.tabs.map((tab) => ({
             ...tab,
-            divisions: 12,
+            // The twelve such a tab was given is what a later step empties, those divisions being
+            // how a reader used to reach the chord of the nearest semitones.
+            divisions: null,
             bendCents: 0,
             enteredChords: tab.enteredChords.map((entry) => ({
                 chordText: entry.chordText,

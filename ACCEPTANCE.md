@@ -180,8 +180,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## A chord is offered on your scale before any ratio chord
 
-- The table of chords that fit opens with the chord as the scale plays it, above the ratio chords. **[browser]**
-- The scale is set by the divisions of the octave beside the results, and stands on the reference pitch, repeating every octave. **[test]** **[browser]**
+- The chord as the tab's scale plays it stands above the ratio chords, below the nearest semitone and quarter-tone chords where those are shown. **[test]** **[browser]**
+- The scale is set by the divisions of the octave beside the results, and stands on the reference pitch, repeating every octave. The box may be left empty — by clearing it and pressing Enter, or by clearing it and moving on — and an empty box offers no chord on a scale at all. **[test]** **[browser]**
+- A project written before the box could be emptied opens with every tab set to 12 or 24 divisions emptied, those being how a reader used to reach the nearest semitone and quarter-tone chords, and every other tab on the number it held. Typing 12 or 24 back into the box keeps it and says nothing about it; the realization it gives is listed, as one row where it names the pitches a chord already at the head of the table names, and as a row of its own where it does not — which is what a base note standing off the naming grid gives. **[test]** **[browser]**
+- A new tab opens with no divisions of the octave. **[test]**
 - Each note takes the step nearest it: the realization does not slide, since the scale is fixed against the reference pitch. **[test]**
 - A note sitting exactly halfway between two steps is as near to both, so every equally near realization is listed. **[test]** **[browser]**
 - Each realization states the steps it stands on, how far it misses at its worst either side, and the frequency its lowest note sounds at. **[browser]**
@@ -217,7 +219,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord too wide for the search to work over is declined before the search builds anything: the chord still reads, is named, is drawn, and has its notes listed on this tab's scale, and the line under Chords that fit says the chord is too wide to search and asks for its notes closer together or a lower lowest number limit. On a C4 tab `-21000, 14000` is declined at every limit the box takes, both its notes being pitches the app can work in. **[test]** **[browser]**
 - No chord whose notes a person could hear is ever declined. The widest such chord — 20 Hz to 20,000 Hz, 11,958 cents apart — calls for 574,702 whole numbers at the widest settings the fields allow, against the 1,000,000 the search will build for one chord. **[test]**
 - A search that stopped at its work limit says so in the commentary under Chords that fit, beside the lowest number limit and the tolerance it asks the reader to lower. **[test]** **[browser]** Settings the fields allow do reach this state, which the two walk-count criteria below set out: a wide chord under a Complexity ranking at the widest limit and tolerance reaches it, seen in the running app for `0, 12000` on a C4 tab at a limit of 512 and a tolerance of 100. What no longer reaches it is a chord wide enough to break the search on its own: one 16,666 cents wide at those settings reached the work limit after 13.5 seconds while this was planned, and is now declined as too wide before the search starts.
-- With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, the note every chord was held on and missed too far from, or that a chord and reference pitch are still needed.
+- With nothing listed, the table window itself carries the reason — the tolerance and limit that found nothing, the note every chord was held on and missed too far from, or that a chord and reference pitch are still needed. A chord that reads lists nothing exactly while the divisions box is empty, both nearest-chord boxes are unticked, and no ratio chord fits.
 - Results are ranked by how far a chord misses at its worst, and can be ranked instead by rising complexity or by rising cycle. The ranking is what the search keeps its results by, so changing it searches again rather than re-ordering what was already found. **[test]** **[browser]**
 - A chord's complexity is read off the lowest common multiple of its whole numbers: one, plus each prime that divides it counted as one less than itself, once for every time it divides. `4:5:6` comes to 9 and `4:5:7` to 13. **[test]**
 - A chord's limit is the largest prime any of its whole numbers is built from, shown for each chord. **[test]**
@@ -231,8 +233,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Two chords with the same lowest common multiple read the same complexity and the same cycle: the major triad, the sus chord and the minor triad all read 9 and 5.91. **[test]**
 - Results shown, in the Settings window, sets how many ratio chords are kept, from one to two hundred, and is the same in every tab. **[test]** **[browser]**
 - A chord whose whole numbers share a factor is offered in its simplest form, which the search reaches on its own from a lower starting number. **[test]**
-- A chord played on a scale has no complexity, no cycle, and no limit to give, being built from no whole numbers. **[test]**
-- The chords played on the scale keep their place at the head of the list under every ranking. **[test]**
+- A chord played on a scale, and a chord on the nearest semitone or quarter-tone grid, have no complexity, no cycle, and no limit to give, being built from no whole numbers. **[test]**
+- The chords the search did not find — the nearest semitone chord, the nearest quarter-tone chord, and the chords played on the tab's scale — keep their place at the head of the list, in that order, under every ranking. **[test]**
 - The column the results are ranked by is the same in every tab. **[test]**
 - As many chords are shown as Results shown asks for, and the caption says what they were kept by. Where the search finished without filling the list, every chord that fits is on the page and the caption says so. **[test]** **[browser]**
 - A search that reaches its work limit says so rather than stopping silently or hanging, and says that the chords shown may not be the best that fit. **[test]**
@@ -243,21 +245,21 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Entering a chord never leaves the page hanging, whatever is typed into the field: at the widest settings the fields allow and up to twenty notes, held on a note of your chord or sliding, with no limit set, the page's longest busy stretch stays under half a second under any ranking, and under a tenth of a second ranked by deviation. Asking for the most results the Settings window allows costs about half as much again, staying under a second under any ranking. A chord too wide to search is declined rather than attempted, so it costs nothing — 21 ms for `-21000, 14000`, which used to blank the page — and the widest chord that is searched, every note of it within hearing, stays under a second at the widest settings and the most results: 954 ms ranked by complexity, 71 ms ranked by deviation. **[browser]**
 - A limit costs time under a deviation ranking rather than saving it, and costs the most where the walk widens most: at the widest settings, twenty notes a semitone apart held on the top note, the page's longest busy stretch runs to about 1.3 seconds for forty results and about 2.5 seconds for two hundred, both at a limit of 17, against about two tenths and eight tenths of a second with the box empty. Every other limit measured across the box's span stays under 1.5 seconds. The page comes back on its own each time; nothing hangs. **[browser]**
 
-## Every chord that fits can be read as letter names on the nearest grid
+## The nearest semitone and quarter-tone chords head the table
 
-- **Nearest names**, in the Settings window, spells the chords that fit as letter names on the nearest twelve-tone or twenty-four-tone grid, or takes the column away. It opens on twelve tones and is the same in every tab. **[test]** **[browser]**
-- The column stands after the chord itself and its header says which grid is in force, so the setting is readable without opening the Settings window. **[test]** **[browser]**
-- Every chord in the table is spelled, the realizations on your scale and the ratio chords alike, each note taking the name nearest the pitch it sounds at, one name per note. **[test]**
-- A note lying exactly between two names takes the upper one, a spelling naming one pitch per note rather than listing every equally near neighbour. **[test]**
-- The two grids differ exactly where a note lies nearer a quarter tone than a semitone: the chord `14:18:21:27` answering `0, 435, 702, 1137` against C4 is spelled `C4 E4 G4 B4` at twelve tones and `C4 E𝄲4 G4 B𝄲4` at twenty-four. **[test]**
-- A chord's notes are spelled in the chord's own note order, so a chord written anchor-note-first is spelled anchor-note-first. **[test]**
-- The spelling is read off the pitches the chord sounds at, so it reads the same whether the base note is typed `C4` or `261.625565Hz`. **[test]**
-- Hovering a spelling gives the same chord in letters with each note's distance in cents from the pitch it is named after, in full, and that text read into the chord field sounds the chord's own frequencies. **[test]** **[browser]**
-- The spelling is never kept, keyed, compared, pinned, or handed to a field by the app: a chord is still kept and keyed as its own representation, and its notes are still named from the terms that produced them wherever they are drawn. **[test]**
-- Turning the setting off leaves the table as it stands without it. **[test]** **[browser]**
-- The spelling reads against the pitch A4 stands at, as every other name on the page does. **[test]**
-- A quarter-tone spelling shows the proper symbols where the font can draw them and falls back to the letters you would type where it cannot, as every other name on the page does. **[test]** **[browser]**
-- The reader who wants the chord on that grid rather than the spelling of it sets the divisions of the octave to 12 or 24 and takes the realization at the head of the table, which plays, pins, and goes back into the chord field. **[browser]**
+- Two checkboxes stand at the right of the Chords that fit heading, one above the other: **Nearest semitone chord** and **Nearest quarter-tone chord**. Both are ticked until the reader says otherwise, and both are the same in every tab. **[test]** **[browser]**
+- Each ticked box puts one chord at the head of the results table: every note of the chord in the field moved to the nearest pitch of the twelve-tone, or the twenty-four-tone, grid the note names stand on, written in letters. The chord `0, 435, 702, 1137` on C4 gives `C4 E4 G4 B4` and `C4 E𝄲4 G4 B𝄲4`. **[test]**
+- The grid stands on the concert pitch, not on the base note, so the chord named is the nearest semitone chord wherever the base note sits: on a base note of `C4+13` the same chord gives `C4 E4 G4 C5`, which is not the realization the divisions of the octave 12 would give, and both are listed where the box holds 12. **[test]** **[browser]**
+- The two chords stand above the chords on the tab's scale, which stand above the ratio chords, and none of the three is moved by the column the results are ranked by. **[test]**
+- Each of the two says how far it misses at its worst either side, worked out per note of the chord in the field, and says nothing in the Complexity, Cycle or Limit columns, being built from no whole numbers. On C4 the chord `0, 435, 702, 1137` reads `-37.00 - 0.00` and `-2.00 - 15.00`. **[test]** **[browser]**
+- Each plays, is drawn on the plot by clicking its row, and its control puts it back in the chord field as its own letters, which then read to the pitches it sounds. **[test]** **[browser]**
+- A chord already standing on the semitone grid names one chord on both grids, and it is listed once: `0, 400, 700` on C4 lists `C4 E4 G4` and no second row of the same pitches. **[test]** **[browser]**
+- Two notes of the chord that take one name give a chord naming that pitch twice, whose deviation still reads both notes: `0, 30` on C4 gives `C4 C4` reading `-30.00 - 0.00`. **[test]**
+- A chord with a note below the lowest pitch a name can be written for is given no such row, since a name that does not read back to the pitch it was made from would name another chord. **[test]**
+- The names carry the proper quarter-tone symbols where the font can draw them and the letters you would type where it cannot, as every other name on the page does. **[test]**
+- The commentary under Chords that fit names each part of the table in turn, so a table headed by both chords and one realization on a scale of nineteen reads *the nearest semitone chord, the nearest quarter-tone chord, 1 on 19-EDO, then the 40 closest ratio chords that fit.* **[test]** **[browser]**
+- Unticking a box takes its chord off the table and its phrase out of the commentary, leaving everything else where it stands. **[test]** **[browser]**
+- The two settings are kept with the project, and a project written before them opens with both ticked. **[test]**
 
 ## A chord may be held on one note of yours
 
@@ -697,7 +699,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A message longer than one line takes a second, and the card holding it grows by that one line for as long as it is showing. Nothing else about the page's height depends on what any message says. **[browser]**
 - Every message stands in the place it is about: what the chord field or the base note field will not read, above the chord field; what the search did not finish, in the commentary under Chords that fit; the reason nothing is listed, inside the fixed table window; the reason nothing is drawn, inside the plot; and word of the project, in the header under the Project Menu. No place on the page speaks about anything but itself. **[test]** **[browser]**
 - The results table scrolls inside a fixed window under a header that stays put. **[browser]**
-- The page is the same height whether the nearest-names column is shown or hidden, and at either grid. **[browser]**
+- The two nearest-chord checkboxes stand one above the other at the right of the Chords that fit heading, inside the card and beside the search settings, and the head of that panel is no taller than the search settings alone make it. At a window too narrow to hold both beside the heading, they drop onto a line of their own inside the card rather than anything hanging past its edge or the page scrolling sideways. **[browser]**
 - Reserved plot space is stated as a ratio of the panel's width, so it holds at any window width. **[browser]**
 - The page is the same height however many tabs exist; the strip scrolls sideways rather than wrapping. **[browser]**
 - The circle plot keeps one height whether or not anything is sounding. **[browser]**
