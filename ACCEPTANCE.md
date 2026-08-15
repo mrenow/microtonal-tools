@@ -176,7 +176,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The last tab stays open, and its close control says so rather than doing nothing silently. **[test]** **[browser]**
 - With the setting near the title turned on, arriving at a tab sounds the chord that tab sounded last, whether that was your typed chord or one of its pinned ratio chords; editing a chord you have already arrived at does not replay it. **[test]** **[browser]**
 - A tab that has sounded nothing sounds the chord in its field on arrival. **[browser]**
-- A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty; only a tab sounding its own typed chord falls silent when that field holds no chord that reads. **[test]** **[browser]**
+- A tab that sounded a chord written out in full sounds it again on arrival even while its chord field is empty. Pressing the rest hands the tab back to its own chord field, so the tab falls silent on arrival and holds its beats in silence in a run. **[test]** **[browser]**
+- Pressing a pinned rest makes it what its tab plays, so that tab is silent on arrival while its chord field still holds a chord. **[test]** **[browser]**
 - With that setting off, moving between tabs makes no sound. **[browser]**
 - Volume, sound, and how long a slide takes are shared by every tab. **[test]**
 - A new project opens with its output volume set to leave room for a large chord; a saved project opens at the volume it holds. **[test]**
@@ -401,7 +402,10 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Each pinned chord is drawn on its own notes, so a pinned chord and the chord in the field may carry different counts of notes and share the plot. **[test]** **[browser]**
 - The axis spans every note drawn, your own and every chord's, so nothing drawn falls off it. **[browser]**
 - The plot is drawn whenever there is anything to draw — the chord in the field or any pinned chord — and gives its message only when there is nothing. **[browser]**
-- A tab whose chord field is empty says it is a rest where the plot would otherwise say there is nothing to draw, and says the same in the table window in place of the reason nothing is listed. Pinned chords are still drawn. **[browser]**
+- A tab whose chord field is empty says it is a rest where the plot would otherwise say there is nothing to draw, and says the same in the table window in place of the reason nothing is listed. Pinned chords carrying notes are still drawn, and a plot with no note on it anywhere says the tab is a rest. The strip is listed either way, so the rest keeps its play control while the plot carries its message. **[browser]**
+- The pin control beside an empty chord field puts the rest on the plot on the first free colour, and reads as a minus once it is pinned. **[test]** **[browser]**
+- A pinned rest is listed in the strip as `rest` on its colour and takes that colour's row on the plot with no note drawn on it. **[browser]**
+- Putting a pinned rest into the chord field empties that field and leaves the base note alone. **[test]** **[browser]**
 - Two pinned chords are told apart by their own display texts, each carrying whatever anchor it stands on, so no chord is given a pitch it did not already say. **[test]** **[browser]**
 - A pinned chord that no slot holds carries a × in the strip that takes it off the plot. **[test]** **[browser]**
 - A pinned chord that a slot holds — the chord the field holds, the chord the tab sounds, or the chord now sounding — carries a minus instead, which takes its pin away and leaves it where its slot puts it, its colour going back to the free ones and the other pins keeping theirs. **[test]** **[browser]**
@@ -463,9 +467,14 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - With the page set to play the chord on moving tab, opening a tab sounds the chord the tab it came from sounded last, straight away. **[test]** **[browser]**
 - Every ratio chord in the results table plays, as does every pinned chord in the strip. **[browser]**
 - Your typed chord plays from two controls: the square control beside the chord field, and one at the left of the strip's first entry, which is the chord in the field. **[browser]**
-- The play control beside the chord field is unavailable while the field holds nothing to play and nothing is sounding, and stops the sound while something is. **[test]** **[browser]**
-- That control shows a stop while anything is sounding. It is grey rather than the sounding colour while what is sounding is a pinned chord or a chord of its own rather than the chord the field holds, and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit and stayed the field's chord. **[browser]**
-- The strip's first entry is the chord in the field, and carries a play control at its left, named after the notes it will sound. The entry and its control appear together whenever the field holds a chord that reads. **[test]** **[browser]**
+- The play control beside the chord field carries a rest symbol while that field is empty, in place of the play triangle and the stop square, and is pressable. Pressing it plays the rest: whatever was sounding stops, nothing starts, and the chord field becomes what the tab plays. **[test]** **[browser]**
+- The play control beside the chord field is unavailable while the field holds text that will not read and nothing is sounding, and stops the sound while something is. **[test]** **[browser]**
+- A rest is a chord with no notes: it is pressed, chosen as what a tab plays, put on the plot and taken off it as any chord is, and playing it leaves nothing sounding. **[test]** **[browser]**
+- Two rests are one chord wherever the app asks, so a rest is pinned once. **[test]**
+- Pressing the rest is a change Ctrl+Z reaches: taking it back puts back what the tab played before and leaves the sound as it is. **[test]**
+- A rest is never written into a tab's chord history. **[test]**
+- That control shows a stop while anything is sounding, save on an empty field, where it keeps the rest symbol and its plain ink. It is grey rather than the sounding colour while what is sounding is a pinned chord or a chord of its own rather than the chord the field holds, and pressing it then silences the sound. A chord edited since it started does not leave it grey while the sound is set to follow the chord field, the sound having moved with the edit and stayed the field's chord. **[browser]**
+- The strip's first entry is the chord in the field, and carries a play control at its left, named after the notes it will sound. The entry and its control appear together whenever the chord field reads, an empty field included, where the entry is named `rest` and its control carries the rest symbol. **[test]** **[browser]**
 - That control plays the field's chord straight away whatever else is sounding, as every other entry in the strip does, so a pinned chord and your own chord are flipped between in one press each way. **[browser]**
 - It shows a stop only while what is sounding is the chord the field holds, and pressing it then silences the sound. **[test]** **[browser]**
 - Pressing it is reaching for the output by hand: it stops a run through the tabs, and the tab remembers your chord as what it sounds on arrival. **[browser]**

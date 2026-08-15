@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { supportedAccidentalStyle } from '../lib/accidentalGlyphs';
 import { centsToHz } from '../lib/cents';
+import { REST } from '../lib/drawnChord';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { nearestPitchName, QUARTER_TONES, type AccidentalStyle } from '../lib/pitchNames';
@@ -9,9 +10,6 @@ import { useAppState } from '../store/useStore';
 
 /** What a tab is called while its chord will not read. */
 const NO_CHORD = 'no chord';
-
-/** What a tab is called while its chord field is empty. */
-const REST = 'rest';
 
 /**
  * Each tab named after the notes its chord spans, so the strip reads as a progression.

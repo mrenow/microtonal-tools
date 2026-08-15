@@ -79,6 +79,19 @@ describe('the chord a representation stands for', () => {
         expect(chord.baseHz).toBeCloseTo(C4, 5);
     });
 
+    it('draws the chord of no notes as what it is, standing on the reference pitch', () => {
+        for (const written of ['', '   ', ' , , ']) {
+            const rest = drawnChordOfRepresentation(written, C4)!;
+
+            expect(rest.representation).toBe('');
+            expect(rest.frequencies).toEqual([]);
+            expect(rest.centsPerNote).toEqual([]);
+            expect(rest.noteRepresentations).toEqual([]);
+            expect(rest.noteDisplayNames).toEqual([]);
+            expect(rest.baseHz).toBe(C4);
+        }
+    });
+
     it('draws a chord of three notes and a chord of five the same way', () => {
         const three = drawnChordOfRepresentation('4:5:6@261.625565Hz', C4)!;
         const five = drawnChordOfRepresentation('4:5:6:7:9@261.625565Hz', C4)!;

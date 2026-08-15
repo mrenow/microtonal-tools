@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { centsToHz } from '../lib/cents';
-import type { DrawnChord } from '../lib/drawnChord';
+import { REST, type DrawnChord } from '../lib/drawnChord';
 import type { ParsedNote } from '../lib/parseChordInput';
 import { nearestPitchName, QUARTER_TONES } from '../lib/pitchNames';
 import type { ShowNumber } from '../lib/showNumber';
@@ -33,6 +33,14 @@ type CentsPlotProps = {
     onPutInField: (text: string) => void;
     /** Rings one note, alongside whatever chord is already sounding. */
     onSoundNote: (hz: number) => void;
+    /**
+     * Why there is no note to draw, which stands where the pitch map would, or null while there is
+     * one.
+     *
+     * The strip is listed either way, so every chord the page holds keeps its play control while
+     * the plot itself has nothing on it.
+     */
+    message?: string | null;
 };
 
 const VIEW_WIDTH = 960;
@@ -107,6 +115,7 @@ export function CentsPlot({
     onUnpin,
     onPutInField,
     onSoundNote,
+    message = null,
 }: CentsPlotProps) {
     const [hover, setHover] = useState<Hover | null>(null);
     const [accidentalStyle] = useState(supportedAccidentalStyle);
@@ -167,16 +176,22 @@ export function CentsPlot({
                 ))}
             </ul>
 
-            <PitchMap
-                plotted={plotted}
-                yourChordName={yourChordName}
-                yourChordRepresentation={yourChordRepresentation}
-                yourChordIsSounding={yourChordIsSounding}
-                naming={naming}
-                lanes={lanes}
-                onHover={setHover}
-                onSoundNote={onSoundNote}
-            />
+            {message === null ? (
+                <PitchMap
+                    plotted={plotted}
+                    yourChordName={yourChordName}
+                    yourChordRepresentation={yourChordRepresentation}
+                    yourChordIsSounding={yourChordIsSounding}
+                    naming={naming}
+                    lanes={lanes}
+                    onHover={setHover}
+                    onSoundNote={onSoundNote}
+                />
+            ) : (
+                <div className="panel-slot" style={{ aspectRatio: PITCH_MAP_ASPECT }}>
+                    <p className="plot__hint">{message}</p>
+                </div>
+            )}
 
             {hover && (
                 <Tooltip
@@ -445,8 +460,10 @@ function PitchMap({
                 return (
                     <g key={chord.representation} className={sounding ? 'lane lane--sounding' : 'lane'}>
                         <text x={GUTTER - 12} y={y + 4} className="lane-label" textAnchor="end">
-                            <title>{chord.representation}</title>
-                            {naming.drawn(chord.representation)}
+                            <title>{chord.frequencies.length === 0 ? REST : chord.representation}</title>
+                            {chord.frequencies.length === 0
+                                ? REST
+                                : naming.drawn(chord.representation)}
                         </text>
                         {chord.centsPerNote.map((at, index) => {
                             const readout = noteReadout(

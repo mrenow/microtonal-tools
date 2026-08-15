@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChordInTheStrip, HeldBySlots } from '../hooks/useChordsThatFit';
+import { centsToHz } from '../lib/cents';
 import { drawnChordOfRepresentation as drawnChordOfRepresentationAgainst } from '../lib/drawnChord';
 import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
 import { MAJOR_TRIAD } from '../store/statesUnderTest';
@@ -54,7 +55,7 @@ function fieldEntry(
         chord: pinSlot >= 0 ? drawnChordOfRepresentation(representation ?? '', C4) : null,
         name: { kind: 'notes', notes: notes.map((note) => note.written) },
         soundsAs: 'your chord',
-        frequencies: [],
+        frequencies: notes.map((note) => centsToHz(note.cents, C4)),
         pinSlot,
         held: { ...HELD_BY_NOTHING, inTheField: true },
         pinRefused,
@@ -177,6 +178,39 @@ describe('pressing what a chord is written as', () => {
         expect(entry.words().getAttribute('title')).toBe(
             'C4 400@C4 700@C4 — this chord has no written form, so it cannot be put on the plot',
         );
+    });
+});
+
+describe('an entry naming no notes', () => {
+    it('is drawn as the rest, in the strip and in what the pin control offers', () => {
+        showing(fieldEntry('', { representation: '' }));
+
+        expect(document.querySelector('.strip__notation')?.textContent).toBe('rest');
+        expect(screen.queryByRole('button', { name: 'Pin rest to the plot' })).not.toBe(null);
+    });
+
+    it('carries the rest symbol on its play control, which is pressable', () => {
+        const entry = showing(fieldEntry('', { representation: '' }));
+        const play = screen.getByRole('button', { name: 'Play rest' }) as HTMLButtonElement;
+
+        expect(play.dataset.rest).toBe('true');
+        expect(play.disabled).toBe(false);
+
+        play.click();
+        expect(entry.asked).toEqual(['your chord']);
+    });
+
+    it('offers a × on a pinned rest that only the pin holds', () => {
+        const entry = showing(entryFor('', { pinSlot: 0 }));
+
+        expect(entry.unpinControl()?.textContent).toBe('×');
+        expect(entry.unpinControl()?.getAttribute('title')).toBe('Take rest off the plot');
+    });
+
+    it('offers a minus while the chord field holds the rest as well', () => {
+        const entry = showing(fieldEntry('', { representation: '', pinSlot: 0 }));
+
+        expect(entry.unpinControl()?.textContent).toBe('−');
     });
 });
 

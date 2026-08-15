@@ -4,6 +4,7 @@ import {
     chordRepresentationOf as chordRepresentationOfAgainst,
     fixedFrequenciesOf as fixedFrequenciesOfAgainst,
     frequenciesOfRepresentation as frequenciesOfRepresentationAgainst,
+    keyOfChordRepresentation as keyOfChordRepresentationAgainst,
     NO_OFFSETS,
     ratioChordRepresentation,
     readChordRepresentation as readChordRepresentationAgainst,
@@ -30,6 +31,8 @@ const chordRepresentationOf = (chordText: string, baseNoteText: string) =>
 const fixedFrequenciesOf = (text: string) => fixedFrequenciesOfAgainst(text, CONCERT_PITCH_HZ);
 const frequenciesOfRepresentation = (representation: string) =>
     frequenciesOfRepresentationAgainst(representation, CONCERT_PITCH_HZ);
+const keyOfChordRepresentation = (representation: string) =>
+    keyOfChordRepresentationAgainst(representation, CONCERT_PITCH_HZ);
 const readChordRepresentation = (representation: string) =>
     readChordRepresentationAgainst(representation, CONCERT_PITCH_HZ);
 const parseChordInput = (text: string, referenceHz: number | null, reading?: FieldReading) =>
@@ -286,6 +289,36 @@ describe('where a chord written out in full sounds', () => {
     });
 });
 
+describe('the chord of no notes', () => {
+    it('names no frequencies, which is not the same as naming none of its own', () => {
+        expect(frequenciesOfRepresentation('')).toEqual([]);
+        expect(fixedFrequenciesOf('')).toEqual([]);
+        expect(fixedFrequenciesOf('   ')).toEqual([]);
+        expect(fixedFrequenciesOf(' , , ')).toEqual([]);
+    });
+
+    it('keys as the chord of no pitches, so every way of writing it comes to one key', () => {
+        expect(keyOfChordRepresentation('')).toBe('');
+        expect(keyOfChordRepresentation('   ')).toBe('');
+        expect(keyOfChordRepresentation(' , , ')).toBe('');
+    });
+
+    it('is read as a chord holding no terms and no frequencies', () => {
+        expect(readChordRepresentation('')).toEqual({
+            kind: 'general',
+            terms: '',
+            divisions: null,
+            frequencies: [],
+        });
+    });
+
+    it('is parted from text that will not read, which has no written form and no key', () => {
+        expect(fixedFrequenciesOf('bananas')).toBeNull();
+        expect(keyOfChordRepresentation('bananas')).toBeNull();
+        expect(readChordRepresentation('bananas')).toEqual({ kind: 'other' });
+    });
+});
+
 /** Where a written form's notes sound, so a form can be read against the frequencies it was written from. */
 const soundsAt = (representation: string) => frequenciesOfRepresentation(representation)!;
 
@@ -331,9 +364,13 @@ describe('writing the chord in the field out in full', () => {
         );
     });
 
-    it('writes no form for a field holding no chord that reads', () => {
-        expect(chordRepresentationOf('', 'C4')).toBeNull();
-        expect(chordRepresentationOf('   ', 'C4')).toBeNull();
+    it('writes an empty field out as the chord of no notes, which is the empty chord text', () => {
+        expect(chordRepresentationOf('', 'C4')).toBe('');
+        expect(chordRepresentationOf('   ', 'C4')).toBe('');
+        expect(chordRepresentationOf(' , , ', 'C4')).toBe('');
+    });
+
+    it('writes no form for a field holding text that will not read', () => {
         expect(chordRepresentationOf('nonsense', 'C4')).toBeNull();
     });
 

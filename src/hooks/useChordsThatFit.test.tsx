@@ -8,7 +8,7 @@ import type { Action, AppState } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { CHORD_WITH_NO_WRITTEN_FORM } from '../lib/soundedChord';
-import { takesALane, useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
+import { drawsANote, takesALane, useChordsThatFit, type ChordsThatFit } from './useChordsThatFit';
 
 /** Reads the hook against a page set up by these actions, once the effects have settled. */
 function reading(...actions: Action[]): ChordsThatFit {
@@ -270,8 +270,11 @@ describe('the chord in the field written out in full', () => {
             .toBe('4:5:6@C4');
     });
 
-    it('withholds a written form while the field holds no chord that reads', () => {
-        expect(reading({ type: 'setChordText', chordText: '' }).yourChordRepresentation).toBeNull();
+    it('writes an empty field out as the chord of no notes', () => {
+        expect(reading({ type: 'setChordText', chordText: '' }).yourChordRepresentation).toBe('');
+    });
+
+    it('withholds a written form while the field holds text that will not read', () => {
         expect(reading({ type: 'setChordText', chordText: 'nonsense' }).yourChordRepresentation)
             .toBeNull();
     });
@@ -386,6 +389,45 @@ describe('the chords the strip lists', () => {
         expect(fit.entries[0].held.nowSounding).toBe(true);
     });
 
+    it('gives an empty chord field the first entry, carrying no notes and no written terms', () => {
+        const fit = reading({ type: 'setChordText', chordText: '' });
+
+        expect(written(fit)).toEqual(['']);
+        expect(fit.entries[0].name).toEqual({ kind: 'notes', notes: [] });
+        expect(fit.entries[0].frequencies).toEqual([]);
+        expect(fit.entries[0].held.inTheField).toBe(true);
+        expect(fit.entries[0].pinRefused).toBeNull();
+    });
+
+    it('gives a pinned rest and the empty field one entry, marked as both', () => {
+        const fit = reading({ type: 'setChordText', chordText: '' }, {
+            type: 'togglePinned',
+            chord: '',
+        });
+
+        expect(written(fit)).toEqual(['']);
+        expect(fit.entries[0].pinSlot).toBe(0);
+        expect(fit.entries[0].held.inTheField).toBe(true);
+        expect(takesALane(fit.entries[0])).toBe(true);
+        expect(drawsANote(fit.entries[0])).toBe(false);
+    });
+
+    it('lists a pinned rest beside the chord in the field, drawing a row with no note on it', () => {
+        const fit = reading(justTriad, { type: 'togglePinned', chord: '' });
+
+        expect(written(fit)).toEqual([YOUR_TRIAD, '']);
+        expect(fit.entries[1].pinSlot).toBe(0);
+        expect(fit.entries[1].chord?.frequencies).toEqual([]);
+        expect(takesALane(fit.entries[1])).toBe(true);
+        expect(drawsANote(fit.entries[1])).toBe(false);
+    });
+
+    it('lists no entry at all for a field holding text that will not read', () => {
+        const fit = reading({ type: 'setChordText', chordText: 'bananas' });
+
+        expect(written(fit)).toEqual([]);
+    });
+
     it('refuses a press on an unpinned chord while the plot holds every colour', () => {
         const filled = ['4:5:6@300Hz', '4:5:6@310Hz', '4:5:6@320Hz', '4:5:6@330Hz', '4:5:6@340Hz', '4:5:6@350Hz']
             .map((chord): Action => ({ type: 'togglePinned', chord }));
@@ -410,10 +452,23 @@ describe('putting the chord in the field on the plot', () => {
         expect(pinningTheFieldsChord).toEqual({ state: 'unpin', chord: '4:5:6@C4' });
     });
 
-    it('offers neither while the field holds no chord that reads', () => {
+    it('offers to pin the rest while the field is empty, and then to take it off', () => {
         expect(reading({ type: 'setChordText', chordText: '' }).pinningTheFieldsChord).toEqual({
-            state: 'noChord',
+            state: 'pin',
+            chord: '',
         });
+        expect(
+            reading(
+                { type: 'setChordText', chordText: '' },
+                { type: 'togglePinned', chord: '' },
+            ).pinningTheFieldsChord,
+        ).toEqual({ state: 'unpin', chord: '' });
+    });
+
+    it('offers neither while the field holds text that will not read', () => {
+        expect(
+            reading({ type: 'setChordText', chordText: 'nonsense' }).pinningTheFieldsChord,
+        ).toEqual({ state: 'noChord' });
     });
 
     it('offers neither while the plot holds as many chords as it has colours for', () => {

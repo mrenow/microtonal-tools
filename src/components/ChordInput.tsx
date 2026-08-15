@@ -13,8 +13,10 @@ type ChordInputProps = {
     sounding: boolean;
     /** True while the sound no longer matches what the field now holds. */
     stale: boolean;
-    /** True while the field holds no chord to play. */
+    /** True while the field holds text that will not read, so there is no chord to play. */
     nothingToPlay: boolean;
+    /** True while the field is empty, which is the chord with no notes. */
+    rest: boolean;
     /** What the pin control can do with the chord in the field. */
     pinning: PinningTheFieldsChord;
     /** What the chord field or the base note field will not read, or null while both read. */
@@ -37,6 +39,7 @@ export function ChordInput({
     sounding,
     stale,
     nothingToPlay,
+    rest,
     pinning,
     problem,
     onTogglePinned,
@@ -76,10 +79,11 @@ export function ChordInput({
                 <div className="field field--chord">
                     <span className="chord-field">
                         <PlayButton
-                            chord="your chord"
+                            chord={rest ? 'the rest' : 'your chord'}
                             sounding={sounding}
                             stale={stale}
                             nothingToPlay={nothingToPlay}
+                            rest={rest}
                             onToggle={onPlay}
                         />
                         <CommittedInput

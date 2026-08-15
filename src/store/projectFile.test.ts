@@ -228,6 +228,26 @@ describe('reading a project back', () => {
         expect(readProject(headedBy(undefined))).toBeNull();
     });
 
+    it('keeps a pinned rest and a rest as the chord a tab sounds on arrival', () => {
+        const resting = {
+            ...workedOn(),
+            tabs: [
+                {
+                    ...workedOn().tabs[0],
+                    pinnedChords: ['', ...Array.from({ length: 5 }, () => null)],
+                    lastPlayed: '',
+                },
+            ],
+        };
+        const document = written(resting);
+        expect(document.version).toBe(FORMAT_VERSION);
+
+        const opened = readProject(document);
+        expect(opened?.tabs[0].pinnedChords[0]).toBe('');
+        expect(opened?.tabs[0].pinnedChords[1]).toBeNull();
+        expect(opened?.tabs[0].lastPlayed).toBe('');
+    });
+
     it('keeps how finely each tab divides its octave, and that it divides it not at all', () => {
         const onNineteen = {
             ...workedOn(),

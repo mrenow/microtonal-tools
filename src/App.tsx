@@ -23,7 +23,7 @@ import { useSoundFollowsTheField } from './hooks/useSoundFollowsTheField';
 import { useSoundKeepsItsChord } from './hooks/useSoundKeepsItsChord';
 import { useSoundTabInFront } from './hooks/useSoundTabInFront';
 import { useStartChord } from './hooks/useStartChord';
-import { takesALane, useChordsThatFit } from './hooks/useChordsThatFit';
+import { drawsANote, useChordsThatFit } from './hooks/useChordsThatFit';
 import { useDisplayText } from './hooks/useDisplayText';
 import { useProjectMessage } from './hooks/useProjectMessage';
 import { useTabNames } from './hooks/useTabNames';
@@ -182,9 +182,9 @@ export default function App() {
     const chordProblem = parsed.error ?? reference.error;
 
     // The plot draws whatever there is to draw: the chord in the field, the pinned chords, and the
-    // chord this tab sounds. Only a page with none of them falls back to its message.
-    const somethingToDraw =
-        reference.hz !== null && (parsed.notes !== null || entries.some(takesALane));
+    // chord this tab sounds. A plot with no note on it anywhere falls back to its message, so a rest
+    // with nothing but rests pinned still says the tab is a rest.
+    const somethingToDraw = parsed.notes !== null || entries.some(drawsANote);
 
     // The table window carries its own empty state, so the reason nothing is listed sits where the
     // list would be.
@@ -240,11 +240,19 @@ export default function App() {
                         sounding={player.sounding !== null}
                         stale={player.sounding !== null && !soundIsYourChord}
                         nothingToPlay={yourFrequencies.length === 0}
+                        rest={parsed.rest}
                         pinning={pinningTheFieldsChord}
                         problem={chordProblem}
                         onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onPlay={() => {
                             autoplay.interrupt();
+                            // The rest is played rather than stopped from: playing a chord with no
+                            // notes is that same silence, and it also hands the tab back to its own
+                            // chord field.
+                            if (parsed.rest) {
+                                playChord(YOUR_CHORD, yourFrequencies);
+                                return;
+                            }
                             if (player.sounding !== null) {
                                 player.stop();
                                 return;
@@ -272,7 +280,9 @@ export default function App() {
 
             <section className="card">
                 <h2>Frequency comparison</h2>
-                {somethingToDraw && reference.hz !== null ? (
+                {reference.hz === null ? (
+                    <PlotPlaceholder message="Nothing to draw until the pitch reads." />
+                ) : (
                     <CentsPlot
                         yourNotes={yourNotes}
                         entries={entries}
@@ -283,12 +293,9 @@ export default function App() {
                         onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
                         onPutInField={putChordInFields}
                         onSoundNote={player.soundNote}
-                    />
-                ) : (
-                    <PlotPlaceholder
                         message={
-                            reference.hz === null
-                                ? 'Nothing to draw until the pitch reads.'
+                            somethingToDraw
+                                ? null
                                 : parsed.rest
                                   ? 'This tab is a rest.'
                                   : 'Nothing to draw until a chord reads or one is pinned.'

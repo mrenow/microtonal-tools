@@ -43,10 +43,24 @@ describe('whether two chords are the same chord', () => {
         expect(sameChord('11:16@311.126984Hz', '11+10:16@311.126984Hz')).toBe(false);
     });
 
-    it('reads text naming no chord as the same chord as nothing, itself included', () => {
+    it('reads text that will not read as the same chord as nothing, itself included', () => {
         expect(sameChord('4:5:6', '4:5:6')).toBe(false);
         expect(sameChord('nonsense', 'nonsense')).toBe(false);
+        expect(sameChord('bananas', 'bananas')).toBe(false);
         expect(sameChord('your chord', 'your chord')).toBe(false);
+    });
+
+    it('reads two chords of no notes as one chord, however each of them is written', () => {
+        expect(sameChord('', '')).toBe(true);
+        expect(sameChord('', '   ')).toBe(true);
+        expect(sameChord('', ' , , ')).toBe(true);
+    });
+
+    it('parts a chord of no notes from a chord of notes, and from text that will not read', () => {
+        expect(sameChord('', '4:5:6@C4')).toBe(false);
+        expect(sameChord('4:5:6@C4', '')).toBe(false);
+        expect(sameChord('', 'bananas')).toBe(false);
+        expect(sameChord('', 'your chord')).toBe(false);
     });
 
     it('is reflexive, symmetric and transitive over chords written several ways', () => {

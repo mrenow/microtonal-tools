@@ -435,6 +435,10 @@ describe('the record of chords entered', () => {
         expect(entered(entering('0, 700', '0, 400', '0, 700'))).toEqual(['0 400', '0 700']);
     });
 
+    it('leaves the rest out, the record holding what was written as a chord of notes', () => {
+        expect(entered(entering('0, 700', '', '   '))).toEqual(['0 700']);
+    });
+
     it('drops the oldest entries past its limit', () => {
         const state = entering(...Array.from({ length: 50 }, (_unused, index) => `0, ${index + 1}`));
         const record = chordsOf(state);
@@ -451,6 +455,31 @@ describe('pinned chords', () => {
 
         const unpinned = apply(pinned, { type: 'togglePinned', chord: MAJOR_TRIAD });
         expect(activeTabOf(unpinned).pinnedChords[0]).toBeNull();
+    });
+
+    it('pins the rest into the first free colour and takes it off on a second toggle', () => {
+        const pinned = apply(initialState(), { type: 'togglePinned', chord: '' });
+        expect(activeTabOf(pinned).pinnedChords[0]).toBe('');
+
+        const unpinned = apply(pinned, { type: 'togglePinned', chord: '' });
+        expect(activeTabOf(unpinned).pinnedChords[0]).toBeNull();
+    });
+
+    it('holds the rest once, and leaves the colours behind it free', () => {
+        const twice = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '' },
+            { type: 'togglePinned', chord: '   ' },
+        );
+        expect(activeTabOf(twice).pinnedChords[0]).toBeNull();
+
+        const beside = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '' },
+            { type: 'togglePinned', chord: MAJOR_TRIAD },
+        );
+        expect(activeTabOf(beside).pinnedChords[0]).toBe('');
+        expect(activeTabOf(beside).pinnedChords[1]).toBe(MAJOR_TRIAD);
     });
 
     it('holds the same chord once, however it was written', () => {
@@ -746,6 +775,25 @@ describe('the chord a tab last sounded', () => {
 
     it('is empty on the first tab of a first visit', () => {
         expect(activeTabOf(initialState()).lastPlayed).toBeNull();
+    });
+
+    it('records the rest, as playing any chord is recorded', () => {
+        const state = apply(
+            initialState(),
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+            { type: 'setLastPlayed', chord: 'your chord' },
+        );
+        expect(activeTabOf(state).lastPlayed).toBe('your chord');
+    });
+
+    it('records a pinned rest, so a tab holding a chord is still silent on arrival', () => {
+        const state = apply(
+            initialState(),
+            { type: 'togglePinned', chord: '' },
+            { type: 'setLastPlayed', chord: '' },
+        );
+        expect(activeTabOf(state).lastPlayed).toBe('');
+        expect(activeTabOf(state).chordText).not.toBe('');
     });
 
     it('is carried into a twin, so a twin sounds what the tab it came from sounded', () => {
