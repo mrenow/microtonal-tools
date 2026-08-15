@@ -19,6 +19,19 @@ export type EnteredChord = {
     referenceText: string;
 };
 
+/**
+ * How a tab's chord ends where another chord follows it.
+ *
+ * `glide out` keeps the notes sounding and travels them to the chord that follows, so the reader
+ * hears one phrase carry on. `stop` lets that chord strike fresh, which is how a phrase is heard to
+ * begin again. Where no chord follows, the sound fades over the one length every chord fades over,
+ * whatever the ending says.
+ */
+export type TabEnding = 'glide out' | 'stop';
+
+/** Every ending a tab may be set to, in the order the picker offers them. */
+export const TAB_ENDINGS: TabEnding[] = ['glide out', 'stop'];
+
 /** Everything one chord tab remembers while other tabs are in front. */
 export type ChordTab = {
     id: TabId;
@@ -26,13 +39,8 @@ export type ChordTab = {
     name: string | null;
     /** Beats this tab is held for while the tabs play in turn, as the reader wrote the count. */
     beats: string;
-    /**
-     * Whether this tab's chord slides in from whatever was sounding before it.
-     *
-     * A tab that does not glide in is struck fresh however long a slide is set to take, which is how
-     * a phrase in a run through the tabs is heard to begin again.
-     */
-    glidesIn: boolean;
+    /** How this tab's chord ends when another chord follows it. */
+    ending: TabEnding;
     /**
      * How loud each note of this tab's chord stands against the others, in the order the chord's
      * terms are written.
@@ -241,8 +249,8 @@ export type Action =
     /** Names the tab in front, or hands it back to the chord in it. */
     | { type: 'setTabName'; name: string | null }
     | { type: 'setBeats'; beats: string }
-    /** Says whether this tab's chord slides in from whatever was sounding before it. */
-    | { type: 'setGlidesIn'; glidesIn: boolean }
+    /** Says how this tab's chord ends when another chord follows it. */
+    | { type: 'setEnding'; ending: TabEnding }
     | { type: 'setNoteVolume'; note: number; volume: number }
     | { type: 'setChordVolume'; chordVolume: number }
     /** Moves every note of this tab's chord by this many cents, once each note's pitch is worked out. */

@@ -42,28 +42,30 @@ const workedInEveryWay = (): AppState =>
         { type: 'setNoteVolume', note: 1, volume: 0.8 },
         { type: 'setChordVolume', chordVolume: 0.7 },
         { type: 'setBendCents', bendCents: -3.5 },
-        { type: 'setGlidesIn', glidesIn: false },
+        { type: 'setEnding', ending: 'stop' },
         { type: 'togglePinned', chord: MAJOR_TRIAD },
         { type: 'setLastPlayed', chord: MAJOR_TRIAD },
         { type: 'setTabColor', colorSlot: 2 },
         { type: 'setTabName', name: 'verse' },
     );
 
-describe('whether a tab glides in from whatever was sounding before it', () => {
-    it('opens every tab gliding in', () => {
-        expect(activeTabOf(initialState()).glidesIn).toBe(true);
-        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).glidesIn).toBe(true);
+describe("how a tab's chord ends when another chord follows it", () => {
+    it('opens every tab gliding out', () => {
+        expect(activeTabOf(initialState()).ending).toBe('glide out');
+        expect(activeTabOf(apply(initialState(), { type: 'addTab' })).ending).toBe('glide out');
     });
 
-    it('is turned off and on again on the tab in front', () => {
-        const struck = apply(initialState(), { type: 'setGlidesIn', glidesIn: false });
-        expect(activeTabOf(struck).glidesIn).toBe(false);
-        expect(activeTabOf(apply(struck, { type: 'setGlidesIn', glidesIn: true })).glidesIn).toBe(true);
+    it('is set to stopping and back again on the tab in front', () => {
+        const struck = apply(initialState(), { type: 'setEnding', ending: 'stop' });
+        expect(activeTabOf(struck).ending).toBe('stop');
+        expect(
+            activeTabOf(apply(struck, { type: 'setEnding', ending: 'glide out' })).ending,
+        ).toBe('glide out');
     });
 
     it('is carried into a twin, as everything else the tab holds is', () => {
         const worked = workedInEveryWay();
-        expect(activeTabOf(apply(worked, { type: 'addTab' })).glidesIn).toBe(false);
+        expect(activeTabOf(apply(worked, { type: 'addTab' })).ending).toBe('stop');
     });
 });
 

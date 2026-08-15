@@ -1,6 +1,7 @@
 import { useShowNumber } from '../hooks/useShowNumber';
 import { useDrafting } from '../hooks/useDrafting';
 import { FIELD_ENTRIES } from '../store/fieldEntry';
+import { TAB_ENDINGS, type TabEnding } from '../store/rememberedState';
 import { useActiveTab, useDispatch } from '../store/useStore';
 import { ChordBend } from './ChordBend';
 import { CommittedInput } from './CommittedInput';
@@ -12,12 +13,18 @@ type TabFieldsProps = {
     onBend: (bendCents: number) => void;
 };
 
+/** What each ending reads as in the picker. */
+const ENDING_NAMES: Record<TabEnding, string> = {
+    'glide out': 'Glide out',
+    stop: 'Stop',
+};
+
 /**
  * The fields belonging to this tab that are not the chord itself: the note its cents count from, how
- * many beats it lasts, whether it glides in, and how far it is bent.
+ * many beats it lasts, how its chord ends, and how far it is bent.
  *
- * The base note and the beats stand on one line, the glide-in choice and the bend on the line
- * beneath, so the block stands beside the chord volume fader rather than under the chord field.
+ * The base note and the beats stand on one line, the ending and the bend on the line beneath, so the
+ * block stands beside the chord volume fader rather than under the chord field.
  */
 export function TabFields({ referenceHz, onBend }: TabFieldsProps) {
     const tab = useActiveTab();
@@ -66,18 +73,21 @@ export function TabFields({ referenceHz, onBend }: TabFieldsProps) {
             </div>
 
             <div className="tab-fields__line">
-                <label className="field field--glide-in">
-                    <span className="field__label">Glide in</span>
-                    <span className="glide-in">
-                        <input
-                            type="checkbox"
-                            checked={tab.glidesIn}
-                            onChange={(event) =>
-                                dispatch({ type: 'setGlidesIn', glidesIn: event.target.checked })
-                            }
-                            data-testid="glides-in"
-                        />
-                    </span>
+                <label className="field field--ending">
+                    <span className="field__label">Ending</span>
+                    <select
+                        value={tab.ending}
+                        onChange={(event) =>
+                            dispatch({ type: 'setEnding', ending: event.target.value as TabEnding })
+                        }
+                        data-testid="ending"
+                    >
+                        {TAB_ENDINGS.map((ending) => (
+                            <option key={ending} value={ending}>
+                                {ENDING_NAMES[ending]}
+                            </option>
+                        ))}
+                    </select>
                 </label>
 
                 <ChordBend onBend={onBend} />

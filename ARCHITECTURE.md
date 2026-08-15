@@ -44,7 +44,7 @@ One hook per job:
 - `useChordsThatFit` — reads the chord in front of the reader and works out every chord that fits it, what is pinned, and every chord the strip lists. The strip's entries are worked out here in one list, one entry per chord, and the plot's rows are drawn from that same list, so what is listed and what is drawn cannot drift apart.
 - `useArrivalSound` — sounds a tab's own chord as the reader arrives at it.
 - `useSoundFollowsTheField` — plays the chord now sounding again when what it sounds at moves.
-- `useStartChord` — the one place saying how a chord takes over from whatever was sounding: it slides into it where the tab in front glides in and a slide is set to take some time at all, and strikes it otherwise. Everything that starts a chord goes through it, so walking the tabs, arriving at a tab, pressing a chord and a chord played again all take over the same way.
+- `useStartChord` — the one place saying how a chord takes over from whatever was sounding: it slides into it where the tab the sounding chord was started on glides out and a slide is set to take some time at all, and strikes it otherwise. Everything that starts a chord goes through it, so walking the tabs, arriving at a tab, pressing a chord and a chord played again all take over the same way.
 - `useSoundKeepsItsChord` — calls the sound your chord while the chord field holds what is sounding, and the written form of the chord it is sounding once that field does not, starting and stopping nothing.
 - `useTabNames` — names each tab after the note its chord is built on.
 - `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.

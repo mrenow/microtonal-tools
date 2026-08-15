@@ -39,7 +39,15 @@ import {
 } from './reducer';
 import { LISTS_THE_NEAREST_GRID_CHORDS } from './reducer';
 import { wouldKeep } from './fieldEntry';
-import type { AppState, ChordTab, EnteredChord, FieldName, SortColumn } from './rememberedState';
+import { TAB_ENDINGS } from './rememberedState';
+import type {
+    AppState,
+    ChordTab,
+    EnteredChord,
+    FieldName,
+    SortColumn,
+    TabEnding,
+} from './rememberedState';
 
 /**
  * Name every saved project carries, so a file from somewhere else is turned down rather than read
@@ -54,7 +62,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 30;
+export const FORMAT_VERSION = 31;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -339,6 +347,16 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 30,
         project: withoutTheFadeLength(document.project),
     }),
+    // Version 30 had each tab say whether its own chord slid in from whatever was sounding before
+    // it. A tab now says how its own chord ends instead, so each tab carried forward ends as the
+    // tab after it began: a tab whose successor was struck fresh ends with a stop, every other tab
+    // glides out, and the last tab, having nothing after it, glides out. A run through the tabs
+    // sounds exactly as it did.
+    30: (document) => ({
+        ...document,
+        version: 31,
+        project: withEveryEndingTakenFromTheTabAfter(document.project),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
     // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
@@ -431,7 +449,7 @@ function writeTab(tab: ChordTab) {
             divisions: tab.divisions,
         },
         plot: { pinnedChords: tab.pinnedChords },
-        playback: { chordToSound: tab.lastPlayed, glidesIn: tab.glidesIn },
+        playback: { chordToSound: tab.lastPlayed, ending: tab.ending },
         history: {
             entries: tab.enteredChords.map((recorded) => ({
                 chord: recorded.chordText,
@@ -913,6 +931,30 @@ function withoutTheFadeLength(project: unknown): JsonObject {
     return { ...held, playback };
 }
 
+/**
+ * A project whose tabs each end as the tab after them began, the last tab gliding out.
+ *
+ * A tab that said neither yes nor no to sliding in is left with no ending at all, so a project
+ * holding one is turned down on being read back rather than quietly corrected.
+ */
+function withEveryEndingTakenFromTheTabAfter(project: unknown): JsonObject {
+    const held = asRecord(project) ?? {};
+    const tabs = Array.isArray(held.tabs) ? held.tabs : [];
+    const slidIn = tabs.map((tab) => asRecord(asRecord(tab)?.playback)?.glidesIn);
+
+    return {
+        ...held,
+        tabs: tabs.map((entry, at) => {
+            const tab = asRecord(entry) ?? {};
+            const { glidesIn: _replaced, ...playback } = asRecord(tab.playback) ?? {};
+            if (typeof slidIn[at] !== 'boolean') return { ...tab, playback };
+
+            const ending = slidIn[at + 1] === false ? 'stop' : 'glide out';
+            return { ...tab, playback: { ...playback, ending } };
+        }),
+    };
+}
+
 /** Puts every tab of a project through one change, for a step that touches each of them. */
 function withEachTab(project: unknown, change: (tab: JsonObject) => JsonObject): JsonObject {
     const held = asRecord(project) ?? {};
@@ -971,6 +1013,10 @@ const SORT_COLUMNS: SortColumn[] = ['deviation', 'complexity', 'cycle'];
 
 const isSortColumn = (value: unknown): value is SortColumn =>
     SORT_COLUMNS.includes(value as SortColumn);
+
+/** Whether a saved ending names one of the ways a tab's chord may end. */
+const isTabEnding = (value: unknown): value is TabEnding =>
+    TAB_ENDINGS.includes(value as TabEnding);
 
 /** Whether a saved spelling grid is one of the two on offer, or no spelling at all. */
 /** Whether a saved anchor note names a place in a chord, or no note at all. */
@@ -1185,7 +1231,7 @@ function readTab(value: unknown): ChordTab | null {
     if (
         !playback ||
         (playback.chordToSound !== null && typeof playback.chordToSound !== 'string') ||
-        typeof playback.glidesIn !== 'boolean'
+        !isTabEnding(playback.ending)
     ) {
         return null;
     }
@@ -1210,7 +1256,7 @@ function readTab(value: unknown): ChordTab | null {
         divisions: search.divisions,
         pinnedChords: plot.pinnedChords as (string | null)[],
         lastPlayed: playback.chordToSound,
-        glidesIn: playback.glidesIn,
+        ending: playback.ending,
         enteredChords: entered.entries.map(readEnteredChord),
         colorSlot: tab.colorSlot,
     };
