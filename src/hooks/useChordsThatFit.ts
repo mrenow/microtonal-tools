@@ -33,8 +33,9 @@ import { useActiveTab, useAppState } from '../store/useStore';
  * What the chord card's pin control can do with the chord in the field, and why it can do neither.
  *
  * It puts the chord on the plot while nothing there names its pitches, takes that pin away while
- * something does, and is unavailable while the field holds no chord that reads, while the chord has
- * no written form, or while the plot holds as many chords as it has colours for.
+ * something does, and is unavailable while the field holds text that will not read, while the chord
+ * has no written form, or while the plot holds as many chords as it has colours for. An empty field
+ * is a chord of no notes and is pinned like any other.
  */
 export type PinningTheFieldsChord =
     | { state: 'pin'; chord: string }
@@ -106,6 +107,15 @@ export const takesALane = (entry: ChordInTheStrip): boolean =>
     entry.pinSlot >= 0 || (entry.held.soundedOnArrival && !entry.held.inTheField);
 
 /**
+ * Whether the plot draws a note of its own for this entry.
+ *
+ * A chord of no notes takes its row and puts nothing on it, so a plot holding nothing else has no
+ * note anywhere and falls back to its message.
+ */
+export const drawsANote = (entry: ChordInTheStrip): boolean =>
+    takesALane(entry) && entry.chord !== null && entry.chord.frequencies.length > 0;
+
+/**
  * The note of your own chord every answer stands on: where it sits among the notes read lowest
  * first, and what that note is called in full.
  */
@@ -172,7 +182,10 @@ function onlyOneRowPerChord(rows: ChordRow[], concertPitchHz: number): ChordRow[
 /** Everything the strip is worked out from, gathered so one chord takes one entry. */
 type WhatTheStripLists = {
     referenceHz: number | null;
-    /** The notes in the field, in the order its terms are written, or null while none read. */
+    /**
+     * The notes in the field, in the order its terms are written, or null while the field holds text
+     * that will not read. An empty field carries no notes, being a chord of no notes.
+     */
     fieldNotes: ParsedNote[] | null;
     yourChordRepresentation: string | null;
     yourFrequencies: number[];
@@ -354,6 +367,12 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
     );
 
     const yourNotes = parsed.notes ?? [];
+    // The strip lists the field's own entry whenever the field reads. An empty field reads as the
+    // chord of no notes, which carries none rather than none reading.
+    const fieldNotes = useMemo(
+        () => parsed.notes ?? (parsed.rest ? [] : null),
+        [parsed.notes, parsed.rest],
+    );
     const noteCents = useMemo(
         () => (parsed.notes ? centsOfNotes(parsed.notes) : null),
         [parsed.notes],
@@ -512,9 +531,12 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         const hz = reference.hz;
         if (hz === null) return [];
         return tab.pinnedChords.flatMap((representation, slot) => {
-            const chord = representation
-                ? drawnChordOfRepresentation(representation, hz, concertPitchHz)
-                : null;
+            // A colour is free while its slot holds no text at all; the empty chord text is the
+            // chord of no notes and holds its slot like any other chord.
+            const chord =
+                representation === null
+                    ? null
+                    : drawnChordOfRepresentation(representation, hz, concertPitchHz);
             return chord ? [{ chord, slot }] : [];
         });
     }, [tab.pinnedChords, reference.hz, concertPitchHz]);
@@ -542,12 +564,19 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
                 );
                 if (held) return { state: 'unpin', chord: yourChordRepresentation };
             }
-            if (!parsed.notes) return { state: 'noChord' };
+            if (!parsed.notes && !parsed.rest) return { state: 'noChord' };
             if (yourChordRepresentation === null) return { state: 'noWrittenForm' };
             if (plotFull) return { state: 'plotFull' };
             return { state: 'pin', chord: yourChordRepresentation };
         },
-        [yourChordRepresentation, tab.pinnedChords, parsed.notes, plotFull, concertPitchHz],
+        [
+            yourChordRepresentation,
+            tab.pinnedChords,
+            parsed.notes,
+            parsed.rest,
+            plotFull,
+            concertPitchHz,
+        ],
     );
 
     // The sound is called a chord written out in full only once it belongs to no field and no pin,
@@ -563,7 +592,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
         () =>
             stripEntries({
                 referenceHz: reference.hz,
-                fieldNotes: parsed.notes,
+                fieldNotes,
                 yourChordRepresentation,
                 yourFrequencies,
                 pinned,
@@ -575,7 +604,7 @@ export function useChordsThatFit(soundingChord: string | null): ChordsThatFit {
             }),
         [
             reference.hz,
-            parsed.notes,
+            fieldNotes,
             yourChordRepresentation,
             yourFrequencies,
             pinned,

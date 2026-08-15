@@ -46,6 +46,12 @@
   border-color: var(--text-muted);
 }
 
+/* The bar standing for a chord with no notes. Drawn in the page's own ink, since a mark this slim
+   in the grey the triangle rests in would read as a control that cannot be pressed. */
+.play-button--rest {
+  color: var(--text-primary);
+}
+
 .play-button:focus-visible {
   outline: 2px solid var(--series-1);
   outline-offset: 1px;

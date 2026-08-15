@@ -22,10 +22,17 @@ type PlotState = {
     /** Everything else done to the page before it is drawn. */
     actions?: Action[];
     soundingChord?: string | null;
+    /** Why there is no note to draw, which stands where the pitch map would. */
+    message?: string | null;
 };
 
 /** The frequency comparison plot over a page of work, with what it was asked to play recorded. */
-function plotShowing({ yourChordText = YOUR_TRIAD, actions = [], soundingChord = null }: PlotState = {}) {
+function plotShowing({
+    yourChordText = YOUR_TRIAD,
+    actions = [],
+    soundingChord = null,
+    message = null,
+}: PlotState = {}) {
     const played: { chord: string; frequencies: number[] }[] = [];
     const pinnedByPressing: string[] = [];
 
@@ -42,6 +49,7 @@ function plotShowing({ yourChordText = YOUR_TRIAD, actions = [], soundingChord =
                 onUnpin={() => {}}
                 onPutInField={() => {}}
                 onSoundNote={() => {}}
+                message={message}
             />
         );
     }
@@ -150,6 +158,24 @@ describe('the strip is drawn from the chords it lists', () => {
         expect(plot.named()).toEqual(['C4 E4 G4', '4:5:6@440Hz', '4:5:6']);
         expect(plot.entries()[2].querySelector('.strip__key--off-plot')).not.toBe(null);
         expect(labels).toEqual(['C4 E4 G4', '4:5:6@440Hz', '4:5:6']);
+    });
+
+    it('lists the rest, with its play control, while the plot says the tab is a rest', () => {
+        const plot = plotShowing({ yourChordText: '', message: 'This tab is a rest.' });
+
+        expect(plot.named()).toEqual(['rest']);
+        expect(document.querySelector('.plot__hint')?.textContent).toBe('This tab is a rest.');
+        expect(screen.queryByRole('button', { name: 'Play rest' })).not.toBe(null);
+    });
+
+    it('draws a pinned rest a row with no note on it, beside a chord that carries notes', () => {
+        const plot = plotShowing({ yourChordText: '0, 386, 702', actions: [pinning('')] });
+        const rows = [...document.querySelectorAll('svg .lane')].map(
+            (lane) => `${lane.querySelector('title')?.textContent}:${lane.querySelectorAll('.dot').length}`,
+        );
+
+        expect(plot.named()).toEqual(['C4 386 702', 'rest']);
+        expect(rows).toContain('rest:0');
     });
 
     it('lists a chord of its own while it sounds, and draws no row for it', () => {

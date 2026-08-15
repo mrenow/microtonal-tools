@@ -32,6 +32,10 @@ import { hertzAsWritten, writeHertz, writeOffsetCents } from './writeChordText';
  *
  * A written form is kept as written, so one holding a note name is read against the concert pitch
  * the project now stands at and moves with it, while one written in hertz stays where it is.
+ *
+ * A chord of no notes is a chord here like any other. It is written out as the empty chord text,
+ * needing no pitch to be anchored to since it names none, the frequencies it names are none rather
+ * than nothing, and it keys as the chord of no pitches.
  */
 
 /** What a chord representation is made of. */
@@ -51,6 +55,8 @@ export type ChordRepresentationMeaning =
      * counted from a pitch, whose terms are what stands before that pitch with any brackets around
      * them taken off; the divisions are the number leading those brackets, and null where none lead
      * them.
+     *
+     * The chord of no notes is one of these: the empty chord text for its terms, and no frequencies.
      */
     | { kind: 'general'; terms: string; divisions: number | null; frequencies: number[] }
     /** Text naming no chord this app writes. */
@@ -198,8 +204,9 @@ export const scaleChordRepresentation = (
  *
  * A chord already naming its pitches on its own is its own written form and is left alone. Every
  * other chord takes the base note as its anchor, the brackets being the printer's to decide.
- * Nothing is converted, so the terms and the anchor read back as they were typed. Null for a field
- * holding no chord that reads, and for a base note that does not name a pitch on its own, there
+ * Nothing is converted, so the terms and the anchor read back as they were typed. A field carrying
+ * no term at all is the chord of no notes, written out as the empty chord text. Null for a field
+ * holding text that will not read, and for a base note that does not name a pitch on its own, there
  * being no pitch to anchor the chord to.
  */
 export function chordRepresentationOf(
@@ -208,7 +215,8 @@ export function chordRepresentationOf(
     concertPitchHz: number,
 ): string | null {
     const chord = readChord(chordText);
-    if (typeof chord === 'string' || chord.terms.length === 0) return null;
+    if (typeof chord === 'string') return null;
+    if (chord.terms.length === 0) return '';
 
     const terms = writeChordExpression(chord);
     if (fixedFrequenciesOf(terms, concertPitchHz)) return terms;
@@ -429,6 +437,7 @@ export function frequenciesOfRepresentation(
  *
  * Read against two pitches far apart: the same frequencies both times means the text names those
  * frequencies wherever it is read, and different frequencies mean it counts from the base note.
+ * Text carrying no term at all names no frequencies, which stands on its own wherever it is read.
  *
  * This stays a question about what the text means and never becomes a walk over the shape it was
  * written in. The sentence that an expression stands on its own exactly when its chain of anchors
@@ -437,11 +446,12 @@ export function frequenciesOfRepresentation(
  */
 export function fixedFrequenciesOf(text: string, concertPitchHz: number): number[] | null {
     const chord = readChord(text);
-    if (typeof chord === 'string' || chord.terms.length === 0) return null;
+    if (typeof chord === 'string') return null;
+    if (chord.terms.length === 0) return [];
 
     const here = soundedAt(chord, TRIAL_PITCHES[0], concertPitchHz);
     const there = soundedAt(chord, TRIAL_PITCHES[1], concertPitchHz);
-    if (here === null || there === null || here.length === 0) return null;
+    if (here === null || there === null) return null;
     if (here.length !== there.length) return null;
     return here.every((hz, note) => Math.abs(hz - there[note]) <= hz * A_HAIR)
         ? here.map(hertzAsWritten)

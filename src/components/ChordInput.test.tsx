@@ -12,7 +12,9 @@ import { ChordInput } from './ChordInput';
 /** What the card is told beyond the work the store holds. */
 type CardState = {
     sounding?: boolean;
+    stale?: boolean;
     nothingToPlay?: boolean;
+    rest?: boolean;
     pinning?: PinningTheFieldsChord;
     problem?: string | null;
 };
@@ -22,13 +24,16 @@ function cardOver(
     work: AppState,
     {
         sounding = false,
+        stale = false,
         nothingToPlay = false,
+        rest = false,
         pinning = { state: 'noChord' },
         problem = null,
     }: CardState = {},
 ) {
     let dispatchTo: (action: StoreAction) => void = () => {};
     const pinned: string[] = [];
+    const played: number[] = [];
 
     function Page() {
         const [history, stamp] = useReducer(historyReducer, undefined, () => startingFrom(work));
@@ -37,12 +42,13 @@ function cardOver(
             <StoreContext.Provider value={storeHolding(history, dispatchTo)}>
                 <ChordInput
                     sounding={sounding}
-                    stale={false}
+                    stale={stale}
                     nothingToPlay={nothingToPlay}
+                    rest={rest}
                     pinning={pinning}
                     problem={problem}
                     onTogglePinned={(chord) => pinned.push(chord)}
-                    onPlay={() => {}}
+                    onPlay={() => played.push(played.length + 1)}
                 />
             </StoreContext.Provider>
         );
@@ -53,10 +59,14 @@ function cardOver(
     return {
         field: () => screen.getByTestId('chord-input') as HTMLInputElement,
         playControl: () =>
-            screen.getByRole('button', { name: /your chord|the sound/ }) as HTMLButtonElement,
+            screen.getByRole('button', {
+                name: /your chord|the sound|the rest/,
+            }) as HTMLButtonElement,
         pinControl: () => screen.getByTestId('pin-your-chord') as HTMLButtonElement,
         problemLine: () => screen.getByTestId('chord-field-problem'),
         pinnedByPressing: () => pinned,
+        /** Every press the play control passed on. */
+        playsAsked: () => played,
         act: (action: Action) => act(() => dispatchTo(action)),
     };
 }
@@ -169,17 +179,51 @@ describe('what the chord field takes, under the chord field', () => {
 });
 
 describe('the play control beside the chord field', () => {
-    it('is unavailable while the field holds nothing to play and nothing is sounding', () => {
-        const card = cardOver(emptyChordField(), { nothingToPlay: true });
+    /** A field holding text that will not read, which is the one field with no chord to play. */
+    const willNotRead = (): AppState =>
+        apply(initialState(), { type: 'setChordText', chordText: 'bananas' });
+
+    it('is unavailable while the field holds text that will not read and nothing is sounding', () => {
+        const card = cardOver(willNotRead(), { nothingToPlay: true });
 
         expect(card.playControl().disabled).toBe(true);
         expect(card.playControl().title).toBe('Nothing to play');
     });
 
     it('stops the sound while something is sounding, whatever the field holds', () => {
-        const card = cardOver(emptyChordField(), { nothingToPlay: true, sounding: true });
+        const card = cardOver(willNotRead(), { nothingToPlay: true, sounding: true });
 
         expect(card.playControl().disabled).toBe(false);
+    });
+
+    it('carries the rest symbol on an empty field, named for the rest and pressable', () => {
+        const card = cardOver(emptyChordField(), { nothingToPlay: true, rest: true });
+
+        expect(card.playControl().disabled).toBe(false);
+        expect(card.playControl().dataset.rest).toBe('true');
+        expect(card.playControl().getAttribute('aria-label')).toBe('Play the rest');
+        expect(card.playControl().title).toBe('Play the rest');
+    });
+
+    it('passes a press on the rest to the page', () => {
+        const card = cardOver(emptyChordField(), { nothingToPlay: true, rest: true });
+        card.playControl().click();
+
+        expect(card.playsAsked()).toHaveLength(1);
+    });
+
+    it('keeps the rest symbol while another chord is sounding, rather than a stop square', () => {
+        const card = cardOver(emptyChordField(), {
+            nothingToPlay: true,
+            rest: true,
+            sounding: true,
+            stale: true,
+        });
+
+        expect(card.playControl().dataset.rest).toBe('true');
+        expect(card.playControl().dataset.stale).toBeUndefined();
+        expect(card.playControl().getAttribute('aria-pressed')).toBe('false');
+        expect(card.playControl().getAttribute('aria-label')).toBe('Play the rest');
     });
 
     it('is available while the field holds a chord to play', () => {

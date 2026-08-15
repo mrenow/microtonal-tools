@@ -13,7 +13,9 @@ import { writeHertz } from './writeChordText';
  * what the reader wrote rather than of what is heard.
  *
  * How a chord is written decides nothing here, so two spellings of one sound are one chord while
- * each keeps its own text. Text naming no chord is the same chord as nothing, itself included.
+ * each keeps its own text. A chord of no notes is a chord, and is the same chord as another chord of
+ * no notes, there being one set of no pitches. Text that will not read is the same chord as nothing,
+ * itself included.
  */
 
 /** Whether two chord representations name the same pitches. */

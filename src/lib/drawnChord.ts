@@ -45,6 +45,14 @@ export type DrawnChord = {
     noteDisplayNames: string[];
 };
 
+/**
+ * What a chord with no notes is called wherever it is named — in the strip, on the plot, and as a
+ * tab's own name.
+ *
+ * One copy of the word, so every part of the page calls the same chord the same thing.
+ */
+export const REST = 'rest';
+
 /** A chord held on the plot, and the place in pin order that fixes its colour. */
 export type PinnedChord = {
     chord: DrawnChord;
@@ -107,8 +115,9 @@ export function drawnScaleChord(
  * The chord a representation stands for, on its own notes and its own pitch, kept exactly as it was
  * written.
  *
- * Null for text standing for no chord of notes. The reference pitch places the chord's notes on the
- * same cents as the notes in the field; it moves none of them.
+ * Null for text that will not read. A chord of no notes is drawn as what it is: no notes, no
+ * frequencies, standing on the reference pitch, kept as the text it is written as. The reference
+ * pitch places the chord's notes on the same cents as the notes in the field; it moves none of them.
  */
 export function drawnChordOfRepresentation(
     representation: string,
@@ -117,6 +126,17 @@ export function drawnChordOfRepresentation(
 ): DrawnChord | null {
     const written = canonicalChordText(representation);
     const chord = readChordRepresentation(written, concertPitchHz);
+
+    if (chord.kind === 'general' && chord.frequencies.length === 0) {
+        return {
+            representation: written,
+            baseHz: referenceHz,
+            centsPerNote: [],
+            frequencies: [],
+            noteRepresentations: [],
+            noteDisplayNames: [],
+        };
+    }
 
     if (chord.kind === 'ratio') {
         return ratioChordDrawn(

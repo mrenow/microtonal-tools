@@ -1024,6 +1024,19 @@ describe('the chord a tab sounds on arrival', () => {
         expect(activeTabOf(walk(back, { type: 'redo' }).page).lastPlayed).toBe(MAJOR_TRIAD);
     });
 
+    it('puts back what the tab played before when a press on the rest is taken back', () => {
+        const rested = from(
+            typing('0, 386, 702'),
+            { type: 'setLastPlayed', chord: MAJOR_TRIAD },
+            { type: 'setLastPlayed', chord: 'your chord' },
+        );
+        expect(activeTabOf(rested.page).lastPlayed).toBe('your chord');
+
+        const back = walk(rested, { type: 'undo' });
+        expect(activeTabOf(back.page).lastPlayed).toBe(MAJOR_TRIAD);
+        expect(activeTabOf(walk(back, { type: 'redo' }).page).lastPlayed).toBe('your chord');
+    });
+
     it('leaves the pinned chords alone when it is taken back', () => {
         const played = from(
             typing('0, 386, 702'),

@@ -1,4 +1,5 @@
 import type { ChordInTheStrip, PinRefused } from '../hooks/useChordsThatFit';
+import { REST } from '../lib/drawnChord';
 import { MAX_PINNED, seriesColor } from '../lib/seriesColors';
 import { PlayButton } from './PlayButton';
 import { PutInFieldButton } from './PutInFieldButton';
@@ -31,6 +32,9 @@ const PIN_REFUSED_SAYS: Record<PinRefused, string> = {
  * would leave behind: a × where only the pin holds the chord, a minus where a slot holds it as well,
  * and nothing at all where no pin holds it. Pressing what the chord is written as only ever puts it
  * on the plot.
+ *
+ * An entry naming no notes is a chord with no notes, so it is drawn as the rest and its play control
+ * carries the rest symbol.
  */
 export function StripEntry({
     entry,
@@ -42,14 +46,22 @@ export function StripEntry({
 }: StripEntryProps) {
     const { representation, chord, held, pinSlot, pinRefused } = entry;
 
-    const name =
-        entry.name.kind === 'chord'
-            ? drawn(entry.name.written)
-            : entry.name.notes.map((note) => drawn(note.display)).join(' ');
-    const written =
-        entry.name.kind === 'chord'
-            ? entry.name.written
-            : entry.name.notes.map((note) => note.representation).join(' ');
+    // A chord with no notes is written as nothing at all, so it is called by the name it carries
+    // wherever this entry would otherwise quote its notes or its written form.
+    const noNotes = entry.frequencies.length === 0;
+    const name = noNotes
+        ? REST
+        : entry.name.kind === 'chord'
+          ? drawn(entry.name.written)
+          : entry.name.notes.map((note) => drawn(note.display)).join(' ');
+    const written = noNotes
+        ? REST
+        : entry.name.kind === 'chord'
+          ? entry.name.written
+          : entry.name.notes.map((note) => note.representation).join(' ');
+
+    // The chord of no notes is written as nothing at all, so the pin control names it instead.
+    const quotedForPinning = noNotes ? REST : representation;
 
     const pinned = pinSlot >= 0;
     const canPin = !pinned && pinRefused === null && representation !== null;
@@ -65,6 +77,7 @@ export function StripEntry({
             <PlayButton
                 chord={name}
                 sounding={held.nowSounding}
+                rest={noNotes}
                 onToggle={() => onPlay(entry.soundsAs, entry.frequencies)}
             />
             {pinned ? (
@@ -78,8 +91,8 @@ export function StripEntry({
                 <button
                     type="button"
                     className="strip__notation strip__notation--pinnable"
-                    aria-label={`Pin ${representation} to the plot`}
-                    title={`Pin ${representation} to the plot`}
+                    aria-label={`Pin ${quotedForPinning} to the plot`}
+                    title={`Pin ${quotedForPinning} to the plot`}
                     onClick={() => onPin(representation)}
                 >
                     {name}
