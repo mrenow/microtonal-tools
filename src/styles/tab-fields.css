@@ -1,5 +1,5 @@
-/* The tab's own fields beside the chord volume fader: the base note, the beats, the glide-in
-   choice and the bend, in two lines */
+/* The tab's own fields beside the chord volume fader: the base note, the beats, the ending and
+   the bend, in two lines */
 
 .tab-fields {
   display: flex;
@@ -17,22 +17,11 @@
   align-items: flex-start;
 }
 
-/* Whether this tab's chord slides in from whatever was sounding before it. */
+/* How this tab's chord ends when another chord follows it. */
 
-.glide-in {
-  display: flex;
-  align-items: center;
+.field--ending select {
   /* Stands as tall as the fields beside it, so the row of fields keeps its height. */
   height: var(--field-height);
-}
-
-.field--glide-in input {
-  width: auto;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  accent-color: var(--series-1);
 }
 
 /* How far the whole chord is bent: an upright track with the number beside it, in one field block. */

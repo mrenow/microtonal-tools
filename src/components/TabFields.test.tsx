@@ -33,7 +33,7 @@ function fieldsOver(work: AppState, referenceHz: number | null = C4) {
         beats: () => screen.getByTestId('beats') as HTMLInputElement,
         bendSlider: () => screen.getByTestId('bend') as HTMLInputElement,
         bendField: () => screen.getByTestId('bend-cents') as HTMLInputElement,
-        glidesIn: () => screen.getByTestId('glides-in') as HTMLInputElement,
+        ending: () => screen.getByTestId('ending') as HTMLSelectElement,
         bentTo: () => bent,
         act: (action: Action) => act(() => dispatchTo(action)),
     };
@@ -124,27 +124,32 @@ describe('the bend on the chord card', () => {
     });
 });
 
-describe('whether this tab glides in from whatever was sounding before it', () => {
-    it('stands under the beats, on until the reader turns it off', () => {
+describe('how this tab\'s chord ends when another chord follows it', () => {
+    it('stands under the beats, offering both endings and opening on gliding out', () => {
         const fields = fieldsOver(initialState());
-        expect(fields.glidesIn().checked).toBe(true);
+
+        expect(fields.ending().value).toBe('glide out');
+        expect([...fields.ending().options].map((entry) => entry.textContent)).toEqual([
+            'Glide out',
+            'Stop',
+        ]);
     });
 
-    it('is turned off and on again from the card', () => {
+    it('is set to stopping and back again from the card', () => {
         const fields = fieldsOver(initialState());
-        fireEvent.click(fields.glidesIn());
-        expect(fields.glidesIn().checked).toBe(false);
+        fireEvent.change(fields.ending(), { target: { value: 'stop' } });
+        expect(fields.ending().value).toBe('stop');
 
-        fireEvent.click(fields.glidesIn());
-        expect(fields.glidesIn().checked).toBe(true);
+        fireEvent.change(fields.ending(), { target: { value: 'glide out' } });
+        expect(fields.ending().value).toBe('glide out');
     });
 
     it('shows what the tab in front says, tab by tab', () => {
         const two = apply(initialState(), { type: 'addTab' }, { type: 'takeOpenedFocus' });
-        const fields = fieldsOver(apply(two, { type: 'setGlidesIn', glidesIn: false }));
-        expect(fields.glidesIn().checked).toBe(false);
+        const fields = fieldsOver(apply(two, { type: 'setEnding', ending: 'stop' }));
+        expect(fields.ending().value).toBe('stop');
 
         fields.act({ type: 'selectTab', id: two.tabs[0].id });
-        expect(fields.glidesIn().checked).toBe(true);
+        expect(fields.ending().value).toBe('glide out');
     });
 });

@@ -3,7 +3,7 @@ import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PLAYER_SETTINGS, type ChordLoudness } from '../lib/chordPlayer';
 import type { Player } from '../lib/usePlayer';
-import { historyReducer, stamping, startingFrom } from '../store/history';
+import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
 import { initialState } from '../store/reducer';
 import type { Action } from '../store/rememberedState';
 import { apply, storeHolding } from '../store/statesUnderTest';
@@ -54,6 +54,7 @@ function playerUnderTest(): Player & { struck: Sounded[]; slid: Sounded[]; stops
 function pageWith(...actions: Action[]) {
     const player = playerUnderTest();
     let startChord: StartChord = { start: () => {}, toggle: () => {} };
+    let dispatchTo: (action: StoreAction) => void = () => {};
 
     function Starting() {
         startChord = useStartChord(player);
@@ -64,8 +65,9 @@ function pageWith(...actions: Action[]) {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
             startingFrom(apply(initialState(), ...actions)),
         );
+        dispatchTo = stamping(stamp);
         return (
-            <StoreContext.Provider value={storeHolding(history, stamping(stamp))}>
+            <StoreContext.Provider value={storeHolding(history, dispatchTo)}>
                 {children}
             </StoreContext.Provider>
         );
@@ -82,6 +84,7 @@ function pageWith(...actions: Action[]) {
         start: (key: string, frequencies: number[]) => act(() => startChord.start(key, frequencies)),
         toggle: (key: string, frequencies: number[]) =>
             act(() => startChord.toggle(key, frequencies)),
+        act: (action: Action) => act(() => dispatchTo(action)),
     };
 }
 
@@ -91,7 +94,10 @@ const glideOf = (glideMilliseconds: number): Action => ({
     player: { ...DEFAULT_PLAYER_SETTINGS, glideMilliseconds },
 });
 
-const NOT_GLIDING_IN: Action = { type: 'setGlidesIn', glidesIn: false };
+const STOPPING: Action = { type: 'setEnding', ending: 'stop' };
+
+/** A second tab, opened behind the tab in front and brought to the front. */
+const SECOND_TAB: Action[] = [{ type: 'addTab' }, { type: 'takeOpenedFocus' }];
 
 const C_MAJOR = [261.6, 329.6, 392.0];
 const D_MAJOR = [293.7, 367.1, 440.5];
@@ -126,9 +132,44 @@ describe('how a chord takes over from whatever was sounding', () => {
         expect(page.player.slid[0].seconds).toBeCloseTo(0.12, 9);
     });
 
-    it('strikes a chord on a tab that does not glide in, however long a slide takes', () => {
-        const page = pageWith(glideOf(120), NOT_GLIDING_IN);
+    it('strikes a chord following one started on a tab that stops, however long a slide takes', () => {
+        const page = pageWith(glideOf(120), STOPPING);
         page.start('your chord', C_MAJOR);
+        page.start('4:5:6@293.664768Hz', D_MAJOR);
+
+        expect(page.player.struck.length).toBe(2);
+        expect(page.player.slid).toEqual([]);
+    });
+
+    it('strikes where the tab the sound was started on stops, though the tab in front glides out', () => {
+        const page = pageWith(glideOf(120), STOPPING, ...SECOND_TAB, {
+            type: 'setEnding',
+            ending: 'glide out',
+        });
+        page.act({ type: 'stepTab', by: -1 });
+        page.start('your chord', C_MAJOR);
+        page.act({ type: 'stepTab', by: 1 });
+        page.start('4:5:6@293.664768Hz', D_MAJOR);
+
+        expect(page.player.struck.length).toBe(2);
+        expect(page.player.slid).toEqual([]);
+    });
+
+    it('slides where the tab the sound was started on glides out, though the tab in front stops', () => {
+        const page = pageWith(glideOf(120), ...SECOND_TAB, STOPPING);
+        page.act({ type: 'stepTab', by: -1 });
+        page.start('your chord', C_MAJOR);
+        page.act({ type: 'stepTab', by: 1 });
+        page.start('4:5:6@293.664768Hz', D_MAJOR);
+
+        expect(page.player.struck.length).toBe(1);
+        expect(page.player.slid).toHaveLength(1);
+    });
+
+    it('strikes where the tab the sound was started on has since been closed', () => {
+        const page = pageWith(glideOf(120), ...SECOND_TAB);
+        page.start('your chord', C_MAJOR);
+        page.act({ type: 'closeActiveTab' });
         page.start('4:5:6@293.664768Hz', D_MAJOR);
 
         expect(page.player.struck.length).toBe(2);
@@ -153,6 +194,16 @@ describe('how a chord takes over from whatever was sounding', () => {
         expect(page.player.struck.length).toBe(1);
     });
 
+    it('stops the sound where a chord with no notes at all arrives, as a rest does', () => {
+        const page = pageWith(glideOf(120));
+        page.start('your chord', C_MAJOR);
+        page.start('the rest', []);
+
+        expect(page.player.stops).toBe(1);
+        expect(page.player.slid).toEqual([]);
+        expect(page.player.struck.length).toBe(1);
+    });
+
     it('stops the chord already sounding when it is asked for again', () => {
         const page = pageWith(glideOf(120));
         page.start('your chord', C_MAJOR);
@@ -160,6 +211,19 @@ describe('how a chord takes over from whatever was sounding', () => {
 
         expect(page.player.stops).toBe(1);
         expect(page.player.slid).toEqual([]);
+    });
+
+    it('asks for a plain stop where nothing follows the chord, whatever the tab says its end is', () => {
+        const gliding = pageWith(glideOf(120));
+        gliding.start('your chord', C_MAJOR);
+        gliding.toggle('your chord', C_MAJOR);
+
+        const stopping = pageWith(glideOf(120), STOPPING);
+        stopping.start('your chord', C_MAJOR);
+        stopping.toggle('your chord', C_MAJOR);
+
+        expect([gliding.player.stops, stopping.player.stops]).toEqual([1, 1]);
+        expect([gliding.player.slid, stopping.player.slid]).toEqual([[], []]);
     });
 
     it('slides into another chord asked for while one is sounding', () => {

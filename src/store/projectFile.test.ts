@@ -64,7 +64,7 @@ describe('writing a project', () => {
             divisions: null,
         });
         expect((tab.plot as JsonObject).pinnedChords).toContain('4:5:6@440Hz');
-        expect(tab.playback).toEqual({ chordToSound: '4:5:6@440Hz', glidesIn: true });
+        expect(tab.playback).toEqual({ chordToSound: '4:5:6@440Hz', ending: 'glide out' });
         expect(tab.history).toEqual({
             entries: [
                 { chord: '0 435 702 1137', referencePitch: 'C4' },
@@ -125,16 +125,16 @@ describe('reading a project back', () => {
         ]);
     });
 
-    it('carries back how long a slide takes and which tabs glide in', () => {
+    it('carries back how long a slide takes and how each tab\'s chord ends', () => {
         const state = workedOn();
         const sliding = {
             ...state,
             player: { ...state.player, glideMilliseconds: 250 },
-            tabs: [{ ...state.tabs[0], glidesIn: false }],
+            tabs: [{ ...state.tabs[0], ending: 'stop' as const }],
         };
         const carried = readProject(writeProject(sliding));
         expect(carried?.player.glideMilliseconds).toBe(250);
-        expect(carried?.tabs[0].glidesIn).toBe(false);
+        expect(carried?.tabs[0].ending).toBe('stop');
     });
 
     it('reads a project back on the sound it names, added sounds and all', () => {
@@ -295,8 +295,8 @@ describe('reading a project back', () => {
         ['a bend finer than a tenth', { chord: { text: '0', referencePitch: 'C4', bendCents: 1.25 } }],
         ['a bend that is not a number', { chord: { text: '0', referencePitch: 'C4', bendCents: 'up' } }],
         ['no bend at all', { chord: { text: '0', referencePitch: 'C4' } }],
-        ['a glide-in choice that is not yes or no', { playback: { chordToSound: null, glidesIn: 'yes' } }],
-        ['no glide-in choice at all', { playback: { chordToSound: null } }],
+        ['an ending that names neither way a chord ends', { playback: { chordToSound: null, ending: 'fade' } }],
+        ['no ending at all', { playback: { chordToSound: null } }],
     ])('refuses a tab with %s', (_reason, patch) => {
         expect(readProject(withFirstTab(patch as JsonObject))).toBeNull();
     });
@@ -371,12 +371,63 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 30 had each tab say whether its own chord slid in from whatever was sounding. */
+    const versionThirty = (state: AppState = workedOn(), ...slidIn: unknown[]): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        return {
+            ...document,
+            version: 30,
+            project: {
+                ...project,
+                tabs: (project.tabs as JsonObject[]).map((tab, at) => {
+                    const { ending: _saidNothingOfEndings, ...playback } = tab.playback as JsonObject;
+                    return { ...tab, playback: { ...playback, glidesIn: slidIn[at] ?? true } };
+                }),
+            },
+        };
+    };
+
+    /** A version 30 project of as many tabs as there are glide-in choices, in the order given. */
+    const versionThirtyHolding = (...slidIn: unknown[]): JsonObject => {
+        const document = versionThirty(workedOn(), ...slidIn);
+        const project = document.project as JsonObject;
+        const [tab] = project.tabs as JsonObject[];
+        return {
+            ...document,
+            project: {
+                ...project,
+                tabs: slidIn.map((glidesIn, at) => ({
+                    ...tab,
+                    id: `tab-${at}`,
+                    playback: { ...(tab.playback as JsonObject), glidesIn },
+                })),
+                activeTabId: 'tab-0',
+            },
+        };
+    };
+
+    it('opens a version 30 project with each tab ending as the tab after it began', () => {
+        const carried = readProject(versionThirtyHolding(true, false, true));
+        expect(carried?.tabs.map((tab) => tab.ending)).toEqual(['stop', 'glide out', 'glide out']);
+    });
+
+    it('opens a version 30 project of one tab gliding out, nothing following it', () => {
+        expect(readProject(versionThirtyHolding(false))?.tabs[0].ending).toBe('glide out');
+        expect(readProject(versionThirtyHolding(true))?.tabs[0].ending).toBe('glide out');
+    });
+
+    it('turns down a version 30 tab whose glide-in choice is neither yes nor no', () => {
+        expect(readProject(versionThirtyHolding('yes'))).toBeNull();
+        expect(readProject(versionThirtyHolding(true, undefined))).toBeNull();
+    });
+
     /**
      * Version 24 read a lone whole number standing on a pitch as a chord of that one number, which
      * sounded the pitch itself; such a number is a step of the scale in force now.
      */
     const versionTwentyFour = (tab: JsonObject): JsonObject => {
-        const document = written();
+        const document = versionThirty();
         const project = document.project as JsonObject;
         const [first] = project.tabs as JsonObject[];
         return {
@@ -705,7 +756,10 @@ describe('carrying an older project forward', () => {
      * Version 23 held a lowest number limit written while the box bounded every whole number of a
      * chord, so the number itself says nothing about how high the lowest note was meant to climb.
      */
-    const versionTwentyThree = (state: AppState): JsonObject => ({ ...written(state), version: 23 });
+    const versionTwentyThree = (state: AppState): JsonObject => ({
+        ...versionThirty(state),
+        version: 23,
+    });
 
     /** A version 23 project whose tabs hold the limits given, in the order they are given. */
     const versionTwentyThreeHolding = (...limits: unknown[]): JsonObject => {
@@ -813,10 +867,12 @@ describe('carrying an older project forward', () => {
         };
     };
 
-    it('opens a version 19 project with no slide at all and every tab gliding in', () => {
+    it('opens a version 19 project with no slide at all and every tab gliding out', () => {
         const carried = readProject(versionNineteen(workedOn()));
         expect(carried?.player.glideMilliseconds).toBe(0);
-        expect(carried?.tabs.map((tab) => tab.glidesIn)).toEqual(workedOn().tabs.map(() => true));
+        expect(carried?.tabs.map((tab) => tab.ending)).toEqual(
+            workedOn().tabs.map(() => 'glide out'),
+        );
     });
 
     /** Version 18 bent no chord, every tab sounding its chord exactly where its terms put it. */

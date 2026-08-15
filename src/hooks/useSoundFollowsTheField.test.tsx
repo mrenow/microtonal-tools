@@ -11,7 +11,7 @@ import type { Action } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext, useActiveTab, useAppState } from '../store/useStore';
 import { useSoundFollowsTheField } from './useSoundFollowsTheField';
-import { useStartChord } from './useStartChord';
+import { useStartChord, type StartChord } from './useStartChord';
 
 
 
@@ -52,6 +52,7 @@ function pageWith(...actions: Action[]) {
     const player = playerUnderTest();
     const runStopped = { times: 0 };
     let dispatchTo: (action: StoreAction) => void = () => {};
+    let startChord: StartChord = { start: () => {}, toggle: () => {} };
 
     function Following() {
         const tab = useActiveTab();
@@ -61,7 +62,8 @@ function pageWith(...actions: Action[]) {
             parseChordInputAgainst(tab.chordText, referenceHz, concertPitchHz).notes?.map(
                 (note) => note.cents,
             ) ?? null;
-        useSoundFollowsTheField(notes, referenceHz, player, useStartChord(player), () => {
+        startChord = useStartChord(player);
+        useSoundFollowsTheField(notes, referenceHz, player, startChord, () => {
             runStopped.times += 1;
         });
         return null;
@@ -92,7 +94,7 @@ function pageWith(...actions: Action[]) {
         act: (action: StoreAction) => act(() => dispatchTo(action)),
         /** Puts a chord in the field and starts it, as the square control beside the field does. */
         startTheFieldsChord: (frequencies: number[]) =>
-            act(() => player.play('your chord', frequencies)),
+            act(() => startChord.start('your chord', frequencies)),
     };
 }
 
@@ -233,8 +235,8 @@ describe('following the chord field while a chord is playing', () => {
         expect(toATenth(page.player.slid[0].frequencies)).toEqual(RETUNED_HZ);
     });
 
-    it('strikes the chord played again on a tab that does not glide in', () => {
-        const page = pageWith(following, gliding, yourTriad, { type: 'setGlidesIn', glidesIn: false });
+    it('strikes the chord played again on a tab whose chord ends with a stop', () => {
+        const page = pageWith(following, gliding, yourTriad, { type: 'setEnding', ending: 'stop' });
         page.startTheFieldsChord(YOUR_TRIAD_HZ);
         page.act({ type: 'setChordText', chordText: '0, 386, 702' });
 

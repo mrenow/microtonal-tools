@@ -232,14 +232,14 @@ describe('what the history is left alone by', () => {
     });
 });
 
-describe('whether a tab glides in', () => {
-    it('takes back whether a tab glides in, that being part of the tab it stands on', () => {
+describe("how a tab's chord ends", () => {
+    it("takes back how a tab's chord ends, that being part of the tab it stands on", () => {
         const edited = from(typing('0, 700'));
-        const struck = walk(edited, { type: 'setGlidesIn', glidesIn: false });
+        const struck = walk(edited, { type: 'setEnding', ending: 'stop' });
 
-        expect(struck.page.tabs[0].glidesIn).toBe(false);
-        expect(walk(struck, { type: 'undo' }).page.tabs[0].glidesIn).toBe(true);
-        expect(walk(struck, { type: 'undo' }, { type: 'redo' }).page.tabs[0].glidesIn).toBe(false);
+        expect(struck.page.tabs[0].ending).toBe('stop');
+        expect(walk(struck, { type: 'undo' }).page.tabs[0].ending).toBe('glide out');
+        expect(walk(struck, { type: 'undo' }, { type: 'redo' }).page.tabs[0].ending).toBe('stop');
     });
 
 });
