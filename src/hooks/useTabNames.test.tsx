@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { YOUR_CHORD } from '../lib/soundedChord';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { initialState } from '../store/reducer';
 import { activeTabOf } from '../store/reducer';
@@ -122,6 +123,68 @@ describe('what a tab is called', () => {
                 { type: 'setTabName', name: null },
             ),
         ).toBe('rest');
+    });
+});
+
+describe('a tab named after the chord it sounds', () => {
+    const typed = (chordText: string): Action => ({ type: 'setChordText', chordText });
+    const sounds = (chord: string): Action => ({ type: 'setLastPlayed', chord });
+    const A_TRIAD = '4:5:6@440Hz';
+
+    it('takes its name from a chord written out in full, not from the chord field', () => {
+        expect(nameInFront(typed('0, 386, 702'), sounds(A_TRIAD))).toBe('A4-E5');
+    });
+
+    it('comes back to the chord field once the field is what it sounds again', () => {
+        expect(
+            nameInFront(typed('0, 386, 702'), sounds(A_TRIAD), sounds(YOUR_CHORD)),
+        ).toBe('C4-G4');
+    });
+
+    it('keeps that name while the chord field is empty', () => {
+        expect(nameInFront(typed('0, 386, 702'), sounds(A_TRIAD), typed(''))).toBe('A4-E5');
+    });
+
+    it('keeps that name while the chord field will not read', () => {
+        expect(nameInFront(typed('0, 386, 702'), sounds(A_TRIAD), typed('bananas'))).toBe('A4-E5');
+    });
+
+    it('calls a tab sounding the empty chord a rest, whatever its chord field holds', () => {
+        expect(nameInFront(typed('0, 386, 702'), sounds(''))).toBe('rest');
+    });
+
+    it('says a tab holds no chord while the chord it sounds names none', () => {
+        expect(nameInFront(typed('0, 386, 702'), sounds('bananas'))).toBe('no chord');
+    });
+
+    it('leaves the name where it stands while the bend moves the chord field under it', () => {
+        expect(
+            nameInFront(typed('0, 386, 702'), sounds(A_TRIAD), {
+                type: 'setBendCents',
+                bendCents: 10,
+            }),
+        ).toBe('A4-E5');
+    });
+
+    it('keeps the name the reader gave it whatever the tab sounds', () => {
+        expect(
+            nameInFront(
+                typed('0, 386, 702'),
+                { type: 'setTabName', name: 'the turn' },
+                sounds(A_TRIAD),
+            ),
+        ).toBe('the turn');
+    });
+
+    it('hands the tab back to what it sounds once that name is taken away', () => {
+        expect(
+            nameInFront(
+                typed('0, 386, 702'),
+                sounds(A_TRIAD),
+                { type: 'setTabName', name: 'the turn' },
+                { type: 'setTabName', name: null },
+            ),
+        ).toBe('A4-E5');
     });
 });
 
