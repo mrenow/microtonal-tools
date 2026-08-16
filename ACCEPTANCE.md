@@ -92,7 +92,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The bend moves every note of the chord by that many cents once each note's own pitch has been worked out, so a chord written as note names moves exactly as a chord written in cents does. **[test]**
 - The base note does not move with the bend, so the chord is bent against it and against the scale standing on it. **[test]** **[browser]**
 - The bend never rewrites the chord field and records nothing in the tab's chord history. **[test]** **[browser]**
-- The frequencies the chord sounds, its row on the plot, the name the tab takes from its notes, what each note is called, and the pitch each ratio chord slides to all follow the bend. **[test]** **[browser]**
+- The frequencies the chord sounds, its row on the plot, what each note is called, and the pitch each ratio chord slides to all follow the bend, and so does the tab's name while the tab sounds the chord in its field. **[test]** **[browser]**
 - The chords that fit are the same chords under any bend, in the same order and missing by the same amounts, each sitting at a pitch moved by the bend. **[test]**
 - The chord as the scale plays it may take other steps under a bend, the scale standing still while the chord moves. **[test]** **[browser]**
 - The bend belongs to the tab: a first visit opens unbent, and a tab opened as a twin of the tab in front carries that tab's bend. **[test]**
@@ -129,7 +129,11 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 
 ## Working in tabs
 
-- A tab is named after the notes its chord spans, lowest to highest, as `C4-G4`, and after that one note alone when the chord holds one. **[test]**
+- A tab is named after the notes the chord it sounds spans, lowest to highest, as `C4-G4`, and after that one note alone when that chord holds one. **[test]**
+- A tab's name is read off the frequencies that tab sounds, so it says what will be heard rather than what is typed. **[test]**
+- Pressing a chord's play control names the tab after that chord: a tab holding `0, 386, 702` that sounds a pinned `4:5:6@440Hz` is named `A4-E5`, and pressing the chord field's own control names it `C4-G4` again. **[test]** **[browser]**
+- A tab sounding a chord written out in full keeps that name while its chord field is empty or holds text that will not read. **[test]** **[browser]**
+- A chord a tab sounds whose text names no chord names the tab `no chord`. **[test]**
 - A tab the reader names keeps that name whatever its chord becomes; emptying the name hands the tab back to its chord. **[test]**
 - Each tab is held for a count of beats, typed as a whole number, a decimal, or a fraction such as `3/2`, and zero is a count a tab may be held for. **[test]** **[browser]**
 - A count typed as a fraction is kept as that fraction, so a third of a beat is held for exactly a third of a beat rather than for a rounded decimal. **[test]**
@@ -152,8 +156,8 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The copy and paste controls in the strip name their shortcut and how it is reached, and work from any press. **[test]** **[browser]**
 - Neither what is picked out nor what was copied is saved with a project, and opening a project puts the cursor in no field. **[test]**
 - Each tab keeps its own chord, lowest number limit, tolerance, anchor note, reference pitch, pinned ratio chords, chord history, and the chord it sounded last. Editing one tab changes nothing in another. **[test]** **[browser]**
-- A tab is named after the note its chord is built on — its reference pitch shifted by its lowest cent value — so a quarter-tone root shows a quarter-tone name. **[browser]**
-- A tab whose chord field is empty is named `rest`; a tab whose chord field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
+- A tab is named after the note the chord it sounds is built on, so a quarter-tone root shows a quarter-tone name. **[browser]**
+- A tab sounding the empty chord is named `rest`; a tab sounding its own chord field while that field will not read is named `no chord`. A tab named by hand keeps its own name either way. **[test]** **[browser]**
 - A new tab is a twin of the tab in front: the same chord and base note, the same lowest number limit, tolerance, anchor note and divisions, the same beats, the same ending, the same note volumes, the same chord volume, the same pinned chords on the same colours, the same chord sounded on arrival, and the same colour in the strip. It comes to the front and is the only tab picked out. **[test]** **[browser]**
 - A twin carries no name of its own, so a twin of a tab named by hand is named after its chord. **[test]** **[browser]**
 - A twin starts with an empty chord history, which fills from the chord next settled on in it. **[test]** **[browser]**
