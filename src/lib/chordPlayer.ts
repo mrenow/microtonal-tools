@@ -14,7 +14,23 @@ export type PlayerSettings = {
      * fading under the new attack.
      */
     glideMilliseconds: number;
+    /**
+     * The share of a staccato tab's hold its chord is heard for, as a percentage.
+     *
+     * The whole project shares it, so every staccato tab is heard in the same proportion of the
+     * beats it is held for while the tabs play in turn.
+     */
+    staccatoPercent: number;
 };
+
+/** The shortest share of a hold a staccato tab may be heard for. */
+export const SHORTEST_STACCATO_PERCENT = 5;
+
+/** The longest share of a hold a staccato tab may be heard for. */
+export const LONGEST_STACCATO_PERCENT = 95;
+
+/** The step the staccato share moves by, coarse enough that every setting is audibly apart. */
+export const STACCATO_PERCENT_STEP = 5;
 
 /** The longest slide the reader may ask for, half a second. */
 export const LONGEST_GLIDE_MS = 500;
@@ -40,6 +56,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
     volume: 0.45,
     sound: 'triangle',
     glideMilliseconds: NO_GLIDE_MS,
+    staccatoPercent: 50,
 };
 
 /** How loud a note is until the reader says otherwise, halfway between silent and full. */
@@ -85,6 +102,14 @@ export const audibleOnly = (frequencies: number[]): number[] =>
 
 /** Seconds a chord takes to reach full volume, short enough to feel instant. */
 const ATTACK_SECONDS = 0.015;
+
+/**
+ * The shortest a staccato chord is heard for: its own attack and its fade to silence together.
+ *
+ * A chord cut before this is over never reaches the level it was struck at, so a short beat at a
+ * fast tempo is rounded up to here rather than being heard as a click.
+ */
+export const SHORTEST_STACCATO_SECONDS = ATTACK_SECONDS + FADE_OUT_SECONDS;
 
 /** Seconds a chord takes to reach a pitch it is moved onto, short enough to follow a slider. */
 export const RETUNE_SECONDS = 0.02;

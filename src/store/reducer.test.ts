@@ -63,6 +63,12 @@ describe("how a tab's chord ends when another chord follows it", () => {
         ).toBe('glide out');
     });
 
+    it('is set to staccato on the tab in front', () => {
+        expect(
+            activeTabOf(apply(initialState(), { type: 'setEnding', ending: 'staccato' })).ending,
+        ).toBe('staccato');
+    });
+
     it('is carried into a twin, as everything else the tab holds is', () => {
         const worked = workedInEveryWay();
         expect(activeTabOf(apply(worked, { type: 'addTab' })).ending).toBe('stop');
@@ -878,10 +884,19 @@ describe('output settings', () => {
         const state = apply(
             withTabs(2),
             { type: 'setPlayOnTabChange', playOnTabChange: true },
-            { type: 'setPlayerSettings', player: { volume: 0.2, sound: 'square', glideMilliseconds: 0 } },
+            {
+                type: 'setPlayerSettings',
+                player: {
+                    volume: 0.2,
+                    sound: 'square',
+                    glideMilliseconds: 0,
+                    staccatoPercent: 50,
+                },
+            },
         );
         expect(state.playOnTabChange).toBe(true);
         expect(state.player.sound).toBe('square');
+        expect(state.player.staccatoPercent).toBe(50);
     });
 
     it('leaves the sound following the chord field only once that is turned on', () => {

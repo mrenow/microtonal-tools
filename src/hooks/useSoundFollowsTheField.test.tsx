@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAYER_SETTINGS } from '../lib/chordPlayer';
 import { parseChordInput as parseChordInputAgainst } from '../lib/parseChordInput';
 import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
@@ -94,7 +94,9 @@ function pageWith(...actions: Action[]) {
         act: (action: StoreAction) => act(() => dispatchTo(action)),
         /** Puts a chord in the field and starts it, as the square control beside the field does. */
         startTheFieldsChord: (frequencies: number[]) =>
-            act(() => startChord.start('your chord', frequencies)),
+            act(() => startChord.start('your chord', frequencies, 'as a sample')),
+        /** Lets this many milliseconds go by on the page's own clock. */
+        after: (milliseconds: number) => act(() => vi.advanceTimersByTime(milliseconds)),
     };
 }
 
@@ -279,5 +281,19 @@ describe('the concert pitch moving while a chord is sounding', () => {
         page.act({ type: 'setConcertPitch', hz: 432 });
 
         expect(page.player.sounded).toEqual([]);
+    });
+});
+
+describe('a chord played again on a tab that ends with staccato', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('sounds on as a sample does, the tab\'s ending taking nothing away from it', () => {
+        const page = pageWith(following, yourTriad, { type: 'setEnding', ending: 'staccato' });
+        page.startTheFieldsChord(YOUR_TRIAD_HZ);
+        page.act({ type: 'setChordText', chordText: '0, 386, 702' });
+
+        page.after(5000);
+        expect(page.player.sounding).toBe('your chord');
     });
 });

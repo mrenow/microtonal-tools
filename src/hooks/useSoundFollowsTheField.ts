@@ -28,7 +28,8 @@ type WantedSound = {
  * is.
  *
  * A chord played again takes over from what was sounding as any other chord does, so it slides in
- * where the tab in front glides in and a slide is set to take some time at all.
+ * where the tab in front glides in and a slide is set to take some time at all. It is played as a
+ * sample, so it sounds until something stops it whatever the tab's ending says.
  *
  * Nothing is started and nothing is stopped: with the setting off, or with nothing sounding, every
  * change is silent, and a chord chosen by hand is left to sound once. A change that already moved
@@ -132,7 +133,7 @@ export function useSoundFollowsTheField(
 
         if (!retuned) now.stopTheRun();
         const sounded = now.wanted.givesWayToTheField ? YOUR_CHORD : now.chord;
-        now.startChord.start(sounded, now.wanted.frequencies);
+        now.startChord.start(sounded, now.wanted.frequencies, 'as a sample');
         if (now.wanted.givesWayToTheField) {
             now.dispatch({ type: 'setLastPlayed', chord: YOUR_CHORD });
         }

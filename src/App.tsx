@@ -104,8 +104,11 @@ export default function App() {
         dispatch({ type: 'redo' });
     };
 
-    // While the tabs are playing in turn, the sounding of each one is theirs to do.
-    useArrivalSound(state.playOnTabChange && !autoplay.running, soundTabInFront);
+    // While the tabs are playing in turn, the sounding of each one is theirs to do. Arriving at a
+    // tab by hand is the reader asking to hear its chord, so it plays as a sample.
+    useArrivalSound(state.playOnTabChange && !autoplay.running, () =>
+        soundTabInFront('as a sample'),
+    );
     useHotkeys({
         previousTab: () => dispatch({ type: 'stepTab', by: -1 }),
         nextTab: () => dispatch({ type: 'stepTab', by: 1 }),
@@ -123,7 +126,7 @@ export default function App() {
                 player.stop();
                 return;
             }
-            soundTabInFront();
+            soundTabInFront('as a sample');
         },
         playFromTheStart: autoplay.fromTheStart,
         undo: takeBack,

@@ -437,8 +437,18 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Playing from the first tab starts at the first tab the run covers, so a run narrowed to tabs picked out starts at the first of those rather than at the first tab of the strip. **[test]** **[browser]**
 - A tab left out of a picking of several is passed over. **[test]**
 - While the tabs are playing in turn, arriving at a tab does not sound it a second time. **[browser]**
+- A run holds a staccato tab for its own beats: the chord sounds for the staccato share of them and the rest of the hold is silence, so the progression keeps its time and the chord is heard with air after it. **[test]** **[browser]**
+- A chord cut short by staccato fades out over the same hundredth of a second any chord ends on, and leaves nothing sounding: the play controls show a play mark again and no row on the plot is drawn heavier. **[browser]**
+- A staccato tab is heard short only in a run through the tabs. A chord the reader asks to hear on such a tab — a results row, a pinned chord, the control beside the chord field, the strip's first entry, arriving at the tab, the shortcut that sounds the tab in front, or a chord played again because the sound follows the chord field — sounds until something stops it, as it does on any other tab. **[test]** **[browser]**
+- A staccato note is never shorter than its own attack and fade together, so a short beat at a fast tempo is still heard at the level it was struck at. **[test]**
+- A run stopped part-way through a staccato tab takes nothing away from the chord that follows: a cut reaches only the chord it was set for. **[test]** **[browser]**
+- A run through the tabs passes over a tab held for zero beats whatever its ending says, so a staccato tab held for no beats is never sounded and never cut. **[test]**
 
 ## Hearing a chord
+
+- The Sound Bar says what share of a staccato tab's hold is heard, from 5% to 95% in steps of five, opening at 50%, and it is shared by every tab. **[test]** **[browser]**
+- The staccato share moved, the tempo changed, or the beats retyped while a chord is sounding leaves that chord's own cut where it was set; the next chord the run plays takes the new numbers. **[test]**
+- The staccato share is a setting, so Ctrl+Z leaves it where the reader put it; a tab turned to staccato is that tab's work, so Ctrl+Z reaches it. **[test]**
 
 - Each note of the chord has a volume of its own, moved by a slider standing under the number of its place in the chord, the places running in the order the chord's terms are written. **[test]** **[browser]**
 - A note stands halfway between silent and full until the reader moves it. **[test]**
@@ -522,7 +532,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 ## Sliding from one chord into the next
 
 - The Sound Bar says how long a chord takes to slide into the next, from none at all to half a second, and is shared by every tab. **[test]** **[browser]**
-- Each tab says how its own chord ends, from a picker beside its beats: it glides out into whatever starts after it, or it stops and lets the next chord strike fresh. A tab opens gliding out. **[test]** **[browser]**
+- Each tab says how its own chord ends, from a picker beside its beats: it glides out into whatever starts after it, it stops and lets the next chord strike fresh, or it is staccato and is heard short while the tabs play in turn. A tab opens gliding out. **[test]** **[browser]**
 - A chord starting while another is sounding slides into it when the glide length is above nothing and the tab the sounding chord was started on glides out: the notes already sounding stay sounding and travel to the new pitches, with no fresh attack and nothing cut loose. **[browser]**
 - With the glide length at nothing, or where the tab the sounding chord was started on ends with stop, a chord starting replaces whatever was sounding: the old chord fades out over that same hundredth of a second while the new chord attacks, so two chords are never heard together. **[browser]**
 - The ending read is the one belonging to the tab the sounding chord was started on, so a run through the tabs reads the tab just left, while pressing one chord after another on a single tab reads the tab in front. **[test]**
@@ -537,6 +547,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord arriving with no note within hearing stops the sound, there being nothing to slide to. **[test]**
 - Sliding is how every chord takes over from another: walking the tabs, arriving at a tab, playing a chord from the plot or the results table, playing the typed chord, and a chord played again because the sound follows the chord field. **[test]** **[browser]**
 - A tab ending with stop is followed by a chord struck fresh however generous the glide length, which is how a phrase is heard to begin again, and the reader marks that boundary on the chord the phrase ends on. **[test]** **[browser]**
+- A tab ending with staccato is followed by a chord struck fresh however generous the glide length, there being silence for that chord to start from. **[test]** **[browser]**
 - A tab's ending says where its chord goes when another chord follows it. Where none does — the end of a run, the reader pressing stop, a rest arriving — the sound fades over the same hundredth of a second every chord ends on, whatever the ending says. **[test]** **[browser]**
 - How a tab's chord ends is part of that tab's work, so Ctrl+Z reaches it; the glide length is a setting, so Ctrl+Z leaves it where the reader put it. **[test]**
 
@@ -616,6 +627,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A project written before a chord could be bent opens with every tab unbent, where it sounds exactly as it did. **[test]**
 - A project written before chords slid into one another opens with no slide at all and every tab gliding out, so it sounds exactly as it did until the reader asks for a slide. **[test]**
 - A project written while each tab said whether it glided in opens with each tab ending as the tab after it began: a tab whose successor was struck fresh ends with stop, and every other tab glides out, so a run through the tabs sounds exactly as it did. **[test]**
+- A project written before a staccato share could be set opens at 50%, with every tab keeping the ending it holds, so it sounds exactly as it did. **[test]**
 - A chord is saved as the text that was typed, so a chord written as whole numbers comes back written that way. **[test]**
 - A project written before the terms-first spelling opens with every chord in it rewritten to it: the chords pinned, the chord each tab sounds, each tab's chord field, and every chord history entry. **[test]**
 - A project written before a base note had to carry its unit opens with each base note reading the pitch it always did, in the tab and in every chord history entry. **[test]** **[browser]**

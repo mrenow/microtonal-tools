@@ -223,6 +223,17 @@ describe('what the history is left alone by', () => {
         ).toBe(200);
     });
 
+    it("leaves the staccato share where the reader put it, both ways", () => {
+        const edited = from(typing('0, 700'), typing('0, 400'));
+        const set = walk(edited, {
+            type: 'setPlayerSettings',
+            player: { ...initialState().player, staccatoPercent: 25 },
+        });
+
+        expect(walk(set, { type: 'undo' }).page.player.staccatoPercent).toBe(25);
+        expect(walk(set, { type: 'undo' }, { type: 'redo' }).page.player.staccatoPercent).toBe(25);
+    });
+
     it('leaves the picking where the reader put it', () => {
         const two = from({ type: 'addTab' }, typing('0, 700'));
         const both = walk(two, { type: 'selectTab', id: two.page.tabs[0].id, add: true });
@@ -240,6 +251,14 @@ describe("how a tab's chord ends", () => {
         expect(struck.page.tabs[0].ending).toBe('stop');
         expect(walk(struck, { type: 'undo' }).page.tabs[0].ending).toBe('glide out');
         expect(walk(struck, { type: 'undo' }, { type: 'redo' }).page.tabs[0].ending).toBe('stop');
+    });
+
+    it('takes back a tab turned to staccato', () => {
+        const edited = from(typing('0, 700'));
+        const short = walk(edited, { type: 'setEnding', ending: 'staccato' });
+
+        expect(short.page.tabs[0].ending).toBe('staccato');
+        expect(walk(short, { type: 'undo' }).page.tabs[0].ending).toBe('glide out');
     });
 
 });

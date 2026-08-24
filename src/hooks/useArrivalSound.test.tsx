@@ -57,7 +57,7 @@ function pageReading(chordText: string, ...actions: Action[]) {
     function Arriving() {
         const notes = parseChordInput(chordText, C4).notes?.map((note) => note.cents) ?? null;
         const soundTabInFront = useSoundTabInFront(notes, C4, player, useStartChord(player));
-        useArrivalSound(useAppState().playOnTabChange, soundTabInFront);
+        useArrivalSound(useAppState().playOnTabChange, () => soundTabInFront('as a sample'));
         return null;
     }
 

@@ -125,14 +125,22 @@ describe('the bend on the chord card', () => {
 });
 
 describe('how this tab\'s chord ends when another chord follows it', () => {
-    it('stands under the beats, offering both endings and opening on gliding out', () => {
+    it('stands under the beats, offering three endings and opening on gliding out', () => {
         const fields = fieldsOver(initialState());
 
         expect(fields.ending().value).toBe('glide out');
         expect([...fields.ending().options].map((entry) => entry.textContent)).toEqual([
             'Glide out',
             'Stop',
+            'Staccato',
         ]);
+    });
+
+    it('is set to staccato from the card and keeps it', () => {
+        const fields = fieldsOver(initialState());
+        fireEvent.change(fields.ending(), { target: { value: 'staccato' } });
+
+        expect(fields.ending().value).toBe('staccato');
     });
 
     it('is set to stopping and back again from the card', () => {
@@ -146,8 +154,8 @@ describe('how this tab\'s chord ends when another chord follows it', () => {
 
     it('shows what the tab in front says, tab by tab', () => {
         const two = apply(initialState(), { type: 'addTab' }, { type: 'takeOpenedFocus' });
-        const fields = fieldsOver(apply(two, { type: 'setEnding', ending: 'stop' }));
-        expect(fields.ending().value).toBe('stop');
+        const fields = fieldsOver(apply(two, { type: 'setEnding', ending: 'staccato' }));
+        expect(fields.ending().value).toBe('staccato');
 
         fields.act({ type: 'selectTab', id: two.tabs[0].id });
         expect(fields.ending().value).toBe('glide out');

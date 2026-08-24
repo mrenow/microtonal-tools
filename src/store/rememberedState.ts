@@ -24,13 +24,15 @@ export type EnteredChord = {
  *
  * `glide out` keeps the notes sounding and travels them to the chord that follows, so the reader
  * hears one phrase carry on. `stop` lets that chord strike fresh, which is how a phrase is heard to
- * begin again. Where no chord follows, the sound fades over the one length every chord fades over,
- * whatever the ending says.
+ * begin again. `staccato` is heard short while the tabs play in turn: the chord sounds for the
+ * project's staccato share of the beats the tab is held for and the rest of the hold is silence, so
+ * the chord after it is struck fresh. Where no chord follows, the sound fades over the one length
+ * every chord fades over, whatever the ending says.
  */
-export type TabEnding = 'glide out' | 'stop';
+export type TabEnding = 'glide out' | 'stop' | 'staccato';
 
 /** Every ending a tab may be set to, in the order the picker offers them. */
-export const TAB_ENDINGS: TabEnding[] = ['glide out', 'stop'];
+export const TAB_ENDINGS: TabEnding[] = ['glide out', 'stop', 'staccato'];
 
 /** Everything one chord tab remembers while other tabs are in front. */
 export type ChordTab = {

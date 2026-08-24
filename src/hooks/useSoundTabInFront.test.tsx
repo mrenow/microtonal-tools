@@ -10,7 +10,7 @@ import type { Action } from '../store/rememberedState';
 import { MAJOR_TRIAD, apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useSoundTabInFront } from './useSoundTabInFront';
-import { useStartChord } from './useStartChord';
+import { useStartChord, type WayOfPlaying } from './useStartChord';
 import type { FieldReading } from '../lib/parseChordInput';
 
 /** What the note name A4 stands at while these tests read and write note names. */
@@ -51,7 +51,7 @@ function playerUnderTest(): Player & { played: string[]; stops: number } {
 /** A page whose tab in front can be sounded on demand, with what it sounded recorded. */
 function pageHolding(chordText: string, ...actions: Action[]) {
     const player = playerUnderTest();
-    let sound: () => void = () => {};
+    let sound: (playing: WayOfPlaying) => void = () => {};
 
     function Tab() {
         const notes = parseChordInput(chordText, C4).notes?.map((note) => note.cents) ?? null;
@@ -75,7 +75,10 @@ function pageHolding(chordText: string, ...actions: Action[]) {
             <Tab />
         </Page>,
     );
-    return { player, sound: () => act(() => sound()) };
+    return {
+        player,
+        sound: (playing: WayOfPlaying = 'as a sample') => act(() => sound(playing)),
+    };
 }
 
 /** A chord already sounding, which arriving at a tab either keeps, replaces, or silences. */
