@@ -1,0 +1,113 @@
+/* The harmonics of the sound being built, on an axis of multiples of the note */
+
+.harmonic-view {
+  /* Room for the field under each stem, kept whether or not a stem stands in view. */
+  --harmonic-label-height: 30px;
+
+  position: relative;
+}
+
+.harmonic-view__graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The panel answers a drag itself, so the browser does not scroll the page out from under it. */
+  touch-action: none;
+}
+
+.harmonic-view__clear {
+  fill: transparent;
+  cursor: grab;
+}
+
+.harmonic-view .gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.harmonic-view .axis-line {
+  stroke: var(--baseline);
+  stroke-width: 1;
+}
+
+.harmonic-view .axis-tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.harmonic-view .axis-title {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.harmonic__stem {
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+}
+
+.harmonic__head {
+  fill: var(--surface-1);
+  stroke: var(--text-primary);
+  stroke-width: 2;
+}
+
+.harmonic__grip {
+  fill: transparent;
+  cursor: move;
+}
+
+/* The harmonic at the note itself stands where it is, so it is drawn filled and takes no drag. */
+.harmonic--fixed .harmonic__head {
+  fill: var(--text-primary);
+}
+
+.harmonic--fixed .harmonic__grip {
+  cursor: default;
+}
+
+.harmonic--picked-out .harmonic__stem {
+  stroke: var(--series-1);
+  stroke-width: 3;
+}
+
+.harmonic--picked-out .harmonic__head {
+  stroke: var(--series-1);
+}
+
+.harmonic-view__labels {
+  position: relative;
+  height: var(--harmonic-label-height);
+}
+
+.harmonic-view__label-at {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.harmonic-label__field {
+  width: 7ch;
+  padding: 2px 3px;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+}
+
+.harmonic-label__field:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.harmonic-label--fixed {
+  display: inline-block;
+  padding: 3px 4px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}

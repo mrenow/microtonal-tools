@@ -1,7 +1,11 @@
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
+import type { CustomSound, SoundId, SoundName } from '../lib/customSound';
 import type { RankBy } from '../lib/findChordRatios';
 
 export type TabId = string;
+
+/** Which of the page's two screens is in front. */
+export type Screen = 'chords' | 'sounds';
 
 /**
  * Which column the ratio chords are ranked by.
@@ -199,6 +203,18 @@ export type AppState = {
     /** Seconds of sound the circle plot draws. */
     waveformWindowSeconds: number;
     /**
+     * The sounds this project holds, each built by placing its harmonics, in the order the picker
+     * lists them.
+     *
+     * A sound holds its harmonics in the order they were placed, the one at the note itself first,
+     * so a harmonic dragged past another is still the same harmonic. What draws them sorts a copy.
+     */
+    sounds: CustomSound[];
+    /** Which of the project's own sounds the Sounds screen is editing, or null while it is editing none. */
+    editingSoundId: SoundId | null;
+    /** Which screen is in front. */
+    screen: Screen;
+    /**
      * Text standing in a field before it is kept, or null while no field is part-way typed into.
      *
      * One slot is enough: only one field can hold the caret. Every field standing for part of the
@@ -299,4 +315,16 @@ export type Action =
     /** A field saying it has taken the caret that a change taken back asked it to take. */
     | { type: 'takeDraftFocus' }
     /** The chord field saying it has taken the caret that opening a tab asked it to take. */
-    | { type: 'takeOpenedFocus' };
+    | { type: 'takeOpenedFocus' }
+    | { type: 'showScreen'; screen: Screen }
+    /** Takes a copy of a built-in sound or one of the project's own into a new sound of the project's, and edits it. */
+    | { type: 'addSoundCopiedFrom'; from: SoundName; name: string }
+    | { type: 'renameSound'; id: SoundId; name: string }
+    /** Drops a sound, handing anything pointing at it back to the sound every project opens on. */
+    | { type: 'deleteSound'; id: SoundId }
+    /** Says which of the project's sounds the Sounds screen is editing. */
+    | { type: 'editSound'; id: SoundId | null }
+    | { type: 'addHarmonic'; id: SoundId; multiple: number; decibels: number }
+    /** Moves one harmonic of a sound: where it stands and how loud it is, both at once, so one drag is one change. */
+    | { type: 'placeHarmonic'; id: SoundId; at: number; multiple: number; decibels: number }
+    | { type: 'deleteHarmonic'; id: SoundId; at: number };

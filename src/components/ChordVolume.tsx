@@ -4,6 +4,7 @@ import {
     peakFactorOf,
     type ChordLoudness,
 } from '../lib/chordPlayer';
+import { soundShapeNamed } from '../lib/customSound';
 import { loudnessOf } from '../store/rememberedState';
 import { useActiveTab, useAppState, useDispatch } from '../store/useStore';
 
@@ -23,10 +24,15 @@ type ChordVolumeProps = {
  */
 export function ChordVolume({ frequencies, onLoudnessChanged }: ChordVolumeProps) {
     const tab = useActiveTab();
-    const { volume: outputVolume, sound } = useAppState().player;
+    const { player, sounds } = useAppState();
+    const { volume: outputVolume, sound } = player;
     const dispatch = useDispatch();
 
-    const reach = peakFactorOf(tab.noteVolumes, audibleOnly(frequencies).length, sound);
+    const reach = peakFactorOf(
+        tab.noteVolumes,
+        audibleOnly(frequencies).length,
+        soundShapeNamed(sound, sounds),
+    );
     const fullScaleAt = fullScaleChordVolume(outputVolume, reach);
 
     const change = (chordVolume: number) => {

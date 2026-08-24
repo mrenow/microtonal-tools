@@ -16,4 +16,7 @@
 @import './styles/play-button.css';
 @import './styles/put-in-field.css';
 @import './styles/sound-bar.css';
+@import './styles/sounds-screen.css';
+@import './styles/harmonic-view.css';
+@import './styles/dissonance-curve.css';
 @import './styles/shortcuts.css';

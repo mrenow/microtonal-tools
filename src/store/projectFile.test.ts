@@ -6,7 +6,7 @@ import {
 import { readFixedNoteExpression as readFixedNoteExpressionAgainst } from '../lib/noteExpression';
 import { FORMAT_VERSION, PROJECT_FORMAT, readProject, writeProject } from './projectFile';
 import type { AppState } from './rememberedState';
-import { oneRatioChord as workedOn } from './statesUnderTest';
+import { oneRatioChord as workedOn, withSoundsOfItsOwn } from './statesUnderTest';
 
 /** What the note name A4 stands at while these tests read and write note names. */
 const CONCERT_PITCH_HZ = 440;
@@ -389,9 +389,27 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 32 offered the nine sounds the app carries and no way for a project to build another. */
+    const versionThirtyTwo = (state: AppState = workedOn()): JsonObject => {
+        const document = written(state);
+        const { sounds: _nineOnOffer, ...project } = document.project as JsonObject;
+        return { ...document, version: 32, project };
+    };
+
+    it('opens a version 32 project holding no sound of its own, on the chords, sounding as it did', () => {
+        const state = workedOn();
+        const carried = readProject(versionThirtyTwo(state));
+
+        expect(carried?.sounds).toEqual([]);
+        expect(carried?.editingSoundId).toBeNull();
+        expect(carried?.screen).toBe('chords');
+        expect(carried?.player.sound).toBe(state.player.sound);
+        expect(carried).toEqual(state);
+    });
+
     /** Version 31 held every staccato tab for its whole hold, there being no share to cut it by. */
     const versionThirtyOne = (state: AppState = workedOn()): JsonObject => {
-        const document = written(state);
+        const document = versionThirtyTwo(state);
         const project = document.project as JsonObject;
         const { staccatoPercent: _heardThroughout, ...playback } = project.playback as JsonObject;
         return { ...document, version: 31, project: { ...project, playback } };
@@ -1418,5 +1436,119 @@ describe('carrying an older project forward', () => {
         expect(carried?.tabs[0].pinnedChords).toEqual(state.tabs[0].pinnedChords);
         expect(carried?.tabs[0].enteredChords).toEqual(carriedForward(state).tabs[0].enteredChords);
         expect(carried?.tabs[0].lastPlayed).toBe(state.tabs[0].lastPlayed);
+    });
+});
+
+describe('the sounds a project holds', () => {
+    /** The written project with the sounds it holds swapped, as a file edited by hand might arrive. */
+    const holdingSounds = (sounds: unknown, rest: JsonObject = {}): JsonObject =>
+        withProject((project) => ({
+            ...project,
+            sounds: { ...(project.sounds as JsonObject), sounds, ...rest },
+        }));
+
+    /** One sound as the format writes it, its harmonics beginning at the note itself. */
+    const soundOf = (...harmonics: JsonObject[]): JsonObject => ({
+        id: 'sound-1',
+        name: 'mine',
+        harmonics: [{ multiple: 1, decibels: 0 }, ...harmonics],
+    });
+
+    it('writes each sound with the harmonics it was built from, the one open, and the screen', () => {
+        const state = withSoundsOfItsOwn();
+        const project = written(state).project as JsonObject;
+        const held = project.sounds as JsonObject;
+        const [first] = held.sounds as JsonObject[];
+
+        expect((held.sounds as JsonObject[]).map((sound) => sound.name)).toEqual([
+            'My organ',
+            'My organ again',
+        ]);
+        expect((first.harmonics as JsonObject[])[0]).toEqual({ multiple: 1, decibels: 0 });
+        expect(held.editing).toBe(state.sounds[1].id);
+        expect(held.screen).toBe('chords');
+    });
+
+    it('gives back a project holding two sounds exactly as it was written', () => {
+        const state = withSoundsOfItsOwn();
+        expect(readProject(writeProject(state))).toEqual(state);
+    });
+
+    it('gives back a project playing a sound of its own', () => {
+        const state = withSoundsOfItsOwn();
+        const playing = { ...state, player: { ...state.player, sound: state.sounds[1].id } };
+        expect(readProject(writeProject(playing))?.player.sound).toBe(state.sounds[1].id);
+    });
+
+    it('gives back a project open on the Sounds screen, editing the sound it left open', () => {
+        const state = { ...withSoundsOfItsOwn(), screen: 'sounds' as const };
+        const carried = readProject(writeProject(state));
+        expect(carried?.screen).toBe('sounds');
+        expect(carried?.editingSoundId).toBe(state.editingSoundId);
+    });
+
+    it('turns down a sound holding no harmonic at the note itself', () => {
+        expect(
+            readProject(
+                holdingSounds([{ id: 'sound-1', name: 'mine', harmonics: [{ multiple: 2, decibels: 0 }] }]),
+            ),
+        ).toBeNull();
+        expect(
+            readProject(holdingSounds([{ id: 'sound-1', name: 'mine', harmonics: [] }])),
+        ).toBeNull();
+    });
+
+    it('turns down a harmonic at a level outside the span the axis offers', () => {
+        for (const decibels of [1, -61, '0', null]) {
+            expect(readProject(holdingSounds([soundOf({ multiple: 2, decibels })]))).toBeNull();
+        }
+    });
+
+    it('turns down a harmonic at a multiple that is not a positive number', () => {
+        for (const multiple of [0, -2, '2', null]) {
+            expect(readProject(holdingSounds([soundOf({ multiple, decibels: -6 })]))).toBeNull();
+        }
+    });
+
+    it('turns down a sound holding more harmonics than one sound may', () => {
+        const tooMany = Array.from({ length: 64 }, (_unused, at) => ({
+            multiple: at + 2,
+            decibels: -6,
+        }));
+        expect(readProject(holdingSounds([soundOf(...tooMany)]))).toBeNull();
+        expect(readProject(holdingSounds([soundOf(...tooMany.slice(0, 63))]))).not.toBeNull();
+    });
+
+    it('turns down a sound whose name or id is not text', () => {
+        expect(
+            readProject(holdingSounds([{ ...soundOf(), name: 7 }])),
+        ).toBeNull();
+        expect(readProject(holdingSounds([{ ...soundOf(), id: null }]))).toBeNull();
+    });
+
+    it('turns down a screen that is neither the chords nor the sounds', () => {
+        for (const screen of ['plot', null, 'Chords']) {
+            expect(readProject(holdingSounds([soundOf()], { screen }))).toBeNull();
+        }
+    });
+
+    it('turns down a project editing a sound it does not hold, and takes one editing none', () => {
+        expect(readProject(holdingSounds([soundOf()], { editing: 'sound-2' }))).toBeNull();
+        expect(readProject(holdingSounds([soundOf()], { editing: null }))).not.toBeNull();
+        expect(readProject(holdingSounds([soundOf()], { editing: 'sound-1' }))).not.toBeNull();
+    });
+
+    it('turns down a project naming neither a built-in sound nor a sound it holds', () => {
+        const naming = (waveform: unknown): JsonObject =>
+            withProject((project) => ({
+                ...project,
+                sounds: { sounds: [soundOf()], editing: null, screen: 'chords' },
+                playback: { ...(project.playback as JsonObject), waveform },
+            }));
+
+        expect(readProject(naming('sound-2'))).toBeNull();
+        expect(readProject(naming('bagpipe'))).toBeNull();
+        expect(readProject(naming('sound-1'))?.player.sound).toBe('sound-1');
+        expect(readProject(naming('organ'))?.player.sound).toBe('organ');
     });
 });

@@ -7,7 +7,7 @@ const MOST_CHANGES_KEPT = 200;
 /** Quiet time that ends a burst, so that what follows it is a change of its own. */
 export const BURST_PAUSE_MS = 500;
 
-const WORK_FIELDS = ['tabs', 'activeTabId', 'draft'] as const;
+const WORK_FIELDS = ['tabs', 'activeTabId', 'draft', 'sounds'] as const;
 
 /**
  * The part of the page taking back a change puts back.
@@ -20,7 +20,7 @@ export type Work = Pick<AppState, (typeof WORK_FIELDS)[number]>;
 
 /** Every field of the page, told apart by what taking back a change does to it. */
 export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
-    work: ['tabs', 'activeTabId', 'draft'],
+    work: ['tabs', 'activeTabId', 'draft', 'sounds'],
     settings: [
         'copiedTabs',
         'projectName',
@@ -36,6 +36,8 @@ export const WHAT_UNDO_DOES_TO_EACH_FIELD = {
         'beatsPerMinute',
         'player',
         'waveformWindowSeconds',
+        'editingSoundId',
+        'screen',
     ],
     // Restoring the picking would drag the picked-out tabs back from wherever the reader has
     // since put them, and the caret is asked for by a restore, or by a tab being opened, rather
@@ -75,7 +77,12 @@ export const startingFrom = (page: AppState): History => ({
     lastChange: null,
 });
 
-const workOf = ({ tabs, activeTabId, draft }: AppState): Work => ({ tabs, activeTabId, draft });
+const workOf = ({ tabs, activeTabId, draft, sounds }: AppState): Work => ({
+    tabs,
+    activeTabId,
+    draft,
+    sounds,
+});
 
 const pageWithWork = (page: AppState, work: Work): AppState =>
     keepThePickedWhole({
@@ -133,6 +140,14 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setLastPlayed: 'recorded',
     putFieldBack: 'recorded',
     discardDraft: 'recorded',
+    // A sound the reader built is part of the project's work, as its tabs are, so every harmonic
+    // placed and every sound added or dropped is a change Ctrl+Z reaches.
+    addSoundCopiedFrom: 'recorded',
+    renameSound: 'recorded',
+    deleteSound: 'recorded',
+    addHarmonic: 'recorded',
+    placeHarmonic: 'recorded',
+    deleteHarmonic: 'recorded',
 
     // Moving between tabs is not an edit, and a run through the tabs moves once a beat.
     selectTab: 'recordsNothing',
@@ -157,6 +172,10 @@ const changeKindOf: Record<Exclude<Action['type'], 'replaceState'>, ChangeKind> 
     setPlayerSettings: 'recordsNothing',
     setWaveformWindowSeconds: 'recordsNothing',
     setProjectName: 'recordsNothing',
+    // Which screen is in front, and which sound is open on the Sounds screen, are where the reader
+    // is rather than what they have made.
+    showScreen: 'recordsNothing',
+    editSound: 'recordsNothing',
 };
 
 /** What a recorded action folds into, so that a run of them makes one change and two runs make two. */
@@ -186,6 +205,11 @@ const burstOf = (page: AppState, action: Action): Burst | null => {
                     whateverThePause: false,
                 }
             );
+        case 'placeHarmonic':
+            // One drag of one harmonic is one change, wherever the drag carries it.
+            return { joins: `harmonic:${action.id}:${action.at}`, whateverThePause: false };
+        case 'renameSound':
+            return { joins: `soundName:${action.id}`, whateverThePause: false };
         case 'typeInField':
             return { joins: `field:${action.field}`, whateverThePause: false };
         case 'setChordText':

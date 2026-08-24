@@ -17,14 +17,14 @@ const SINE_RMS = Math.SQRT1_2;
 const amplitudeAt = (partials: Partial[], scale: number, turn: number): number =>
     scale *
     partials.reduce(
-        (sum, { harmonic, amplitude, phase }) =>
-            sum + amplitude * Math.sin(harmonic * turn + phase),
+        (sum, { multiple, amplitude, phase }) =>
+            sum + amplitude * Math.sin(multiple * turn + phase),
         0,
     );
 
 /** Enough moments of one cycle to catch the highest harmonic where it is steepest. */
 const momentsOver = (partials: Partial[]): number =>
-    Math.max(1 << 13, 64 * (partials[partials.length - 1]?.harmonic ?? 1));
+    Math.max(1 << 13, 64 * (partials[partials.length - 1]?.multiple ?? 1));
 
 /** The furthest a run of harmonics reaches over one cycle, measured moment by moment. */
 function peakOver(partials: Partial[], scale: number): number {
@@ -103,12 +103,12 @@ describe('the sounds on offer', () => {
         'builds %s from whole multiples of the note, so it holds an exact steady pitch',
         (sound) => {
             const { partials } = shapeOf(sound);
-            for (const { harmonic, amplitude } of partials) {
-                expect(Number.isInteger(harmonic)).toBe(true);
-                expect(harmonic).toBeGreaterThanOrEqual(1);
+            for (const { multiple, amplitude } of partials) {
+                expect(Number.isInteger(multiple)).toBe(true);
+                expect(multiple).toBeGreaterThanOrEqual(1);
                 expect(amplitude).toBeGreaterThan(0);
             }
-            const rising = partials.map(({ harmonic }) => harmonic);
+            const rising = partials.map(({ multiple }) => multiple);
             expect(rising).toEqual([...rising].sort((one, other) => one - other));
             expect(new Set(rising).size).toBe(rising.length);
         },
@@ -116,13 +116,13 @@ describe('the sounds on offer', () => {
 
     it('names the harmonics of organ, clarinet and the harmonic stack, each at one over its number', () => {
         expect(shapeOf('organ').partials).toEqual([
-            { harmonic: 1, amplitude: 1, phase: 0 },
-            { harmonic: 2, amplitude: 1 / 2, phase: 0 },
-            { harmonic: 3, amplitude: 1 / 3, phase: 0 },
-            { harmonic: 4, amplitude: 1 / 4, phase: 0 },
+            { multiple: 1, amplitude: 1, phase: 0 },
+            { multiple: 2, amplitude: 1 / 2, phase: 0 },
+            { multiple: 3, amplitude: 1 / 3, phase: 0 },
+            { multiple: 4, amplitude: 1 / 4, phase: 0 },
         ]);
-        expect(shapeOf('clarinet').partials.map(({ harmonic }) => harmonic)).toEqual([1, 3, 5, 7]);
-        expect(shapeOf('harmonic stack').partials.map(({ harmonic }) => harmonic)).toEqual([
+        expect(shapeOf('clarinet').partials.map(({ multiple }) => multiple)).toEqual([1, 3, 5, 7]);
+        expect(shapeOf('harmonic stack').partials.map(({ multiple }) => multiple)).toEqual([
             1, 2, 3, 4, 5, 6, 7, 8,
         ]);
     });
@@ -131,15 +131,15 @@ describe('the sounds on offer', () => {
 describe('the soft pair', () => {
     it('runs the square series to the highest harmonic a wave holds', () => {
         const { partials } = shapeOf('soft square');
-        expect(partials[0]).toEqual({ harmonic: 1, amplitude: 1, phase: TURN });
-        expect(partials[partials.length - 1].harmonic).toBe(HIGHEST_PARTIAL);
-        for (const { harmonic } of partials) expect(harmonic % 2).toBe(1);
+        expect(partials[0]).toEqual({ multiple: 1, amplitude: 1, phase: TURN });
+        expect(partials[partials.length - 1].multiple).toBe(HIGHEST_PARTIAL);
+        for (const { multiple } of partials) expect(multiple % 2).toBe(1);
     });
 
     it('runs the sawtooth series the same way, over every harmonic rather than the odd ones', () => {
         const { partials } = shapeOf('soft sawtooth');
-        expect(partials.map(({ harmonic }) => harmonic).slice(0, 4)).toEqual([1, 2, 3, 4]);
-        expect(partials[partials.length - 1].harmonic).toBe(HIGHEST_PARTIAL);
+        expect(partials.map(({ multiple }) => multiple).slice(0, 4)).toEqual([1, 2, 3, 4]);
+        expect(partials[partials.length - 1].multiple).toBe(HIGHEST_PARTIAL);
     });
 
     it.each([
@@ -163,9 +163,9 @@ describe('the soft pair', () => {
         (sound, step, standingAt) => {
             // A square is the odd harmonics at one over the harmonic number, a sawtooth every
             // harmonic at the same, which is exactly what these hold.
-            for (const { harmonic, amplitude } of shapeOf(sound).partials.slice(0, 64)) {
-                expect(harmonic % step).toBe(standingAt);
-                expect(amplitude).toBeCloseTo(1 / harmonic, 12);
+            for (const { multiple, amplitude } of shapeOf(sound).partials.slice(0, 64)) {
+                expect(multiple % step).toBe(standingAt);
+                expect(amplitude).toBeCloseTo(1 / multiple, 12);
             }
         },
     );
@@ -268,21 +268,20 @@ describe('how far a matched sound reaches, which is the room the output volume m
 
 describe('the harmonics a note carries', () => {
     it('keeps every harmonic below half the sample rate and drops the rest', () => {
-        expect(partialsHeardAt('harmonic stack', 4000, 48000).map((one) => one.harmonic)).toEqual([
-            1, 2, 3, 4, 5,
-        ]);
+        const heard = partialsHeardAt(shapeOf('harmonic stack').partials, 4000, 48000);
+        expect(heard.map(({ multiple }) => multiple)).toEqual([1, 2, 3, 4, 5]);
     });
 
     it('leaves a sound naming a few harmonics whole until the note passes a few thousand hertz', () => {
-        expect(partialsHeardAt('organ', 1000, 48000)).toHaveLength(4);
-        expect(partialsHeardAt('clarinet', 1000, 48000)).toHaveLength(4);
-        expect(partialsHeardAt('harmonic stack', 1000, 48000)).toHaveLength(8);
+        expect(partialsHeardAt(shapeOf('organ').partials, 1000, 48000)).toHaveLength(4);
+        expect(partialsHeardAt(shapeOf('clarinet').partials, 1000, 48000)).toHaveLength(4);
+        expect(partialsHeardAt(shapeOf('harmonic stack').partials, 1000, 48000)).toHaveLength(8);
     });
 
     it('makes the soft pair brighter low in the range, where more of its harmonics fit', () => {
-        expect(partialsHeardAt('soft sawtooth', 100, 48000)).toHaveLength(239);
-        expect(partialsHeardAt('soft sawtooth', 800, 48000)).toHaveLength(29);
-        expect(partialsHeardAt('soft square', 100, 48000)).toHaveLength(120);
+        expect(partialsHeardAt(shapeOf('soft sawtooth').partials, 100, 48000)).toHaveLength(239);
+        expect(partialsHeardAt(shapeOf('soft sawtooth').partials, 800, 48000)).toHaveLength(29);
+        expect(partialsHeardAt(shapeOf('soft square').partials, 100, 48000)).toHaveLength(120);
     });
 
     it.each(MADE_OF_HARMONICS)(
@@ -293,4 +292,44 @@ describe('the harmonics a note carries', () => {
             expect(20 * Math.log10(SINE_RMS / quieter)).toBeLessThan(1 / 3);
         },
     );
+});
+
+describe('a harmonic standing off the whole numbers', () => {
+    /** A sound whose second harmonic stands a shade above twice the note, so the note beats. */
+    const OFF_THE_WHOLE_NUMBERS: Partial[] = [
+        { multiple: 1, amplitude: 1, phase: 0 },
+        { multiple: 2.01, amplitude: 0.5, phase: 0 },
+        { multiple: 3.5, amplitude: 0.25, phase: 0 },
+    ];
+
+    it('stands exactly where it was placed rather than at the harmonic it is near', () => {
+        expect(OFF_THE_WHOLE_NUMBERS.map(({ multiple }) => multiple)).toEqual([1, 2.01, 3.5]);
+    });
+
+    it('is matched to a sine loudness the same way whole multiples are', () => {
+        const scale = loudnessScaleOf(OFF_THE_WHOLE_NUMBERS);
+        expect(scale).toBeCloseTo(1 / Math.sqrt(1 + 0.25 + 0.0625), 12);
+    });
+
+    it('is matched to what measuring a run of it gives, whatever multiples it stands at', () => {
+        // Multiples that are not whole never repeat over one cycle of the note, so the loudness is
+        // measured over a long enough run of them for the answer to settle.
+        const scale = loudnessScaleOf(OFF_THE_WHOLE_NUMBERS);
+        const moments = 1 << 18;
+        let power = 0;
+        for (let at = 0; at < moments; at++) {
+            const reach = amplitudeAt(OFF_THE_WHOLE_NUMBERS, scale, (TURN * at * 64) / moments);
+            power += reach * reach;
+        }
+        expect(Math.sqrt(power / moments)).toBeCloseTo(SINE_RMS, 3);
+    });
+
+    it('sheds what would reach half the sample rate exactly as a whole multiple does', () => {
+        const high: Partial[] = [
+            { multiple: 1, amplitude: 1, phase: 0 },
+            { multiple: 40.5, amplitude: 0.1, phase: 0 },
+        ];
+        expect(partialsHeardAt(high, 200, 48000).map(({ multiple }) => multiple)).toEqual([1, 40.5]);
+        expect(partialsHeardAt(high, 800, 48000).map(({ multiple }) => multiple)).toEqual([1]);
+    });
 });

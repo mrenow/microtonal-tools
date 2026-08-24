@@ -1332,3 +1332,313 @@ describe('the chord history logs the written form of both halves of an entry', (
         ]);
     });
 });
+
+describe('the sounds a project builds for itself', () => {
+    const holdingOne = (from = 'organ'): AppState =>
+        apply(initialState(), { type: 'addSoundCopiedFrom', from, name: 'My organ' });
+
+    const onlySound = (state: AppState) => state.sounds[0];
+
+    it('opens a project with no sound of its own, editing none, on the chords', () => {
+        const opened = initialState();
+        expect(opened.sounds).toEqual([]);
+        expect(opened.editingSoundId).toBeNull();
+        expect(opened.screen).toBe('chords');
+    });
+
+    it('puts the screen the reader asked for in front', () => {
+        const sounds = apply(initialState(), { type: 'showScreen', screen: 'sounds' });
+        expect(sounds.screen).toBe('sounds');
+        expect(apply(sounds, { type: 'showScreen', screen: 'chords' }).screen).toBe('chords');
+    });
+
+    it('takes a copy of a built-in sound under the name it was given, and edits it', () => {
+        const built = holdingOne();
+        expect(built.sounds).toHaveLength(1);
+        expect(onlySound(built).name).toBe('My organ');
+        expect(built.editingSoundId).toBe(onlySound(built).id);
+    });
+
+    it('builds every copy with the note itself at full level, first among its harmonics', () => {
+        for (const from of ['sine', 'organ', 'soft sawtooth', 'triangle']) {
+            expect(onlySound(holdingOne(from)).harmonics[0]).toEqual({
+                multiple: 1,
+                decibels: 0,
+            });
+        }
+    });
+
+    it('leaves the sound a copy came from alone when the copy is worked on', () => {
+        const built = holdingOne();
+        const copied = apply(built, {
+            type: 'addSoundCopiedFrom',
+            from: onlySound(built).id,
+            name: 'the copy',
+        });
+        const worked = apply(copied, {
+            type: 'addHarmonic',
+            id: copied.sounds[1].id,
+            multiple: 6.5,
+            decibels: -9,
+        });
+
+        expect(worked.sounds[1].harmonics).toHaveLength(
+            worked.sounds[0].harmonics.length + 1,
+        );
+        expect(worked.sounds[0]).toEqual(onlySound(built));
+    });
+
+    it('renames a sound in place', () => {
+        const built = holdingOne();
+        const renamed = apply(built, {
+            type: 'renameSound',
+            id: onlySound(built).id,
+            name: 'reeds',
+        });
+        expect(onlySound(renamed).name).toBe('reeds');
+    });
+
+    it('leaves a sound under the name it holds where the new name is nothing but blank space', () => {
+        const built = holdingOne();
+        const asked = apply(built, { type: 'renameSound', id: onlySound(built).id, name: '   ' });
+        expect(onlySound(asked).name).toBe('My organ');
+    });
+
+    it('says which sound the Sounds screen is editing, and that it is editing none', () => {
+        const built = holdingOne();
+        const closed = apply(built, { type: 'editSound', id: null });
+        expect(closed.editingSoundId).toBeNull();
+        expect(apply(closed, { type: 'editSound', id: onlySound(built).id }).editingSoundId).toBe(
+            onlySound(built).id,
+        );
+    });
+
+    it('drops a sound the reader is done with', () => {
+        const built = holdingOne();
+        expect(apply(built, { type: 'deleteSound', id: onlySound(built).id }).sounds).toEqual([]);
+    });
+
+    it('hands the project back to the sound every project opens on when the sound it played goes', () => {
+        const built = holdingOne();
+        const played = apply(built, {
+            type: 'setPlayerSettings',
+            player: { ...built.player, sound: onlySound(built).id },
+        });
+        const dropped = apply(played, { type: 'deleteSound', id: onlySound(built).id });
+
+        expect(played.player.sound).toBe(onlySound(built).id);
+        expect(dropped.player.sound).toBe('triangle');
+    });
+
+    it('edits whatever sound is left in the place of the one being edited when it goes', () => {
+        const built = holdingOne();
+        const two = apply(built, { type: 'addSoundCopiedFrom', from: 'clarinet', name: 'reeds' });
+        const editingFirst = apply(two, { type: 'editSound', id: two.sounds[0].id });
+        const dropped = apply(editingFirst, { type: 'deleteSound', id: two.sounds[0].id });
+
+        expect(dropped.editingSoundId).toBe(two.sounds[1].id);
+        expect(apply(dropped, { type: 'deleteSound', id: two.sounds[1].id }).editingSoundId).toBeNull();
+    });
+
+    it('leaves the sound being edited alone when another sound goes', () => {
+        const built = holdingOne();
+        const two = apply(built, { type: 'addSoundCopiedFrom', from: 'clarinet', name: 'reeds' });
+        const dropped = apply(two, { type: 'deleteSound', id: two.sounds[0].id });
+
+        expect(dropped.editingSoundId).toBe(two.sounds[1].id);
+    });
+});
+
+describe('the harmonics a sound is built from', () => {
+    /** A sound of the note itself alone, so every harmonic beyond it is one this test placed. */
+    const holdingASine = (): AppState =>
+        apply(initialState(), { type: 'addSoundCopiedFrom', from: 'sine', name: 'mine' });
+
+    const soundOf = (state: AppState) => state.sounds[0];
+    const idOf = (state: AppState) => soundOf(state).id;
+
+    const withHarmonicsPlaced = (state: AppState, count: number): AppState =>
+        apply(
+            state,
+            ...Array.from(
+                { length: count },
+                (_unused, at) =>
+                    ({
+                        type: 'addHarmonic',
+                        id: idOf(state),
+                        multiple: at + 2,
+                        decibels: -6,
+                    }) as Action,
+            ),
+        );
+
+    it('adds a harmonic where the reader placed it, at the level they placed it at', () => {
+        const built = holdingASine();
+        const placed = apply(built, {
+            type: 'addHarmonic',
+            id: idOf(built),
+            multiple: 3.01,
+            decibels: -12,
+        });
+
+        expect(soundOf(placed).harmonics).toEqual([
+            { multiple: 1, decibels: 0 },
+            { multiple: 3.01, decibels: -12 },
+        ]);
+    });
+
+    it('holds a level placed outside the span within it', () => {
+        const built = holdingASine();
+        const placed = apply(
+            built,
+            { type: 'addHarmonic', id: idOf(built), multiple: 2, decibels: 12 },
+            { type: 'addHarmonic', id: idOf(built), multiple: 3, decibels: -200 },
+        );
+
+        expect(soundOf(placed).harmonics[1].decibels).toBe(0);
+        expect(soundOf(placed).harmonics[2].decibels).toBe(-60);
+    });
+
+    it('adds no harmonic at a multiple that is not a positive number', () => {
+        const built = holdingASine();
+        for (const multiple of [0, -2, Number.NaN]) {
+            const asked = apply(built, {
+                type: 'addHarmonic',
+                id: idOf(built),
+                multiple,
+                decibels: -6,
+            });
+            expect(soundOf(asked).harmonics).toHaveLength(1);
+        }
+    });
+
+    it('takes two harmonics standing at the same multiple', () => {
+        const built = holdingASine();
+        const placed = apply(
+            built,
+            { type: 'addHarmonic', id: idOf(built), multiple: 2, decibels: -6 },
+            { type: 'addHarmonic', id: idOf(built), multiple: 2, decibels: -18 },
+        );
+
+        expect(soundOf(placed).harmonics.slice(1)).toEqual([
+            { multiple: 2, decibels: -6 },
+            { multiple: 2, decibels: -18 },
+        ]);
+    });
+
+    it('adds nothing once a sound holds as many harmonics as one may', () => {
+        const full = withHarmonicsPlaced(holdingASine(), 63);
+        expect(soundOf(full).harmonics).toHaveLength(64);
+
+        const asked = apply(full, {
+            type: 'addHarmonic',
+            id: idOf(full),
+            multiple: 99,
+            decibels: -6,
+        });
+        expect(soundOf(asked).harmonics).toHaveLength(64);
+        expect(asked).toBe(full);
+    });
+
+    it('moves a harmonic and changes how loud it is in one change', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        const dragged = apply(placed, {
+            type: 'placeHarmonic',
+            id: idOf(placed),
+            at: 1,
+            multiple: 5.5,
+            decibels: -20,
+        });
+
+        expect(soundOf(dragged).harmonics[1]).toEqual({ multiple: 5.5, decibels: -20 });
+    });
+
+    it('reaches the same harmonic once a drag has carried it past another', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 2);
+        const dragged = apply(placed, {
+            type: 'placeHarmonic',
+            id: idOf(placed),
+            at: 1,
+            multiple: 9,
+            decibels: -6,
+        });
+        const again = apply(dragged, {
+            type: 'placeHarmonic',
+            id: idOf(dragged),
+            at: 1,
+            multiple: 11,
+            decibels: -6,
+        });
+
+        expect(soundOf(again).harmonics[1]).toEqual({ multiple: 11, decibels: -6 });
+        expect(soundOf(again).harmonics[2]).toEqual({ multiple: 3, decibels: -6 });
+    });
+
+    it('leaves a harmonic dragged to the floor standing where it is, silent', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        const silenced = apply(placed, {
+            type: 'placeHarmonic',
+            id: idOf(placed),
+            at: 1,
+            multiple: 2,
+            decibels: -60,
+        });
+
+        expect(soundOf(silenced).harmonics).toHaveLength(2);
+        expect(soundOf(silenced).harmonics[1]).toEqual({ multiple: 2, decibels: -60 });
+    });
+
+    it('leaves the harmonic at the note itself exactly where it stands', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        const asked = apply(placed, {
+            type: 'placeHarmonic',
+            id: idOf(placed),
+            at: 0,
+            multiple: 4,
+            decibels: -30,
+        });
+
+        expect(soundOf(asked).harmonics[0]).toEqual({ multiple: 1, decibels: 0 });
+        expect(asked).toBe(placed);
+    });
+
+    it('drops the harmonic the reader asked to be rid of', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 2);
+        const dropped = apply(placed, { type: 'deleteHarmonic', id: idOf(placed), at: 1 });
+
+        expect(soundOf(dropped).harmonics).toEqual([
+            { multiple: 1, decibels: 0 },
+            { multiple: 3, decibels: -6 },
+        ]);
+    });
+
+    it('keeps the harmonic at the note itself, however it is asked to go', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        const asked = apply(placed, { type: 'deleteHarmonic', id: idOf(placed), at: 0 });
+
+        expect(soundOf(asked).harmonics[0]).toEqual({ multiple: 1, decibels: 0 });
+        expect(asked).toBe(placed);
+    });
+
+    it('leaves a sound alone where the place named is no harmonic of it', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        expect(apply(placed, { type: 'deleteHarmonic', id: idOf(placed), at: 7 })).toBe(placed);
+        expect(
+            apply(placed, {
+                type: 'placeHarmonic',
+                id: idOf(placed),
+                at: 7,
+                multiple: 2,
+                decibels: -6,
+            }),
+        ).toBe(placed);
+    });
+
+    it('leaves the page alone where the sound named is none the project holds', () => {
+        const placed = withHarmonicsPlaced(holdingASine(), 1);
+        expect(
+            apply(placed, { type: 'addHarmonic', id: 'no such sound', multiple: 2, decibels: -6 }),
+        ).toBe(placed);
+        expect(apply(placed, { type: 'deleteSound', id: 'no such sound' })).toBe(placed);
+    });
+});

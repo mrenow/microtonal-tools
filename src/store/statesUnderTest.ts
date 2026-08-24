@@ -52,3 +52,30 @@ export const oneRatioChord = (): AppState =>
         { type: 'togglePinned', chord: '4:5:6@440Hz' },
         { type: 'setLastPlayed', chord: '4:5:6@440Hz' },
     );
+
+/**
+ * A page holding two sounds of its own, the second of them open on the Sounds screen.
+ *
+ * The first is a copy of a built-in, so it arrives with a run of harmonics already placed; the
+ * second is a copy of the first with one harmonic more, so a test has a sound whose harmonics came
+ * from another sound of the project's.
+ */
+export const withSoundsOfItsOwn = (): AppState => {
+    const copied = apply(oneRatioChord(), {
+        type: 'addSoundCopiedFrom',
+        from: 'organ',
+        name: 'My organ',
+    });
+    const [organ] = copied.sounds;
+    const twinned = apply(copied, {
+        type: 'addSoundCopiedFrom',
+        from: organ.id,
+        name: 'My organ again',
+    });
+    return apply(twinned, {
+        type: 'addHarmonic',
+        id: twinned.sounds[1].id,
+        multiple: 3.01,
+        decibels: -12,
+    });
+};

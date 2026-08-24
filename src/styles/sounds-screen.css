@@ -1,0 +1,277 @@
+/* The two screen tabs, the screen a sound is built on, and the controls across its top */
+
+.screen-tabs {
+  /* One height for the row of screen tabs, so moving between the screens never moves the page. */
+  --screen-tab-height: 34px;
+
+  height: var(--screen-tab-height);
+  display: flex;
+  gap: 6px;
+  padding: 0 2px;
+  /* The tabs meet the top of the Sound Bar, so the page's gap does not stand between them. */
+  margin-bottom: calc(-1 * var(--page-gap));
+}
+
+/* Drawn as a chord tab is drawn, in the page's own ink, no screen carrying a colour of its own. */
+.screen-tab {
+  --tab-color: var(--text-primary);
+
+  height: 100%;
+  padding: 0 18px;
+  font-family: var(--sans);
+}
+
+.sounds-screen {
+  /* Room for the harmonic panel and the curve panel, kept while no sound is open to draw in them. */
+  --empty-sound-height: 470px;
+  /* One height for the play control and the picker, so their row stands still whatever is open. */
+  --sound-head-height: 36px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sounds-screen__head {
+  height: var(--sound-head-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sounds-screen__empty {
+  min-height: var(--empty-sound-height);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* The control that hands the output to the sound being built */
+
+.sound-play {
+  width: var(--sound-head-height);
+  height: var(--sound-head-height);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sound-play svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+/* A chord playing on some other sound, which a press would swap this sound in under. */
+.sound-play--on-another-sound {
+  color: var(--text-muted);
+}
+
+/* The chord already playing is on this sound, so there is nothing left to ask for. */
+.sound-play--on-this-sound {
+  color: var(--series-1);
+  border-color: var(--series-1);
+}
+
+.sound-play:disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sound-play:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+/* The sound being built, and every other sound this project holds */
+
+.sound-picker {
+  position: relative;
+}
+
+.sound-picker__open {
+  height: var(--sound-head-height);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--page-plane);
+  border: 1px solid var(--baseline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sound-picker__open:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+/* A name the reader chose is cut short here rather than widening the row it stands in. */
+.sound-picker__name {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+
+/* The list stands over the page rather than in it, so opening it moves nothing underneath. */
+.sound-picker__options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 3;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 24ch;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.sound-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Parts the sounds from the item that makes another one. */
+.sound-picker__row--parted {
+  border-top: 1px solid var(--hairline);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.sound-picker__rename {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.sound-picker__rename:hover {
+  background: var(--wash);
+}
+
+.sound-picker__rename:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: -1px;
+}
+
+.sound-picker__delete {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sound-picker__delete:hover {
+  color: var(--critical);
+  border-color: var(--critical);
+}
+
+.sound-picker__new {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sound-picker__new:hover {
+  color: var(--text-primary);
+  background: var(--wash);
+}
+
+.sound-picker__delete:focus-visible,
+.sound-picker__new:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+/* Which sound a new sound of the project's starts from */
+
+.copy-from {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.copy-from__list {
+  padding: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.copy-from__heading {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.copy-from__sounds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.copy-from__sound {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.copy-from__sound:hover {
+  background: var(--wash);
+}
+
+.copy-from__sound:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.copy-from__none {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

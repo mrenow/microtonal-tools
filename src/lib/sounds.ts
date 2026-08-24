@@ -1,17 +1,19 @@
 /**
- * What sounds the app offers and what each one is made of.
+ * What sounds the app offers on its own and what each one is made of.
  *
- * Every sound holds an exact steady pitch: a note is one wave whose harmonics stand at whole
+ * Each of the nine holds an exact steady pitch: a note is one wave whose harmonics stand at whole
  * multiples of the note's own frequency, so nothing wavers, dies away, or beats against itself, and
- * a chord's beating says something about the tuning rather than about the sound.
+ * a chord's beating says something about the tuning rather than about the sound. A harmonic may
+ * stand at any multiple of the note, which is what lets a sound built by hand hold one off the whole
+ * numbers.
  */
 
 const TURN = Math.PI * 2;
 
 /** One harmonic of a sound: the multiple of the note it stands at, how loud it is, and where in its own cycle it begins. */
 export type Partial = {
-    /** Whole multiple of the note's frequency. */
-    harmonic: number;
+    /** Multiple of the note's frequency the harmonic stands at. */
+    multiple: number;
     amplitude: number;
     /** Radians the harmonic is carried forward by, which moves the wave's steepest slope and nothing else. */
     phase: number;
@@ -33,7 +35,7 @@ export const SOUNDS = [
 export type Sound = (typeof SOUNDS)[number];
 
 /**
- * The highest harmonic a sound may name.
+ * The highest whole multiple a sound may name.
  *
  * A wave is carried to the output as one harmonic per entry of a pair of arrays, and this is the
  * last entry those arrays hold. At this harmonic a note sheds nothing until its fundamental falls
@@ -69,8 +71,8 @@ const SINE_RMS = Math.SQRT1_2;
 /**
  * What a sound is multiplied by so it carries a sine's loudness, from the harmonics it is made of.
  *
- * The loudness of harmonics at whole multiples of one another is the root sum of their squared
- * amplitudes over root two, whatever their phases, so this needs no measuring.
+ * The loudness of a run of harmonics is the root sum of their squared amplitudes over root two,
+ * whatever multiples they stand at and whatever their phases, so this needs no measuring.
  */
 export const loudnessScaleOf = (partials: Partial[]): number => {
     const power = partials.reduce((sum, { amplitude }) => sum + amplitude * amplitude, 0);
@@ -80,7 +82,7 @@ export const loudnessScaleOf = (partials: Partial[]): number => {
 /** A run of harmonics at one over the harmonic number, the series a sound built from a list holds. */
 const fallingHarmonics = (harmonics: number[], phaseAt: (harmonic: number) => number): Partial[] =>
     harmonics.map((harmonic) => ({
-        harmonic,
+        multiple: harmonic,
         amplitude: 1 / harmonic,
         phase: phaseAt(harmonic),
     }));
@@ -172,10 +174,15 @@ export const isSound = (value: unknown): value is Sound => SOUNDS.includes(value
  *
  * A harmonic above half the sample rate cannot be told from a lower one and would fold back down to
  * beat against the note itself, so every sound sheds its top harmonics as the note rises. A sound
- * naming a few harmonics keeps all of them until the note passes a few thousand hertz; the soft
- * pair, naming every harmonic there is, sheds some at any pitch and so is brighter low down.
+ * of a few harmonics keeps all of them until the note passes a few thousand hertz; the soft pair,
+ * holding every harmonic there is, sheds some at any pitch and so is brighter low down. A sound the
+ * reader built sheds its own the same way, wherever its harmonics stand.
  */
-export const partialsHeardAt = (sound: Sound, hz: number, sampleRate: number): Partial[] => {
+export const partialsHeardAt = (
+    partials: Partial[],
+    hz: number,
+    sampleRate: number,
+): Partial[] => {
     const highest = sampleRate / 2;
-    return shapeOf(sound).partials.filter(({ harmonic }) => harmonic * hz < highest);
+    return partials.filter(({ multiple }) => multiple * hz < highest);
 };
