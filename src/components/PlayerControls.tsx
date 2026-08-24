@@ -1,4 +1,11 @@
-import { LONGEST_GLIDE_MS, NO_GLIDE_MS, type PlayerSettings } from '../lib/chordPlayer';
+import {
+    LONGEST_GLIDE_MS,
+    LONGEST_STACCATO_PERCENT,
+    NO_GLIDE_MS,
+    SHORTEST_STACCATO_PERCENT,
+    STACCATO_PERCENT_STEP,
+    type PlayerSettings,
+} from '../lib/chordPlayer';
 import { SOUNDS, type Sound } from '../lib/sounds';
 import { useAppState, useDispatch } from '../store/useStore';
 
@@ -6,8 +13,8 @@ import { useAppState, useDispatch } from '../store/useStore';
 const GLIDE_STEP_MS = 10;
 
 /**
- * How loud every chord on the page sounds, with what sound, and how long it takes to slide into the
- * chord after it.
+ * How loud every chord on the page sounds, with what sound, how long it takes to slide into the
+ * chord after it, and what share of a staccato tab's hold is heard.
  */
 export function PlayerControls() {
     const settings = useAppState().player;
@@ -58,6 +65,20 @@ export function PlayerControls() {
                         update({ glideMilliseconds: Number(event.target.value) })
                     }
                     data-testid="glide"
+                />
+            </label>
+
+            <label className="field field--slider">
+                {/* The share of a staccato tab's hold that is sounded, the rest of it silence. */}
+                <span className="field__label">Staccato {settings.staccatoPercent} %</span>
+                <input
+                    type="range"
+                    min={SHORTEST_STACCATO_PERCENT}
+                    max={LONGEST_STACCATO_PERCENT}
+                    step={STACCATO_PERCENT_STEP}
+                    value={settings.staccatoPercent}
+                    onChange={(event) => update({ staccatoPercent: Number(event.target.value) })}
+                    data-testid="staccato"
                 />
             </label>
         </div>

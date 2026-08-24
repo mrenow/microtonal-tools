@@ -16,7 +16,14 @@ import { fitRatioChord } from '../lib/findChordRatios';
 import { parseChordInput } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
 import { MAX_PINNED } from '../lib/seriesColors';
-import { DEFAULT_CHORD_VOLUME, LONGEST_GLIDE_MS, NO_GLIDE_MS } from '../lib/chordPlayer';
+import {
+    DEFAULT_CHORD_VOLUME,
+    DEFAULT_PLAYER_SETTINGS,
+    LONGEST_GLIDE_MS,
+    LONGEST_STACCATO_PERCENT,
+    NO_GLIDE_MS,
+    SHORTEST_STACCATO_PERCENT,
+} from '../lib/chordPlayer';
 import { isSound } from '../lib/sounds';
 import {
     DEFAULT_ANCHOR_NOTE,
@@ -62,7 +69,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 31;
+export const FORMAT_VERSION = 32;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -357,6 +364,17 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
         version: 31,
         project: withEveryEndingTakenFromTheTabAfter(document.project),
     }),
+    // Version 31 held every staccato tab's chord for the whole of its hold, there being no staccato
+    // ending to set and no share to set it by. A project carried forward opens with the share
+    // halfway, every tab keeping the ending it holds, so it sounds exactly as it did: no tab ends
+    // with staccato until the reader says so.
+    31: (document) => ({
+        ...document,
+        version: 32,
+        project: withPlayback(document.project, {
+            staccatoPercent: DEFAULT_PLAYER_SETTINGS.staccatoPercent,
+        }),
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
     // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
@@ -383,6 +401,7 @@ export function writeProject(state: AppState): JsonObject {
                 volume: state.player.volume,
                 waveform: state.player.sound,
                 glideMilliseconds: state.player.glideMilliseconds,
+                staccatoPercent: state.player.staccatoPercent,
                 playOnTabChange: state.playOnTabChange,
                 soundFollowsTheField: state.soundFollowsTheField,
                 beatsPerMinute: state.beatsPerMinute,
@@ -1089,6 +1108,13 @@ function readState(value: unknown): AppState | null {
     ) {
         return null;
     }
+    if (
+        !isFiniteNumber(playback.staccatoPercent) ||
+        playback.staccatoPercent < SHORTEST_STACCATO_PERCENT ||
+        playback.staccatoPercent > LONGEST_STACCATO_PERCENT
+    ) {
+        return null;
+    }
     if (!isSound(playback.waveform)) return null;
     if (typeof playback.playOnTabChange !== 'boolean') return null;
     if (typeof playback.soundFollowsTheField !== 'boolean') return null;
@@ -1179,6 +1205,7 @@ function readState(value: unknown): AppState | null {
             volume: playback.volume,
             sound: playback.waveform,
             glideMilliseconds: playback.glideMilliseconds,
+            staccatoPercent: playback.staccatoPercent,
         },
         waveformWindowSeconds: soundView.windowSeconds,
     };

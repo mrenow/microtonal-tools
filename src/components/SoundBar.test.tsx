@@ -56,6 +56,7 @@ function barOver(andThen: (order: string[]) => Action[] = () => []) {
         fromTheFirst: () => screen.getByTestId('autoplay-from-start'),
         play: () => screen.getByTestId('autoplay'),
         glide: () => screen.getByTestId('glide') as HTMLInputElement,
+        staccato: () => screen.getByTestId('staccato') as HTMLInputElement,
         sound: () => screen.getByTestId('sound') as HTMLSelectElement,
         playOnMovingTab: () => screen.getByTestId('play-on-tab-change') as HTMLInputElement,
         followTheField: () => screen.getByTestId('sound-follows-the-field') as HTMLInputElement,
@@ -126,6 +127,36 @@ describe('how long a chord takes to slide into the next', () => {
         fireEvent.change(bar.glide(), { target: { value: '120' } });
 
         expect(bar.glide().closest('label')?.textContent).toBe('Glide 120 ms');
+    });
+});
+
+describe('what share of a staccato tab\'s hold is heard', () => {
+    it('opens halfway, so a tab turned to staccato is heard short straight away', () => {
+        expect(barOver().staccato().value).toBe('50');
+    });
+
+    it('runs from a twentieth to nineteen twentieths in fives, and is shared by every tab', () => {
+        const bar = barOver();
+        expect(bar.staccato().min).toBe('5');
+        expect(bar.staccato().max).toBe('95');
+        expect(bar.staccato().step).toBe('5');
+
+        fireEvent.change(bar.staccato(), { target: { value: '25' } });
+        expect(bar.staccato().value).toBe('25');
+    });
+
+    it('says the share it stands at beside its name', () => {
+        const bar = barOver();
+        fireEvent.change(bar.staccato(), { target: { value: '25' } });
+
+        expect(bar.staccato().closest('label')?.textContent).toBe('Staccato 25 %');
+    });
+
+    it('stands beside the slide', () => {
+        const bar = barOver();
+        const controls = [...screen.getByTestId('sound-bar').querySelectorAll('input[type=range]')];
+
+        expect(controls.indexOf(bar.staccato())).toBe(controls.indexOf(bar.glide()) + 1);
     });
 });
 

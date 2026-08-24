@@ -51,3 +51,18 @@ export const canonicalBeats = (typed: string): string | null => {
     const [, top, bottom] = count;
     return bottom === undefined ? top : `${top}/${bottom}`;
 };
+
+/** Seconds a minute holds, for turning a count of beats into a length of time. */
+const SECONDS_PER_MINUTE = 60;
+
+/** Milliseconds a second holds. */
+const MILLISECONDS_PER_SECOND = 1000;
+
+/**
+ * Milliseconds a tab is held for while the tabs play in turn, from its own count and the tempo.
+ *
+ * The one reckoning of a hold, so a run through the tabs and anything measured against a hold can
+ * never disagree about how long a tab lasts.
+ */
+export const holdMilliseconds = (beats: string, beatsPerMinute: number): number =>
+    (beatsOf(beats) * SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND) / beatsPerMinute;

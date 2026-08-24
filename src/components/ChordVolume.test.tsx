@@ -53,6 +53,7 @@ const outputAt = (volume: number, sound: Sound = 'sine'): Action => ({
         volume,
         sound,
         glideMilliseconds: 0,
+        staccatoPercent: 50,
     } satisfies PlayerSettings,
 });
 

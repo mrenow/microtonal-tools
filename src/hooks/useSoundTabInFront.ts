@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { frequenciesOfChord, YOUR_CHORD } from '../lib/soundedChord';
 import type { Player } from '../lib/usePlayer';
 import { useActiveTab, useAppState } from '../store/useStore';
-import type { StartChord } from './useStartChord';
+import type { StartChord, WayOfPlaying } from './useStartChord';
 
 /**
  * Sounds the chord the tab in front holds.
@@ -13,6 +13,9 @@ import type { StartChord } from './useStartChord';
  * tabs holds the silence that tab stands for rather than carrying the chord before it. How the chord
  * takes over from whatever was sounding is the tab's own to say.
  *
+ * The caller says which way the chord is being played, since the same call sounds a tab both while
+ * the tabs play in turn and on the reader arriving at one.
+ *
  * The returned call stays the same from render to render, so an effect may hold it without watching
  * everything it reads.
  */
@@ -21,14 +24,14 @@ export function useSoundTabInFront(
     referenceHz: number | null,
     player: Player,
     startChord: StartChord,
-): () => void {
+): (playing: WayOfPlaying) => void {
     const tab = useActiveTab();
     const { concertPitchHz } = useAppState();
 
     const held = useRef({ notes, referenceHz, player, tab, startChord, concertPitchHz });
     held.current = { notes, referenceHz, player, tab, startChord, concertPitchHz };
 
-    return useCallback(() => {
+    return useCallback((playing: WayOfPlaying) => {
         const now = held.current;
         const wanted = now.tab.lastPlayed ?? YOUR_CHORD;
         const frequencies = frequenciesOfChord(
@@ -42,6 +45,6 @@ export function useSoundTabInFront(
             now.player.stop();
             return;
         }
-        now.startChord.start(wanted, frequencies);
+        now.startChord.start(wanted, frequencies, playing);
     }, []);
 }

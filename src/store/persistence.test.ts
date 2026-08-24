@@ -90,14 +90,14 @@ describe('a project written before the format carried its name', () => {
         // Those entries knew no scale, and the twelve divisions a scaleless tab was given is what a
         // later step empties, so such a tab opens offering no chord on a scale. They recorded no
         // pitch beside a chord, left the sound where a chord started, bent no chord, slid between
-        // none of them, and bounded every whole number of a chord rather than the one under its
-        // lowest note, so their limit comes down to 24.
+        // none of them, held every chord for the whole of its tab, and bounded every whole number
+        // of a chord rather than the one under its lowest note, so their limit comes down to 24.
         // Every entry takes the pitch its tab now holds, so one chord entered against two pitches
         // comes to one entry, in the newer of the two places it held.
         expect(loadState(storage)).toEqual({
             ...state,
             soundFollowsTheField: false,
-            player: { ...state.player, glideMilliseconds: 0 },
+            player: { ...state.player, glideMilliseconds: 0, staccatoPercent: 50 },
             tabs: state.tabs.map((tab) => ({
                 ...tab,
                 divisions: null,

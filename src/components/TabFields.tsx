@@ -17,6 +17,7 @@ type TabFieldsProps = {
 const ENDING_NAMES: Record<TabEnding, string> = {
     'glide out': 'Glide out',
     stop: 'Stop',
+    staccato: 'Staccato',
 };
 
 /**

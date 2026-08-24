@@ -8,6 +8,7 @@ import type { Action, AppState } from '../store/rememberedState';
 import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { useAutoplay, type Autoplay } from './useAutoplay';
+import type { WayOfPlaying } from './useStartChord';
 
 /** A player that only records being stopped, the sounding itself belonging to another hook. */
 function playerUnderTest(): Player & { stops: number } {
@@ -40,9 +41,13 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
     let autoplay: Autoplay | null = null;
     let held: AppState = initialState();
     const sounded: string[] = [];
+    const playedAs: WayOfPlaying[] = [];
 
     function Playing() {
-        autoplay = useAutoplay(() => sounded.push(held.activeTabId), player);
+        autoplay = useAutoplay((playing) => {
+            sounded.push(held.activeTabId);
+            playedAs.push(playing);
+        }, player);
         return null;
     }
 
@@ -74,6 +79,7 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
     return {
         player,
         sounded,
+        playedAs,
         order: () => held.tabs.map((tab) => tab.id),
         inFront: () => held.activeTabId,
         running: () => (autoplay as unknown as Autoplay).running,
@@ -81,6 +87,8 @@ function pageWith(andThen: (order: string[]) => Action[] = () => []) {
         fromTheStart: () => act(() => (autoplay as unknown as Autoplay).fromTheStart()),
         /** Lets a whole beat go by at the page's speed. */
         aBeat: () => act(() => vi.advanceTimersByTime(600)),
+        /** Lets this many milliseconds go by. */
+        after: (milliseconds: number) => act(() => vi.advanceTimersByTime(milliseconds)),
     };
 }
 
@@ -309,5 +317,43 @@ describe('playing the picked-out tabs in turn', () => {
 
         expect(page.inFront()).toBe(order[1]);
         expect(page.sounded).toEqual([order[1]]);
+    });
+});
+
+describe('a run through the tabs and the endings they carry', () => {
+    it('sounds each tab it reaches in the run rather than as a sample', () => {
+        const page = pageWith();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.playedAs).toEqual(['in the run', 'in the run']);
+    });
+
+    it('passes over a staccato tab held for no beats, so it is never sounded and never cut', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[1] },
+            { type: 'setEnding', ending: 'staccato' },
+            { type: 'setBeats', beats: '0' },
+            { type: 'visitTab', id: order[0] },
+        ]);
+        const order = page.order();
+        page.toggle();
+        page.aBeat();
+
+        expect(page.sounded).toEqual([order[0], order[2]]);
+    });
+
+    it('holds a staccato tab for its whole beats, the silence after its chord taking none away', () => {
+        const page = pageWith((order) => [
+            { type: 'visitTab', id: order[0] },
+            { type: 'setEnding', ending: 'staccato' },
+        ]);
+        const order = page.order();
+        page.toggle();
+
+        page.after(599);
+        expect(page.sounded).toEqual([order[0]]);
+        page.after(1);
+        expect(page.sounded).toEqual([order[0], order[1]]);
     });
 });

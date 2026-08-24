@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAYER_SETTINGS, type ChordLoudness } from '../lib/chordPlayer';
 import type { Player } from '../lib/usePlayer';
 import { historyReducer, stamping, startingFrom, type StoreAction } from '../store/history';
@@ -81,10 +81,15 @@ function pageWith(...actions: Action[]) {
 
     return {
         player,
-        start: (key: string, frequencies: number[]) => act(() => startChord.start(key, frequencies)),
+        start: (key: string, frequencies: number[]) =>
+            act(() => startChord.start(key, frequencies, 'as a sample')),
+        startInTheRun: (key: string, frequencies: number[]) =>
+            act(() => startChord.start(key, frequencies, 'in the run')),
         toggle: (key: string, frequencies: number[]) =>
             act(() => startChord.toggle(key, frequencies)),
         act: (action: Action) => act(() => dispatchTo(action)),
+        /** Lets this many milliseconds go by on the page's own clock. */
+        after: (milliseconds: number) => act(() => vi.advanceTimersByTime(milliseconds)),
     };
 }
 
@@ -95,6 +100,14 @@ const glideOf = (glideMilliseconds: number): Action => ({
 });
 
 const STOPPING: Action = { type: 'setEnding', ending: 'stop' };
+
+const STACCATO: Action = { type: 'setEnding', ending: 'staccato' };
+
+/** The share of a staccato tab's hold that is heard, which the whole project shares. */
+const staccatoShareOf = (staccatoPercent: number): Action => ({
+    type: 'setPlayerSettings',
+    player: { ...DEFAULT_PLAYER_SETTINGS, staccatoPercent },
+});
 
 /** A second tab, opened behind the tab in front and brought to the front. */
 const SECOND_TAB: Action[] = [{ type: 'addTab' }, { type: 'takeOpenedFocus' }];
@@ -233,5 +246,124 @@ describe('how a chord takes over from whatever was sounding', () => {
 
         expect(page.player.slid).toHaveLength(1);
         expect(page.player.stops).toBe(0);
+    });
+});
+
+describe('a chord cut short on a tab ending with staccato', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('silences a chord played in the run after the share of the tab\'s hold', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50));
+        page.startInTheRun('your chord', C_MAJOR);
+
+        page.after(299);
+        expect(page.player.stops).toBe(0);
+        page.after(1);
+        expect(page.player.stops).toBe(1);
+        expect(page.player.sounding).toBe(null);
+    });
+
+    it('leaves a chord played as a sample on the same tab sounding', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50));
+        page.start('your chord', C_MAJOR);
+
+        page.after(5000);
+        expect(page.player.stops).toBe(0);
+        expect(page.player.sounding).toBe('your chord');
+    });
+
+    it('leaves a chord played in the run on a tab that glides out or stops sounding', () => {
+        const gliding = pageWith(staccatoShareOf(50));
+        gliding.startInTheRun('your chord', C_MAJOR);
+        gliding.after(5000);
+
+        const stopping = pageWith(STOPPING, staccatoShareOf(50));
+        stopping.startInTheRun('your chord', C_MAJOR);
+        stopping.after(5000);
+
+        expect([gliding.player.stops, stopping.player.stops]).toEqual([0, 0]);
+    });
+
+    it('sounds a two-beat tab for twice as long as a one-beat tab', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50), { type: 'setBeats', beats: '2' });
+        page.startInTheRun('your chord', C_MAJOR);
+
+        page.after(599);
+        expect(page.player.stops).toBe(0);
+        page.after(1);
+        expect(page.player.stops).toBe(1);
+    });
+
+    it('leaves the cut where it was set when the share moves after the chord started', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50));
+        page.startInTheRun('your chord', C_MAJOR);
+        page.act(staccatoShareOf(95));
+
+        page.after(300);
+        expect(page.player.stops).toBe(1);
+    });
+
+    it('leaves the cut where it was set when the tempo or the beats move after it', () => {
+        const slowed = pageWith(STACCATO, staccatoShareOf(50));
+        slowed.startInTheRun('your chord', C_MAJOR);
+        slowed.act({ type: 'setBeatsPerMinute', beatsPerMinute: 50 });
+
+        const lengthened = pageWith(STACCATO, staccatoShareOf(50));
+        lengthened.startInTheRun('your chord', C_MAJOR);
+        lengthened.act({ type: 'setBeats', beats: '4' });
+
+        slowed.after(300);
+        lengthened.after(300);
+        expect([slowed.player.stops, lengthened.player.stops]).toEqual([1, 1]);
+    });
+
+    it('leaves a chord started since the cut was set sounding', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50));
+        page.startInTheRun('your chord', C_MAJOR);
+        page.after(200);
+        page.toggle('4:5:6@293.664768Hz', D_MAJOR);
+
+        page.after(400);
+        expect(page.player.sounding).toBe('4:5:6@293.664768Hz');
+    });
+
+    it('takes nothing away where the sound has already stopped', () => {
+        const page = pageWith(STACCATO, staccatoShareOf(50));
+        page.startInTheRun('your chord', C_MAJOR);
+        act(() => page.player.stop());
+        const stoppedAlready = page.player.stops;
+
+        page.after(600);
+        expect(page.player.stops).toBe(stoppedAlready);
+        expect(page.player.sounding).toBe(null);
+    });
+
+    it('is never shorter than the chord\'s own attack and fade together', () => {
+        const page = pageWith(
+            STACCATO,
+            staccatoShareOf(5),
+            { type: 'setBeats', beats: '1/2' },
+            { type: 'setBeatsPerMinute', beatsPerMinute: 400 },
+        );
+        page.startInTheRun('your chord', C_MAJOR);
+
+        page.after(24);
+        expect(page.player.stops).toBe(0);
+        page.after(1);
+        expect(page.player.stops).toBe(1);
+    });
+
+    it('strikes a chord starting while a staccato chord still sounds, however long the glide', () => {
+        const page = pageWith(STACCATO, {
+            type: 'setPlayerSettings',
+            player: { ...DEFAULT_PLAYER_SETTINGS, staccatoPercent: 50, glideMilliseconds: 500 },
+        });
+        page.startInTheRun('your chord', C_MAJOR);
+        page.after(100);
+        page.start('4:5:6@293.664768Hz', D_MAJOR);
+
+        expect(page.player.struck.length).toBe(2);
+        expect(page.player.slid).toEqual([]);
     });
 });

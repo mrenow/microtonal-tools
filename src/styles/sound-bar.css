@@ -55,7 +55,8 @@
   color: var(--series-1);
 }
 
-/* How loud, with what sound, and how long a chord takes to slide into the next: one group. */
+/* How loud, with what sound, how long a chord takes to slide into the next, and what share of a
+   staccato tab's hold is heard: one group. */
 .player-controls {
   display: flex;
   align-items: flex-end;

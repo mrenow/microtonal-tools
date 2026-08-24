@@ -80,6 +80,7 @@ describe('writing a project', () => {
             volume: 0.45,
             waveform: 'triangle',
             glideMilliseconds: 0,
+            staccatoPercent: 50,
             playOnTabChange: false,
             soundFollowsTheField: false,
             beatsPerMinute: 100,
@@ -135,6 +136,19 @@ describe('reading a project back', () => {
         const carried = readProject(writeProject(sliding));
         expect(carried?.player.glideMilliseconds).toBe(250);
         expect(carried?.tabs[0].ending).toBe('stop');
+    });
+
+    it("carries back the staccato share and a tab that ends with staccato", () => {
+        const state = workedOn();
+        const short = {
+            ...state,
+            player: { ...state.player, staccatoPercent: 25 },
+            tabs: [{ ...state.tabs[0], ending: 'staccato' as const }],
+        };
+        const carried = readProject(writeProject(short));
+
+        expect(carried?.player.staccatoPercent).toBe(25);
+        expect(carried?.tabs[0].ending).toBe('staccato');
     });
 
     it('reads a project back on the sound it names, added sounds and all', () => {
@@ -309,6 +323,10 @@ describe('reading a project back', () => {
         ['a slide longer than half a second', { glideMilliseconds: 900 }],
         ['a slide shorter than none at all', { glideMilliseconds: -10 }],
         ['no slide length at all', { glideMilliseconds: undefined }],
+        ['a staccato share of nothing at all', { staccatoPercent: 0 }],
+        ['a staccato share of the whole hold', { staccatoPercent: 100 }],
+        ['a staccato share written as text', { staccatoPercent: '50' }],
+        ['no staccato share at all', { staccatoPercent: undefined }],
     ])('refuses shared settings with %s', (_reason, patch) => {
         const document = withProject((project) => ({
             ...project,
@@ -371,9 +389,29 @@ describe('reading a project back', () => {
 });
 
 describe('carrying an older project forward', () => {
+    /** Version 31 held every staccato tab for its whole hold, there being no share to cut it by. */
+    const versionThirtyOne = (state: AppState = workedOn()): JsonObject => {
+        const document = written(state);
+        const project = document.project as JsonObject;
+        const { staccatoPercent: _heardThroughout, ...playback } = project.playback as JsonObject;
+        return { ...document, version: 31, project: { ...project, playback } };
+    };
+
+    it('opens a version 31 project halfway, every tab keeping the ending it holds', () => {
+        const state = workedOn();
+        const carried = readProject(versionThirtyOne(state));
+
+        expect(carried?.player.staccatoPercent).toBe(50);
+        expect(carried?.tabs.map((tab) => tab.ending)).toEqual(state.tabs.map((tab) => tab.ending));
+        expect(carried).toEqual({
+            ...state,
+            player: { ...state.player, staccatoPercent: 50 },
+        });
+    });
+
     /** Version 30 had each tab say whether its own chord slid in from whatever was sounding. */
     const versionThirty = (state: AppState = workedOn(), ...slidIn: unknown[]): JsonObject => {
-        const document = written(state);
+        const document = versionThirtyOne(state);
         const project = document.project as JsonObject;
         return {
             ...document,

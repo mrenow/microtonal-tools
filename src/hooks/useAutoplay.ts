@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { beatsOf } from '../lib/beats';
+import { beatsOf, holdMilliseconds } from '../lib/beats';
 import type { Player } from '../lib/usePlayer';
 import type { ChordTab, TabId } from '../store/rememberedState';
 import { useAppState, useDispatch } from '../store/useStore';
+import type { WayOfPlaying } from './useStartChord';
 
 export type Autoplay = {
     /** True while the picked-out tabs are playing in turn. */
@@ -16,8 +17,6 @@ export type Autoplay = {
     /** Stops the walk through the tabs, leaving whatever is sounding to sound. */
     interrupt: () => void;
 };
-
-const SECONDS_PER_MINUTE = 60;
 
 /**
  * The tabs one run covers: those picked out, or every one of them while only one is picked out, and
@@ -43,9 +42,14 @@ const tabsToWalk = (tabs: ChordTab[], selectedTabIds: TabId[]): ChordTab[] => {
  * standing; starting from the first tab is asked for on its own.
  *
  * The tab in front follows what is heard, so the page shows the chord that is sounding. Each tab
- * sounds the chord it sounds on arrival, whether or not arriving sounds a chord by hand.
+ * sounds the chord it sounds on arrival, whether or not arriving sounds a chord by hand, and sounds
+ * it in the run, so a tab ending with staccato is heard short. The tab is still held for its whole
+ * count of beats, the silence after the chord taking none of that time away.
  */
-export function useAutoplay(soundTabInFront: () => void, player: Player): Autoplay {
+export function useAutoplay(
+    soundTabInFront: (playing: WayOfPlaying) => void,
+    player: Player,
+): Autoplay {
     const { tabs, selectedTabIds, activeTabId, beatsPerMinute } = useAppState();
     const dispatch = useDispatch();
     const [running, setRunning] = useState(false);
@@ -63,12 +67,12 @@ export function useAutoplay(soundTabInFront: () => void, player: Player): Autopl
         if (!running) return;
 
         const now = held.current;
-        now.soundTabInFront();
+        now.soundTabInFront('in the run');
 
         const inFront = now.tabs.find((tab) => tab.id === activeTabId);
         if (!inFront) return;
 
-        const hold = (beatsOf(inFront.beats) * SECONDS_PER_MINUTE * 1000) / now.beatsPerMinute;
+        const hold = holdMilliseconds(inFront.beats, now.beatsPerMinute);
         const timer = setTimeout(() => {
             const order = tabsToWalk(held.current.tabs, held.current.selectedTabIds);
             const next = order[order.findIndex((tab) => tab.id === activeTabId) + 1];

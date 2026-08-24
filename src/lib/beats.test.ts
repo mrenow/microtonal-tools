@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beatsOf, canonicalBeats, DEFAULT_BEATS } from './beats';
+import { beatsOf, canonicalBeats, DEFAULT_BEATS, holdMilliseconds } from './beats';
 
 describe('the count of beats a field keeps', () => {
     it('keeps a whole number as it was typed', () => {
@@ -80,5 +80,23 @@ describe('how long a kept count comes to', () => {
         expect(beatsOf('0')).toBe(0);
         expect(beatsOf('0.0')).toBe(0);
         expect(beatsOf('0/4')).toBe(0);
+    });
+});
+
+describe('how long a tab is held while the tabs play in turn', () => {
+    it('holds one beat for six hundred milliseconds at a hundred beats a minute', () => {
+        expect(holdMilliseconds('1', 100)).toBeCloseTo(600, 9);
+    });
+
+    it('holds a beat and a half for nine hundred milliseconds at that speed', () => {
+        expect(holdMilliseconds('3/2', 100)).toBeCloseTo(900, 9);
+    });
+
+    it('holds half a beat for seventy-five milliseconds at four hundred beats a minute', () => {
+        expect(holdMilliseconds('1/2', 400)).toBeCloseTo(75, 9);
+    });
+
+    it('holds a tab set to no beats for no time at all', () => {
+        expect(holdMilliseconds('0', 100)).toBe(0);
     });
 });
