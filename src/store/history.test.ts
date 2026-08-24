@@ -1068,3 +1068,121 @@ describe('the chord a tab sounds on arrival', () => {
         expect(activeTabOf(back.page).lastPlayed).toBeNull();
     });
 });
+
+describe('a sound the reader built', () => {
+    /** A history whose page holds one sound of its own, and one harmonic beyond the note itself. */
+    const holdingAHarmonic = (): History => {
+        const built = from({ type: 'addSoundCopiedFrom', from: 'sine', name: 'mine' });
+        return walk(built, {
+            type: 'addHarmonic',
+            id: built.page.sounds[0].id,
+            multiple: 2,
+            decibels: -6,
+        });
+    };
+
+    const soundOf = (history: History) => history.page.sounds[0];
+    const idOf = (history: History) => soundOf(history).id;
+
+    const dragging = (history: History, at: number, ...moments: number[]): History =>
+        moments.reduce(
+            (held, moment, step) =>
+                historyReducer(held, {
+                    action: {
+                        type: 'placeHarmonic',
+                        id: idOf(history),
+                        at,
+                        multiple: 2 + step * 0.1,
+                        decibels: -6,
+                    },
+                    at: moment,
+                }),
+            history,
+        );
+
+    it('takes back a sound added, the sounds being part of the project as the tabs are', () => {
+        const built = from({ type: 'addSoundCopiedFrom', from: 'sine', name: 'mine' });
+        expect(built.page.sounds).toHaveLength(1);
+        expect(walk(built, { type: 'undo' }).page.sounds).toEqual([]);
+        expect(walk(built, { type: 'undo' }, { type: 'redo' }).page.sounds).toHaveLength(1);
+    });
+
+    it('takes back a harmonic placed', () => {
+        const placed = holdingAHarmonic();
+        expect(soundOf(placed).harmonics).toHaveLength(2);
+        expect(soundOf(walk(placed, { type: 'undo' })).harmonics).toHaveLength(1);
+    });
+
+    it('makes one change of one drag of one harmonic', () => {
+        const placed = holdingAHarmonic();
+        expect(dragging(placed, 1, 0, 100, 200, 300).behind).toHaveLength(
+            placed.behind.length + 1,
+        );
+    });
+
+    it('makes two changes of two drags, parted by letting go', () => {
+        const placed = holdingAHarmonic();
+        expect(dragging(placed, 1, 0, 100, 900, 1000).behind).toHaveLength(
+            placed.behind.length + 2,
+        );
+    });
+
+    it('goes back to where a drag began, in one press', () => {
+        const placed = holdingAHarmonic();
+        const dragged = dragging(placed, 1, 0, 100, 200);
+
+        expect(soundOf(dragged).harmonics[1].multiple).toBeCloseTo(2.2, 6);
+        expect(soundOf(walk(dragged, { type: 'undo' })).harmonics[1].multiple).toBe(2);
+    });
+
+    it('keeps one harmonic apart from another', () => {
+        const placed = holdingAHarmonic();
+        const two = walk(placed, {
+            type: 'addHarmonic',
+            id: idOf(placed),
+            multiple: 3,
+            decibels: -6,
+        });
+        const dragged = historyReducer(dragging(two, 1, 0, 100), {
+            action: { type: 'placeHarmonic', id: idOf(two), at: 2, multiple: 4, decibels: -6 },
+            at: 200,
+        });
+
+        expect(dragged.behind).toHaveLength(two.behind.length + 2);
+    });
+
+    it('makes one change of a name typed in one run', () => {
+        const built = holdingAHarmonic();
+        const typed = [1, 2, 3].reduce(
+            (held, step) =>
+                historyReducer(held, {
+                    action: { type: 'renameSound', id: idOf(built), name: 'ree'.slice(0, step) },
+                    at: step * 100,
+                }),
+            built,
+        );
+
+        expect(typed.behind).toHaveLength(built.behind.length + 1);
+        expect(soundOf(typed).name).toBe('ree');
+    });
+
+    it('leaves the screen in front where the reader put it, going back and forward alike', () => {
+        const placed = holdingAHarmonic();
+        const shown = walk(placed, { type: 'showScreen', screen: 'sounds' });
+        const dragged = dragging(shown, 1, 0, 100);
+
+        expect(shown.behind).toHaveLength(placed.behind.length);
+        expect(walk(dragged, { type: 'undo' }).page.screen).toBe('sounds');
+        expect(walk(dragged, { type: 'undo' }, { type: 'redo' }).page.screen).toBe('sounds');
+    });
+
+    it('leaves the sound being edited where the reader put it, going back and forward alike', () => {
+        const placed = holdingAHarmonic();
+        const closed = walk(placed, { type: 'editSound', id: null });
+        const dragged = dragging(closed, 1, 0, 100);
+
+        expect(closed.behind).toHaveLength(placed.behind.length);
+        expect(walk(dragged, { type: 'undo' }).page.editingSoundId).toBeNull();
+        expect(walk(dragged, { type: 'undo' }, { type: 'redo' }).page.editingSoundId).toBeNull();
+    });
+});

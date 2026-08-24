@@ -15,6 +15,8 @@ import { SettingsMenu } from './components/SettingsMenu';
 import { SearchSettings } from './components/SearchSettings';
 import { SoundView } from './components/SoundView';
 import { SoundBar } from './components/SoundBar';
+import { ScreenTabs } from './components/ScreenTabs';
+import { SoundsScreen } from './components/SoundsScreen';
 import { TabStrip } from './components/TabStrip';
 import { UndoButtons } from './components/UndoButtons';
 import { useArrivalSound } from './hooks/useArrivalSound';
@@ -61,7 +63,7 @@ export default function App() {
     const state = useAppState();
     const tab = useActiveTab();
     const dispatch = useDispatch();
-    const player = usePlayer(state.player);
+    const player = usePlayer(state.player, state.sounds);
     const showChord = useDisplayText();
 
     const [message, setMessage] = useProjectMessage();
@@ -228,122 +230,130 @@ export default function App() {
                 <ProjectWord message={message} />
             </header>
 
+            <ScreenTabs />
+
             <SoundBar autoplay={autoplay} />
 
-            <TabStrip namesById={namesById} />
+            {state.screen === 'sounds' ? (
+                <SoundsScreen player={player} />
+            ) : (
+                <>
+                <TabStrip namesById={namesById} />
 
-            <div className="input-row">
-                <div className="card controls-card">
-                    <CloseTabButton
-                        tabName={namesById[tab.id] ?? 'current'}
-                        canClose={state.tabs.length > 1}
-                        onClose={() => dispatch({ type: 'closeActiveTab' })}
-                    />
-                    <ChordInput
-                        sounding={player.sounding !== null}
-                        stale={player.sounding !== null && !soundIsYourChord}
-                        nothingToPlay={yourFrequencies.length === 0}
-                        rest={parsed.rest}
-                        pinning={pinningTheFieldsChord}
-                        problem={chordProblem}
-                        onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
-                        onPlay={() => {
-                            autoplay.interrupt();
-                            // The rest is played rather than stopped from: playing a chord with no
-                            // notes is that same silence, and it also hands the tab back to its own
-                            // chord field.
-                            if (parsed.rest) {
-                                playChord(YOUR_CHORD, yourFrequencies);
-                                return;
-                            }
-                            if (player.sounding !== null) {
-                                player.stop();
-                                return;
-                            }
-                            if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
-                        }}
-                    />
-                    <div className="volumes-row">
-                        <ChordVolume
-                            frequencies={yourFrequencies}
-                            onLoudnessChanged={player.soundAtVolumes}
+                <div className="input-row">
+                    <div className="card controls-card">
+                        <CloseTabButton
+                            tabName={namesById[tab.id] ?? 'current'}
+                            canClose={state.tabs.length > 1}
+                            onClose={() => dispatch({ type: 'closeActiveTab' })}
                         />
-                        <NoteVolumes
-                            noteNames={yourNotes.map((note) =>
-                                showChord.written(note.written.display, reference.hz),
-                            )}
-                            onVolumesChanged={player.soundAtVolumes}
+                        <ChordInput
+                            sounding={player.sounding !== null}
+                            stale={player.sounding !== null && !soundIsYourChord}
+                            nothingToPlay={yourFrequencies.length === 0}
+                            rest={parsed.rest}
+                            pinning={pinningTheFieldsChord}
+                            problem={chordProblem}
+                            onTogglePinned={(chord) => dispatch({ type: 'togglePinned', chord })}
+                            onPlay={() => {
+                                autoplay.interrupt();
+                                // The rest is played rather than stopped from: playing a chord with no
+                                // notes is that same silence, and it also hands the tab back to its own
+                                // chord field.
+                                if (parsed.rest) {
+                                    playChord(YOUR_CHORD, yourFrequencies);
+                                    return;
+                                }
+                                if (player.sounding !== null) {
+                                    player.stop();
+                                    return;
+                                }
+                                if (yourFrequencies.length > 0) playChord(YOUR_CHORD, yourFrequencies);
+                            }}
                         />
-                        <TabFields referenceHz={reference.hz} onBend={soundAtBend} />
+                        <div className="volumes-row">
+                            <ChordVolume
+                                frequencies={yourFrequencies}
+                                onLoudnessChanged={player.soundAtVolumes}
+                            />
+                            <NoteVolumes
+                                noteNames={yourNotes.map((note) =>
+                                    showChord.written(note.written.display, reference.hz),
+                                )}
+                                onVolumesChanged={player.soundAtVolumes}
+                            />
+                            <TabFields referenceHz={reference.hz} onBend={soundAtBend} />
+                        </div>
                     </div>
+
+                    <SoundView player={player} />
                 </div>
 
-                <SoundView player={player} />
-            </div>
+                <section className="card">
+                    <h2>Frequency comparison</h2>
+                    {reference.hz === null ? (
+                        <PlotPlaceholder message="Nothing to draw until the pitch reads." />
+                    ) : (
+                        <CentsPlot
+                            yourNotes={yourNotes}
+                            entries={entries}
+                            referenceHz={reference.hz}
+                            concertPitchHz={state.concertPitchHz}
+                            onPlay={playChord}
+                            onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
+                            onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
+                            onPutInField={putChordInFields}
+                            onSoundNote={player.soundNote}
+                            message={
+                                somethingToDraw
+                                    ? null
+                                    : parsed.rest
+                                      ? 'This tab is a rest.'
+                                      : 'Nothing to draw until a chord reads or one is pinned.'
+                            }
+                        />
+                    )}
+                </section>
 
-            <section className="card">
-                <h2>Frequency comparison</h2>
-                {reference.hz === null ? (
-                    <PlotPlaceholder message="Nothing to draw until the pitch reads." />
-                ) : (
-                    <CentsPlot
-                        yourNotes={yourNotes}
-                        entries={entries}
+                <section className="card results">
+                    <div className="results__head">
+                        <h2>Chords that fit</h2>
+                        <div className="results__controls">
+                            <SearchSettings
+                                noteNames={yourNotes.map((note) =>
+                                    showChord.written(note.written.display, reference.hz),
+                                )}
+                            />
+                            <NearestChords />
+                        </div>
+                    </div>
+                    <ResultsCaption
+                        headOfTheTable={headOfTheTable}
+                        divisions={tab.divisions}
+                        limitAtMost={tab.limitAtMost}
+                        ratioSearch={ratioSearch}
+                        search={search}
+                        sortColumn={state.sortColumn}
+                        plotFull={plotFull}
+                    />
+                    <CandidateTable
+                        rows={rows}
+                        pinSlots={pinSlots}
                         referenceHz={reference.hz}
                         concertPitchHz={state.concertPitchHz}
-                        onPlay={playChord}
-                        onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
-                        onUnpin={(chord) => dispatch({ type: 'togglePinned', chord })}
-                        onPutInField={putChordInFields}
-                        onSoundNote={player.soundNote}
-                        message={
-                            somethingToDraw
-                                ? null
-                                : parsed.rest
-                                  ? 'This tab is a rest.'
-                                  : 'Nothing to draw until a chord reads or one is pinned.'
+                        sortColumn={state.sortColumn}
+                        onSortColumnChange={(sortColumn) =>
+                            dispatch({ type: 'setSortColumn', sortColumn })
                         }
+                        soundingChord={player.sounding}
+                        onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
+                        onPlay={playChord}
+                        onPutInField={putChordInFields}
+                        emptyMessage={emptyMessage}
                     />
-                )}
-            </section>
-
-            <section className="card results">
-                <div className="results__head">
-                    <h2>Chords that fit</h2>
-                    <div className="results__controls">
-                        <SearchSettings
-                            noteNames={yourNotes.map((note) =>
-                                showChord.written(note.written.display, reference.hz),
-                            )}
-                        />
-                        <NearestChords />
-                    </div>
-                </div>
-                <ResultsCaption
-                    headOfTheTable={headOfTheTable}
-                    divisions={tab.divisions}
-                    limitAtMost={tab.limitAtMost}
-                    ratioSearch={ratioSearch}
-                    search={search}
-                    sortColumn={state.sortColumn}
-                    plotFull={plotFull}
-                />
-                <CandidateTable
-                    rows={rows}
-                    pinSlots={pinSlots}
-                    referenceHz={reference.hz}
-                    concertPitchHz={state.concertPitchHz}
-                    sortColumn={state.sortColumn}
-                    onSortColumnChange={(sortColumn) =>
-                        dispatch({ type: 'setSortColumn', sortColumn })
-                    }
-                    soundingChord={player.sounding}
-                    onPin={(chord) => dispatch({ type: 'togglePinned', chord })}
-                    onPlay={playChord}
-                    onPutInField={putChordInFields}
-                    emptyMessage={emptyMessage}
-                />
-            </section>
+                </section>
+                </>
+            )}
 
         </div>
     );

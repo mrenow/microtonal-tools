@@ -6,6 +6,18 @@ import {
     DEFAULT_NOTE_VOLUME,
     DEFAULT_PLAYER_SETTINGS,
 } from '../lib/chordPlayer';
+import {
+    DEFAULT_SOUND_NAME,
+    FULL_DECIBELS,
+    FUNDAMENTAL_MULTIPLE,
+    MOST_HARMONICS,
+    QUIETEST_DECIBELS,
+    harmonicsCopiedFrom,
+    soundBuiltFrom,
+    type CustomSound,
+    type Harmonic,
+    type SoundId,
+} from '../lib/customSound';
 import { FIELD_ENTRIES, FINISHES_A_FIELD } from './fieldEntry';
 import { parseChordInput, type ParsedNote } from '../lib/parseChordInput';
 import { readFixedNoteExpression } from '../lib/noteExpression';
@@ -169,6 +181,9 @@ export function initialState(): AppState {
         draft: null,
         focusDraftField: null,
         openedTabId: null,
+        sounds: [],
+        editingSoundId: null,
+        screen: 'chords',
     };
 }
 
@@ -533,6 +548,74 @@ function changed(state: AppState, action: Action): AppState {
         case 'takeOpenedFocus':
             return state.openedTabId === null ? state : { ...state, openedTabId: null };
 
+        case 'showScreen':
+            return { ...state, screen: action.screen };
+
+        case 'addSoundCopiedFrom': {
+            const added = soundBuiltFrom(
+                action.name,
+                withTheNoteItself(harmonicsCopiedFrom(action.from, state.sounds)),
+            );
+            return { ...state, sounds: [...state.sounds, added], editingSoundId: added.id };
+        }
+
+        case 'renameSound':
+            return action.name.trim() === ''
+                ? state
+                : withSound(state, action.id, (sound) => ({ ...sound, name: action.name }));
+
+        case 'editSound':
+            return { ...state, editingSoundId: action.id };
+
+        case 'deleteSound': {
+            const at = state.sounds.findIndex((sound) => sound.id === action.id);
+            if (at < 0) return state;
+            const sounds = state.sounds.filter((sound) => sound.id !== action.id);
+            return {
+                ...state,
+                sounds,
+                player:
+                    state.player.sound === action.id
+                        ? { ...state.player, sound: DEFAULT_SOUND_NAME }
+                        : state.player,
+                editingSoundId:
+                    state.editingSoundId === action.id
+                        ? (sounds[Math.min(at, sounds.length - 1)]?.id ?? null)
+                        : state.editingSoundId,
+            };
+        }
+
+        case 'addHarmonic':
+            return withSound(state, action.id, (sound) =>
+                sound.harmonics.length >= MOST_HARMONICS || !(action.multiple > 0)
+                    ? sound
+                    : {
+                          ...sound,
+                          harmonics: [
+                              ...sound.harmonics,
+                              placed(action.multiple, action.decibels),
+                          ],
+                      },
+            );
+
+        case 'placeHarmonic':
+            return withSound(state, action.id, (sound) => {
+                if (!holdsAPlacedHarmonic(sound, action.at) || !(action.multiple > 0)) return sound;
+                const harmonics = [...sound.harmonics];
+                harmonics[action.at] = placed(action.multiple, action.decibels);
+                return { ...sound, harmonics };
+            });
+
+        case 'deleteHarmonic':
+            return withSound(state, action.id, (sound) =>
+                !holdsAPlacedHarmonic(sound, action.at)
+                    ? sound
+                    : {
+                          ...sound,
+                          harmonics: sound.harmonics.filter((_placed, at) => at !== action.at),
+                      },
+            );
+
         case 'setWaveformWindowSeconds':
             return {
                 ...state,
@@ -542,6 +625,56 @@ function changed(state: AppState, action: Action): AppState {
                 ),
             };
     }
+}
+
+/**
+ * Where the harmonic at the note itself stands in a sound, which is where every sound is built with
+ * one.
+ *
+ * A sound keeps its harmonics in the order they were placed rather than rising by multiple, so a
+ * harmonic dragged past another goes on being reached by the same place, and the one at the note
+ * itself is reached by the place nothing is ever added before.
+ */
+export const FUNDAMENTAL_PLACE = 0;
+
+/**
+ * Whether a place in a sound is one of its harmonics and one the reader may move.
+ *
+ * The harmonic at the note itself is never among them: it is what every other harmonic is a multiple
+ * of and what every level is read against, so it stands where it stands.
+ */
+const holdsAPlacedHarmonic = (sound: CustomSound, at: number): boolean =>
+    at > FUNDAMENTAL_PLACE && at < sound.harmonics.length;
+
+/** Harmonics led by the one at the note itself, at full level, whatever the copy they came from. */
+const withTheNoteItself = (harmonics: Harmonic[]): Harmonic[] => [
+    { multiple: FUNDAMENTAL_MULTIPLE, decibels: FULL_DECIBELS },
+    ...harmonics
+        .slice(1)
+        .filter((harmonic) => harmonic.multiple > 0)
+        .slice(0, MOST_HARMONICS - 1),
+];
+
+/** A harmonic standing where it was dragged to, held to a level within the span the axis offers. */
+const placed = (multiple: number, decibels: number): Harmonic => ({
+    multiple,
+    decibels: Math.max(QUIETEST_DECIBELS, Math.min(decibels, FULL_DECIBELS)),
+});
+
+/** Changes one sound the project holds, leaving every other alone. */
+function withSound(
+    state: AppState,
+    id: SoundId,
+    change: (sound: CustomSound) => CustomSound,
+): AppState {
+    let changed = false;
+    const sounds = state.sounds.map((sound) => {
+        if (sound.id !== id) return sound;
+        const next = change(sound);
+        changed = next !== sound;
+        return next;
+    });
+    return changed ? { ...state, sounds } : state;
 }
 
 /** Whether what stands half typed is this field's, on the tab in front. */

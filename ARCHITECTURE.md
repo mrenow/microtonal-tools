@@ -8,7 +8,7 @@
 
 Reading a chord out of what was typed, searching for ratio chords, fitting a chord onto a scale, naming pitches, and driving the Web Audio graph. Nothing here knows a project, a tab, or a component exists, so every part of it is testable on its own. The shapes the chord field takes, and what each is measured from, are written out in [GRAMMAR.md](GRAMMAR.md).
 
-Fourteen files carry the vocabulary the rest of the app speaks in:
+Seventeen files carry the vocabulary the rest of the app speaks in:
 
 - `chordGrammar.ts` — the shapes a chord may be written in, one kind of node per shape [GRAMMAR.md](GRAMMAR.md) names. Types only, read by everything below it.
 - `readChordExpression.ts` — chord text read into the shape it was written in, or the message naming why the text is no chord. The order the shapes are tried in is the app's one statement of the rule that a chord of whole numbers is tried before the split at `@`.
@@ -24,6 +24,10 @@ Fourteen files carry the vocabulary the rest of the app speaks in:
 - `chordRow.ts` — a chord as the results table lists it, with what each column says about it, and which of the four kinds of chord it is. A column a chord has no answer for is null.
 - `sounds.ts` — what sounds the app offers and what each one is made of: the four the output already carries, and five named by their harmonics, each carrying what levels it against a sine and how far it reaches once levelled. This is the one place saying what sounds exist, so the picker, a saved project, and the mark on the chord fader all read the same list.
 - `seriesColors.ts` — the sixteen colours a tab may wear, and, said separately, the six chords the plot holds. The two were once one number and are now two, so the colours offered under a tab can grow without moving how many chords the plot takes or refusing a project already saved. A colour is looked up by which slot it is, wrapping past the last, and no colour is named here — each slot names a token the stylesheet draws for light and for dark.
+
+- `dissonance.ts` — how rough a set of partials sounds together, from nothing at all to a half. Ported from Essentia's `Dissonance`, after Plomp & Levelt 1965, and carrying the Affero GPL v3 the file at the root of the repository states: a Bark critical-bandwidth model over a fitted polynomial, with the loudness weighting applied twice because what it is handed is intensities, the partials below 50 Hz and above 10 kHz left out, and each partial's share of the roughness capped at its own share of the loudness. It takes a list of frequencies rather than a sound, so anything wanting a reading — a sound against a copy of itself, a whole chord — asks the same question here.
+- `dissonanceCurve.ts` — a sound swept against a copy of itself, always at one fixed pitch. Three things: the offsets at which one copy's harmonic lands on another of the sound's, which is where the troughs are; the sample set, being the even sweep merged with those offsets, since an even sweep walks straight past a trough that falls between two of its steps; and the troughs, each a reading below the nearest reading that differs from it on either side, with a stretch the curve holds level never counted.
+- `customSound.ts` — what a sound the reader built is: a drawn id, a name, and harmonics, each a multiple of the note and a level in decibels. It says how many harmonics one sound may hold and where the level axis begins and ends, turns a sound into the partials the output plays, says whether every multiple is a whole number, and works out how far a note of it reaches once it is levelled, which is what the mark on the chord fader reads. It is also where a name is turned into a sound, whether it names one of the nine or one the project holds, so the picker, the output and the fader all resolve a sound the one way.
 
 The hooks that know nothing of the store live here too: `usePlayer` drives the audio graph, `useHotkeys` answers the shortcuts, `useDismiss` closes what is open on the page.
 
@@ -50,16 +54,20 @@ One hook per job:
 - `useDrafting` — hands a field's half-typed text to the page, so that taking a change back reaches it.
 - `useDisplayText` — draws a chord and a note to the decimals the reader has set, as `useShowNumber` does for a loose number, taking the pitch steps count from at each call since that pitch belongs to a tab.
 - `useProjectMessage` — holds word of what became of the last project action, and clears it once it has been read. The only one here that takes nothing from the store.
+- `useGraphView` — a window over a number line, which both panels of the Sounds screen scroll their own way. It holds a left edge and a span, zooms about the pointer, pans, never lets the left edge pass zero, holds to a widest and a narrowest span, and opens out or moves along to bring a named value into view. It listens for no pointer of its own: what a drag comes to is the panel's to work out.
+- `useDissonanceCurve` — the readings and the troughs for the sound being edited over the stretch now shown, worked out again only when the harmonics, the pitch or the view change.
 
-`App.tsx` calls these and lays out the page. Work that grows past a few lines there belongs in a hook.
+`App.tsx` calls these and lays out the page. The page has two screens: it draws the screen tabs and the Sound Bar whatever is in front, and then either the chord fields, the plot and the results, or the Sounds screen. Work that grows past a few lines there belongs in a hook.
 
 ## `src/components` — two kinds, and the rule for telling them apart
 
-**A card reaches for the store.** `ChordInput`, `TabFields`, `SearchSettings`, `PlayerControls`, `SoundView`, `TabStrip`, `ProjectMenu`, `EnteredChordsMenu` each stand for a part of what the page remembers, so each reads the store and dispatches to it. They take props only for what the store does not hold — the live sound, a message to say.
+**A card reaches for the store.** `ChordInput`, `TabFields`, `SearchSettings`, `PlayerControls`, `SoundView`, `TabStrip`, `ProjectMenu`, `EnteredChordsMenu`, `ScreenTabs`, `SoundsScreen`, `SoundPicker` each stand for a part of what the page remembers, so each reads the store and dispatches to it. They take props only for what the store does not hold — the live sound, a message to say.
 
 **Every other component takes props.** It is given what to draw and hands back what was pressed, holding no state but its own working state — which of its rows is being confirmed, what has been typed but not yet committed. So the same component draws a ratio chord and a chord played on a scale without knowing which is which, and any of them can be dropped into a test or another page unchanged. The dialogs are drawing components too: `ProjectMenu` reads the projects kept in this browser and hands them down.
 
 A component that would need both is two components.
+
+The Sounds screen is built of both kinds. `ScreenTabs` says which of the two screens is in front, `SoundsScreen` lays that screen out, and `SoundPicker` names the sound being edited and is where one is renamed, deleted or begun — all three reach the store. What they hand down takes props: `HarmonicView` draws the stems as SVG the way the cents plot draws its notes, so a stem is its own hit target; `HarmonicLabel` is the label at a stem's foot, built on the committed-input behaviour so a position typed there lands the one way every other field lands what is typed; `DissonanceCurve` draws the path, the trough circles, the readouts and the sounding chord's lines; `SoundPlayButton` is the triangle in its three faces; and `CopyFromDialog` is the popup offering a sound to start from.
 
 Every chord in the strip above the plot is drawn by `StripEntry`, which reads off the entry it is given what key to draw, whether the chord's written form is a press, and whether the control at its end is a × or a minus. One component holding those rules is what keeps one kind of entry from quietly gaining the wrong control.
 

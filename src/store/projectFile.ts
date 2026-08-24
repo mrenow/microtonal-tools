@@ -24,7 +24,15 @@ import {
     NO_GLIDE_MS,
     SHORTEST_STACCATO_PERCENT,
 } from '../lib/chordPlayer';
-import { isSound } from '../lib/sounds';
+import {
+    FULL_DECIBELS,
+    FUNDAMENTAL_MULTIPLE,
+    MOST_HARMONICS,
+    QUIETEST_DECIBELS,
+    namesASound,
+    type CustomSound,
+    type Harmonic,
+} from '../lib/customSound';
 import {
     DEFAULT_ANCHOR_NOTE,
     DEFAULT_BEATS_PER_MINUTE,
@@ -52,6 +60,7 @@ import type {
     ChordTab,
     EnteredChord,
     FieldName,
+    Screen,
     SortColumn,
     TabEnding,
 } from './rememberedState';
@@ -69,7 +78,7 @@ export const PROJECT_FORMAT = 'microtonal-tools/chord-ratio-finder';
  * written under a later number is left alone, since only the version that wrote it knows its shape.
  * FORMAT.md states the shape of every version and what each step does.
  */
-export const FORMAT_VERSION = 32;
+export const FORMAT_VERSION = 33;
 
 /**
  * The highest lowest number limit a saved project is carried forward holding.
@@ -375,6 +384,17 @@ const MIGRATIONS: Record<number, (document: JsonObject) => JsonObject> = {
             staccatoPercent: DEFAULT_PLAYER_SETTINGS.staccatoPercent,
         }),
     }),
+    // Version 32 offered the nine sounds the app carries and no way to build another, so a project
+    // carried forward from it holds no sound of its own, is editing none, and opens on the chords.
+    // It keeps the sound it named, so it sounds exactly as it did.
+    32: (document) => ({
+        ...document,
+        version: 33,
+        project: {
+            ...(asRecord(document.project) ?? {}),
+            sounds: { sounds: [], editing: null, screen: 'chords' },
+        },
+    }),
     // Version 3 knew no scale, so a tab carried forward from it takes the twelve every tab held at
     // the time, which a later step then reads as a tab that never chose twelve.
     3: (document) => ({
@@ -405,6 +425,11 @@ export function writeProject(state: AppState): JsonObject {
                 playOnTabChange: state.playOnTabChange,
                 soundFollowsTheField: state.soundFollowsTheField,
                 beatsPerMinute: state.beatsPerMinute,
+            },
+            sounds: {
+                sounds: state.sounds.map(writeSound),
+                editing: state.editingSoundId,
+                screen: state.screen,
             },
             soundView: { windowSeconds: state.waveformWindowSeconds },
             tuning: { concertPitchHz: state.concertPitchHz },
@@ -478,6 +503,17 @@ function writeTab(tab: ChordTab) {
             // record. Nothing reads it back: the fields say which entry they are showing.
             at: Math.max(0, tab.enteredChords.length - 1),
         },
+    };
+}
+
+function writeSound(sound: CustomSound) {
+    return {
+        id: sound.id,
+        name: sound.name,
+        harmonics: sound.harmonics.map((harmonic) => ({
+            multiple: harmonic.multiple,
+            decibels: harmonic.decibels,
+        })),
     };
 }
 
@@ -1098,6 +1134,11 @@ function readState(value: unknown): AppState | null {
     }
     if (tabs.length === 0) return null;
 
+    // The sounds are read first: a project may name one of its own as the sound it plays, so what
+    // it holds has to be known before the sound it names can be checked against them.
+    const sounds = readSounds(project.sounds);
+    if (!sounds) return null;
+
     const playback = asRecord(project.playback);
     if (!playback) return null;
     if (!isFiniteNumber(playback.volume) || playback.volume < 0 || playback.volume > 1) return null;
@@ -1115,7 +1156,7 @@ function readState(value: unknown): AppState | null {
     ) {
         return null;
     }
-    if (!isSound(playback.waveform)) return null;
+    if (!namesASound(playback.waveform, sounds.sounds)) return null;
     if (typeof playback.playOnTabChange !== 'boolean') return null;
     if (typeof playback.soundFollowsTheField !== 'boolean') return null;
     if (
@@ -1208,7 +1249,77 @@ function readState(value: unknown): AppState | null {
             staccatoPercent: playback.staccatoPercent,
         },
         waveformWindowSeconds: soundView.windowSeconds,
+        sounds: sounds.sounds,
+        editingSoundId: sounds.editing,
+        screen: sounds.screen,
     };
+}
+
+/** Every screen the page may open on, as the format writes them. */
+const SCREENS: Screen[] = ['chords', 'sounds'];
+
+const isScreen = (value: unknown): value is Screen => SCREENS.includes(value as Screen);
+
+/** What a project holds of the sounds it was built with: the sounds, the one open, and the screen. */
+type SoundsHeld = { sounds: CustomSound[]; editing: string | null; screen: Screen };
+
+/**
+ * The sounds a project holds, or null where any of them is one no reader could have built.
+ *
+ * A sound is turned down for a level outside the span the axis offers, a multiple that is not a
+ * positive number, more harmonics than one sound may hold, or harmonics that do not begin at the
+ * note itself. The sound left open must be one the project holds, since the Sounds screen has
+ * nothing else to draw.
+ */
+function readSounds(value: unknown): SoundsHeld | null {
+    const held = asRecord(value);
+    if (!held || !Array.isArray(held.sounds)) return null;
+
+    const sounds: CustomSound[] = [];
+    for (const entry of held.sounds) {
+        const sound = readSound(entry);
+        if (!sound) return null;
+        sounds.push(sound);
+    }
+
+    if (!isScreen(held.screen)) return null;
+    if (held.editing !== null && typeof held.editing !== 'string') return null;
+    if (held.editing !== null && !sounds.some((sound) => sound.id === held.editing)) return null;
+
+    return { sounds, editing: held.editing, screen: held.screen };
+}
+
+function readSound(value: unknown): CustomSound | null {
+    const sound = asRecord(value);
+    if (!sound) return null;
+    if (typeof sound.id !== 'string' || sound.id.length === 0) return null;
+    if (typeof sound.name !== 'string') return null;
+    if (!Array.isArray(sound.harmonics)) return null;
+    if (sound.harmonics.length === 0 || sound.harmonics.length > MOST_HARMONICS) return null;
+
+    const harmonics: Harmonic[] = [];
+    for (const entry of sound.harmonics) {
+        const harmonic = readHarmonic(entry);
+        if (!harmonic) return null;
+        harmonics.push(harmonic);
+    }
+    if (harmonics[0].multiple !== FUNDAMENTAL_MULTIPLE) return null;
+
+    return { id: sound.id, name: sound.name, harmonics };
+}
+
+function readHarmonic(value: unknown): Harmonic | null {
+    const harmonic = asRecord(value);
+    if (!harmonic) return null;
+    if (!isFiniteNumber(harmonic.multiple) || harmonic.multiple <= 0) return null;
+    if (
+        !isFiniteNumber(harmonic.decibels) ||
+        harmonic.decibels < QUIETEST_DECIBELS ||
+        harmonic.decibels > FULL_DECIBELS
+    ) {
+        return null;
+    }
+    return { multiple: harmonic.multiple, decibels: harmonic.decibels };
 }
 
 function readTab(value: unknown): ChordTab | null {

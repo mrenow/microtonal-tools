@@ -18,7 +18,8 @@ export type HotkeyAction =
     | 'undo'
     | 'redo'
     | 'copyTabs'
-    | 'pasteTabs';
+    | 'pasteTabs'
+    | 'deleteHarmonic';
 
 export type Hotkey = {
     action: HotkeyAction;
@@ -36,6 +37,14 @@ export type Hotkey = {
      * this way is there while tabs are being worked on and out of the way the rest of the time.
      */
     onlyOnAFocusedTab?: boolean;
+    /**
+     * True for a shortcut that acts only while a harmonic on the sound being built is picked out.
+     *
+     * Backspace means what it always means everywhere else — a character in a field, a step back in
+     * the browser — so a shortcut marked this way is there while a harmonic is picked out and out of
+     * the way the rest of the time.
+     */
+    onlyOnAPickedOutHarmonic?: boolean;
     /** What the shortcut does, in the reader's words. */
     description: string;
 };
@@ -81,6 +90,13 @@ export const HOTKEYS: Hotkey[] = [
         onlyOnAFocusedTab: true,
         description: 'Paste the copied tabs, after pressing a tab',
     },
+    {
+        action: 'deleteHarmonic',
+        keys: ['Backspace'],
+        mod: true,
+        onlyOnAPickedOutHarmonic: true,
+        description: 'Delete the harmonic picked out, on the sound being built',
+    },
     { action: 'undo', keys: ['z'], mod: true, description: 'Take back the last change' },
     { action: 'redo', keys: ['z'], mod: true, shift: true, description: 'Bring the change forward' },
 ];
@@ -104,11 +120,29 @@ const onATabInTheStrip = (event: KeyboardEvent): boolean => {
     return on?.getAttribute('role') === 'tab';
 };
 
+/**
+ * The mark a panel carries while one of its harmonics is picked out.
+ *
+ * The panel puts it on itself, and a shortcut over a harmonic acts only on a press landing inside
+ * something carrying it, so the one place a harmonic can be deleted from is the panel showing it.
+ */
+export const HOLDS_A_PICKED_OUT_HARMONIC = 'data-holds-a-picked-out-harmonic';
+
+/** Whether the keypress landed inside a panel with one of its harmonics picked out. */
+const whereAHarmonicIsPickedOut = (event: KeyboardEvent): boolean => {
+    const on = event.target as Element | null;
+    return (
+        typeof on?.closest === 'function' &&
+        on.closest(`[${HOLDS_A_PICKED_OUT_HARMONIC}]`) !== null
+    );
+};
+
 /** What a keypress asks for, or null when it asks for nothing. */
 export function hotkeyActionOf(event: KeyboardEvent): HotkeyAction | null {
     const hotkey = HOTKEYS.find((each) => matches(each, event));
     if (!hotkey) return null;
     if (hotkey.onlyOnAFocusedTab && !onATabInTheStrip(event)) return null;
+    if (hotkey.onlyOnAPickedOutHarmonic && !whereAHarmonicIsPickedOut(event)) return null;
     return hotkey.action;
 }
 

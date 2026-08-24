@@ -471,7 +471,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - A chord volume moved while a chord is sounding is heard as it moves. **[browser]**
 - A chord volume at silence leaves the tab sounding nothing while it goes on holding its chord, searching, being drawn, and being named after its notes; a run through the tabs holds it for its beats with the output silent. **[test]** **[browser]**
 - A tab's chord volume is its own: it is kept with the project, carried by a tab opened as a twin, and stands halfway on a project opened from a document written before chords had one. **[test]** **[browser]**
-- Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume and the sound the Sound Bar is set to and how far this chord reaches past them, and carries none while the whole fader fits under full scale. A sound reaching further than a sine brings the mark down the fader. **[test]** **[browser]**
+- Above halfway a chord can pass full scale and distort. The fader carries a mark where that begins, given the volume and the sound the Sound Bar is set to and how far this chord reaches past them, and carries none while the whole fader fits under full scale. A sound reaching further than a sine brings the mark down the fader. How far a sound you built reaches is worked out from its own harmonics, so the mark moves up the fader as a harmonic is made quieter and down it as one is added. **[test]** **[browser]**
 - A volume moved while a chord is sounding is heard as it moves. **[browser]**
 - A bend moved while your own chord is sounding is heard as it moves: the notes already sounding are retuned, with no fresh attack and no restart of the drawing, and the square control beside the chord field keeps the sounding colour. **[browser]**
 - A bend moved while a chord carrying its own frequencies is sounding leaves that sound exactly as it is. **[browser]**
@@ -503,13 +503,13 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - Notes outside 20 Hz to 20 kHz are dropped, and a chord left with nothing audible does not claim to be playing. **[test]**
 - Playing a chord from the results table does not also pin it. **[browser]**
 
-- The Sound picker offers nine sounds: sine, triangle, sawtooth, square, organ, clarinet, harmonic stack, soft square, and soft sawtooth. **[test]** **[browser]**
-- Every sound holds an exact steady pitch, built from partials at whole multiples of the note, so a note never wavers or beats against itself. **[test]**
+- The Sound picker offers nine built-in sounds — sine, triangle, sawtooth, square, organ, clarinet, harmonic stack, soft square, and soft sawtooth — and beneath them every sound this project holds, by name. **[test]** **[browser]**
+- A built-in sound holds an exact steady pitch, built from partials at whole multiples of the note, so a note never wavers or beats against itself. A sound whose harmonics you have placed off the whole multiples beats against itself, which is what placing them there is for. **[test]**
 - Every sound is matched to the same loudness, so switching sound while a chord is sounding changes the tone and not the level. **[test]** **[browser]**
 - Organ, clarinet, and harmonic stack carry harmonics a sine has not, so two notes sharing a harmonic lock audibly still when the interval is just and beat at a countable rate when it is missed. Which intervals a sound shows follows the harmonics it holds: organ and harmonic stack show a fifth, while clarinet, soft square and square, holding odd harmonics only, show the intervals whose two whole numbers are both odd, such as a just major sixth. **[browser]**
 - Soft square holds the same harmonics as square, and soft sawtooth the same as sawtooth, with the phases spread; the beating between notes is therefore the same and only the edge of the tone differs. **[test]** **[browser]**
 - A note rung on its own from the plot uses the chosen sound. **[browser]**
-- A sound carries no partial at or above half the sample rate at the note being played, so a high note sheds the partials that would fold back down against it. Soft square and soft sawtooth therefore carry fewer partials the higher the note, and are matched to the same loudness throughout. **[test]** **[browser]**
+- A sound carries no partial at or above half the sample rate at the note being played, so a high note sheds the partials that would fold back down against it. Soft square and soft sawtooth therefore carry fewer partials the higher the note, and are matched to the same loudness throughout. A sound you built sheds its high harmonics the same way, so a harmonic at 40× is dropped from a note high in the range and kept low in it. **[test]** **[browser]**
 
 - The Sound Bar carries a setting for the sound to follow the chord field while playing, off until it is turned on. **[test]** **[browser]**
 - While it is on, a chord already sounding is played again at once whenever what it sounds at changes: a chord kept, a base note kept, a change taken back or put forward, or a chord picked out of the chord history. **[test]** **[browser]**
@@ -734,11 +734,45 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The outer edge is the loudest sample on screen, so the shape stays legible at any volume, and the inner edge is silence. **[test]** **[browser]**
 - The plot sits in a square panel beside the chord fields, so the sound and the numbers describing it are read together. **[browser]**
 - How much sound is drawn is adjustable from 5 ms to half a second, holding at those ends, and the panel states the stretch in milliseconds alongside the base note and how many turns it makes. **[test]** **[browser]**
-- A single note draws one still figure, of two lobes on a sound built from odd harmonics only and one lobe on a sound carrying an even harmonic, since squared amplitude repeats twice a cycle only when the harmonics are all odd. **[test]** **[browser]**
-- A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops appear. Its partials are whole multiples of a cycle four times longer than the base note's. **[test]** **[browser]**
+- A single note draws one still figure, of two lobes on a sound built from odd harmonics only and one lobe on a sound carrying an even harmonic, since squared amplitude repeats twice a cycle only when the harmonics are all odd. This holds for a sound whose harmonics are whole multiples. A single note of a sound with a harmonic off the whole multiples draws a figure that turns and never closes, since its partials share no cycle. **[test]** **[browser]**
+- A just 4:5:6 closes into a still figure, taking four turns to do so — which is why four loops appear. Its partials are whole multiples of a cycle four times longer than the base note's. This holds on a sound whose harmonics are whole multiples; on any other sound the figure turns, whatever the chord. **[test]** **[browser]**
 - The same chord tempered turns instead of closing, since its partials share no cycle. This is the point of drawing it this way. **[test]** **[browser]**
 - With nothing sounding the circle is empty and the caption says to play a chord. **[browser]**
 - The trace takes its colours from the page, so light and dark both come out right. **[browser]**
+
+## A sound is built from its harmonics
+
+- The page has two screens, Chords and Sounds, named in tabs above the Sound Bar. The Sound Bar stands on both, so a run through the tabs goes on playing and stays controllable while a sound is being built. **[browser]**
+- Which screen you were last on is kept with the project. **[test]**
+- The harmonic view draws one stem per harmonic, on an axis of multiples of the fundamental ticked at whole numbers, with the level of each in decibels from full at the top to sixty decibels down at the floor. **[browser]**
+- The harmonic at 1× is always there: it cannot be moved, cannot be made quieter, and cannot be deleted. **[test]** **[browser]**
+- Dragging a stem's head up and down sets its level and sideways sets its multiple, and one drag is one change Ctrl+Z takes back. **[test]** **[browser]**
+- Double-clicking empty graph adds a harmonic at that multiple and that level. **[browser]**
+- Clicking a stem selects it and puts the caret in the label at its foot, which takes a position typed in the grammar the chord field takes, read against the fundamental: `5/4` puts the harmonic at 1.25× and `300` at 1.189207×, a bare number meaning cents as it does everywhere else. **[test]** **[browser]**
+- The label reads the multiple back to the decimals the reader has set and gives it in full while it holds the caret, so a value typed exactly is never coarsened by being read back. **[test]** **[browser]**
+- A value typed that falls outside the view widens the view to hold it, and scrolls it into view once the view can widen no further. **[browser]**
+- ⌘+backspace deletes the selected harmonic. Dragging one to the floor makes it silent and leaves it where it is. **[test]** **[browser]**
+- A sound holds at most 64 harmonics, and two may sit at the same multiple. **[test]**
+- The wheel zooms the view about the pointer, shift and the wheel pans it, dragging empty graph pans it, and the left edge never passes zero. **[browser]**
+- The dissonance curve draws how rough the sound is against a copy of itself at each interval, on its own cents axis scrolled its own way. **[test]** **[browser]**
+- The curve is worked out at one fixed pitch, C4, which the panel states. Two sounds are therefore drawn on the same footing and a valley stays where it was learned; the curve describes C4 rather than the register the reader is working in. **[test]** **[browser]**
+- The curve is sampled at even steps and at every offset where one copy's harmonic lands on another of the sound's, since that is where the troughs are and an even sweep walks past them. **[test]**
+- Every local minimum of the curve is circled, and clicking one reads its cents out. A stretch the curve holds level is not a minimum. **[test]** **[browser]**
+- A sound of harmonics at 1×, 2×, 3× and 4× has troughs at 498, 702, 1200 and 1902 cents. Carried to 1250, 1980 and 2500 cents above the fundamental, the same sound's troughs stand at 520, 730, 1250 and 1980 cents. **[test]**
+- A sound named in the Sound picker never widens the Sound Bar, however long its name: the picker cuts the name short inside its own width, and the bar goes on standing in one row down to the width it wrapped at before sounds could be named. **[browser]**
+- The curve is redrawn as a harmonic is dragged, so the troughs move under the hand. **[browser]**
+- While a chord is sounding, its notes are drawn over the curve as upright lines at their cents above the playing tab's base note. A note outside the view is not drawn, and nothing is drawn while nothing sounds. **[browser]**
+- The picker at the top right names the sound being edited, renames one in place, deletes one, and ends with **+ new sound**, which opens the Copy From popup. **[browser]**
+- Copy From offers the nine built-in sounds and the project's own sounds, and takes a copy of one, up to 64 harmonics of it. The copy is unrelated to what it came from afterwards. **[test]** **[browser]**
+- A built-in sound is never shown in the harmonic view; it is a starting point in Copy From and nothing else. **[browser]**
+- Deleting a sound always goes through, and anything pointing at it is handed back to triangle. **[test]**
+- The play control on the Sounds screen is always a play triangle and never a stop. **[browser]**
+- With nothing sounding it is drawn in plain ink, and pressing it sounds the active tab's chord and makes the sound being edited the project's sound. **[test]** **[browser]**
+- With a chord sounding on another sound it is grey, and pressing it swaps the sound under what is already sounding, with no fresh attack and no restart of the drawing. **[test]** **[browser]**
+- With a chord sounding on the sound being edited it is drawn as sounding, and pressing it does nothing. **[test]** **[browser]**
+- An edit to the sound that is sounding is heard at once, without a fresh attack. **[browser]**
+- The project's sounds are saved with the project and travel with the file, and every change to one is a change Ctrl+Z reaches. **[test]**
+- A project written before sounds could be built opens holding none, editing none, on the Chords screen, and sounding the built-in sound it named. **[test]**
 
 ## Nothing on the page changes height, and nothing is drawn outside its panel
 
@@ -760,6 +794,7 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The Sound Bar's height is set by its tallest control — a field's label on one line above its control — and nothing in the bar stands taller than that. No label wraps, and the two playback settings stand one above the other within that same height, so the bar is no taller for carrying them. **[browser]**
 - Everything in the Sound Bar is drawn inside the bar. At the page's full width it all stands in one row; at a window too narrow for that, the playback settings drop to a row of their own inside the bar and the bar grows by that row, rather than anything hanging past the bar's edge or the page scrolling sideways. **[browser]**
 - The page is the same height however long a tab's chord history is, since it opens in a menu over the page rather than being added to it. **[browser]**
+- The Sounds screen keeps one height whatever sound is open on it: a sound of one harmonic and a sound of sixty-four stand equally tall, and a chord sounding moves nothing. The screen holding no sound at all reserves its own room, being a different thing on screen. **[browser]**
 
 ## Light and dark are each drawn deliberately, and colour never carries identity alone
 
@@ -769,3 +804,4 @@ Terms used throughout: a **note** is one cent value you typed; a **ratio chord**
 - The six colours the plot draws pinned chords in stand apart from one another as neighbours, in both modes, so no two rows next to each other on the plot read alike. **[browser]**
 - Sixteen colours cannot all be told apart by a reader who cannot tell red from green, and the app never asks them to be: every plot row is labelled, every chord is listed in the strip, every swatch is named by its number, and the results table is the same answers in text. **[browser]**
 - Chord identity never rests on colour alone: every plot row is labelled, the strip lists every chord, and the results table is the table view. **[browser]**
+- The dissonance curve, its trough circles, the harmonic view's stems and the sounding chord's lines are drawn in the page's own colours, and both light and dark come out right. **[browser]**

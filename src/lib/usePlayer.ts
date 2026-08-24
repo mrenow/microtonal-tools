@@ -7,6 +7,7 @@ import {
     type PlayerSettings,
     type WaveformWindow,
 } from './chordPlayer';
+import type { CustomSound } from './customSound';
 
 
 export type Player = {
@@ -46,16 +47,16 @@ export type Player = {
     readWaveform: (seconds: number) => WaveformWindow | null;
 };
 
-export function usePlayer(settings: PlayerSettings): Player {
+export function usePlayer(settings: PlayerSettings, sounds: CustomSound[]): Player {
     const [sounding, setSounding] = useState<string | null>(null);
     const [soundingFrequencies, setSoundingFrequencies] = useState<number[]>([]);
     const playerRef = useRef<ChordPlayer | null>(null);
 
-    if (!playerRef.current) playerRef.current = new ChordPlayer(settings);
+    if (!playerRef.current) playerRef.current = new ChordPlayer(settings, sounds);
 
     useEffect(() => {
-        playerRef.current?.update(settings);
-    }, [settings]);
+        playerRef.current?.update(settings, sounds);
+    }, [settings, sounds]);
 
     useEffect(() => {
         const player = playerRef.current;

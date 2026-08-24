@@ -107,3 +107,11 @@
 .field--tempo input {
   width: 7ch;
 }
+
+/* The sounds a project holds are named by the reader, so the picker is given a width of its own and
+   cuts a long name short inside it. The bar wraps just above a thousand pixels with its four
+   sliders, and a name the reader chose must not be able to move that. */
+.sound-bar .field--sound select {
+  max-width: 14ch;
+  text-overflow: ellipsis;
+}

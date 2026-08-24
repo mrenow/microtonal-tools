@@ -1,0 +1,82 @@
+/* How rough the sound being built is against a copy of itself */
+
+.dissonance-curve {
+  /* Room for the pitch the curve is drawn at and the cents of a trough pressed, kept whether or
+     not a trough has been pressed. */
+  --curve-caption-height: 1.7rem;
+}
+
+.dissonance-curve__caption {
+  min-height: var(--curve-caption-height);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dissonance-curve__readout {
+  padding: 1px 7px;
+  font-family: var(--mono);
+  color: var(--text-primary);
+  border: 1px solid var(--baseline);
+  border-radius: 4px;
+}
+
+.dissonance-curve__graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The panel answers a drag itself, so the browser does not scroll the page out from under it. */
+  touch-action: none;
+}
+
+.dissonance-curve__clear {
+  fill: transparent;
+  cursor: grab;
+}
+
+.dissonance-curve .gridline {
+  stroke: var(--gridline);
+  stroke-width: 1;
+}
+
+.dissonance-curve .axis-tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dissonance-curve__line {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+}
+
+.dissonance-curve__trough {
+  fill: var(--surface-1);
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+}
+
+.dissonance-curve__grip {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.dissonance-curve__grip:focus-visible {
+  outline: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+}
+
+/*
+ * A note of the chord now sounding, ruled in where it stands above that tab's base note.
+ *
+ * It takes the one green that stands clear of the page in both light and dark, so the notes read
+ * against the curve's own ink at either setting.
+ */
+.dissonance-curve__sounding-note {
+  stroke: var(--series-16);
+  stroke-width: 2;
+}

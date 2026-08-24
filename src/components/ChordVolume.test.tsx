@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useReducer, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { ChordLoudness, PlayerSettings } from '../lib/chordPlayer';
-import { shapeOf, type Sound } from '../lib/sounds';
+import { shapeOf } from '../lib/sounds';
+import type { CustomSound, Harmonic, SoundName } from '../lib/customSound';
 import { historyReducer, stamping, startingFrom } from '../store/history';
 import { activeTabOf, initialState } from '../store/reducer';
-import type { Action } from '../store/rememberedState';
+import type { Action, AppState } from '../store/rememberedState';
 import { apply, storeHolding } from '../store/statesUnderTest';
 import { StoreContext } from '../store/useStore';
 import { ChordVolume } from './ChordVolume';
@@ -14,13 +15,13 @@ import { ChordVolume } from './ChordVolume';
 const THREE_NOTES = [220, 440, 660];
 
 /** The fader over a page whose output volume and chord volume are set as the test wants them. */
-function faderOver(frequencies: number[], ...changes: Action[]) {
+function faderOver(frequencies: number[], ...changes: Change[]) {
     const heard: ChordLoudness[] = [];
     let page = initialState();
 
     function Page({ children }: { children: ReactNode }) {
         const [history, stamp] = useReducer(historyReducer, undefined, () =>
-            startingFrom(apply(initialState(), ...changes)),
+            startingFrom(applyInTurn(initialState(), changes)),
         );
         page = history.page;
         return (
@@ -47,7 +48,7 @@ function faderOver(frequencies: number[], ...changes: Action[]) {
     };
 }
 
-const outputAt = (volume: number, sound: Sound = 'sine'): Action => ({
+const outputAt = (volume: number, sound: SoundName = 'sine'): Action => ({
     type: 'setPlayerSettings',
     player: {
         volume,
@@ -56,6 +57,42 @@ const outputAt = (volume: number, sound: Sound = 'sine'): Action => ({
         staccatoPercent: 50,
     } satisfies PlayerSettings,
 });
+
+/**
+ * A change to the page, or one worked out from the page as it stands when it is made.
+ *
+ * A sound is given an id of its own as it is built, so anything acting on that sound has to read
+ * the id off the page rather than name it.
+ */
+type Change = Action | ((state: AppState) => Action);
+
+const applyInTurn = (state: AppState, changes: Change[]): AppState =>
+    changes.reduce(
+        (page, change) => apply(page, typeof change === 'function' ? change(page) : change),
+        state,
+    );
+
+/** The sound the reader built, which is the only one these tests put on the page. */
+const builtSoundOf = (state: AppState): CustomSound => state.sounds[0];
+
+/**
+ * A sound of the reader's own, holding the note itself and whatever harmonics are named beside it.
+ *
+ * It is begun as a copy of a sine, which arrives holding the note alone, and then given its
+ * harmonics one at a time.
+ */
+const soundBuiltOf = (harmonics: Harmonic[]): Change[] => [
+    { type: 'addSoundCopiedFrom', from: 'sine', name: 'Built' },
+    ...harmonics.map(
+        ({ multiple, decibels }): Change =>
+            (state) => ({ type: 'addHarmonic', id: builtSoundOf(state).id, multiple, decibels }),
+    ),
+];
+
+/** The output pointed at the sound the reader built, at this volume. */
+const outputOnTheBuiltSound =
+    (volume: number): Change =>
+    (state) => outputAt(volume, builtSoundOf(state).id);
 
 describe('the chord volume fader', () => {
     it('stands where the tab holds it', () => {
@@ -111,5 +148,27 @@ describe('the mark where a chord would pass full scale', () => {
 
     it('is absent while the field holds no chord to pass full scale', () => {
         expect(faderOver([], outputAt(1)).markAt()).toBeNull();
+    });
+
+    it("reads a sound the reader built off that sound's own harmonics", () => {
+        // A sound holding the note alone reaches exactly as far as a sine, which is what it says.
+        const alone = faderOver(THREE_NOTES, ...soundBuiltOf([]), outputOnTheBuiltSound(0.6));
+        expect(alone.markAt()).toBe((5 / 6).toFixed(3));
+    });
+
+    it('brings the mark down the fader as a harmonic is added and up as one is quietened', () => {
+        const markWith = (harmonics: Harmonic[]) => {
+            // Each sound is read on a page of its own, so only one fader is ever on screen.
+            cleanup();
+            const fader = faderOver(THREE_NOTES, ...soundBuiltOf(harmonics), outputOnTheBuiltSound(0.6));
+            return Number(fader.markAt());
+        };
+
+        const alone = markWith([]);
+        const withAQuietOne = markWith([{ multiple: 2, decibels: -40 }]);
+        const withALoudOne = markWith([{ multiple: 2, decibels: 0 }]);
+
+        expect(withALoudOne).toBeLessThan(withAQuietOne);
+        expect(withAQuietOne).toBeLessThan(alone);
     });
 });

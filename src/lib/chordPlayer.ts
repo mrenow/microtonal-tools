@@ -1,12 +1,13 @@
 import { centsToHz } from './cents';
+import { soundShapeNamed, type CustomSound, type SoundName } from './customSound';
 import { pairByNearestPitch } from './glideVoices';
-import { shapeOf, type Partial, type Sound } from './sounds';
+import { partialsHeardAt, type Partial, type SoundShape } from './sounds';
 import { turnsThrough, type PitchStretch } from './waveformCircle';
 
 export type PlayerSettings = {
     /** 0 to 1, tracking loudness rather than amplitude. */
     volume: number;
-    sound: Sound;
+    sound: SoundName;
     /**
      * Milliseconds a chord takes to slide into the one starting after it.
      *
@@ -127,8 +128,55 @@ const SHORTEST_MOVE_SECONDS = 0.005;
 /** Seconds of the lowest note's travel kept, covering every sample the drawing can ask about. */
 const PITCH_MEMORY_SECONDS = 2;
 
-/** One note of the chord sounding: its oscillator, and its own gain among the chord's notes. */
-type Voice = { oscillator: OscillatorNode; gain: GainNode };
+/**
+ * One harmonic of a note sounding: what carries it, the multiple of the note it stands at, and its
+ * own level where the note is built harmonic by harmonic.
+ *
+ * A note carried by a single wave stands at the note's own frequency and takes its levels from the
+ * wave, so it has no level of its own.
+ */
+type NoteHarmonic = { oscillator: OscillatorNode; multiple: number; gain: GainNode | null };
+
+/** One note of the chord sounding: the harmonics it is built from, and its own gain among the chord's notes. */
+type Voice = { harmonics: NoteHarmonic[]; gain: GainNode };
+
+/** Whether a sound is one cycle repeating, which is what a single wave can carry. */
+const everyMultipleIsWholeIn = (partials: Partial[]): boolean =>
+    partials.every(({ multiple }) => Number.isInteger(multiple));
+
+/** Whether two sounds hold the same harmonics at the same levels, so one may be played as the other. */
+const sameHarmonics = (one: Partial[], other: Partial[]): boolean =>
+    one === other ||
+    (one.length === other.length &&
+        one.every(
+            (partial, at) =>
+                partial.multiple === other[at].multiple &&
+                partial.amplitude === other[at].amplitude &&
+                partial.phase === other[at].phase,
+        ));
+
+/** Whether two sounds are carried the same way and hold the same harmonics. */
+const madeAlike = (one: SoundShape, other: SoundShape): boolean =>
+    one === other || (one.builtIn === other.builtIn && sameHarmonics(one.partials, other.partials));
+
+/** Lets go of everything one note was carried by, once its oscillators have finished. */
+const releaseVoice = (voice: Voice): void => {
+    for (const harmonic of voice.harmonics) harmonic.gain?.disconnect();
+    voice.gain.disconnect();
+};
+
+/**
+ * Where a note stands, read from the harmonic at the note's own frequency.
+ *
+ * Every sound holds a harmonic at the note itself, and a note carried by a single wave is that one
+ * harmonic, so this is the frequency the notes are paired by when a chord slides into the next.
+ */
+const standingHzOf = (voice: Voice): number => {
+    const fundamental = voice.harmonics.reduce((nearest, harmonic) =>
+        Math.abs(harmonic.multiple - 1) < Math.abs(nearest.multiple - 1) ? harmonic : nearest,
+    );
+    return fundamental.oscillator.frequency.value / fundamental.multiple;
+};
 
 /**
  * Moves a gain onto a value by a ramp reaching it at this moment.
@@ -182,8 +230,8 @@ export const noteGains = (volumes: number[], count: number): number[] => {
  * chord can pass full scale. A sound whose harmonics come and go with the pitch is taken at the
  * furthest it reaches at any pitch, so the answer never promises more room than the lowest note has.
  */
-export const peakFactorOf = (volumes: number[], count: number, sound: Sound): number =>
-    noteGains(volumes, count).reduce((sum, gain) => sum + gain, 0) * shapeOf(sound).peak;
+export const peakFactorOf = (volumes: number[], count: number, shape: SoundShape): number =>
+    noteGains(volumes, count).reduce((sum, gain) => sum + gain, 0) * shape.peak;
 
 /**
  * Where on a chord's own fader the chord begins to pass full scale, or null while none of it does.
@@ -240,7 +288,8 @@ export type WaveformWindow = {
 const ANALYSER_SIZE = 32768;
 
 /**
- * One cycle of a sound, as the amplitude and phase of each harmonic it is made of.
+ * One cycle of a sound whose harmonics stand at whole multiples of the note, as the amplitude and
+ * phase of each of them.
  *
  * The output carries the harmonics that fit below half the sample rate at whatever pitch the note
  * is played at and drops the rest, so a high note sheds the harmonics that would fold back down
@@ -248,12 +297,12 @@ const ANALYSER_SIZE = 32768;
  * one place for the whole output rather than wave by wave.
  */
 const waveOf = (context: AudioContext, partials: Partial[]): PeriodicWave => {
-    const held = (partials[partials.length - 1]?.harmonic ?? 0) + 1;
+    const held = (partials[partials.length - 1]?.multiple ?? 0) + 1;
     const cosines = new Float32Array(held);
     const sines = new Float32Array(held);
-    for (const { harmonic, amplitude, phase } of partials) {
-        cosines[harmonic] = amplitude * Math.sin(phase);
-        sines[harmonic] = amplitude * Math.cos(phase);
+    for (const { multiple, amplitude, phase } of partials) {
+        cosines[multiple] = amplitude * Math.sin(phase);
+        sines[multiple] = amplitude * Math.cos(phase);
     }
     return context.createPeriodicWave(cosines, sines, { disableNormalization: true });
 };
@@ -272,14 +321,23 @@ export class ChordPlayer {
     private readback = new Float32Array(ANALYSER_SIZE);
     private voices: Voices | null = null;
     private settings: PlayerSettings;
+    private sounds: CustomSound[];
     /** Where the lowest note has stood and slid, so the drawing can count the turns it has made. */
     private lowestNote: PitchStretch[] = [];
-    /** One wave per sound played, so a chord of six notes builds one wave between them. */
-    private waves = new Map<Sound, PeriodicWave>();
+    /**
+     * One wave per sound played, with the harmonics it was built from.
+     *
+     * A chord of six notes builds one wave between them, and a sound whose harmonics have been moved
+     * since is built afresh rather than played from the wave it used to be.
+     */
+    private waves = new Map<SoundName, { partials: Partial[]; wave: PeriodicWave }>();
+    /** What the notes now sounding were built from, so a sound left alone rebuilds nothing. */
+    private soundingMakeup: SoundShape | null = null;
     private soundingGains = 0;
 
-    constructor(settings: PlayerSettings) {
+    constructor(settings: PlayerSettings, sounds: CustomSound[]) {
         this.settings = settings;
+        this.sounds = sounds;
     }
 
     /**
@@ -314,6 +372,7 @@ export class ChordPlayer {
         this.lowestNote = [{ from: now, to: now, fromHz: lowestHz, toHz: lowestHz, turnsAtStart: 0 }];
 
         this.voices = { notes, gain };
+        this.soundingMakeup = this.shape();
         return heard.map((note) => note.hz);
     }
 
@@ -359,7 +418,7 @@ export class ChordPlayer {
         const arrivesAt = now + Math.max(seconds, SHORTEST_MOVE_SECONDS);
         // Where the notes stand at this moment, so a slide broken into by another chord sets out
         // from wherever the notes have got to rather than from where the last slide began.
-        const standing = voices.notes.map((voice) => voice.oscillator.frequency.value);
+        const standing = voices.notes.map(standingHzOf);
         const arriving = heard.map((note) => note.hz);
         const pairing = pairByNearestPitch(standing, arriving);
 
@@ -375,11 +434,13 @@ export class ChordPlayer {
             if (from === null) return this.startVoice(hz, gains[note], voices.gain, now, arrivesAt);
 
             const voice = voices.notes[from];
-            const pitch = voice.oscillator.frequency;
-            pitch.cancelScheduledValues(now);
-            pitch.setValueAtTime(pitch.value, now);
-            // An even growth in frequency is an even slide in cents.
-            pitch.exponentialRampToValueAtTime(hz, arrivesAt);
+            for (const harmonic of voice.harmonics) {
+                const pitch = harmonic.oscillator.frequency;
+                pitch.cancelScheduledValues(now);
+                pitch.setValueAtTime(pitch.value, now);
+                // An even growth in frequency is an even slide in cents.
+                pitch.exponentialRampToValueAtTime(hz * harmonic.multiple, arrivesAt);
+            }
             rampTo(voice.gain.gain, gains[note], now, arrivesAt);
             return voice;
         });
@@ -387,8 +448,8 @@ export class ChordPlayer {
         for (const [note, voice] of voices.notes.entries()) {
             if (pairing.slidesTo[note] !== null) continue;
             rampTo(voice.gain.gain, 0, now, arrivesAt);
-            voice.oscillator.stop(arrivesAt);
-            voice.oscillator.addEventListener('ended', () => voice.gain.disconnect());
+            for (const harmonic of voice.harmonics) harmonic.oscillator.stop(arrivesAt);
+            voice.harmonics[0]?.oscillator.addEventListener('ended', () => releaseVoice(voice));
         }
 
         this.followTheLowestNote(arriving, standing, pairing.reachedBy, now, arrivesAt);
@@ -402,7 +463,7 @@ export class ChordPlayer {
      * Zero while nothing is sounding.
      */
     peakFactor(): number {
-        return this.soundingGains * shapeOf(this.settings.sound).peak;
+        return this.soundingGains * this.shape().peak;
     }
 
     stop(): void {
@@ -426,13 +487,12 @@ export class ChordPlayer {
         gain.gain.linearRampToValueAtTime(0, now + SINGLE_NOTE_SECONDS);
         gain.connect(this.master!);
 
-        const oscillator = context.createOscillator();
-        this.soundOn(oscillator);
-        oscillator.frequency.setValueAtTime(hz, now);
-        oscillator.connect(gain);
-        oscillator.start();
-        oscillator.stop(now + SINGLE_NOTE_SECONDS);
-        oscillator.addEventListener('ended', () => gain.disconnect());
+        const harmonics = this.harmonicsUnder(hz, gain, now);
+        for (const harmonic of harmonics) harmonic.oscillator.stop(now + SINGLE_NOTE_SECONDS);
+        harmonics[0]?.oscillator.addEventListener('ended', () => {
+            for (const harmonic of harmonics) harmonic.gain?.disconnect();
+            gain.disconnect();
+        });
         return true;
     }
 
@@ -456,14 +516,37 @@ export class ChordPlayer {
         };
     }
 
-    update(settings: PlayerSettings): void {
+    /**
+     * Takes the output settings and the project's own sounds, changing what is heard without a break.
+     *
+     * A sound changed under a chord that is sounding is rebuilt in place: the chord's gain and every
+     * note's gain stay exactly where they stand and only what carries them is replaced, so the chord
+     * goes on from the level it was at rather than being struck again. A sound left as it was
+     * rebuilds nothing.
+     */
+    update(settings: PlayerSettings, sounds: CustomSound[]): void {
         this.settings = settings;
+        this.sounds = sounds;
         if (this.master && this.context) {
             this.master.gain.setTargetAtTime(this.masterGain(), this.context.currentTime, 0.01);
         }
-        for (const voice of this.voices?.notes ?? []) {
-            this.soundOn(voice.oscillator);
+
+        const { voices, context } = this;
+        if (!voices || !context) return;
+        const wanted = this.shape();
+        if (this.soundingMakeup && madeAlike(this.soundingMakeup, wanted)) return;
+
+        const now = context.currentTime;
+        for (const voice of voices.notes) {
+            const hz = standingHzOf(voice);
+            const was = voice.harmonics;
+            voice.harmonics = this.harmonicsUnder(hz, voice.gain, now);
+            for (const harmonic of was) harmonic.oscillator.stop(now);
+            was[0]?.oscillator.addEventListener('ended', () => {
+                for (const harmonic of was) harmonic.gain?.disconnect();
+            });
         }
+        this.soundingMakeup = wanted;
     }
 
     dispose(): void {
@@ -499,12 +582,7 @@ export class ChordPlayer {
         }
         own.connect(chord);
 
-        const oscillator = context.createOscillator();
-        this.soundOn(oscillator);
-        oscillator.frequency.setValueAtTime(hz, now);
-        oscillator.connect(own);
-        oscillator.start();
-        return { oscillator, gain: own };
+        return { harmonics: this.harmonicsUnder(hz, own, now), gain: own };
     }
 
     /**
@@ -558,30 +636,60 @@ export class ChordPlayer {
      * sound while a chord is sounding changes the tone and not the level.
      */
     private masterGain(): number {
-        return this.settings.volume * this.settings.volume * shapeOf(this.settings.sound).loudnessScale;
+        return this.settings.volume * this.settings.volume * this.shape().loudnessScale;
+    }
+
+    /** What the sound the output is set to is made of, whether one of the nine or one of the project's own. */
+    private shape(): SoundShape {
+        return soundShapeNamed(this.settings.sound, this.sounds);
     }
 
     /**
-     * Sets an oscillator to the chosen sound, either as a shape the output carries or as a wave.
+     * Builds one note under this gain, as a single wave or as one oscillator per harmonic.
      *
-     * The wave of a sound is built once per sound, so a chord of six notes builds one wave between
-     * them, and every note stays one oscillator whatever the sound is made of.
+     * A sound whose harmonics all stand at whole multiples of the note is one cycle repeating, so it
+     * is carried by a single oscillator on one wave, built once per sound and shared by every note of
+     * the chord. A sound with a harmonic off the whole numbers has no cycle to repeat, so each of its
+     * harmonics gets an oscillator of its own at its own level, and the harmonics that would reach
+     * half the sample rate are left out, as they are from a wave. Every harmonic of such a sound
+     * begins its cycle at zero, so the oscillators of a note all set out together.
      */
-    private soundOn(oscillator: OscillatorNode): void {
-        const { builtIn, partials } = shapeOf(this.settings.sound);
-        if (builtIn) {
-            oscillator.type = builtIn;
-            return;
+    private harmonicsUnder(hz: number, under: GainNode, now: number): NoteHarmonic[] {
+        const context = this.wake();
+        const shape = this.shape();
+
+        if (shape.builtIn || everyMultipleIsWholeIn(shape.partials)) {
+            const oscillator = context.createOscillator();
+            if (shape.builtIn) oscillator.type = shape.builtIn;
+            else oscillator.setPeriodicWave(this.waveFor(this.settings.sound, shape.partials));
+            oscillator.frequency.setValueAtTime(hz, now);
+            oscillator.connect(under);
+            oscillator.start();
+            return [{ oscillator, multiple: 1, gain: null }];
         }
-        oscillator.setPeriodicWave(this.waveFor(this.settings.sound, partials));
+
+        return partialsHeardAt(shape.partials, hz, context.sampleRate).map(
+            ({ multiple, amplitude }) => {
+                const gain = context.createGain();
+                gain.gain.setValueAtTime(amplitude, now);
+                gain.connect(under);
+
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(hz * multiple, now);
+                oscillator.connect(gain);
+                oscillator.start();
+                return { oscillator, multiple, gain };
+            },
+        );
     }
 
-    private waveFor(sound: Sound, partials: Partial[]): PeriodicWave {
+    private waveFor(sound: SoundName, partials: Partial[]): PeriodicWave {
         const held = this.waves.get(sound);
-        if (held) return held;
-        const built = waveOf(this.wake(), partials);
-        this.waves.set(sound, built);
-        return built;
+        if (held && sameHarmonics(held.partials, partials)) return held.wave;
+        const wave = waveOf(this.wake(), partials);
+        this.waves.set(sound, { partials, wave });
+        return wave;
     }
 
     /** The audio context cannot exist before a gesture, so it is built on first use. */
@@ -606,12 +714,15 @@ export class ChordPlayer {
         this.voices = null;
         this.soundingGains = 0;
 
+        this.soundingMakeup = null;
         const silentAt = context.currentTime + FADE_OUT_SECONDS;
         rampTo(voices.gain.gain, 0, context.currentTime, silentAt);
 
-        for (const voice of voices.notes) voice.oscillator.stop(silentAt);
-        voices.notes[0]?.oscillator.addEventListener('ended', () => {
-            for (const voice of voices.notes) voice.gain.disconnect();
+        for (const voice of voices.notes) {
+            for (const harmonic of voice.harmonics) harmonic.oscillator.stop(silentAt);
+        }
+        voices.notes[0]?.harmonics[0]?.oscillator.addEventListener('ended', () => {
+            for (const voice of voices.notes) releaseVoice(voice);
             voices.gain.disconnect();
         });
     }

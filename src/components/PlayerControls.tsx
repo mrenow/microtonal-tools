@@ -6,7 +6,7 @@ import {
     STACCATO_PERCENT_STEP,
     type PlayerSettings,
 } from '../lib/chordPlayer';
-import { SOUNDS, type Sound } from '../lib/sounds';
+import { SOUNDS } from '../lib/sounds';
 import { useAppState, useDispatch } from '../store/useStore';
 
 /** The step the slide length moves by, fine enough to place it and coarse enough to hit round numbers. */
@@ -17,7 +17,7 @@ const GLIDE_STEP_MS = 10;
  * chord after it, and what share of a staccato tab's hold is heard.
  */
 export function PlayerControls() {
-    const settings = useAppState().player;
+    const { player: settings, sounds } = useAppState();
     const dispatch = useDispatch();
     const update = (patch: Partial<PlayerSettings>) =>
         dispatch({ type: 'setPlayerSettings', player: { ...settings, ...patch } });
@@ -37,16 +37,22 @@ export function PlayerControls() {
                 />
             </label>
 
-            <label className="field">
+            <label className="field field--sound">
                 <span className="field__label">Sound</span>
+                {/* The nine the app offers, and then the project's own by the names it gave them. */}
                 <select
                     value={settings.sound}
-                    onChange={(event) => update({ sound: event.target.value as Sound })}
+                    onChange={(event) => update({ sound: event.target.value })}
                     data-testid="sound"
                 >
                     {SOUNDS.map((sound) => (
                         <option key={sound} value={sound}>
                             {sound}
+                        </option>
+                    ))}
+                    {sounds.map((sound) => (
+                        <option key={sound.id} value={sound.id}>
+                            {sound.name}
                         </option>
                     ))}
                 </select>
